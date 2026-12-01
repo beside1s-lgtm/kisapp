@@ -43,6 +43,8 @@ const TeacherPinSettings = () => {
             if (docSnap.exists()) {
                 setPin(docSnap.data().pin || '');
             }
+        }, (err) => {
+            console.warn('Teacher pin config snapshot error:', err);
         });
         return () => unsub();
     }, []);

@@ -693,6 +693,8 @@ export interface TaskSubmission {
   grade?: string;
   scenarios?: TaskScenarioItem[];
   attachments?: TaskAttachment[];
+  /** 기안문 붙임 문서 자동 생성형(html_draft): 요청자가 정한 컬럼(columnDefs.id) 기준 입력 행 */
+  tableRows?: Array<Record<string, string>>;
 }
 
 export interface RoutineScheduleConfig {
@@ -755,6 +757,11 @@ export interface DepartmentTask {
   };
   eventSchedules?: any[]; // 체육행사 요일별/시간대별 일정표 연동
   delegatedHistory?: { fromEmail: string; toEmail: string; at: string; reason?: string }[];
+  /** 수신 교사별 업무 확인(열람) 일시 { email: ISO } — '업무 요청' 팝업/NEW 배지 판정용 */
+  readBy?: Record<string, string>;
+  /** 생성 시 수신 교사에게 이메일 알림을 보냈는지 여부 */
+  emailNotify?: boolean;
+  emailNotifiedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

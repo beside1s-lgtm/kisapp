@@ -145,12 +145,22 @@ service cloud.firestore {
     match /buses/{id} {
       allow read: if true;
       allow write: if isSignedIn();
+      match /{document=**} {
+        allow read, write: if true;
+      }
     }
     match /routes/{id} {
       allow read: if true;
       allow write: if isSignedIn();
+      match /{document=**} {
+        allow read, write: if true;
+      }
     }
     match /destinations/{id} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /suggestedDestinations/{id} {
       allow read: if true;
       allow write: if true;
     }
@@ -185,6 +195,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+    match /busLeaders/{document=**} {
+      allow read, write: if true;
+    }
+    match /bus_fare_bills/{document=**} {
+      allow read, write: if true;
+    }
     match /afterSchoolTeachers/{id} {
       allow read: if true;
       allow write: if isSignedIn();
@@ -194,6 +210,12 @@ service cloud.firestore {
       allow write: if isSignedIn();
     }
     match /notifications/{id} {
+      allow read, write: if true;
+    }
+    match /notification_settings/{id} {
+      allow read, write: if true;
+    }
+    match /notification_schedules/{id} {
       allow read, write: if true;
     }
 
@@ -208,9 +230,8 @@ service cloud.firestore {
     }
 
     // --- [설정/설정관리용 config 컬렉션 규칙] ---
-    match /config/{id} {
-      allow read: if true;
-      allow write: if isAdmin() || isSignedIn(); // 교사도 일부 PIN/비밀번호 등을 쓸 수 있으므로 허용
+    match /config/{document=**} {
+      allow read, write: if true;
     }
 
     // --- [방과후학교 강좌/신청 실시간 연동 규칙] ---
@@ -232,21 +253,21 @@ service cloud.firestore {
     }
     // 학습준비물 신청: 로그인한 강사 누구나 신청(create), 관리자만 승인/반려(update), 누구나 읽기
     match /afterschool_material_requests/{id} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow create: if isSignedIn();
       allow update: if isSignedIn(); // 강사 본인 수정 + 관리자 승인/반려 모두 허용
       allow delete: if isSignedIn();
     }
     // 지출증빙서류 제출
     match /afterschool_expense_proofs/{id} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow create: if isSignedIn();
       allow update: if isSignedIn();
       allow delete: if isSignedIn();
     }
     // 제출 독촉 알림
     match /afterschool_reminders/{id} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow create: if isSignedIn();
       allow update: if isSignedIn();
       allow delete: if isSignedIn();
@@ -302,7 +323,8 @@ service cloud.firestore {
 
     // --- [담임 교실 관리 시스템 (칠판 알림 메모, 숙제, 행동관찰, 보호자상담)] ---
     match /homeroom_classes/{document=**} {
-      allow read, write: if isSignedIn();
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
     // --- [학생 안전지도 및 안전점검 시스템] ---

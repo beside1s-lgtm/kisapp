@@ -90,9 +90,146 @@ export function TaskSubmissionsDialog({
     }
   }, [task, open]);
 
+  // ── 기안 연동 방식 판정 ──
+  // table: 기안문 붙임 문서 자동 생성형(html_draft) → 교사 입력 행을 [붙임] 취합표로 생성
+  // pe: 체육 행사/행사 계획 업무 → 기존 행사 계획 기안문 생성
+  // none: 자료 취합으로 끝나는 업무 (기안문 생성 없음)
+  const draftMode: 'table' | 'pe' | 'none' = !task
+    ? 'none'
+    : task.taskType === 'html_draft' || task.sheetsConfig?.mode === 'html_draft'
+      ? 'table'
+      : task.category === 'event' || (task.eventSchedules && task.eventSchedules.length > 0) || /세부계획/.test(task.title || '')
+        ? 'pe'
+        : 'none';
+
+  const escapeHtml = (v: string) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  // ── 기안문 붙임 문서 자동 생성형: 취합 행 → 기안문 본문 + [붙임] 취합표 ──
+  const handleSendTableDraft = () => {
+    if (!task) return;
+    setIsDrafting(true);
+    try {
+      const colDefs: Array<{ id: string; name: string }> =
+        task.sheetsConfig?.columnDefs && task.sheetsConfig.columnDefs.length > 0
+          ? task.sheetsConfig.columnDefs
+          : (task.sheetsConfig?.columns || []).map(name => ({ id: name, name }));
+
+      // 이메일 키 / 학년 키 중복 저장분 제거 (제출자 1명당 1건)
+      const uniqueSubs = new Map<string, TaskSubmission>();
+      Object.entries(localSubmissions).forEach(([key, sub]) => {
+        const k = (sub?.submitterEmail || key.split('_')[0]).toLowerCase();
+        if (!uniqueSubs.has(k)) uniqueSubs.set(k, sub);
+      });
+      const subs = Array.from(uniqueSubs.values()).sort((a, b) =>
+        (a.submittedAt || '').localeCompare(b.submittedAt || '')
+      );
+
+      const rows: Array<{ submitter: string; cells: string[]; note: string }> = [];
+      subs.forEach(sub => {
+        const tableRows = sub.tableRows || [];
+        if (tableRows.length === 0) {
+          rows.push({ submitter: sub.submitterName || sub.submitterEmail, cells: colDefs.map(() => ''), note: sub.note || '' });
+        } else {
+          tableRows.forEach((r, i) => {
+            rows.push({
+              submitter: sub.submitterName || sub.submitterEmail,
+              cells: colDefs.map(c => r[c.id] || ''),
+              note: i === 0 ? (sub.note || '') : '',
+            });
+          });
+        }
+      });
+
+      if (rows.length === 0) {
+        toast({ variant: 'destructive', title: '취합 내용 없음', description: '아직 제출된 내용이 없어 기안문을 만들 수 없습니다.' });
+        return;
+      }
+
+      const cleanTitle = task.title.replace(/^\[업무요청\]\s*/, '').trim();
+      const draftTitle = `${cleanTitle} 결과 보고`;
+      const createdDate = (task.createdAt || '').slice(0, 10);
+      const attachName = `${cleanTitle} 취합표`;
+
+      const bodyHtml = `
+<p style="line-height: 1.8; margin-bottom: 8px; font-size: 13px;">1. 관련: ${escapeHtml(task.creatorDept || '')} 업무 요청 「${escapeHtml(cleanTitle)}」${createdDate ? `(${createdDate})` : ''}</p>
+<p style="line-height: 1.8; margin-bottom: 8px; font-size: 13px;">2. 위 관련으로 <strong>${escapeHtml(cleanTitle)}</strong> 결과를 다음과 같이 취합하여 보고합니다.</p>
+<p style="line-height: 1.8; margin-bottom: 4px; margin-left: 16px; font-size: 13px;">가. &nbsp;취합 대상: ${totalCount}명 중 ${submittedCount}명 제출</p>
+<p style="line-height: 1.8; margin-bottom: 4px; margin-left: 16px; font-size: 13px;">나. &nbsp;취합 항목: ${colDefs.map(c => escapeHtml(c.name)).join(', ')}</p>
+<p style="line-height: 1.8; margin-bottom: 8px; margin-left: 16px; font-size: 13px;">다. &nbsp;세부 내용: 붙임 참조</p>
+<table style="width: 100%; border-collapse: collapse; border: none; margin-top: 24px; margin-bottom: 6px; line-height: 1.8; font-size: 13px;" class="attachment-table">
+  <tbody>
+    <tr>
+      <td style="vertical-align: top; width: 36px; border: none; padding: 0 8px 3px 0; white-space: nowrap; font-weight: normal; color: inherit;">붙임</td>
+      <td style="vertical-align: top; border: none; padding: 0 0 3px 0; font-weight: normal; color: inherit; word-break: keep-all;">${escapeHtml(attachName)} 1부. &nbsp;끝.</td>
+    </tr>
+  </tbody>
+</table>`;
+
+      const th = (t: string) => `<th style="border: 1px solid #333; padding: 6px 8px; background: #f3f4f6; font-weight: bold; text-align: center; white-space: nowrap;">${escapeHtml(t)}</th>`;
+      const td = (t: string, center = false) => `<td style="border: 1px solid #333; padding: 6px 8px;${center ? ' text-align: center;' : ''}">${escapeHtml(t)}</td>`;
+      const tableHtml = `<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8" /><title>${escapeHtml(attachName)}</title></head>
+<body style="font-family: 'Malgun Gothic', sans-serif; font-size: 13px; padding: 24px;">
+  <h2 style="text-align: center; font-size: 18px; margin-bottom: 4px;">${escapeHtml(attachName)}</h2>
+  <p style="text-align: right; font-size: 12px; color: #555; margin: 0 0 12px;">요청: ${escapeHtml(task.creatorDept || '')} ${escapeHtml(task.creatorName || '')} · 제출 ${submittedCount}/${totalCount}명</p>
+  <table style="width: 100%; border-collapse: collapse;">
+    <thead><tr>${th('연번')}${th('제출자')}${colDefs.map(c => th(c.name)).join('')}${th('비고')}</tr></thead>
+    <tbody>
+      ${rows.map((r, i) => `<tr>${td(String(i + 1), true)}${td(r.submitter, true)}${r.cells.map(c => td(c)).join('')}${td(r.note)}</tr>`).join('\n      ')}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+      const attachments = [
+        {
+          name: `붙임 1. ${attachName}.html`,
+          size: tableHtml.length * 2,
+          data: 'data:text/html;charset=utf-8,' + encodeURIComponent(tableHtml),
+        },
+      ];
+
+      sessionStorage.setItem('pending_doc_draft', JSON.stringify({
+        title: draftTitle,
+        content: bodyHtml,
+        attachments,
+        dutyName: task.handoverCategory || '',
+        ...(task.driveTargetFolderId ? { driveTargetFolderId: task.driveTargetFolderId } : {}),
+        ...(task.driveTargetFolderUrl ? { driveTargetFolderUrl: task.driveTargetFolderUrl } : {}),
+        ...(task.driveTargetFolderLabel ? { driveTargetFolderLabel: task.driveTargetFolderLabel } : {}),
+        ...(task.driveTargetDeptName ? { driveTargetDeptName: task.driveTargetDeptName } : {}),
+        ...(task.driveTargetTaskName ? { driveTargetTaskName: task.driveTargetTaskName } : {}),
+        ...(typeof task.addToHandover === 'boolean' ? { addToHandover: task.addToHandover } : {}),
+        ...(task.handoverCategory ? { handoverCategory: task.handoverCategory } : {}),
+      }));
+
+      toast({
+        title: '기안문 생성 완료',
+        description: `새 기안 작성 화면으로 이동합니다. (붙임 취합표 ${rows.length}행 탑재)`,
+      });
+      onOpenChange(false);
+      router.push('/new?customTemplate=true');
+    } catch (e: any) {
+      console.error(e);
+      toast({ variant: 'destructive', title: '기안문 생성 실패', description: e.message });
+    } finally {
+      setIsDrafting(false);
+    }
+  };
+
   // ── 전자결재 기안문 상신 연동 (체육 행사/일반 부서 업무 통합 지원) ──
   const handleSendApprovalDraft = async () => {
     if (!task) return;
+    if (draftMode === 'table') {
+      handleSendTableDraft();
+      return;
+    }
     setIsDrafting(true);
     try {
       // 1. 연결된 체육 행사 정보 조회 (있는 경우)
@@ -696,7 +833,9 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
       await updateDepartmentTaskStatus(task.id, nextStatus);
       toast({ 
         title: nextStatus === 'closed' ? '업무 마감 완료' : '업무 재활성화 완료',
-        description: nextStatus === 'closed' ? '추가 제출이 마감되었습니다.' : '다시 진행 중 상태로 전환되었습니다.'
+        description: nextStatus === 'closed'
+          ? (task.addToHandover ? '추가 제출이 마감되었으며 학년 말 인수인계 타임라인에 등록되었습니다.' : '추가 제출이 마감되었습니다.')
+          : '다시 진행 중 상태로 전환되었습니다.'
       });
     } catch (err: any) {
       toast({ variant: 'destructive', title: '상태 변경 실패', description: err.message });
@@ -937,8 +1076,8 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
                     {task.sheetsConfig.mode === 'html_draft' && '기안문 붙임 문서 자동 생성형 취합'}
                   </p>
                   <p className="text-[11px] text-emerald-700">
-                    {task.sheetsConfig.mode === 'html_draft' 
-                      ? '하단 [기안문 상신]을 클릭하면 취합된 데이터가 표준 공문서 무테 표로 자동 변환됩니다.' 
+                    {task.sheetsConfig.mode === 'html_draft'
+                      ? '하단 [기안문 상신]을 누르면 새 기안 작성 화면이 열리고, 교사들이 입력한 행이 [붙임] 취합표로 자동 첨부됩니다.' 
                       : (task.sheetsConfig.sheetUrl?.includes('docs.google.com/forms')
                           ? '배포된 구글 설문지 링크를 열어 설문 응답 현황을 확인하실 수 있습니다.'
                           : '교원들이 구글 스프레드시트에 입력한 최신 취합본을 확인하실 수 있습니다.')}
@@ -1050,6 +1189,36 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
                                   <strong className="text-slate-900">특이사항:</strong> {sub.note}
                                 </p>
                               )}
+                            </div>
+                          )}
+
+                          {/* 기안문 붙임 취합표 입력 행 */}
+                          {sub.tableRows && sub.tableRows.length > 0 && (
+                            <div className="pt-1 overflow-x-auto">
+                              <table className="text-[10.5px] border border-slate-200 bg-white rounded">
+                                <thead className="bg-slate-100 text-slate-700">
+                                  <tr>
+                                    {(task.sheetsConfig?.columnDefs && task.sheetsConfig.columnDefs.length > 0
+                                      ? task.sheetsConfig.columnDefs
+                                      : (task.sheetsConfig?.columns || []).map(name => ({ id: name, name }))
+                                    ).map(c => (
+                                      <th key={c.id} className="px-1.5 py-0.5 text-left font-bold whitespace-nowrap">{c.name}</th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {sub.tableRows.map((r, ri) => (
+                                    <tr key={ri} className="border-t border-slate-100">
+                                      {(task.sheetsConfig?.columnDefs && task.sheetsConfig.columnDefs.length > 0
+                                        ? task.sheetsConfig.columnDefs
+                                        : (task.sheetsConfig?.columns || []).map(name => ({ id: name, name }))
+                                      ).map(c => (
+                                        <td key={c.id} className="px-1.5 py-0.5 text-slate-800">{r[c.id] || ''}</td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
                             </div>
                           )}
 
@@ -1255,16 +1424,23 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
         )}
 
         <DialogFooter className="pt-3 border-t flex flex-row items-center justify-between gap-2">
-          <Button 
-            type="button" 
-            size="sm" 
-            onClick={handleSendApprovalDraft}
-            disabled={isDrafting}
-            className="h-8 px-4 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1.5"
-          >
-            {isDrafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-            기안문 상신
-          </Button>
+          {draftMode !== 'none' ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSendApprovalDraft}
+              disabled={isDrafting}
+              className="h-8 px-4 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1.5"
+              title="취합 결과로 새 기안 작성 화면을 엽니다 (본문 + 붙임 자동 입력)"
+            >
+              {isDrafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+              기안문 상신
+            </Button>
+          ) : (
+            <span className="text-[11px] text-slate-500 font-medium">
+              자료 취합 업무 · 기안문 연동 없음
+            </span>
+          )}
 
           <Button 
             type="button" 

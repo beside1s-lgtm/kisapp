@@ -51,6 +51,8 @@ export const sendInstantNotification = async (schedule: NotificationSchedule) =>
 export const onGlobalNotificationConfigUpdate = (callback: (data: { vacationMode?: boolean }) => void) => {
     return onSnapshot(doc(db(), 'config', 'global_notifications'), (docSnap) => {
         callback(docSnap.exists() ? docSnap.data() as { vacationMode?: boolean } : { vacationMode: false });
+    }, (err) => {
+        console.warn('Global notification config snapshot error:', err);
     });
 };
 

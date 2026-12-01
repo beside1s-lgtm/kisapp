@@ -252,6 +252,8 @@ export function onAfterschoolTimerUpdate(callback: (config: import('@/lib/afters
       const { initialTimerConfig } = await import('@/lib/afterschool/mock/data');
       callback(initialTimerConfig);
     }
+  }, (err) => {
+    console.warn('onAfterschoolTimerUpdate snapshot error:', err);
   });
 }
 
@@ -694,6 +696,8 @@ export function onTeacherApplySettingsUpdate(callback: (settings: typeof default
     } else {
       callback(defaultTeacherApplySettings);
     }
+  }, (err) => {
+    console.warn('onTeacherApplySettingsUpdate snapshot error:', err);
   });
 }
 
@@ -892,6 +896,8 @@ export function onAfterschoolClassroomsUpdate(
       } as import('@/lib/afterschool/types').Classroom));
       callback(list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')));
     }
+  }, (err) => {
+    console.warn('onAfterschoolClassroomsUpdate snapshot error:', err);
   });
 }
 
@@ -1126,6 +1132,9 @@ export function onTeacherRemindersUpdate(
         .filter((r) => !instructorName || !r.instructorName || r.instructorName === instructorName || instructorName.includes(r.instructorName) || r.instructorName.includes(instructorName));
       callback(list);
     }
+  }, (err) => {
+    console.warn('onTeacherRemindersUpdate snapshot error:', err);
+    callback([]);
   });
 }
 

@@ -15,6 +15,7 @@ import { SidebarProvider } from '@/components/layout/sidebar-context';
 import { InspectionPopupWatcher } from '@/components/safety/inspection/InspectionPopupWatcher';
 import { HandoverPopupWatcher } from '@/components/handover/HandoverPopupWatcher';
 import { CustomFeatureRequestWatcher } from '@/components/custom-duty/CustomFeatureRequestWatcher';
+import { DepartmentTaskRequestWatcher } from '@/components/tasks/DepartmentTaskRequestWatcher';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, profile, profileLoading, isParent } = useAuth();
@@ -51,7 +52,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      const redirectUrl = pathname && pathname !== '/' ? `/login?redirect=${encodeURIComponent(pathname)}` : '/login';
+      // 쿼리스트링까지 보존 (예: 이메일 링크 /inbox?task=... 로 접속 → 로그인 후 해당 업무로 복귀)
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const redirectUrl = pathname && pathname !== '/' ? `/login?redirect=${encodeURIComponent(pathname + search)}` : '/login';
       router.push(redirectUrl);
     } else if (!loading && user && isParent) {
       if (!pathname.startsWith('/parents')) {
@@ -103,6 +106,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <InspectionPopupWatcher />
       <HandoverPopupWatcher />
       <CustomFeatureRequestWatcher />
+      <DepartmentTaskRequestWatcher />
     </SidebarProvider>
   );
 }

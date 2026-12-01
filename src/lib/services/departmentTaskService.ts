@@ -7,7 +7,8 @@ import {
   deleteDoc, 
   onSnapshot, 
   query, 
-  orderBy 
+  orderBy,
+  where
 } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -79,6 +80,131 @@ export function onDepartmentTasksUpdate(callback: (tasks: DepartmentTask[]) => v
     console.warn('[DepartmentTaskService] onDepartmentTasksUpdate error:', err);
     callback([]);
   });
+}
+
+/**
+ * 나에게 할당된 업무만 실시간 구독 (전역 '업무 요청' 팝업용 — 전체 컬렉션을 받지 않도록 array-contains 쿼리 사용)
+ */
+export function onMyAssignedDepartmentTasksUpdate(
+  email: string,
+  callback: (tasks: DepartmentTask[]) => void
+): () => void {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(getTasksCol(), where('targetEmails', 'array-contains', normalized));
+  return onSnapshot(q, (snap) => {
+    const list = snap.docs.map(d => ({
+      id: d.id,
+      submissions: {},
+      targetEmails: [],
+      ...(d.data() as any)
+    } as DepartmentTask));
+    callback(list);
+  }, (err) => {
+    console.warn('[DepartmentTaskService] onMyAssignedDepartmentTasksUpdate error:', err);
+    callback([]);
+  });
+}
+
+/** 내가 제출(확인)한 업무인지 — 이메일 키 / 학년 키 / submitterEmail 모두 확인 */
+export function hasSubmittedDepartmentTask(task: DepartmentTask, email: string): boolean {
+  const em = (email || '').trim().toLowerCase();
+  if (!em) return false;
+  const subs = task.submissions || {};
+  if (subs[em]) return true;
+  return Object.entries(subs).some(
+    ([k, s]) => k.toLowerCase().startsWith(`${em}_`) || s?.submitterEmail?.toLowerCase() === em
+  );
+}
+
+/**
+ * 수신 교사 입장에서 '새 업무 요청'(아직 열어보지 않았고 제출도 안 한 진행 중 업무)인지 판정
+ * - 본인이 만든 업무는 제외
+ */
+export function isDepartmentTaskUnreadFor(task: DepartmentTask, email: string): boolean {
+  const em = (email || '').trim().toLowerCase();
+  if (!em) return false;
+  if (!(task.targetEmails || []).some(e => e?.toLowerCase() === em)) return false;
+  if (task.creatorEmail?.toLowerCase() === em) return false;
+  if (task.status && task.status !== 'active') return false;
+  if (task.readBy?.[em]) return false;
+  return !hasSubmittedDepartmentTask(task, em);
+}
+
+/** 수신 교사가 업무를 열어봄 → readBy[email] 기록 (NEW 배지·팝업 해제) */
+export async function markDepartmentTaskRead(taskId: string, email: string): Promise<void> {
+  const em = (email || '').trim().toLowerCase();
+  if (!taskId || !em) return;
+  try {
+    await setDoc(
+      doc(getTasksCol(), taskId),
+      { readBy: { [em]: new Date().toISOString() } },
+      { merge: true }
+    );
+  } catch (error) {
+    console.warn('[DepartmentTaskService] markDepartmentTaskRead error:', error);
+  }
+}
+
+function escapeHtml(v: string): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * 수신 교사에게 업무 요청 이메일 알림 발송 (Trigger Email Extension: 'mail' 컬렉션)
+ * - 메일 본문의 버튼은 /inbox?task=<id> 로 이동하여 해당 업무 제출 창을 바로 연다.
+ */
+export async function sendDepartmentTaskEmailNotifications(
+  task: Pick<DepartmentTask, 'id' | 'title' | 'description' | 'creatorName' | 'creatorDept' | 'creatorEmail' | 'deadline' | 'targetEmails' | 'taskType'>,
+  baseUrl: string
+): Promise<{ sent: number; failed: number }> {
+  const origin = (baseUrl || '').replace(/\/+$/, '');
+  const link = `${origin}/inbox?task=${encodeURIComponent(task.id)}`;
+  const creator = (task.creatorEmail || '').toLowerCase();
+  const recipients = Array.from(
+    new Set((task.targetEmails || []).map(e => (e || '').trim().toLowerCase()).filter(Boolean))
+  ).filter(e => e !== creator);
+
+  const isDraft = task.taskType === 'html_draft';
+  const subject = `[KIS 업무 요청] ${task.title}`;
+  const desc = (task.description || '').trim();
+  const html = `
+    <div style="font-family: sans-serif; padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; max-width: 600px;">
+      <h2 style="color: #4f46e5; margin-top: 0;">새 업무 요청이 도착했습니다</h2>
+      <p><strong>요청자:</strong> ${escapeHtml(task.creatorName || '')} (${escapeHtml(task.creatorDept || '')})</p>
+      <p><strong>업무 제목:</strong> ${escapeHtml(task.title)}</p>
+      <p><strong>제출 마감:</strong> ${escapeHtml(task.deadline || '미지정')}</p>
+      ${isDraft ? '<p style="color:#4338ca;"><strong>※ 기안문 연동 업무:</strong> 입력하신 내용은 요청자가 기안문 [붙임] 표로 취합하여 결재 상신합니다.</p>' : ''}
+      ${desc ? `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; white-space:pre-wrap;">${escapeHtml(desc)}</div>` : ''}
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+      <a href="${link}"
+         style="display: inline-block; background-color: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+         업무 확인 및 제출하러 가기
+      </a>
+      <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">버튼이 열리지 않으면 아래 주소를 복사하여 접속하세요.<br/>${escapeHtml(link)}</p>
+    </div>
+  `;
+
+  const mailCol = collection(getDb(), 'mail');
+  const results = await Promise.allSettled(
+    recipients.map(to => setDoc(doc(mailCol), { to, message: { subject, html } }))
+  );
+  const failed = results.filter(r => r.status === 'rejected').length;
+  if (failed > 0) console.warn(`[DepartmentTaskService] 업무 요청 메일 ${failed}건 큐 등록 실패`);
+  const sent = results.length - failed;
+  if (sent > 0) {
+    try {
+      await setDoc(doc(getTasksCol(), task.id), { emailNotifiedAt: new Date().toISOString() }, { merge: true });
+    } catch {}
+  }
+  return { sent, failed };
 }
 
 /**
@@ -385,13 +511,14 @@ export async function updateDepartmentTaskStatus(
 
     await setDoc(docRef, updates, { merge: true });
 
-    if (status === 'completed' && prevData?.addToHandover) {
+    // 완료(completed)뿐 아니라 요청자가 [마감](closed) 처리해 업무를 종료한 경우에도 인수인계 타임라인에 반영
+    if ((status === 'completed' || status === 'closed') && prevData?.addToHandover) {
       try {
         await syncCompletedTaskToHandoverTimeline(taskId, {
           ...prevData,
           id: taskId,
-          status: 'completed',
-          completedAt: nowIso,
+          status,
+          completedAt: prevData.completedAt || nowIso,
         });
       } catch (hcErr) {
         console.warn('[DepartmentTaskService] 완료 상태 타임라인 자동 연동 경고:', hcErr);

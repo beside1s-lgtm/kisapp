@@ -15,7 +15,7 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getKisbusDb as db } from '@/lib/kisbus/firebase';
 import type { Teacher } from '@/lib/kisbus/types';
 import { cn } from '@/lib/kisbus/utils';
-import { Calendar, Download, Printer, RefreshCw, Settings, UserCheck, Plus, Trash2, ArrowUp, ArrowDown, Info, Link as LinkIcon, Sun, School, Edit3 } from 'lucide-react';
+import { Calendar, Download, Printer, RefreshCw, Settings, UserCheck, Plus, Trash2, ArrowUp, ArrowDown, Info, Link as LinkIcon, Sun, School, Edit3, Search, X } from 'lucide-react';
 import { getDocConfig } from '@/lib/services/settingsService';
 import * as xlsx from 'xlsx';
 
@@ -153,6 +153,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
     // Edit Slot State
     const [editTeacherName, setEditTeacherName] = useState('');
     const [editIsHoliday, setEditIsHoliday] = useState(false);
+    const [editTeacherSearch, setEditTeacherSearch] = useState('');
 
     // Temp Sequence & Holidays State
     const [tempSequence, setTempSequence] = useState<string[]>([]);
@@ -282,6 +283,8 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
             } else {
                 initAndSaveAllSemesters(DEFAULT_SEMESTERS, DEFAULT_TEACHER_SEQUENCE, DEFAULT_HOLIDAYS);
             }
+        }, (err) => {
+            console.warn('Morning gate duty snapshot error:', err);
         });
         return () => unsub();
     }, []);
@@ -609,6 +612,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
         setSelectedSlot({ weekIndex, dayKey, slot });
         setEditTeacherName(slot.teacherName);
         setEditIsHoliday(slot.isHoliday);
+        setEditTeacherSearch('');
         setIsEditSlotDialogOpen(true);
     };
 
@@ -718,6 +722,29 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
 
     const currentSemesterInfo = config.semesters[config.activeSemesterId] || DEFAULT_SEMESTERS['2026_1'];
     const currentScheduleRows = config.schedules[config.activeSemesterId] || [];
+
+    // 아침 등교 지도 근무 대상 등록 교사 통합 검색 풀 (등록 교사 + 순환 명단)
+    const morningTeacherPool = useMemo(() => {
+        const map = new Map<string, { id?: string; name: string }>();
+        (teachers || []).forEach(t => {
+            if (t?.name) map.set(t.name.trim(), { id: t.id, name: t.name.trim() });
+        });
+        (config.teacherSequence || []).forEach(name => {
+            if (name && !map.has(name.trim())) {
+                map.set(name.trim(), { name: name.trim() });
+            }
+        });
+        return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }, [teachers, config.teacherSequence]);
+
+    // 검색어에 따른 필터링된 교사 목록
+    const filteredSearchTeachers = useMemo(() => {
+        const query = editTeacherSearch.trim().toLowerCase().replace(/\s+/g, '');
+        if (!query) return morningTeacherPool;
+        return morningTeacherPool.filter(t => 
+            t.name.toLowerCase().replace(/\s+/g, '').includes(query)
+        );
+    }, [morningTeacherPool, editTeacherSearch]);
 
     // Continuity info for 2학기
     const prevTeacherInfoForContinuity = useMemo(() => {
@@ -1258,7 +1285,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
 
             {/* 4. Slot Edit Dialog */}
             <Dialog open={isEditSlotDialogOpen} onOpenChange={setIsEditSlotDialogOpen}>
-                <DialogContent className="sm:max-w-[400px]">
+                <DialogContent className="sm:max-w-[420px]">
                     <DialogHeader>
                         <DialogTitle className="text-base font-bold flex items-center gap-2">
                             <UserCheck className="w-5 h-5 text-indigo-600" />
@@ -1270,7 +1297,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </DialogHeader>
 
                     <div className="space-y-4 py-3 text-xs">
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <Switch 
                                 id="is-holiday-switch" 
                                 checked={editIsHoliday} 
@@ -1282,32 +1309,91 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         </div>
 
                         {!editIsHoliday && (
-                            <div className="space-y-2">
-                                <Label className="font-bold text-slate-700">근무 교사 성명</Label>
-                                <Input 
-                                    value={editTeacherName} 
-                                    onChange={e => setEditTeacherName(e.target.value)} 
-                                    placeholder="교사 성명 입력..." 
-                                    className="text-xs font-bold"
-                                />
-
-                                {teachers.length > 0 && (
-                                    <div className="space-y-1 pt-2">
-                                        <Label className="text-[11px] text-slate-500">등록 교사 중 선택:</Label>
-                                        <div className="flex flex-wrap gap-1 max-h-[120px] overflow-y-auto">
-                                            {teachers.map(t => (
-                                                <button
-                                                    key={t.id}
-                                                    type="button"
-                                                    onClick={() => setEditTeacherName(t.name)}
-                                                    className="px-2 py-0.5 rounded text-[11px] bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-900 border border-slate-200"
-                                                >
-                                                    {t.name}
-                                                </button>
-                                            ))}
-                                        </div>
+                            <div className="space-y-3">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="font-bold text-slate-700">근무 교사 성명</Label>
+                                        {editTeacherName && (
+                                            <span className="text-[11px] text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
+                                                선택: {editTeacherName}
+                                            </span>
+                                        )}
                                     </div>
-                                )}
+                                    <Input 
+                                        value={editTeacherName} 
+                                        onChange={e => setEditTeacherName(e.target.value)} 
+                                        placeholder="교사 성명 입력..." 
+                                        className="text-xs font-bold"
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-[11px] font-bold text-slate-700">아침 근무 대상 교사 검색:</Label>
+                                        <span className="text-[10px] text-slate-400">
+                                            {editTeacherSearch ? `검색 결과 ${filteredSearchTeachers.length}명` : `전체 등록 ${morningTeacherPool.length}명`}
+                                        </span>
+                                    </div>
+
+                                    {/* 교사 검색 입력창 */}
+                                    <div className="relative">
+                                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                        <Input 
+                                            value={editTeacherSearch}
+                                            onChange={e => setEditTeacherSearch(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    if (filteredSearchTeachers.length > 0) {
+                                                        setEditTeacherName(filteredSearchTeachers[0].name);
+                                                    }
+                                                }
+                                            }}
+                                            placeholder="교사 이름 검색 (예: 이윤미, 김주연)..."
+                                            className="text-xs pl-8 pr-7 h-8 bg-slate-50 focus:bg-white"
+                                        />
+                                        {editTeacherSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditTeacherSearch('')}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                                                title="검색어 지우기"
+                                            >
+                                                <X className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {/* 등록 교사 칩 목록 */}
+                                    <div className="flex flex-wrap gap-1 max-h-[140px] overflow-y-auto p-1.5 bg-slate-50/80 rounded-xl border border-slate-200">
+                                        {filteredSearchTeachers.length === 0 ? (
+                                            <div className="w-full text-center py-3 text-slate-400 text-[11px]">
+                                                &apos;{editTeacherSearch}&apos; 교사를 찾을 수 없습니다.
+                                                <p className="text-[10px] text-slate-400 mt-0.5">상단 입력창에 직접 입력하여 지정할 수 있습니다.</p>
+                                            </div>
+                                        ) : (
+                                            filteredSearchTeachers.map(t => {
+                                                const isSelected = editTeacherName.trim() === t.name;
+                                                return (
+                                                    <button
+                                                        key={t.id || t.name}
+                                                        type="button"
+                                                        onClick={() => setEditTeacherName(t.name)}
+                                                        className={cn(
+                                                            "px-2 py-1 rounded-md text-[11px] font-medium transition flex items-center gap-1 cursor-pointer",
+                                                            isSelected
+                                                                ? "bg-indigo-600 text-white font-bold shadow-xs border border-indigo-700"
+                                                                : "bg-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 border border-slate-200 hover:border-indigo-200"
+                                                        )}
+                                                    >
+                                                        {t.name}
+                                                        {isSelected && <span className="text-[10px]">✓</span>}
+                                                    </button>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </div>

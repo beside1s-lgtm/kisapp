@@ -79,6 +79,8 @@ export function SubmitDepartmentTaskDialog({
   const [note, setNote] = useState('');
   const [selectedGrade, setSelectedGrade] = useState<string>('1');
   const [scenarios, setScenarios] = useState<TaskScenarioItem[]>([]);
+  // 기안문 붙임 문서 자동 생성형(html_draft): 요청자가 정한 컬럼 기준 입력 행
+  const [draftRows, setDraftRows] = useState<Array<Record<string, string>>>([{}]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 업무 위임(다른 교사에게 넘기기) 상태
@@ -181,6 +183,12 @@ export function SubmitDepartmentTaskDialog({
       const initialGrade = existingSubmission?.grade ? String(existingSubmission.grade) : (assignedGradeForMe || '1');
       setSelectedGrade(initialGrade);
 
+      setDraftRows(
+        existingSubmission?.tableRows && existingSubmission.tableRows.length > 0
+          ? existingSubmission.tableRows.map(r => ({ ...r }))
+          : [{}]
+      );
+
       if (existingSubmission) {
         setNote(existingSubmission.note || '');
         setLinkUrl(existingSubmission.linkUrl || '');
@@ -224,6 +232,19 @@ export function SubmitDepartmentTaskDialog({
 
   // 전체 요일별/시간대별 체육행사 일정표 연동
   const eventSchedules = task.eventSchedules || [];
+
+  // 기안문 붙임 문서 자동 생성형 여부 및 컬럼 정의
+  const isDraftTable = task.taskType === 'html_draft' || task.sheetsConfig?.mode === 'html_draft';
+  const draftColumnDefs: Array<{ id: string; name: string; guide?: string }> =
+    task.sheetsConfig?.columnDefs && task.sheetsConfig.columnDefs.length > 0
+      ? task.sheetsConfig.columnDefs
+      : (task.sheetsConfig?.columns || []).map(name => ({ id: name, name }));
+
+  const handleAddDraftRow = () => setDraftRows(prev => [...prev, {}]);
+  const handleRemoveDraftRow = (idx: number) =>
+    setDraftRows(prev => (prev.length <= 1 ? [{}] : prev.filter((_, i) => i !== idx)));
+  const handleUpdateDraftCell = (idx: number, colId: string, value: string) =>
+    setDraftRows(prev => prev.map((r, i) => (i === idx ? { ...r, [colId]: value } : r)));
 
   const handleAddScenario = () => {
     setScenarios(prev => [
@@ -309,7 +330,15 @@ export function SubmitDepartmentTaskDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
+    const filledDraftRows = isDraftTable
+      ? draftRows.filter(r => draftColumnDefs.some(c => (r[c.id] || '').trim() !== ''))
+      : [];
+    if (isDraftTable && filledDraftRows.length === 0) {
+      toast({ variant: 'destructive', title: '입력 필요', description: '취합 표에 최소 1행 이상 내용을 입력해주세요.' });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       let fileUrl = existingSubmission?.fileUrl;
@@ -336,8 +365,15 @@ export function SubmitDepartmentTaskDialog({
         linkUrl: linkUrl.trim() || undefined,
         linkTitle: linkTitle.trim() || (linkUrl.trim() ? '캔바/웹 발표자료' : undefined),
         note: note.trim(),
-        grade: selectedGrade || myAssignedGrade || undefined,
-        scenarios: scenarios.filter(s => s.program.trim() !== ''),
+        grade: isDraftTable ? undefined : (selectedGrade || myAssignedGrade || undefined),
+        scenarios: isDraftTable ? [] : scenarios.filter(s => s.program.trim() !== ''),
+        ...(isDraftTable
+          ? {
+              tableRows: filledDraftRows.map(r =>
+                Object.fromEntries(draftColumnDefs.map(c => [c.id, (r[c.id] || '').trim()]))
+              ),
+            }
+          : {}),
       };
 
       const res = await submitDepartmentTaskResponse(task.id, submission);
@@ -347,10 +383,15 @@ export function SubmitDepartmentTaskDialog({
             title: '확인 완료', 
             description: note.trim() ? '작성하신 의견과 함께 확인 완료되었습니다.' : '확인 완료 처리되었습니다.' 
           });
+        } else if (isDraftTable) {
+          toast({
+            title: '취합 표 제출 완료',
+            description: `${filledDraftRows.length}행이 제출되었습니다. 요청자가 기안문 [붙임] 표로 취합합니다.`
+          });
         } else {
-          toast({ 
-            title: '세부계획 제출 완료', 
-            description: `${selectedGrade}학년 세부 운영계획이 정상적으로 제출되었습니다.` 
+          toast({
+            title: '세부계획 제출 완료',
+            description: `${selectedGrade}학년 세부 운영계획이 정상적으로 제출되었습니다.`
           });
         }
         onOpenChange(false);
@@ -725,6 +766,7 @@ export function SubmitDepartmentTaskDialog({
             </div>
           ) : (
             <>
+              {!isDraftTable && (<>
               {/* 대상 학년 선택 */}
               <div className="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                 <Label className="text-xs font-bold text-slate-700 shrink-0">작성 학년 구분:</Label>
@@ -828,12 +870,77 @@ export function SubmitDepartmentTaskDialog({
                   )}
                 </div>
               </div>
+              </>)}
+
+              {isDraftTable && (
+                <div className="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                      1. 취합 표 입력 ({draftRows.length}행)
+                    </Label>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddDraftRow}
+                      className="h-7 px-2 text-[11px] font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                    >
+                      <Plus className="w-3 h-3 mr-1" />
+                      행 추가
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-indigo-800 leading-tight">
+                    입력한 행은 요청자가 [기안문 상신]을 누르면 기안문 [붙임] 취합표에 그대로 들어갑니다. 여러 건이면 행을 추가하세요.
+                  </p>
+                  <div className="overflow-x-auto rounded-lg border border-indigo-100 bg-white">
+                    <table className="w-full text-xs">
+                      <thead className="bg-indigo-50 text-indigo-900">
+                        <tr>
+                          <th className="px-2 py-1.5 text-center w-8 font-bold">#</th>
+                          {draftColumnDefs.map(col => (
+                            <th key={col.id} className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{col.name}</th>
+                          ))}
+                          <th className="w-8" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {draftRows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            <td className="px-2 py-1 text-center text-slate-400">{rIdx + 1}</td>
+                            {draftColumnDefs.map(col => (
+                              <td key={col.id} className="px-1 py-1 min-w-[120px]">
+                                <Input
+                                  value={row[col.id] || ''}
+                                  onChange={e => handleUpdateDraftCell(rIdx, col.id, e.target.value)}
+                                  placeholder={col.guide || col.name}
+                                  className="h-7 text-xs"
+                                />
+                              </td>
+                            ))}
+                            <td className="px-1 py-1 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveDraftRow(rIdx)}
+                                className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                title="행 삭제"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               {/* 2. PPT 파일 첨부 및 캔바(Canva)/웹 링크 연결 영역 */}
               <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80 space-y-3">
                 <Label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
                   <Presentation className="w-3.5 h-3.5 text-indigo-600" />
-                  2. 행사 진행용 PPT 파일 첨부 또는 캔바(Canva) 웹 링크 연결
+                  {isDraftTable ? '2. 참고 파일 첨부 또는 웹 링크 (선택)' : '2. 행사 진행용 PPT 파일 첨부 또는 캔바(Canva) 웹 링크 연결'}
                 </Label>
                 
                 {/* 기존 파일 확인 */}
@@ -901,7 +1008,9 @@ export function SubmitDepartmentTaskDialog({
             <Textarea
               value={note}
               onChange={e => setNote(e.target.value)}
-              placeholder="체육교사 또는 주최 부서에 전달할 학년별 특이사항(학생 건강 주의자, 시설 사용 조율 등)을 입력하세요."
+              placeholder={isDraftTable
+                ? '요청자에게 전달할 특이사항이 있으면 입력하세요. (선택)'
+                : '체육교사 또는 주최 부서에 전달할 학년별 특이사항(학생 건강 주의자, 시설 사용 조율 등)을 입력하세요.'}
               rows={2}
               className="text-xs resize-none"
             />
@@ -932,7 +1041,11 @@ export function SubmitDepartmentTaskDialog({
               ) : (
                 <>
                   <FileUp className="w-3.5 h-3.5" />
-                  <span>{existingSubmission ? `${selectedGrade}학년 세부계획 수정 제출` : `${selectedGrade}학년 세부계획 제출하기`}</span>
+                  <span>
+                    {isDraftTable
+                      ? (existingSubmission ? '취합 표 수정 제출' : '취합 표 제출하기')
+                      : (existingSubmission ? `${selectedGrade}학년 세부계획 수정 제출` : `${selectedGrade}학년 세부계획 제출하기`)}
+                  </span>
                 </>
               )}
             </Button>

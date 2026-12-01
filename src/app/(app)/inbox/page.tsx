@@ -16,9 +16,12 @@ import {
   onAfterschoolTimerUpdate,
   onDocConfigUpdate
 } from "@/lib/services/settingsService";
-import { 
-  onDepartmentTasksUpdate 
+import {
+  onDepartmentTasksUpdate,
+  markDepartmentTaskRead,
+  isDepartmentTaskUnreadFor
 } from "@/lib/services/departmentTaskService";
+import { OPEN_DEPT_TASK_EVENT } from "@/components/tasks/DepartmentTaskRequestWatcher";
 import {
   onDepartmentWeeklySchedulesUpdate,
   deleteDepartmentWeeklySchedule,
@@ -41,7 +44,7 @@ import {
   SlidersHorizontal, Repeat, BellRing
 } from "lucide-react";
 import { calculateCurrentRoutineCycle, formatDateToYYYYMMDD } from "@/lib/routineTaskUtils";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -163,6 +166,64 @@ export default function InboxPage() {
         });
         return () => unsub();
     }, []);
+
+    // 1-0. 업무 바로가기 (이메일 링크 /inbox?task=<id>, 오른쪽 하단 '업무 요청' 알림 클릭)
+    const [pendingOpenTaskId, setPendingOpenTaskId] = useState<string | null>(null);
+    useEffect(() => {
+        const param = new URLSearchParams(window.location.search).get('task');
+        if (param) setPendingOpenTaskId(param);
+        const onOpen = (e: Event) => {
+            const id = (e as CustomEvent<{ taskId?: string }>).detail?.taskId;
+            setPendingOpenTaskId(id || 'assigned');
+        };
+        window.addEventListener(OPEN_DEPT_TASK_EVENT, onOpen);
+        return () => window.removeEventListener(OPEN_DEPT_TASK_EVENT, onOpen);
+    }, []);
+    useEffect(() => {
+        if (!pendingOpenTaskId || !profile?.email) return;
+        const myEmail = profile.email.toLowerCase();
+        const clearParam = () => {
+            setPendingOpenTaskId(null);
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('task')) {
+                url.searchParams.delete('task');
+                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+            }
+        };
+        if (pendingOpenTaskId === 'assigned') {
+            setActiveTaskSubTab('assigned');
+            clearParam();
+            return;
+        }
+        if (deptTasks.length === 0) return; // 구독 데이터 도착 대기
+        const target = deptTasks.find(t => t.id === pendingOpenTaskId);
+        if (!target) {
+            toast({ variant: 'destructive', title: '업무를 찾을 수 없음', description: '삭제되었거나 접근할 수 없는 업무입니다.' });
+            clearParam();
+            return;
+        }
+        if (target.targetEmails?.some(e => e.toLowerCase() === myEmail)) {
+            setActiveTaskSubTab('assigned');
+            setSubmittingTask(target);
+        } else if (target.creatorEmail?.toLowerCase() === myEmail || profile?.isAdmin) {
+            setActiveTaskSubTab('created');
+            setViewingSubmissionsTask(target);
+        } else {
+            toast({ variant: 'destructive', title: '할당 대상 아님', description: '이 업무의 할당 대상자가 아닙니다.' });
+        }
+        clearParam();
+    }, [pendingOpenTaskId, deptTasks, profile?.email, profile?.isAdmin, toast]);
+
+    // 1-0-1. 수신 교사가 업무 제출 창을 열면 '확인함'으로 기록 → NEW 배지 / 하단 알림 해제
+    const markedReadRef = useRef<Set<string>>(new Set());
+    useEffect(() => {
+        const myEmail = profile?.email?.toLowerCase() || '';
+        if (!submittingTask || !myEmail) return;
+        if (!isDepartmentTaskUnreadFor(submittingTask, myEmail)) return;
+        if (markedReadRef.current.has(submittingTask.id)) return;
+        markedReadRef.current.add(submittingTask.id);
+        markDepartmentTaskRead(submittingTask.id, myEmail);
+    }, [submittingTask, profile?.email]);
 
     // 1-1. 부서별 주간 일정 및 학사 일정 실시간 구독
     useEffect(() => {
@@ -1346,6 +1407,7 @@ export default function InboxPage() {
                                     const myEmail = profile?.email?.toLowerCase() || '';
                                     // 내가 대상자(targetEmails)에 포함되어 있는 모든 업무를 '나에게 할당된 업무'로 표시 (본인이 직접 할당한 경우도 포함)
                                     const assignedCount = deptTasks.filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail)).length;
+                                    const unreadAssignedCount = deptTasks.filter(t => isDepartmentTaskUnreadFor(t, myEmail)).length;
                                     const createdCount = deptTasks.filter(t => t.creatorEmail?.toLowerCase() === myEmail || myBelongingInfo.isHead || profile?.isAdmin).length;
 
                                     return (
@@ -1366,6 +1428,11 @@ export default function InboxPage() {
                                                 <Badge className={cn("px-1 py-0 text-[9px] h-3.5 leading-none font-bold shrink-0", activeTaskSubTab === 'assigned' ? "bg-white text-indigo-700" : "bg-slate-300 text-slate-800")}>
                                                     {assignedCount}
                                                 </Badge>
+                                                {unreadAssignedCount > 0 && (
+                                                    <Badge className="px-1 py-0 text-[9px] h-3.5 leading-none font-black shrink-0 bg-rose-500 text-white animate-pulse" title="확인하지 않은 새 업무 요청">
+                                                        NEW {unreadAssignedCount}
+                                                    </Badge>
+                                                )}
                                             </button>
 
                                             <button
@@ -1421,14 +1488,28 @@ export default function InboxPage() {
                                         {myAssignedList.map((task) => {
                                             const sub = task.submissions?.[myEmail];
                                             const isSubmitted = !!sub;
+                                            const isUnread = isDepartmentTaskUnreadFor(task, myEmail);
 
                                             return (
                                                 <div 
                                                     key={task.id} 
-                                                    className="p-2 rounded-xl border border-slate-200 bg-white shadow-xs hover:border-indigo-300 transition-all flex items-center justify-between gap-2"
+                                                    className={cn(
+                                                        "p-2 rounded-xl border bg-white shadow-xs hover:border-indigo-300 transition-all flex items-center justify-between gap-2",
+                                                        isUnread ? "border-rose-300 ring-1 ring-rose-200" : "border-slate-200"
+                                                    )}
                                                 >
                                                     <div className="space-y-0.5 min-w-0 flex-1">
                                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                                            {isUnread && (
+                                                                <Badge className="bg-rose-500 text-white text-[9px] px-1 py-0 font-black">
+                                                                    NEW
+                                                                </Badge>
+                                                            )}
+                                                            {task.taskType === 'html_draft' && (
+                                                                <Badge className="bg-indigo-100 text-indigo-700 border-0 text-[9px] px-1 py-0 font-bold" title="입력 내용이 기안문 [붙임] 표로 취합됩니다">
+                                                                    기안 연동
+                                                                </Badge>
+                                                            )}
                                                             {task.category === 'routine' && (
                                                                 <Badge className="bg-purple-600 text-white text-[9px] px-1 py-0 font-bold flex items-center gap-0.5">
                                                                     <Repeat className="w-2.5 h-2.5" />

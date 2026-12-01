@@ -31,6 +31,8 @@ interface DriveFilingHandoverCardProps {
   folderHelpText?: string;
   handoverLabel?: string;
   handoverHelpText?: string;
+  /** true면 하단 인수인계 체크박스를 숨김 (단계별 안내에서 폴더만 따로 묻는 경우) */
+  hideHandover?: boolean;
 }
 
 export function DriveFilingHandoverCard({
@@ -47,6 +49,7 @@ export function DriveFilingHandoverCard({
   folderHelpText,
   handoverLabel = '인수인계 타임라인에 추가',
   handoverHelpText = '결재 완료 시 학년 말 인수인계 타임라인(문서 제목·생성일자)에 자동 추가됩니다.',
+  hideHandover = false,
 }: DriveFilingHandoverCardProps) {
   const myAssignedOptions = useMemo(
     () => options.filter(o => o.isAssignedToUser),
@@ -180,6 +183,7 @@ export function DriveFilingHandoverCard({
       </div>
 
       {/* 하단: 인수인계 타임라인에 추가 체크박스 (기본 해제: 이미 인수인계에 있는 업무와 중복 방지) */}
+      {!hideHandover && (
       <div className="pt-2.5 border-t border-slate-200/80 space-y-1">
         <div className="flex items-center gap-2">
           <Checkbox
@@ -199,6 +203,7 @@ export function DriveFilingHandoverCard({
           {handoverHelpText}
         </p>
       </div>
+      )}
     </div>
   );
 }

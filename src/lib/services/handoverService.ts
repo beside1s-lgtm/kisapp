@@ -285,7 +285,7 @@ export async function getHandoverPoolForTeacher(
     const snap3 = await getDocs(q3);
     snap3.forEach(d => {
       const taskData = d.data() as DepartmentTask;
-      if (taskData.addToHandover && taskData.status === 'completed') {
+      if (taskData.addToHandover && (taskData.status === 'completed' || taskData.status === 'closed')) {
         const key = `task_${d.id}`;
         if (!itemsMap.has(key)) {
           const { createdDateStr, createdIso, schoolYear } = resolveApprovalDocCreatedMeta(
