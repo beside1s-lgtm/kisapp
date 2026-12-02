@@ -1030,9 +1030,10 @@ export default function RecordInput({
               </div>
             </div>
 
-            {/* 2행: 학년 / 반 / 그룹 / 날짜 / 종목 / 다운로드 / 전체저장 / 접기 */}
+            {/* 2행: 학년 / 반 / 그룹 / 날짜 / 종목 / 다운로드 / 전체저장 / 접기
+                (숨은 좌우 스크롤 대신 줄바꿈: 마우스·터치 모두에서 모든 버튼이 보이도록) */}
             {activeTab === 'batch' ? (
-              <div className="flex items-center gap-1 w-full justify-between flex-nowrap overflow-x-auto no-scrollbar py-0.5">
+              <div className="flex flex-wrap items-center gap-1 w-full py-0.5">
                 {renderPeriodSelect(true)}
 
                 <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
@@ -1107,7 +1108,7 @@ export default function RecordInput({
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsToolbarCollapsed(true)}
-                  className="h-7 w-6 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center"
+                  className="h-7 w-6 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center ml-auto"
                   title="필터 툴바 접기 (화면 세로 공간 확보)"
                 >
                   <ChevronUp className="w-3.5 h-3.5" />

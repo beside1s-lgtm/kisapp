@@ -409,7 +409,7 @@ export default function ClassAnalytics({
     <div className="w-full h-full flex flex-col flex-1 min-h-0 space-y-1 sm:space-y-1.5 overflow-hidden">
       {/* 슬림 검색 및 필터 컨트롤 바 (물리적 shrink-0 고정) */}
       <div className="shrink-0 z-20 pt-0 pb-1 px-0.5">
-        <div className="flex items-center gap-1 sm:gap-1.5 bg-white p-1.5 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-xs w-full flex-nowrap overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 sm:gap-1.5 bg-white p-1.5 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-xs w-full flex-wrap">
           <Input 
             placeholder="학생 이름" 
             value={searchTerm} 

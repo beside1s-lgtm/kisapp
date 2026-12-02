@@ -341,9 +341,9 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
             <AddSportDialog onAddItem={handleAddItem} allItems={items} onRefresh={refreshItems} />
             <AddCustomItemDialog onAddItem={handleAddItem} />
 
-            <div className="flex flex-col items-end gap-2 ml-auto">
+            <div className="flex flex-col items-start sm:items-end gap-2 w-full sm:w-auto min-w-0 sm:ml-auto">
                 {schoolSettings?.measurementPeriods?.length > 0 && (
-                  <div className="flex flex-wrap justify-end gap-2 mb-1">
+                  <div className="flex flex-wrap justify-start sm:justify-end gap-2 mb-1">
                     {schoolSettings.measurementPeriods.map((p: any) => (
                       <Badge key={p.id} variant="secondary" className="text-[10px] px-1.5 py-0 h-5 bg-primary/10 text-primary border-primary/20">
                         {p.name} ({p.startDate.split('-').slice(1).join('/')}~)
@@ -351,8 +351,8 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
                     ))}
                   </div>
                 )}
-                <div className="flex gap-2">
-                    <SchoolPeriodDialog 
+                <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <SchoolPeriodDialog
                       school={schoolSettings} 
                       onUpdate={handleUpdateSchoolPeriods} 
                       items={items} 
