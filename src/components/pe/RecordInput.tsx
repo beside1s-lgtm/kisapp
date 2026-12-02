@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { addOrUpdateRecord, addOrUpdateRecords } from '@/lib/services/peService';
-import { Student, MeasurementItem, MeasurementRecord, TeamGroup, SportsClub } from '@/lib/pe/types';
+import { addOrUpdateRecord, addOrUpdateRecords, getSchoolByName } from '@/lib/services/peService';
+import { Student, MeasurementItem, MeasurementRecord, TeamGroup, SportsClub, MeasurementPeriod } from '@/lib/pe/types';
 import { exportToExcel } from '@/lib/services/peService';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -61,8 +61,12 @@ import {
   Check,
   Clock,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -157,6 +161,15 @@ export default function RecordInput({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
+  // 우측 측정 가이드 & 기준표 패널 접기
+  const [isGuideCollapsed, setIsGuideCollapsed] = useState(false);
+
+  // 여러 종목 한 화면 입력 모드
+  const [isMultiItemMode, setIsMultiItemMode] = useState(false);
+  const [multiItemNames, setMultiItemNames] = useState<string[]>([]);
+  const [multiRecords, setMultiRecords] = useState<{ [studentId: string]: { [itemName: string]: { value?: string; height?: string; weight?: string } } }>({});
+  const [multiSavedKeys, setMultiSavedKeys] = useState<Set<string>>(new Set());
+
   // 검색 다이얼로그 상태
   const [isSelectionDialogOpen, setIsSelectionDialogOpen] = useState(false);
   const [foundStudents, setFoundStudents] = useState<Student[]>([]);
@@ -168,11 +181,83 @@ export default function RecordInput({
     }
   }, [grades, selectedGrade, selectedGroupId]);
 
+  // ── 측정 주간 ─────────────────────────────────────────────
+  // 학교 설정의 측정 주간(이름·기간·종목)을 골라 그 주간의 종목만 입력하고 진행률도 그 주간 기준으로 본다
+  const [measurementPeriods, setMeasurementPeriods] = useState<MeasurementPeriod[]>([]);
+  const [selectedPeriodId, setSelectedPeriodId] = useState('');
+  const periodAutoSelected = useRef(false);
+
   useEffect(() => {
-    if (activeItems.length > 0 && !batchRecordItem) {
-      setBatchRecordItem(activeItems[0].name);
+    getSchoolByName(school).then(s => {
+      setMeasurementPeriods(s?.measurementPeriods || []);
+    }).catch(console.error);
+  }, [school]);
+
+  const selectedPeriod = useMemo(
+    () => measurementPeriods.find(p => p.id === selectedPeriodId) || null,
+    [measurementPeriods, selectedPeriodId]
+  );
+
+  const parseYmd = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  };
+
+  // 주간을 고르면 측정일을 그 기간 안으로 맞춘다 (오늘이 기간 안이면 오늘, 아니면 시작일)
+  const applyPeriod = (periodId: string) => {
+    setSelectedPeriodId(periodId);
+    const p = measurementPeriods.find(x => x.id === periodId);
+    if (p?.startDate && p?.endDate) {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      setBatchRecordDate(today >= p.startDate && today <= p.endDate ? new Date() : parseYmd(p.startDate));
     }
-  }, [activeItems, batchRecordItem]);
+    setSavedIds(new Set());
+    setMultiSavedKeys(new Set());
+  };
+
+  // 처음 한 번: 오늘이 포함된 주간 → 가장 가까운 예정 주간 → 가장 최근 주간 순으로 자동 선택
+  useEffect(() => {
+    if (periodAutoSelected.current || measurementPeriods.length === 0) return;
+    periodAutoSelected.current = true;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const byStart = [...measurementPeriods].filter(p => p.startDate && p.endDate).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const current = byStart.find(p => p.startDate <= today && today <= p.endDate);
+    const upcoming = byStart.find(p => p.startDate > today);
+    const recent = [...byStart].reverse().find(p => p.endDate < today);
+    const pick = current || upcoming || recent;
+    if (pick) applyPeriod(pick.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measurementPeriods]);
+
+  // 입력 가능한 종목: 주간을 골랐으면 그 주간 종목, 아니면 기존 목록(측정 주간 종목 우선)
+  const inputItems = useMemo(() => {
+    if (!selectedPeriod) return activeItems;
+    const keys = new Set([...(selectedPeriod.items || []), ...(selectedPeriod.criteria?.itemNames || [])]);
+    const list = allItems.filter(i => !i.isArchived && (keys.has(i.name) || keys.has(i.id)));
+    // 같은 이름 종목이 여러 개 있으면 하나만
+    const seen = new Set<string>();
+    return list.filter(i => (seen.has(i.name) ? false : (seen.add(i.name), true)));
+  }, [selectedPeriod, activeItems, allItems]);
+
+  // 선택 종목이 현재 목록에 없으면 첫 종목으로, 여러 종목 선택도 목록 안의 것만 남긴다
+  useEffect(() => {
+    if (inputItems.length > 0 && !inputItems.some(i => i.name === batchRecordItem)) {
+      setBatchRecordItem(inputItems[0].name);
+    }
+    setMultiItemNames(prev => {
+      const allowed = prev.filter(n => inputItems.some(i => i.name === n));
+      return allowed.length === prev.length ? prev : allowed;
+    });
+  }, [inputItems, batchRecordItem]);
+
+  // 이 기록이 현재 진행률 기준(선택한 주간 또는 선택한 날짜)에 속하는지
+  const isRecordInScope = (r: MeasurementRecord, dateStr: string) => {
+    if (selectedPeriod) {
+      if (r.periodId) return r.periodId === selectedPeriod.id;
+      return r.date >= selectedPeriod.startDate && r.date <= selectedPeriod.endDate;
+    }
+    return r.date === dateStr;
+  };
 
   const selectedItemForBatch = useMemo(() => {
     return allItems.find(i => i.name === batchRecordItem);
@@ -218,6 +303,151 @@ export default function RecordInput({
     });
   }, [allStudents, selectedGrade, selectedClassNum, selectedGroupId, allTeamGroups, sportsClubs]);
 
+  // 여러 종목 입력 대상 종목 (선택 순서가 아닌 종목 목록 순서로 표시)
+  const multiItems = useMemo(() => {
+    return inputItems.filter(i => multiItemNames.includes(i.name));
+  }, [inputItems, multiItemNames]);
+
+  const toggleMultiItemMode = (on: boolean) => {
+    setIsMultiItemMode(on);
+    if (on) {
+      // 여러 종목 입력 화면에서는 가이드 & 기준표를 자동으로 접는다
+      setIsGuideCollapsed(true);
+      if (multiItemNames.length === 0) setMultiItemNames(selectedPeriod ? inputItems.map(i => i.name) : (batchRecordItem ? [batchRecordItem] : []));
+    } else {
+      setIsGuideCollapsed(false);
+    }
+  };
+
+  const toggleMultiItemName = (name: string, checked: boolean) => {
+    setMultiItemNames(prev => checked ? (prev.includes(name) ? prev : [...prev, name]) : prev.filter(n => n !== name));
+  };
+
+  const multiKey = (studentId: string, itemName: string) => `${studentId}::${itemName}`;
+
+  const updateMultiCell = (studentId: string, itemName: string, patch: { value?: string; height?: string; weight?: string }) => {
+    setMultiRecords(prev => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] || {}),
+        [itemName]: { ...(prev[studentId]?.[itemName] || {}), ...patch },
+      },
+    }));
+  };
+
+  // 종목별 이전 기록 (여러 종목 모드용)
+  const getPreviousRecordForItem = (studentId: string, item: MeasurementItem) => {
+    const list = allRecords.filter(r => r.studentId === studentId && (r.item === item.name || (r as any).itemId === item.id));
+    if (list.length === 0) return null;
+    return [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
+  };
+
+  // 같은 학생·종목·날짜 기록이 이미 있으면 그 문서를 덮어써서 중복 저장을 막는다
+  const existingRecordId = (studentId: string, itemName: string, dateStr: string): { id?: string } => {
+    const existing = allRecords.find(r => r.studentId === studentId && r.item === itemName && r.date === dateStr);
+    return existing ? { id: existing.id } : {};
+  };
+
+  // 입력 칸 → 저장할 기록 (값이 없거나 숫자가 아니면 null)
+  const buildMultiRecord = (studentId: string, item: MeasurementItem, dateStr: string) => {
+    const cell = multiRecords[studentId]?.[item.name];
+    if (!cell) return null;
+    let value: number;
+    let height: number | undefined;
+    let weight: number | undefined;
+    if (item.isCompound) {
+      if (!cell.height || !cell.weight) return null;
+      height = parseFloat(cell.height);
+      weight = parseFloat(cell.weight);
+      value = parseFloat(calculateBmi(cell.height, cell.weight));
+    } else {
+      if (!cell.value || cell.value.trim() === '') return null;
+      value = parseFloat(cell.value);
+    }
+    if (isNaN(value)) return null;
+    return {
+      ...existingRecordId(studentId, item.name, dateStr),
+      studentId,
+      school,
+      periodId: selectedPeriod?.id,
+      item: item.name,
+      date: dateStr,
+      value,
+      height,
+      weight,
+    };
+  };
+
+  // Firestore 일괄 쓰기 한도(500건)를 넘지 않도록 나눠 저장
+  const saveRecordsInChunks = async (records: any[]) => {
+    const saved: MeasurementRecord[] = [];
+    for (let i = 0; i < records.length; i += 400) {
+      saved.push(...await addOrUpdateRecords(records.slice(i, i + 400)));
+    }
+    return saved;
+  };
+
+  const handleMultiRowSave = async (studentId: string) => {
+    if (!batchRecordDate) return;
+    const dateStr = format(batchRecordDate, 'yyyy-MM-dd');
+    const toSave = multiItems.map(item => buildMultiRecord(studentId, item, dateStr)).filter(Boolean) as any[];
+    if (toSave.length === 0) {
+      toast({ variant: 'destructive', title: '저장할 기록이 없습니다.' });
+      return;
+    }
+    setSavingId(studentId);
+    try {
+      const updated = await saveRecordsInChunks(toSave);
+      onRecordUpdate(updated, 'update');
+      setMultiSavedKeys(prev => {
+        const next = new Set(prev);
+        toSave.forEach(r => next.add(multiKey(studentId, r.item)));
+        return next;
+      });
+      toast({ title: `${toSave.length}개 종목 저장 완료` });
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '저장 실패', description: e.message });
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleSaveMultiRecords = async () => {
+    if (!batchRecordDate) return;
+    if (multiItems.length === 0) {
+      toast({ variant: 'destructive', title: '입력할 종목을 선택해주세요.' });
+      return;
+    }
+    const dateStr = format(batchRecordDate, 'yyyy-MM-dd');
+    const toSave: any[] = [];
+    studentsForBatch.forEach(s => {
+      multiItems.forEach(item => {
+        const rec = buildMultiRecord(s.id, item, dateStr);
+        if (rec) toSave.push(rec);
+      });
+    });
+    if (toSave.length === 0) {
+      toast({ variant: 'destructive', title: '저장할 데이터가 없습니다.' });
+      return;
+    }
+    setIsBatchSubmitting(true);
+    try {
+      const updated = await saveRecordsInChunks(toSave);
+      onRecordUpdate(updated, 'update');
+      setMultiSavedKeys(prev => {
+        const next = new Set(prev);
+        toSave.forEach(r => next.add(multiKey(r.studentId, r.item)));
+        return next;
+      });
+      const studentCount = new Set(toSave.map(r => r.studentId)).size;
+      toast({ title: `${studentCount}명 · ${toSave.length}건 기록 일괄 저장 완료` });
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '일괄 저장 실패', description: e.message });
+    } finally {
+      setIsBatchSubmitting(false);
+    }
+  };
+
   // 이전 기록 가져오기 헬퍼 (단순 조회용)
   const getPreviousRecord = (studentId: string, itemName: string) => {
     const studentRecords = allRecords.filter(r => r.studentId === studentId && (r.item === itemName || (r as any).itemId === selectedItemForBatch?.id));
@@ -236,6 +466,28 @@ export default function RecordInput({
     if (total === 0) return { totalStudentsCount: 0, measuredCount: 0, unmeasuredCount: 0, progressPercent: 0 };
 
     let measured = 0;
+
+    // 여러 종목 모드: 선택한 종목을 모두 측정(입력·저장·해당 날짜 기록)한 학생 수
+    if (isMultiItemMode) {
+      if (multiItems.length === 0) return { totalStudentsCount: total, measuredCount: 0, unmeasuredCount: total, progressPercent: 0 };
+      studentsForBatch.forEach(s => {
+        const allDone = multiItems.every(item => {
+          const cell = multiRecords[s.id]?.[item.name];
+          const hasInput = item.isCompound ? Boolean(cell?.height && cell?.weight) : Boolean(cell?.value && cell.value.trim() !== '');
+          return hasInput || multiSavedKeys.has(`${s.id}::${item.name}`) || allRecords.some(r =>
+            r.studentId === s.id && (r.item === item.name || (r as any).itemId === item.id) && isRecordInScope(r, selectedDateStr)
+          );
+        });
+        if (allDone) measured++;
+      });
+      return {
+        totalStudentsCount: total,
+        measuredCount: measured,
+        unmeasuredCount: total - measured,
+        progressPercent: Math.round((measured / total) * 100),
+      };
+    }
+
     studentsForBatch.forEach(s => {
       const currentInput = batchRecords[s.id];
       const isSavedNow = savedIds.has(s.id);
@@ -249,7 +501,7 @@ export default function RecordInput({
       const hasRecordOnSelectedDate = allRecords.some(r =>
         r.studentId === s.id &&
         (r.item === batchRecordItem || (r as any).itemId === selectedItemForBatch?.id) &&
-        r.date === selectedDateStr
+        isRecordInScope(r, selectedDateStr)
       );
 
       if (isSavedNow || hasCurrentInput || hasRecordOnSelectedDate) {
@@ -264,7 +516,7 @@ export default function RecordInput({
       unmeasuredCount: total - measured,
       progressPercent: percent
     };
-  }, [studentsForBatch, batchRecords, savedIds, batchRecordItem, selectedItemForBatch, allRecords, selectedDateStr]);
+  }, [studentsForBatch, batchRecords, savedIds, batchRecordItem, selectedItemForBatch, allRecords, selectedDateStr, isMultiItemMode, multiItems, multiRecords, multiSavedKeys, selectedPeriod]);
 
   // 개별 저장
   const handleIndividualSave = async (studentId: string) => {
@@ -295,8 +547,10 @@ export default function RecordInput({
       }
 
       const rec = await addOrUpdateRecord({
+        ...existingRecordId(studentId, batchRecordItem, format(batchRecordDate, 'yyyy-MM-dd')),
         studentId,
         school,
+        periodId: selectedPeriod?.id,
         item: batchRecordItem,
         date: format(batchRecordDate, 'yyyy-MM-dd'),
         value: val,
@@ -331,8 +585,10 @@ export default function RecordInput({
           const bmi = parseFloat(calculateBmi(current.height, current.weight));
           if (!isNaN(bmi)) {
             toSave.push({
+              ...existingRecordId(s.id, batchRecordItem, dateStr),
               studentId: s.id,
               school,
+              periodId: selectedPeriod?.id,
               item: batchRecordItem,
               date: dateStr,
               value: bmi,
@@ -345,8 +601,10 @@ export default function RecordInput({
         const v = parseFloat(current.value);
         if (!isNaN(v)) {
           toSave.push({
+            ...existingRecordId(s.id, batchRecordItem, dateStr),
             studentId: s.id,
             school,
+            periodId: selectedPeriod?.id,
             item: batchRecordItem,
             date: dateStr,
             value: v,
@@ -377,6 +635,29 @@ export default function RecordInput({
   const handleDownloadTemplate = () => {
     if (studentsForBatch.length === 0) {
       toast({ variant: 'destructive', title: '다운로드 실패', description: '먼저 학년/반 또는 그룹을 선택해주세요.' });
+      return;
+    }
+    if (isMultiItemMode) {
+      if (multiItems.length === 0) {
+        toast({ variant: 'destructive', title: '다운로드 실패', description: '입력할 종목을 선택해주세요.' });
+        return;
+      }
+      const multiTemplate = studentsForBatch.map(s => {
+        const row: Record<string, any> = { '학년': s.grade, '반': s.classNum, '번호': s.studentNum, '이름': s.name };
+        multiItems.forEach(item => {
+          if (item.isCompound) {
+            row['키(cm)'] = '';
+            row['몸무게(kg)'] = '';
+          } else {
+            row[item.unit ? `${item.name}(${item.unit})` : item.name] = '';
+          }
+        });
+        row['비고'] = '';
+        return row;
+      });
+      const multiFilename = `${selectedGrade ? `${selectedGrade}학년_${selectedClassNum}반` : '그룹'}_여러종목_입력템플릿`;
+      exportToExcel(multiFilename, multiTemplate);
+      toast({ title: '템플릿 다운로드 완료' });
       return;
     }
     if (!batchRecordItem) {
@@ -435,6 +716,134 @@ export default function RecordInput({
     });
   };
 
+  // 측정 주간을 고른 경우 기간 밖 날짜는 달력에서 고를 수 없게 한다
+  const isOutsidePeriod = (date: Date) => {
+    if (!selectedPeriod?.startDate || !selectedPeriod?.endDate) return false;
+    const ymd = format(date, 'yyyy-MM-dd');
+    return ymd < selectedPeriod.startDate || ymd > selectedPeriod.endDate;
+  };
+
+  const periodRangeText = (p: MeasurementPeriod) =>
+    p.startDate && p.endDate ? `${p.startDate.substring(5).replace('-', '/')}~${p.endDate.substring(5).replace('-', '/')}` : '';
+
+  // 툴바 입력칸 공통: 글자 길이만큼만 차지
+  const toolbarFieldClass = "w-auto h-8 px-2 gap-0 text-xs font-bold bg-slate-50 border-slate-300 shrink-0 justify-center [&>svg]:hidden";
+
+  // 진행률이 무엇을 세는지 보여 주는 라벨 (날짜는 툴바에 이미 보이므로 주간이 없으면 종목만)
+  const progressItemText = isMultiItemMode ? `${multiItems.length}개 종목` : (batchRecordItem || '종목');
+  const progressLabel = selectedPeriod
+    ? `${selectedPeriod.name} · ${progressItemText}`
+    : progressItemText;
+  const progressTitle = selectedPeriod
+    ? `${selectedPeriod.name}(${selectedPeriod.startDate} ~ ${selectedPeriod.endDate}) 동안 ${isMultiItemMode ? `선택한 ${multiItems.length}개 종목을 모두` : `${batchRecordItem}을(를)`} 측정한 학생 수`
+    : `${selectedDateStr}에 ${isMultiItemMode ? `선택한 ${multiItems.length}개 종목을 모두` : `${batchRecordItem}을(를)`} 측정한 학생 수 (측정 주간 미지정)`;
+
+  // 측정 주간 선택
+  const renderPeriodSelect = (compact: boolean) => (
+    <Select value={selectedPeriodId || 'none'} onValueChange={v => applyPeriod(v === 'none' ? '' : v)}>
+      <SelectTrigger
+        className={cn(
+          "font-bold border-emerald-200 bg-emerald-50/70 text-emerald-900 shrink-0 [&>svg]:hidden",
+          compact ? "w-[64px] h-7 px-1 text-[11px]" : "w-auto max-w-[110px] h-8 px-2 gap-0 text-xs justify-center"
+        )}
+        title={selectedPeriod
+          ? `측정 주간: ${selectedPeriod.name} (${selectedPeriod.startDate} ~ ${selectedPeriod.endDate})`
+          : '측정 주간 미지정 — 누르면 측정 주간을 고를 수 있습니다'}
+      >
+        <span className="truncate whitespace-nowrap">
+          {selectedPeriod ? selectedPeriod.name : '주간X'}
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {measurementPeriods.map(p => (
+          <SelectItem key={p.id} value={p.id} className="text-xs font-bold">
+            {p.name} <span className="font-normal text-slate-500 ml-1">{periodRangeText(p)}</span>
+          </SelectItem>
+        ))}
+        <SelectItem value="none" className="text-xs text-slate-600">주간 미지정 (전체 종목)</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+
+  // 종목 선택 영역: 단일 종목 Select 또는 여러 종목 체크 목록 + 모드 전환 버튼
+  const renderItemPicker = (compact: boolean) => (
+    <>
+      {isMultiItemMode ? (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 truncate",
+                compact ? "w-[74px] h-7 px-1 text-[11px]" : "w-auto max-w-[140px] h-8 px-2 text-xs"
+              )}
+              title="입력할 종목 선택"
+            >
+              <ListChecks className="h-3.5 w-3.5 mr-1 shrink-0" />
+              <span className="truncate">
+                {multiItems.length === 0 ? '종목 선택' : compact ? `${multiItems.length}개` : `${multiItems.length}개 종목`}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-64 p-2">
+            <div className="flex items-center justify-between px-1 pb-1.5 mb-1 border-b border-slate-200">
+              <span className="text-xs font-black text-slate-800">입력할 종목 선택</span>
+              <div className="flex gap-1">
+                <button type="button" className="text-[10px] font-bold text-indigo-600 hover:underline" onClick={() => setMultiItemNames(inputItems.map(i => i.name))}>전체</button>
+                <span className="text-[10px] text-slate-300">|</span>
+                <button type="button" className="text-[10px] font-bold text-slate-500 hover:underline" onClick={() => setMultiItemNames([])}>해제</button>
+              </div>
+            </div>
+            <div className="max-h-72 overflow-y-auto space-y-0.5">
+              {inputItems.map(i => {
+                const checked = multiItemNames.includes(i.name);
+                return (
+                  <label key={i.id} className="flex items-center gap-2 px-1.5 py-1.5 rounded hover:bg-slate-100 cursor-pointer text-xs font-bold text-slate-700">
+                    <Checkbox checked={checked} onCheckedChange={v => toggleMultiItemName(i.name, !!v)} />
+                    <span className="truncate flex-1">{i.name}</span>
+                    {i.unit && <span className="text-[10px] font-medium text-slate-400">{i.unit}</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <Select value={batchRecordItem} onValueChange={setBatchRecordItem}>
+          <SelectTrigger className={cn(
+            "font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 [&>svg]:hidden",
+            compact ? "w-[74px] h-7 px-1 text-[11px]" : "w-auto max-w-[150px] h-8 px-2 gap-0 text-xs justify-center"
+          )} title={batchRecordItem || '종목 선택'}>
+            <span className={cn("truncate font-bold whitespace-nowrap", compact && "block w-full text-center")}>
+              {compact
+                ? (batchRecordItem ? (batchRecordItem.length > 5 ? batchRecordItem.slice(0, 5) : batchRecordItem) : "종목")
+                : (batchRecordItem || "종목 선택")}
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            {inputItems.map(i => <SelectItem key={i.id} value={i.name} className="text-xs font-bold">{i.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
+
+      {/* 한 종목 ↔ 여러 종목 입력 전환 */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => toggleMultiItemMode(!isMultiItemMode)}
+        title={isMultiItemMode ? '여러 종목 입력 중 (누르면 한 종목씩 입력으로 돌아가기)' : '여러 종목을 한 화면에서 입력'}
+        aria-label="여러 종목 입력"
+        className={cn(
+          "shrink-0 flex items-center justify-center font-bold",
+          compact ? "h-7 px-1.5 text-[11px]" : "h-8 w-8 p-0 text-xs",
+          isMultiItemMode ? "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 hover:text-white" : "border-slate-300 text-slate-700"
+        )}
+      >
+        {compact ? <span className="whitespace-nowrap">여러</span> : <Layers className="h-3.5 w-3.5" />}
+      </Button>
+    </>
+  );
+
   return (
     <div className="w-full h-full flex flex-col flex-1 min-h-0 space-y-1 sm:space-y-1.5 overflow-hidden">
       {/* 1. 상단 컨트롤 바 (필터, 날짜, 종목, 전체 저장, 진행률 요약 - 직선 접기 지원) */}
@@ -457,139 +866,127 @@ export default function RecordInput({
           {/* =========================================================================
               [데스크톱 뷰 (sm:flex)]: 탭 + 필터 컨트롤 + 진행률 요약 + 접기 1줄 완전 통합
              ========================================================================= */}
-          <div className="hidden sm:flex items-center justify-between gap-1.5 lg:gap-2 w-full flex-nowrap">
-            {/* 좌측: 모드 스위치 탭 + 배치 필터 컨트롤들 (인라인 1줄) */}
-            <div className="flex items-center gap-1.5 lg:gap-2 flex-1 min-w-0">
-              {/* 모드 탭 스위처 */}
-              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('batch')}
-                  className={cn(
-                    "px-2.5 py-1 text-xs font-bold rounded-md transition-all shrink-0",
-                    activeTab === 'batch' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  학급/팀별 기록
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('individual')}
-                  className={cn(
-                    "px-2.5 py-1 text-xs font-bold rounded-md transition-all shrink-0",
-                    activeTab === 'individual' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  개별 기록
-                </button>
-              </div>
-
-              {/* 학급/팀별 모드일 때 인라인 필터 컨트롤 (탭 옆 빈 공간 100% 활용) */}
-              {activeTab === 'batch' && (
-                <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                  {/* 학년 선택 */}
-                  <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
-                    <SelectTrigger className="w-[78px] lg:w-[88px] h-8 px-2 text-xs bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden">
-                      <span className="truncate block w-full text-center font-bold">{selectedGrade ? `${selectedGrade}학년` : "학년"}</span>
-                    </SelectTrigger>
-                    <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{g}학년</SelectItem>)}</SelectContent>
-                  </Select>
-
-                  {/* 반 선택 */}
-                  <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
-                    <SelectTrigger className="w-[68px] lg:w-[76px] h-8 px-2 text-xs bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden">
-                      <span className="truncate block w-full text-center font-bold">{selectedClassNum === 'all' ? "전체" : (selectedClassNum ? `${selectedClassNum}반` : "반")}</span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
-                      {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-
-                  {/* 그룹 선택 */}
-                  <Select value={selectedGroupId} onValueChange={v => { setSelectedGroupId(v); setSelectedGrade(''); }}>
-                    <SelectTrigger className="w-[82px] lg:w-[105px] h-8 px-2 text-xs bg-slate-50 font-medium border-slate-300 shrink-0 [&_svg]:hidden truncate">
-                      <span className="truncate block w-full text-center">
-                        {selectedGroupId 
-                          ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 5) || "그룹")
-                          : "그룹"}
-                      </span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allTeamGroups.concat(sportsClubs as any).map((g: any) => (
-                        <SelectItem key={g.id} value={g.id} className="text-xs">{g.description || g.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  {/* 날짜 선택 */}
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="h-8 px-2 text-xs font-medium bg-slate-50 border-slate-300 shrink-0 inline-flex items-center justify-center w-[78px] lg:w-[88px]"
-                      >
-                        <span className="tabular-nums whitespace-nowrap text-slate-700">
-                          {batchRecordDate ? format(batchRecordDate, "MM/dd") : "날짜"}
-                        </span>
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                      <Calendar mode="single" selected={batchRecordDate} onSelect={setBatchRecordDate} initialFocus />
-                    </PopoverContent>
-                  </Popover>
-
-                  {/* 종목 선택 (가변 너비로 여백 최소화) */}
-                  <Select value={batchRecordItem} onValueChange={setBatchRecordItem}>
-                    <SelectTrigger className="flex-1 min-w-[120px] max-w-[220px] h-8 px-2.5 text-xs font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 [&_svg]:hidden truncate">
-                      <span className="truncate block w-full text-center font-bold">
-                        {batchRecordItem || "종목 선택"}
-                      </span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeItems.map(i => <SelectItem key={i.id} value={i.name} className="text-xs font-bold">{i.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-
-                  {/* 엑셀 템플릿 다운로드 */}
-                  <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title="엑셀 템플릿 다운로드" className="h-8 w-8 lg:w-auto lg:px-2.5 p-0 border-slate-300 shrink-0 flex items-center justify-center">
-                    <Download className="h-3.5 w-3.5 text-slate-600 lg:mr-1" />
-                    <span className="hidden lg:inline text-xs">서식</span>
-                  </Button>
-
-                  {/* 전체 저장 */}
-                  <Button
-                    size="sm"
-                    onClick={handleSaveBatchRecords}
-                    disabled={isBatchSubmitting || studentsForBatch.length === 0}
-                    title="전체 저장"
-                    className="h-8 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 flex items-center justify-center shadow-2xs"
-                  >
-                    {isBatchSubmitting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Save className="h-3.5 w-3.5 mr-1" />
-                    )}
-                    <span className="text-xs whitespace-nowrap">전체 저장</span>
-                  </Button>
-                </div>
-              )}
+          <div className="hidden sm:flex items-center gap-1 w-full flex-nowrap">
+            {/* 모드 탭 스위처 (짧은 라벨) */}
+            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('batch')}
+                title="학급/팀별 기록"
+                className={cn(
+                  "px-2 py-1 text-xs font-bold rounded-md transition-all whitespace-nowrap",
+                  activeTab === 'batch' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                학급/팀
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('individual')}
+                title="개별 기록"
+                className={cn(
+                  "px-2 py-1 text-xs font-bold rounded-md transition-all whitespace-nowrap",
+                  activeTab === 'individual' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                개별
+              </button>
             </div>
 
-            {/* 우측: 진행률 요약 + 접기 버튼 */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-xs shrink-0 whitespace-nowrap">
-                <span className="text-slate-500 font-medium">진행:</span>
-                <span className="text-indigo-600 font-extrabold">{measuredCount} / {totalStudentsCount}명</span>
-                <span className="font-bold text-slate-700">({progressPercent}%)</span>
+            {/* 학급/팀별 모드: 각 칸은 글자 길이만큼만 차지 */}
+            {activeTab === 'batch' && (
+              <>
+                {/* 측정 주간 */}
+                {renderPeriodSelect(false)}
+
+                {/* 학년 */}
+                <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
+                  <SelectTrigger className={toolbarFieldClass} title="학년">
+                    <span className="whitespace-nowrap">{selectedGrade ? `${selectedGrade}학년` : "학년"}</span>
+                  </SelectTrigger>
+                  <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{g}학년</SelectItem>)}</SelectContent>
+                </Select>
+
+                {/* 반 */}
+                <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
+                  <SelectTrigger className={toolbarFieldClass} title="반">
+                    <span className="whitespace-nowrap">{selectedClassNum === 'all' ? "전체" : (selectedClassNum ? `${selectedClassNum}반` : "반")}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
+                    {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
+                  </SelectContent>
+                </Select>
+
+                {/* 그룹 */}
+                <Select value={selectedGroupId} onValueChange={v => { setSelectedGroupId(v); setSelectedGrade(''); }}>
+                  <SelectTrigger className={cn(toolbarFieldClass, "font-medium max-w-[90px]")} title="그룹(팀·클럽)">
+                    <span className="whitespace-nowrap truncate">
+                      {selectedGroupId
+                        ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 5) || "그룹")
+                        : "그룹"}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allTeamGroups.concat(sportsClubs as any).map((g: any) => (
+                      <SelectItem key={g.id} value={g.id} className="text-xs">{g.description || g.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {/* 측정일 */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn(toolbarFieldClass, "font-medium")} title="측정일">
+                      <span className="tabular-nums whitespace-nowrap text-slate-700">
+                        {batchRecordDate ? format(batchRecordDate, "MM/dd") : "날짜"}
+                      </span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar mode="single" selected={batchRecordDate} onSelect={setBatchRecordDate} disabled={isOutsidePeriod} defaultMonth={batchRecordDate} initialFocus />
+                  </PopoverContent>
+                </Popover>
+
+                {/* 종목 + 여러 종목 전환 */}
+                {renderItemPicker(false)}
+
+                {/* 엑셀 서식 */}
+                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title="엑셀 입력 서식 다운로드" className="h-8 w-8 p-0 border-slate-300 shrink-0 flex items-center justify-center">
+                  <Download className="h-3.5 w-3.5 text-slate-600" />
+                </Button>
+
+                {/* 전체 저장 */}
+                <Button
+                  size="sm"
+                  onClick={isMultiItemMode ? handleSaveMultiRecords : handleSaveBatchRecords}
+                  disabled={isBatchSubmitting || studentsForBatch.length === 0}
+                  title="전체 저장"
+                  className="h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 flex items-center justify-center shadow-2xs"
+                >
+                  {isBatchSubmitting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5 mr-1" />
+                  )}
+                  <span className="text-xs whitespace-nowrap">전체 저장</span>
+                </Button>
+              </>
+            )}
+
+            {/* 우측: 진행률 요약(공간이 모자라면 라벨부터 줄어듦) + 접기 */}
+            <div className="flex items-center gap-1 min-w-0 ml-auto">
+              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg text-xs whitespace-nowrap min-w-0" title={progressTitle}>
+                <span className="text-slate-500 font-semibold truncate min-w-0 max-w-[200px]">{progressLabel}</span>
+                <span className="text-indigo-600 font-extrabold shrink-0">{measuredCount}/{totalStudentsCount}명</span>
+                <span className="font-bold text-slate-700 shrink-0">({progressPercent}%)</span>
               </div>
 
-              {/* 툴바 접기 버튼 */}
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsToolbarCollapsed(true)}
-                className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center"
+                className="h-8 w-7 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center"
                 title="필터 툴바 접기 (화면 세로 공간 확보)"
               >
                 <ChevronUp className="w-4 h-4" />
@@ -626,8 +1023,8 @@ export default function RecordInput({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg text-[11px] shrink-0 whitespace-nowrap">
-                <span className="text-slate-500 font-medium">진행:</span>
+              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg text-[11px] min-w-0 whitespace-nowrap" title={progressTitle}>
+                <span className="text-slate-500 font-semibold max-w-[110px] truncate">{progressLabel}</span>
                 <span className="text-indigo-600 font-extrabold">{measuredCount} / {totalStudentsCount}명</span>
                 <span className="font-bold text-slate-700">({progressPercent}%)</span>
               </div>
@@ -636,6 +1033,8 @@ export default function RecordInput({
             {/* 2행: 학년 / 반 / 그룹 / 날짜 / 종목 / 다운로드 / 전체저장 / 접기 */}
             {activeTab === 'batch' ? (
               <div className="flex items-center gap-1 w-full justify-between flex-nowrap overflow-x-auto no-scrollbar py-0.5">
+                {renderPeriodSelect(true)}
+
                 <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
                   <SelectTrigger className="w-[44px] h-7 px-1 text-[11px] bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden">
                     <span className="truncate block w-full text-center font-bold">{selectedGrade ? `${selectedGrade}학년` : "학년"}</span>
@@ -680,20 +1079,11 @@ export default function RecordInput({
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="end">
-                    <Calendar mode="single" selected={batchRecordDate} onSelect={setBatchRecordDate} initialFocus />
+                    <Calendar mode="single" selected={batchRecordDate} onSelect={setBatchRecordDate} disabled={isOutsidePeriod} defaultMonth={batchRecordDate} initialFocus />
                   </PopoverContent>
                 </Popover>
 
-                <Select value={batchRecordItem} onValueChange={setBatchRecordItem}>
-                  <SelectTrigger className="w-[74px] h-7 px-1 text-[11px] font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 [&_svg]:hidden truncate">
-                    <span className="truncate block w-full text-center font-bold">
-                      {batchRecordItem ? (batchRecordItem.length > 5 ? batchRecordItem.slice(0, 5) : batchRecordItem) : "종목"}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeItems.map(i => <SelectItem key={i.id} value={i.name} className="text-xs font-bold">{i.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                {renderItemPicker(true)}
 
                 <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title="엑셀 템플릿 다운로드" className="h-7 w-7 p-0 border-slate-300 shrink-0 flex items-center justify-center">
                   <Download className="h-3.5 w-3.5 text-slate-600" />
@@ -701,7 +1091,7 @@ export default function RecordInput({
 
                 <Button
                   size="sm"
-                  onClick={handleSaveBatchRecords}
+                  onClick={isMultiItemMode ? handleSaveMultiRecords : handleSaveBatchRecords}
                   disabled={isBatchSubmitting || studentsForBatch.length === 0}
                   title="전체 저장"
                   className="h-7 w-7 p-0 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 flex items-center justify-center shadow-2xs"
@@ -730,12 +1120,152 @@ export default function RecordInput({
 
       {/* 2. 대화면 그리드 레이아웃: 좌측 컴팩트 테이블 (약 42%) vs 우측 대형 패널 (약 58%) */}
       {activeTab === 'batch' ? (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+        <div className={cn(
+          "flex-1 min-h-0 grid grid-cols-1 gap-3.5 overflow-hidden",
+          isGuideCollapsed ? "grid-rows-[minmax(0,1fr)_auto] lg:grid-rows-1 lg:grid-cols-[minmax(0,1fr)_36px]" : "lg:grid-cols-12"
+        )}>
           {/* =========================================================================
               좌측 패널: 학생 정보 옆 빈 공간 절반 축소 + 상단 헤더 고정 (lg:col-span-5)
+              가이드가 접히면 전체 폭 사용
              ========================================================================= */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col min-h-0">
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin transition-all">
+          <div className={cn(
+            "bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col min-h-0",
+            isGuideCollapsed ? "lg:col-span-1" : "lg:col-span-5"
+          )}>
+            <div className="flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin transition-all">
+              {isMultiItemMode ? (
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                  <tr className="h-10">
+                    <th className="sticky left-0 z-20 bg-slate-100 p-1 pl-2 min-w-[150px] w-[170px] whitespace-nowrap">학생 정보</th>
+                    {multiItems.map(item => (
+                      <th key={item.id} className={cn("text-center p-1 whitespace-nowrap border-l border-slate-200", item.isCompound ? "min-w-[170px]" : "min-w-[100px]")}>
+                        <div className="font-black text-slate-900 text-xs">{item.name}</div>
+                        <div className="text-[10px] font-medium text-slate-500">
+                          {item.isCompound ? '키(cm) / 몸무게(kg)' : (item.unit || '')}
+                        </div>
+                      </th>
+                    ))}
+                    <th className="w-14 text-center p-1 border-l border-slate-200">저장</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {multiItems.length > 0 && studentsForBatch.map((s, rowIdx) => {
+                    const isMale = s.gender === '남';
+                    const rowSaved = multiItems.every(item => multiSavedKeys.has(multiKey(s.id, item.name)));
+                    // Enter 키로 같은 종목의 다음 학생 칸으로 이동
+                    const focusNext = (e: React.KeyboardEvent<HTMLInputElement>, colKey: string) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      const next = document.querySelector<HTMLInputElement>(`[data-multi-cell="${rowIdx + 1}::${colKey}"]`);
+                      next?.focus();
+                      next?.select();
+                    };
+                    return (
+                      <tr key={s.id} className={cn("hover:bg-slate-50/80 transition-colors h-14", rowSaved && "bg-emerald-50/50")}>
+                        <td className={cn("sticky left-0 z-[5] p-1 pl-2", rowSaved ? "bg-emerald-50" : "bg-white")}>
+                          <div className="flex items-center gap-2">
+                            <Avatar className="w-9 h-9 rounded-lg shadow-2xs border border-slate-200 shrink-0">
+                              <AvatarImage src={s.photoUrl} className="object-cover" />
+                              <AvatarFallback className="text-xs font-black bg-slate-100 text-slate-700">{s.name ? s.name[0] : '학'}</AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="font-black text-xs sm:text-sm text-slate-900 leading-tight truncate">{s.name}</span>
+                                <span className={cn("text-[9px] font-bold px-1 rounded-full shrink-0", isMale ? "bg-blue-100 text-blue-700" : "bg-rose-100 text-rose-700")}>
+                                  {s.gender || '남'}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">{s.grade}-{s.classNum} {s.studentNum}번</p>
+                            </div>
+                          </div>
+                        </td>
+                        {multiItems.map(item => {
+                          const cell = multiRecords[s.id]?.[item.name] || {};
+                          const prev = getPreviousRecordForItem(s.id, item);
+                          const cellSaved = multiSavedKeys.has(multiKey(s.id, item.name));
+                          const bmiStr = item.isCompound ? calculateBmi(cell.height, cell.weight) : '';
+                          return (
+                            <td key={item.id} className={cn("p-1 text-center border-l border-slate-100", cellSaved && "bg-emerald-50/70")}>
+                              {item.isCompound ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <Input
+                                    type="number"
+                                    placeholder="키"
+                                    value={cell.height || ''}
+                                    data-multi-cell={`${rowIdx}::${item.name}::h`}
+                                    onKeyDown={e => focusNext(e, `${item.name}::h`)}
+                                    onChange={e => updateMultiCell(s.id, item.name, { height: e.target.value })}
+                                    className="text-center h-7 w-[60px] text-xs px-1 font-bold bg-white"
+                                  />
+                                  <Input
+                                    type="number"
+                                    placeholder="체중"
+                                    value={cell.weight || ''}
+                                    data-multi-cell={`${rowIdx}::${item.name}::w`}
+                                    onKeyDown={e => focusNext(e, `${item.name}::w`)}
+                                    onChange={e => updateMultiCell(s.id, item.name, { weight: e.target.value })}
+                                    className="text-center h-7 w-[60px] text-xs px-1 font-bold bg-white"
+                                  />
+                                </div>
+                              ) : (
+                                <Input
+                                  type="number"
+                                  placeholder="0.0"
+                                  value={cell.value || ''}
+                                  data-multi-cell={`${rowIdx}::${item.name}`}
+                                  onKeyDown={e => focusNext(e, item.name)}
+                                  onChange={e => updateMultiCell(s.id, item.name, { value: e.target.value })}
+                                  className="text-center w-[76px] mx-auto h-7 text-xs px-1 font-bold bg-white"
+                                />
+                              )}
+                              <p className="text-[9px] text-slate-400 mt-0.5 leading-tight whitespace-nowrap">
+                                {item.isCompound && bmiStr ? (
+                                  <span className="font-bold text-indigo-600">BMI {bmiStr}</span>
+                                ) : prev ? (
+                                  <>이전 <span className="font-bold text-blue-600">{prev.value}{item.unit || ''}</span> · {prev.date ? prev.date.substring(5) : ''}</>
+                                ) : '이전 기록 없음'}
+                              </p>
+                            </td>
+                          );
+                        })}
+                        <td className="p-1 text-center border-l border-slate-100">
+                          <Button
+                            variant={rowSaved ? "ghost" : "outline"}
+                            size="sm"
+                            onClick={() => handleMultiRowSave(s.id)}
+                            disabled={savingId === s.id}
+                            title="이 학생의 입력한 종목 모두 저장"
+                            className={cn(
+                              "h-7 px-1.5 text-[11px] font-bold rounded-lg border-slate-200 shadow-2xs",
+                              rowSaved && "text-emerald-600 bg-emerald-50 border-emerald-200"
+                            )}
+                          >
+                            {savingId === s.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : rowSaved ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Save className="h-3.5 w-3.5" />
+                            )}
+                            <span className="ml-0.5 hidden sm:inline">{rowSaved ? '완료' : '저장'}</span>
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {(multiItems.length === 0 || !studentsForBatch.length) && (
+                    <tr>
+                      <td colSpan={multiItems.length + 2} className="h-28 text-center text-xs text-slate-400">
+                        {!studentsForBatch.length
+                          ? '상단 필터에서 학년/반 또는 그룹을 선택해주세요.'
+                          : '상단의 종목 버튼을 눌러 입력할 종목을 체크해주세요.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+              ) : (
               <table className="w-full text-xs text-left border-collapse">
                 {/* 상단 테이블 헤더 고정 (sticky top-0) */}
                 <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
@@ -901,21 +1431,50 @@ export default function RecordInput({
                   )}
                 </tbody>
               </table>
+              )}
             </div>
           </div>
 
           {/* =========================================================================
-              우측 패널: 기준표 + 영상 (lg:col-span-7)
+              우측 패널: 기준표 + 영상 (lg:col-span-7) — 오른쪽으로 접기/펼치기
              ========================================================================= */}
+          {isGuideCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setIsGuideCollapsed(false)}
+              title="측정 가이드 & 기준표 펼치기"
+              className="flex lg:flex-col items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl lg:rounded-2xl shadow-2xs text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-300 transition-colors py-1.5 lg:py-3"
+            >
+              <ChevronLeft className="w-4 h-4 shrink-0 hidden lg:block" />
+              <ChevronUp className="w-4 h-4 shrink-0 lg:hidden" />
+              <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" />
+              <span className="text-[11px] font-black whitespace-nowrap lg:[writing-mode:vertical-rl] lg:tracking-widest">
+                측정 가이드 & 기준표
+              </span>
+            </button>
+          ) : (
           <div className="lg:col-span-7 flex flex-col min-h-0 overflow-y-auto overscroll-contain scrollbar-thin space-y-2 pb-2">
             {/* 상단 뷰 스위처 바 */}
-            <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-black text-slate-900">
+            <div className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-black text-slate-900 truncate">
                   {batchRecordItem || '종목'} 측정 가이드 & 기준표 ({selectedGrade || studentsForBatch[0]?.grade || '5'}학년)
                 </span>
               </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+              {/* 여러 종목 모드에서는 가이드에 보일 종목을 고른다 */}
+              {isMultiItemMode && multiItems.length > 0 && (
+                <Select value={batchRecordItem} onValueChange={setBatchRecordItem}>
+                  <SelectTrigger className="h-6 w-[110px] px-2 text-[11px] font-bold bg-slate-50 border-slate-200" title="가이드에 표시할 종목">
+                    <span className="truncate">{batchRecordItem || '종목'}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {multiItems.map(i => <SelectItem key={i.id} value={i.name} className="text-xs font-bold">{i.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
 
               {/* 뷰 스위처 토글 버튼들 */}
               <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -951,6 +1510,19 @@ export default function RecordInput({
                     영상만
                   </button>
                 )}
+              </div>
+
+              {/* 가이드 패널 오른쪽으로 접기 */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsGuideCollapsed(true)}
+                title="측정 가이드 & 기준표 접기"
+                className="h-6 w-6 p-0 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 flex items-center justify-center"
+              >
+                <ChevronRight className="w-4 h-4 hidden lg:block" />
+                <ChevronDown className="w-4 h-4 lg:hidden" />
+              </Button>
               </div>
             </div>
 
@@ -1188,6 +1760,7 @@ export default function RecordInput({
               )}
             </div>
           </div>
+          )}
         </div>
       ) : (
         /* 개별 학생 상세 측정 모드 */
@@ -1311,6 +1884,7 @@ export default function RecordInput({
                       if (isNaN(val)) throw new Error("Invalid value");
 
                       const rec = await addOrUpdateRecord({
+                        ...existingRecordId(selectedStudent.id, selectedItemName, format(recordDate, 'yyyy-MM-dd')),
                         studentId: selectedStudent.id,
                         school,
                         item: selectedItemName,

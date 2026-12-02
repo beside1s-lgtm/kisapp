@@ -72,7 +72,18 @@ const papsFactors: Record<string, string> = {
     '체질량지수(BMI)': '체질량지수(BMI)',
 };
 
-const factorOrder = ['번호', '이름', '성별', '심폐지구력', '유연성', '근력/근지구력', '순발력', '체질량지수(BMI)', '종합'];
+const factorOrder = ['학년', '반', '번호', '이름', '성별', '심폐지구력', '유연성', '근력/근지구력', '순발력', '체질량지수(BMI)', '종합'];
+
+// 정렬 시 비어 있는 값('-', 'N/A' 등)은 방향과 관계없이 항상 맨 아래로 보낸다
+const isEmptySortValue = (v: any) => v === null || v === undefined || v === '' || v === '-' || v === 'N/A';
+
+// 숫자(또는 '3등급'처럼 숫자로 시작하는 값)는 숫자로, 나머지는 한글 사전순으로 비교
+const compareMixedValues = (a: any, b: any) => {
+  const numA = typeof a === 'number' ? a : parseFloat(String(a));
+  const numB = typeof b === 'number' ? b : parseFloat(String(b));
+  if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+  return String(a).localeCompare(String(b), 'ko');
+};
 
 
 export default function RecordBrowser({
@@ -91,8 +102,9 @@ export default function RecordBrowser({
   const [dateFilter, setDateFilter] = useState<Date | 'latest' | undefined>('latest');
   const [viewType, setViewType] = useState<ViewType>('grade');
   
+  // 헤더 클릭 정렬(단일 기준). 같은 값끼리는 학년→반→번호→이름 순으로 정렬
   const [papsSort, setPapsSort] = useState<SortDescriptor[]>([
-    { column: '번호', direction: 'ascending'}
+    { column: '학년', direction: 'ascending'}
   ]);
 
 
@@ -103,7 +115,7 @@ export default function RecordBrowser({
   const [isDeleting, setIsDeleting] = useState(false);
   
   const [itemSort, setItemSort] = useState<SortDescriptor[]>([
-    { column: 'studentNum', direction: 'ascending' }
+    { column: 'grade', direction: 'ascending' }
   ]);
   
   const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
@@ -334,28 +346,25 @@ export default function RecordBrowser({
   }, [allStudents, allRecords, allItems, gradeFilter, classNumFilter, selectedClubId, sportsClubs, dateFilter, viewType]);
 
   const sortedPapsData = useMemo(() => {
-    if (!papsSort.length) return studentPapsTableData;
-    
-    return [...studentPapsTableData].sort((a, b) => {
-        for (const sort of papsSort) {
-            const { column, direction } = sort;
-            const valA = a[column];
-            const valB = b[column];
-            const isAsc = direction === 'ascending';
-            
-            const numA = parseFloat(String(valA));
-            const numB = parseFloat(String(valB));
+    const primary = papsSort[0];
+    const tiebreakers = ['학년', '반', '번호', '이름'];
 
-            let comparison = 0;
-            if (!isNaN(numA) && !isNaN(numB)) {
-                comparison = numA - numB;
-            } else {
-                comparison = String(valA).localeCompare(String(valB));
+    return [...studentPapsTableData].sort((a, b) => {
+        if (primary) {
+            const valA = a[primary.column];
+            const valB = b[primary.column];
+            const emptyA = isEmptySortValue(valA);
+            const emptyB = isEmptySortValue(valB);
+            if (emptyA !== emptyB) return emptyA ? 1 : -1;
+            if (!emptyA && !emptyB) {
+                const comparison = compareMixedValues(valA, valB);
+                if (comparison !== 0) return primary.direction === 'ascending' ? comparison : -comparison;
             }
-            
-            if (comparison !== 0) {
-                return isAsc ? comparison : -comparison;
-            }
+        }
+        for (const column of tiebreakers) {
+            if (primary?.column === column) continue;
+            const comparison = compareMixedValues(a[column] ?? '', b[column] ?? '');
+            if (comparison !== 0) return comparison;
         }
         return 0;
     });
@@ -696,59 +705,38 @@ export default function RecordBrowser({
 
   // 2단계: 다중 정렬 적용
   const sortedItemData = useMemo(() => {
-      if (!itemSort.length) return filteredItemData;
-      
+      const primary = itemSort[0];
+      const tiebreakers = ['grade', 'classNum', 'studentNum', 'name'];
+      const isTimeItem = allItems.find(i => i.name === selectedItem)?.recordType === 'time';
+
+      const getSortValue = (row: any, column: string) => {
+        if (column === 'value') return row.value ?? row.score;
+        if (row.periodItemScores && column in row.periodItemScores) return row.periodItemScores[column];
+        if (column === 'passed') return row.passed === null || row.passed === undefined ? null : (row.passed ? '통과' : '미통과');
+        return row[column];
+      };
+
       return [...filteredItemData].sort((a,b) => {
-        for (const sort of itemSort) {
-            const { column, direction } = sort;
-            const isAsc = direction === 'ascending';
-
-            let valA: any, valB: any;
-            
-            if(column === 'name') { valA = a.name; valB = b.name }
-            else if(column === 'grade') { valA = a.grade; valB = b.grade }
-            else if(column === 'classNum') { valA = a.classNum; valB = b.classNum }
-            else if(column === 'studentNum') { valA = a.studentNum; valB = b.studentNum }
-            else if(column === 'gender') { valA = a.gender; valB = b.gender }
-            else if(column === 'latestDate'){ valA = (a as any).latestDate; valB = (b as any).latestDate }
-            else if(column === 'value'){ valA = (a as any).value || (a as any).score; valB = (b as any).value || (b as any).score }
-            else if(column === 'totalScore'){ valA = (a as any).totalScore; valB = (b as any).totalScore }
-            else if(column === 'evaluationResult'){ valA = (a as any).evaluationResult; valB = (b as any).evaluationResult }
-            else if((a as any).periodItemScores && (a as any).periodItemScores[column] !== undefined){
-              valA = (a as any).periodItemScores[column];
-              valB = (b as any).periodItemScores[column];
+        if (primary) {
+            const { column, direction } = primary;
+            const valA = getSortValue(a, column);
+            const valB = getSortValue(b, column);
+            const emptyA = isEmptySortValue(valA);
+            const emptyB = isEmptySortValue(valB);
+            if (emptyA !== emptyB) return emptyA ? 1 : -1;
+            if (!emptyA && !emptyB) {
+                let comparison = column === 'latestDate'
+                    ? String(valA).localeCompare(String(valB))
+                    : compareMixedValues(valA, valB);
+                // 시간 기록 종목(달리기 등)은 기록 오름차순 = 느린 기록부터
+                if (column === 'value' && isTimeItem) comparison = -comparison;
+                if (comparison !== 0) return direction === 'ascending' ? comparison : -comparison;
             }
-            else if(column === 'recordGrade'){ valA = (a as any).recordGrade; valB = (b as any).recordGrade }
-            else if(column === 'rank'){ valA = (a as any).rank; valB = (b as any).rank }
-            else { valA = (a as any)[column]; valB = (b as any)[column]; }
-
-
-            if (valA == null) return 1;
-            if (valB == null) return -1;
-            
-            let comparison = 0;
-            if (column === 'value' || column === 'totalScore' || ((a as any).periodItemScores && (a as any).periodItemScores[column] !== undefined) || column === 'recordGrade' || column === 'rank' || column === 'grade' || column === 'classNum' || column === 'studentNum') {
-                const itemInfo = allItems.find(i => i.name === selectedItem);
-                
-                const numA = parseFloat(valA);
-                const numB = parseFloat(valB);
-
-                comparison = numA - numB;
-
-                 if (itemInfo?.recordType === 'time') {
-                    comparison = -comparison;
-                }
-            } else if (column === 'latestDate') {
-                const dateA = new Date(valA).getTime();
-                const dateB = new Date(valB).getTime();
-                comparison = dateA - dateB;
-            } else {
-                comparison = String(valA).localeCompare(String(valB));
-            }
-            
-            if (comparison !== 0) {
-                return isAsc ? comparison : -comparison;
-            }
+        }
+        for (const column of tiebreakers) {
+            if (primary?.column === column) continue;
+            const comparison = compareMixedValues((a as any)[column] ?? '', (b as any)[column] ?? '');
+            if (comparison !== 0) return comparison;
         }
         return 0;
       });
@@ -808,6 +796,7 @@ export default function RecordBrowser({
           '반': s.classNum,
           '번호': s.studentNum,
           '이름': s.name,
+          '성별': s.gender || '-',
           '최근 측정일': (s as any).latestDate || '-',
         };
         periodItems.forEach((itemName: string) => {
@@ -830,6 +819,7 @@ export default function RecordBrowser({
         '반': s.classNum,
         '번호': s.studentNum,
         '이름': s.name,
+        '성별': s.gender || '-',
         '평가 제목': (s as any).quizTitle || '-',
         '점수': (s as any).score || '-',
         '통합 여부': (s as any).passed ? '통과' : '미통과',
@@ -848,6 +838,7 @@ export default function RecordBrowser({
         '반': s.classNum,
         '번호': s.studentNum,
         '이름': s.name,
+        '성별': s.gender || '-',
         '최근 측정일': (s as any).latestDate || '-',
       };
 
@@ -880,37 +871,60 @@ export default function RecordBrowser({
     setItemClassNumFilter('all');
   }, [itemGradeFilter]);
   
+  // 헤더 클릭: 같은 항목이면 오름차순↔내림차순 전환, 다른 항목이면 그 항목 오름차순
   const createSortHandler = (column: string, sortState: SortDescriptor[], setSortState: (descriptor: SortDescriptor[]) => void) => () => {
-    const existingSortIndex = sortState.findIndex(s => s.column === column);
-
-    if (existingSortIndex > -1) {
-        const newSortState = [...sortState];
-        const currentSort = newSortState[existingSortIndex];
-        if (currentSort.direction === 'ascending') {
-            currentSort.direction = 'descending';
-            setSortState(newSortState);
-        } else {
-            newSortState.splice(existingSortIndex, 1);
-            setSortState(newSortState);
-        }
+    const current = sortState[0];
+    if (current && current.column === column) {
+        setSortState([{ column, direction: current.direction === 'ascending' ? 'descending' : 'ascending' }]);
     } else {
-        const newSort = { column, direction: 'ascending' as const };
-        setSortState([...sortState, newSort]);
+        setSortState([{ column, direction: 'ascending' }]);
     }
   };
-  
+
   const getSortIndicator = (column: string, sortState: SortDescriptor[]) => {
-    const sortIndex = sortState.findIndex(s => s.column === column);
-    if (sortIndex === -1) return null;
-    
-    const sort = sortState[sortIndex];
+    const sort = sortState[0];
+    if (!sort || sort.column !== column) return null;
     return (
         <span className="hidden sm:inline-block ml-0.5 text-[10px] font-normal">
-            {sortState.length > 1 && <span className="text-muted-foreground mr-0.5">{sortIndex + 1}</span>}
             {sort.direction === 'ascending' ? '▲' : '▼'}
         </span>
     );
   };
+
+  // 종목별 기록 테이블 헤더 구성
+  const itemHeaders: { key: string; label: string; isNarrow?: boolean; isName?: boolean }[] = isPeriodSelected && currentPeriod ? [
+    { key: 'grade', label: '학년', isNarrow: true },
+    { key: 'classNum', label: '반', isNarrow: true },
+    { key: 'studentNum', label: '번호', isNarrow: true },
+    { key: 'name', label: '이름', isName: true },
+    { key: 'gender', label: '성별', isNarrow: true },
+    { key: 'latestDate', label: '최근 측정일' },
+    ...periodItems.map((itemName: string) => ({ key: itemName, label: itemName })),
+    { key: 'totalScore', label: '총점(합산)' },
+    { key: 'evaluationResult', label: '평가 결과' },
+    { key: 'rank', label: '순위' },
+  ] : [
+    { key: 'grade', label: '학년', isNarrow: true },
+    { key: 'classNum', label: '반', isNarrow: true },
+    { key: 'studentNum', label: '번호', isNarrow: true },
+    { key: 'name', label: '이름', isName: true },
+    { key: 'gender', label: '성별', isNarrow: true },
+    ...(selectedItem === 'theory-exam' ? [
+      { key: 'quizTitle', label: '평가제목' },
+      { key: 'score', label: '점수' },
+      { key: 'latestDate', label: '응시일' },
+      { key: 'passed', label: '통과' }
+    ] : [
+      { key: 'latestDate', label: '측정일' },
+      ...(selectedItemInfo?.isCompound ? [
+        { key: 'height', label: '키' },
+        { key: 'weight', label: '몸무게' }
+      ] : []),
+      { key: 'value', label: selectedItemInfo?.name === '체질량지수(BMI)' ? 'BMI' : '기록' },
+      { key: 'recordGrade', label: '등급' },
+      { key: 'rank', label: '순위' },
+    ])
+  ];
 
 
   const getDisplayHeader = (key: string) => {
@@ -1093,7 +1107,7 @@ export default function RecordBrowser({
                 <TableRow className="h-8 bg-slate-100/90">
                   {finalFactorOrder.map(key => {
                     const columnKey = key.replace(/점수|등급/g, '');
-                    const isNum = columnKey === '번호';
+                    const isNum = columnKey === '번호' || columnKey === '학년' || columnKey === '반';
                     const isGender = columnKey === '성별';
                     const isName = columnKey === '이름';
                     return (
@@ -1104,7 +1118,7 @@ export default function RecordBrowser({
                           "cursor-pointer hover:bg-muted p-0.5 sm:px-1 text-[10px] sm:text-xs font-bold select-none text-center whitespace-nowrap",
                           isNum ? "w-[30px] sm:w-[50px] md:w-[60px]" : isGender ? "w-[26px] sm:w-[44px] md:w-[52px]" : isName ? "w-[52px] sm:w-[90px] md:w-[105px]" : ""
                         )}
-                        title={key}
+                        title={`${key} (클릭하여 오름차순/내림차순 정렬)`}
                       >
                         <span className="inline-block whitespace-nowrap">{getDisplayHeader(key)}</span>
                         {getSortIndicator(columnKey, papsSort)}
@@ -1281,36 +1295,7 @@ export default function RecordBrowser({
             <Table className="w-full table-fixed">
               <TableHeader className="sticky top-0 z-10 bg-slate-100 shadow-2xs">
                 <TableRow className="h-8 bg-slate-100/90">
-                  {(isPeriodSelected && currentPeriod ? [
-                    { key: 'grade', label: '학년', isNarrow: true },
-                    { key: 'classNum', label: '반', isNarrow: true },
-                    { key: 'studentNum', label: '번호', isNarrow: true },
-                    { key: 'name', label: '이름', isName: true },
-                    { key: 'latestDate', label: '최근 측정일' },
-                    ...periodItems.map(itemName => ({ key: itemName, label: itemName })),
-                    { key: 'totalScore', label: '총점(합산)' },
-                    { key: 'evaluationResult', label: '평가 결과' },
-                    { key: 'rank', label: '순위' },
-                  ] : [
-                    { key: 'studentNum', label: '번호', isNarrow: true },
-                    { key: 'name', label: '이름', isName: true },
-                    { key: 'gender', label: '성별', isGender: true },
-                    ...(selectedItem === 'theory-exam' ? [
-                      { key: 'quizTitle', label: '평가제목' },
-                      { key: 'score', label: '점수' },
-                      { key: 'latestDate', label: '응시일' },
-                      { key: 'passed', label: '통과' }
-                    ] : [
-                      { key: 'latestDate', label: '측정일' },
-                      ...(selectedItemInfo?.isCompound ? [
-                        { key: 'height', label: '키' },
-                        { key: 'weight', label: '몸무게' }
-                      ] : []),
-                      { key: 'value', label: '기록' },
-                      { key: 'recordGrade', label: '등급' },
-                      { key: 'rank', label: '순위' },
-                    ])
-                  ]).map((header) => {
+                  {itemHeaders.map((header) => {
                     const distinctVals = getDistinctColumnValues(header.key);
                     const activeFilteredVals = columnFilters[header.key];
                     const isColumnFiltered = activeFilteredVals !== undefined && activeFilteredVals.length < distinctVals.length;
@@ -1323,9 +1308,8 @@ export default function RecordBrowser({
                         key={header.key} 
                         className={cn(
                           "p-0.5 sm:px-1 text-[11px] sm:text-xs font-bold select-none whitespace-nowrap text-center transition-colors group",
-                          header.isNarrow ? "w-[36px] sm:w-[50px] md:w-[60px]" : 
-                          header.isName ? "w-[60px] sm:w-[95px] md:w-[110px]" : 
-                          header.isGender ? "w-[30px] sm:w-[48px] md:w-[55px]" : "",
+                          header.isNarrow ? "w-[40px] sm:w-[64px] md:w-[72px]" :
+                          header.isName ? "w-[60px] sm:w-[95px] md:w-[110px]" : "",
                           isColumnFiltered && "bg-blue-100/80 text-blue-900 border-b-2 border-blue-600 font-extrabold"
                         )}
                         title={header.label}
@@ -1334,9 +1318,9 @@ export default function RecordBrowser({
                           <span 
                             onClick={createSortHandler(header.key, itemSort, setItemSort)} 
                             className="cursor-pointer hover:underline inline-flex items-center truncate"
-                            title="클릭 시 다중 정렬"
+                            title="클릭하여 오름차순/내림차순 정렬"
                           >
-                            <span className="truncate">{getDisplayHeader(header.label)}</span>
+                            <span className="truncate">{header.label}</span>
                             {getSortIndicator(header.key, itemSort)}
                           </span>
 
@@ -1452,6 +1436,7 @@ export default function RecordBrowser({
                           <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.classNum}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.studentNum}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center font-bold text-[11px] sm:text-xs whitespace-nowrap truncate">{s.name}</TableCell>
+                          <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.gender || '-'}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{(s as any).latestDate || '-'}</TableCell>
                           {periodItems.map((itemName: string) => {
                             const score = (s as any).periodItemScores?.[itemName];
@@ -1481,6 +1466,8 @@ export default function RecordBrowser({
                         </>
                       ) : (
                         <>
+                          <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.grade}</TableCell>
+                          <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.classNum}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.studentNum}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center font-bold text-[11px] sm:text-xs whitespace-nowrap truncate">{s.name}</TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center text-[11px] sm:text-xs whitespace-nowrap">{s.gender || '-'}</TableCell>
@@ -1488,7 +1475,7 @@ export default function RecordBrowser({
                             <>
                               <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).quizTitle)}</TableCell>
                               <TableCell className="p-0.5 text-center font-semibold text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).score)}</TableCell>
-                              <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).latestDate)}</TableCell>
+                              <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).latestDate, true)}</TableCell>
                               <TableCell className="p-0.5 text-center">
                                 {(s as any).passed !== undefined ? (
                                   (s as any).passed ? 
@@ -1499,7 +1486,7 @@ export default function RecordBrowser({
                             </>
                           ) : (
                             <>
-                              <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).latestDate)}</TableCell>
+                              <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).latestDate, true)}</TableCell>
                               {allItems.find(i => i.name === selectedItem)?.isCompound && (
                                 <>
                                   <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">{getDisplayCellValue((s as any).height)}</TableCell>
@@ -1507,7 +1494,7 @@ export default function RecordBrowser({
                                 </>
                               )}
                               <TableCell className="p-0.5 text-center font-bold text-[11px] sm:text-xs truncate">
-                                {(s as any).value !== undefined && (s as any).value !== null ? getDisplayCellValue(`${(s as any).value}${allItems.find(i => i.name === selectedItem)?.unit || ''}`) : '-'}
+                                {(s as any).value !== undefined && (s as any).value !== null ? getDisplayCellValue(`${(s as any).value}${allItems.find(i => i.name === selectedItem)?.unit || ''}`, true) : '-'}
                               </TableCell>
                               <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">
                                 {(s as any).recordGrade ? `${(s as any).recordGrade}등급` : '-'}
@@ -1523,8 +1510,8 @@ export default function RecordBrowser({
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-20 text-center text-xs text-muted-foreground">
-                      조회할 종목을 선택해주세요.
+                    <TableCell colSpan={itemHeaders.length} className="h-20 text-center text-xs text-muted-foreground">
+                      {selectedItem ? '선택된 조건에 해당하는 기록이 없습니다.' : '조회할 종목을 선택해주세요.'}
                     </TableCell>
                   </TableRow>
                 )}

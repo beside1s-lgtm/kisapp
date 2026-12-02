@@ -60,6 +60,7 @@ export type MeasurementRecord = {
   classNum?: string;
   studentName?: string;
   gender?: '남' | '여';
+  periodId?: string; // 입력 시 선택한 측정 주간 (기간이 겹치는 주간끼리 구분용)
 };
 
 export interface MeasurementPeriodCriteria {

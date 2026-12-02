@@ -489,12 +489,13 @@ export default function TeacherPePage() {
         /* 펼침 상태: 전체 컨트롤 바 (모바일 1줄 컴팩트 + 물리적 shrink-0 고정) */
         <div className="bg-white px-2 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-1.5 sm:gap-2.5 shrink-0 z-20">
             {/* 좌측: 타이틀 & 담당 학생수 요약 배지 */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 md:shrink">
               <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white shadow-xs shrink-0">
                 <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="hidden sm:inline-block text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">학교 체육 성장 기록</h1>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {/* 페이지 상단에 같은 제목이 있으므로 좁은 화면에서는 숨겨 메뉴 공간 확보 */}
+                <h1 className="hidden lg:inline-block text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">학교 체육 성장 기록</h1>
                 {pePerms.isHomeroomOnly && pePerms.homeroom ? (
                   <Badge
                     variant="outline"
@@ -507,11 +508,13 @@ export default function TeacherPePage() {
                   <Badge
                     variant="outline"
                     onClick={() => setIsSettingsOpen(true)}
-                    className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border-indigo-200 px-1.5 sm:px-2 py-0.5 cursor-pointer hover:bg-indigo-100 transition-colors truncate max-w-[280px] sm:max-w-none"
-                    title="클릭하여 담당 학년 설정"
+                    className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border-indigo-200 px-1.5 sm:px-2 py-0.5 cursor-pointer hover:bg-indigo-100 transition-colors whitespace-nowrap min-w-0 overflow-hidden text-ellipsis block max-w-[280px] md:max-w-none"
+                    title={assignedGrades.length > 0
+                      ? `담당 ${assignedGrades.join(',')}학년 (${filteredStudents.length}명 / 전체 ${data.students.length}명) — 클릭하여 담당 학년 설정`
+                      : '클릭하여 담당 학년 설정'}
                   >
                     {assignedGrades.length > 0 ? (
-                      <>담당 {assignedGrades.join(',')}학년 ({filteredStudents.length}명 / 전체 {data.students.length}명)</>
+                      <>담당 {assignedGrades.join(',')}학년<span className="hidden xl:inline"> ({filteredStudents.length}명 / 전체 {data.students.length}명)</span></>
                     ) : (
                       <>학생 {data.students.length}명 (전체)</>
                     )}
@@ -521,12 +524,12 @@ export default function TeacherPePage() {
             </div>
 
             {/* 우측/중앙: 1단계 대메뉴 + 2단계 세부기능 드롭다운 + 설정/AI/새로고침/접기 버튼 - 모바일 1줄 배치 */}
-            <div className="flex items-center gap-1 sm:gap-2 flex-nowrap justify-between md:justify-end w-full md:w-auto overflow-hidden">
-              {/* 1단계 대메뉴 선택 */}
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap justify-between md:justify-end w-full md:w-auto shrink-0 overflow-hidden md:overflow-visible">
+              {/* 1단계 대메뉴 선택 (글자 길이만큼만) */}
               <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden sm:inline">구분:</span>
+                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">구분:</span>
                 <Select value={mainCategory} onValueChange={(v) => handleMainCategoryChange(v as any)}>
-                  <SelectTrigger className="w-[78px] sm:w-[130px] h-7 sm:h-8 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-bold bg-slate-50 border-slate-300 focus:ring-1 shrink-0 [&_svg]:hidden sm:[&_svg]:block">
+                  <SelectTrigger title="구분" className="w-auto max-w-[130px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-slate-50 border-slate-300 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
                     <SelectValue placeholder="메뉴 선택" />
                   </SelectTrigger>
                   <SelectContent>
@@ -542,9 +545,9 @@ export default function TeacherPePage() {
 
               {/* 2단계 세부기능 선택 */}
               <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden sm:inline">기능:</span>
+                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">기능:</span>
                 <Select value={subCategory} onValueChange={handleSubCategoryChange}>
-                  <SelectTrigger className="w-[84px] sm:w-[145px] h-7 sm:h-8 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-bold bg-indigo-50/70 border-indigo-200 text-indigo-900 focus:ring-1 shrink-0 [&_svg]:hidden sm:[&_svg]:block">
+                  <SelectTrigger title="기능" className="w-auto max-w-[180px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-indigo-50/70 border-indigo-200 text-indigo-900 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
                     <SelectValue placeholder="세부 기능" />
                   </SelectTrigger>
                   <SelectContent>
