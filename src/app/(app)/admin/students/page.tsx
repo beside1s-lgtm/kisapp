@@ -37,6 +37,7 @@ import { StudentDetailDialog } from './StudentDetailDialog';
 import { DownloadStudentListDialog } from './DownloadStudentListDialog';
 import { ExcelPreviewDialog, type ExcelPreviewRow } from './ExcelPreviewDialog';
 import { TrashDialog } from './TrashDialog';
+import { BulkEditStudentsDialog } from './BulkEditStudentsDialog';
 
 export default function AdminMasterStudentsPage() {
   const { toast } = useToast();
@@ -1006,7 +1007,7 @@ export default function AdminMasterStudentsPage() {
     <MainLayout>
       <div className="space-y-6">
         {/* 1. 상단 통계 & 헤더 대시보드 */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white p-6 rounded-3xl shadow-lg border border-indigo-700/50">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white p-6 rounded-3xl shadow-lg border border-indigo-700/50">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Badge className="bg-indigo-500/30 text-indigo-200 border-indigo-400/40 text-xs px-2.5 py-0.5 font-bold whitespace-nowrap">
@@ -1014,13 +1015,13 @@ export default function AdminMasterStudentsPage() {
               </Badge>
               <span className="text-xs text-indigo-200 whitespace-nowrap">통합 학생 마스터 계정 관리소</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight whitespace-nowrap">통합 학생 마스터 계정 대시보드</h1>
+            <h1 className="text-2xl font-black tracking-tight">통합 학생 마스터 계정 대시보드</h1>
             <p className="text-xs text-indigo-200/90 max-w-xl leading-relaxed">
               학생 계정 이메일(예: 2023kangdongyun@kshcm.net) 하나로 학부모와 학생이 공통 이용하며, 정보 수정/진급 처리/방과후/스쿨버스/출결/체험학습을 통합 관리합니다.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 xl:shrink-0">
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 text-center min-w-[90px]">
               <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">
                 {selectedGrade === 'none' ? '조회 학생수' : selectedGrade === 'all' ? '전교생 등록 계정' : `${selectedGrade}학년 등록 계정`}
@@ -1041,9 +1042,9 @@ export default function AdminMasterStudentsPage() {
         {/* 2. 학생 명단 컨트롤 툴바 & 관리 기능 */}
         <Card className="rounded-2xl shadow-xs border-slate-200/80">
           <CardHeader className="pb-3 border-b border-slate-100">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-lg font-bold text-slate-800 whitespace-nowrap flex items-center gap-2">
+            <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
                   <Users className="h-5 w-5 text-indigo-600" />
                   {selectedGrade === 'none' 
                     ? '통합 학생 계정 명단 (조회할 학년을 선택하세요)' 
@@ -1055,7 +1056,7 @@ export default function AdminMasterStudentsPage() {
               </div>
 
               {/* 관리 액션 버튼 그룹 (한 줄 정렬) */}
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="flex items-center gap-2 flex-wrap min-w-0 2xl:justify-end">
                 {/* 1. 🎓 진급 처리 모달 */}
                 <PromoteStudentsDialog
                   open={isPromoteDialogOpen}
@@ -1099,6 +1100,19 @@ export default function AdminMasterStudentsPage() {
                   onDownloadTemplate={handleDownloadStudentTemplate}
                   onFileUpload={handleFileUpload}
                 />
+                {/* 3-2. 선택 항목 일괄 수정 (현재 필터 학생 템플릿 → 업로드 → 미리보기 → 적용) */}
+                <BulkEditStudentsDialog
+                  students={filteredStudents}
+                  allStudents={students}
+                  destinationNames={destinations.map(d => d.name).filter(Boolean)}
+                  filterLabel={[
+                    selectedGrade === 'all' ? '전체 학년' : selectedGrade === '졸업' ? '졸업생' : `${selectedGrade}학년`,
+                    selectedClass === 'all' ? '전체 반' : `${selectedClass}반`,
+                    selectedTypeFilter === 'afterschool' ? '방과후 수강생' : selectedTypeFilter === 'bus' ? '스쿨버스 이용' : '전체 학생',
+                    ...(searchQuery.trim() ? [`검색 "${searchQuery.trim()}"`] : []),
+                  ].join(' · ')}
+                  disabled={selectedGrade === 'none' || loading || filteredStudents.length === 0}
+                />
                 {/* 4. 명단 다운로드 */}
                 <Button 
                   variant="outline" 
@@ -1131,8 +1145,8 @@ export default function AdminMasterStudentsPage() {
 
 
             {/* 필터 및 검색 바 (엔터 키 또는 검색 버튼 클릭 시에만 필터링) */}
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-3">
-              <div className="relative flex-1 w-full flex items-center gap-1.5">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 pt-3">
+              <div className="relative flex-1 min-w-0 w-full flex items-center gap-1.5">
                 <div className="relative flex-1">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                   <Input
@@ -1167,7 +1181,7 @@ export default function AdminMasterStudentsPage() {
                   <Search className="w-3.5 h-3.5 mr-1" /> 검색
                 </Button>
               </div>
-              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto flex-wrap">
+              <div className="flex items-center gap-2 w-full lg:w-auto lg:shrink-0 flex-wrap">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-600 whitespace-nowrap">학년:</span>
                   <Select value={selectedGrade} onValueChange={(val) => {

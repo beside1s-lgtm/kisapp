@@ -1689,6 +1689,94 @@ export const batchPromoteStudents = async (advancements: { studentEmail: string;
   return count;
 };
 
+/** 엑셀 일괄 수정에서 바꿀 수 있는 학생 프로필 항목 */
+export type BulkEditableStudentField = 'gender' | 'contact' | 'address' | 'nameEn';
+
+export interface BulkStudentFieldUpdate {
+  /** 화면 목록의 학생 (계정 이메일·문서 ID 포함) */
+  student: MasterStudent;
+  /** 실제로 바뀌는 항목만 담는다. 여기에 없는 항목은 저장하지 않는다. */
+  patch: Partial<Pick<MasterStudent, BulkEditableStudentField>>;
+}
+
+/**
+ * 선택 항목 일괄 수정 (엑셀 템플릿 업로드 → 미리보기 확인 후 저장).
+ * 학생마다 updateMasterStudent를 호출해 통합학생계정에 patch 항목만 저장하고,
+ * 기존 동기화 경로(학생 계정·학부모·방과후·스쿨버스·체육 기록, 변경 이력)를 그대로 탄다.
+ *
+ * 통합학생계정 문서가 아직 없는 학생(학생 계정에만 있는 학생)은 patch만으로 문서를 만들면
+ * 이름·학년 없는 빈 문서가 생기므로, 화면에 보이던 기본 신상 정보를 함께 넣어 문서를 만든다.
+ */
+export const bulkUpdateMasterStudentFields = async (
+  updates: BulkStudentFieldUpdate[],
+  options: { concurrency?: number; onProgress?: (done: number, total: number) => void } = {}
+): Promise<{ updated: number; failed: { studentEmail: string; name: string; error: string }[] }> => {
+  const db = getDb();
+  const total = updates.length;
+  const concurrency = Math.max(1, Math.min(options.concurrency ?? 4, 8));
+  const failed: { studentEmail: string; name: string; error: string }[] = [];
+  let updated = 0;
+  let done = 0;
+  let cursor = 0;
+
+  const runOne = async ({ student, patch }: BulkStudentFieldUpdate) => {
+    let docId = student.studentId || student.id || student.studentEmail;
+    let hasMasterDoc = false;
+    if (docId) {
+      const snap = await getDoc(doc(db, COLLECTION_NAME, docId));
+      hasMasterDoc = snap.exists();
+    }
+    if (!hasMasterDoc && student.studentEmail) {
+      const byEmail = await findMastersByEmail(student.studentEmail);
+      if (byEmail.length > 0) {
+        hasMasterDoc = true;
+        docId = byEmail[0].id;
+      }
+    }
+
+    const payload: Partial<MasterStudent> = hasMasterDoc
+      ? { ...patch }
+      : {
+          name: student.name,
+          nameEn: student.nameEn || extractEnglishNameFromEmail(student.studentEmail),
+          studentEmail: student.studentEmail,
+          grade: String(student.grade || ''),
+          classNum: String(student.classNum || ''),
+          studentNum: String(student.studentNum || ''),
+          gender: student.gender === 'Female' ? 'Female' : 'Male',
+          contact: student.contact || '',
+          address: student.address || '',
+          ...patch,
+        };
+
+    await updateMasterStudent(docId, payload, { source: 'admin-students', note: '엑셀 선택 항목 일괄 수정' });
+  };
+
+  const worker = async () => {
+    while (cursor < updates.length) {
+      const item = updates[cursor++];
+      try {
+        await runOne(item);
+        updated++;
+      } catch (err) {
+        console.error('[bulkUpdateMasterStudentFields] failed:', item.student.studentEmail, err);
+        failed.push({
+          studentEmail: item.student.studentEmail,
+          name: item.student.name,
+          error: (err as Error)?.message || String(err),
+        });
+      } finally {
+        done++;
+        options.onProgress?.(done, total);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, updates.length) }, () => worker()));
+  invalidateMasterStudentIndex();
+  return { updated, failed };
+};
+
 // 7. 이메일 기반 단일 마스터 학생 조회
 export const getMasterStudentByEmail = async (email: string): Promise<MasterStudent | null> => {
   if (!email) return null;
