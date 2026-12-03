@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { compressCertificateImage } from '@/lib/imageResize';
 import { AbsenceDiseaseSelector } from '@/components/health/disease-surveillance/AbsenceDiseaseSelector';
+import { AbsenceEvidenceGuide } from '@/components/absence/AbsenceEvidenceGuide';
+import { getAbsenceGuidance } from '@/lib/absence/absenceGuidance';
 import { DiseaseCategoryType } from '@/components/health/disease-surveillance/types';
 import { openFileInNewTab } from '@/lib/utils';
 
@@ -364,20 +366,22 @@ export function HomeroomProxyApplyForm({
                   />
                 ) : (
                   <Textarea
-                    placeholder="결석 사유를 입력해 주세요 (예: 집안 사정, 경조사 참석 등)"
+                    placeholder={getAbsenceGuidance(absType).reasonPlaceholder}
                     value={absReason}
                     onChange={(e) => setAbsReason(e.target.value)}
                     rows={3}
                     className="text-xs bg-white resize-none flex-1 min-h-[60px]"
                   />
                 )}
+                <AbsenceEvidenceGuide absenceType={absType} compact />
               </div>
 
-              {/* 소견서/진단서 사진/PDF 첨부 (선택, 최대 5개) */}
+              {/* 결석 종류별 증빙서류 사진/PDF 첨부 (미인정 시 컨테이너 숨김) */}
+              {getAbsenceGuidance(absType).requiresEvidence && (
               <div className="space-y-1 pt-1">
                 <div className="flex items-center justify-between">
                   <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">
-                    증빙서류 (의사소견서/진단서/처방전 사진 또는 PDF)
+                    {getAbsenceGuidance(absType).evidenceTitle}
                   </Label>
                   <span className="text-[10px] text-slate-500 font-bold">
                     ({currentAttachments.length}/5)
@@ -463,16 +467,16 @@ export function HomeroomProxyApplyForm({
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between bg-slate-50/70 p-2 rounded-lg border border-dashed border-slate-300">
-                    <span className="text-[11px] text-slate-500">
-                      소견서 또는 진료확인서 사진/PDF 첨부 (최대 5개)
+                  <div className="flex items-center justify-between gap-2 bg-slate-50/70 p-2 rounded-lg border border-dashed border-slate-300">
+                    <span className="text-[11px] text-slate-500 leading-snug">
+                      {getAbsenceGuidance(absType).evidenceHint} (최대 5개)
                     </span>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-7 text-xs gap-1 font-semibold"
+                      className="h-7 text-xs gap-1 font-semibold shrink-0"
                     >
                       <Camera className="w-3.5 h-3.5 text-indigo-600" />
                       파일 첨부
@@ -480,6 +484,7 @@ export function HomeroomProxyApplyForm({
                   </div>
                 )}
               </div>
+              )}
             </div>
           )}
         </CardContent>

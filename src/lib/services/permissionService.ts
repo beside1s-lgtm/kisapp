@@ -485,6 +485,68 @@ export function checkHandoverAdminPermission(
 }
 
 /**
+ * 졸업 업무 시스템 접근 권한 확인
+ * - 최고 관리자, 학교 리더십, 졸업 담당자(graduationManagers), 6학년 부장/담임
+ */
+export function checkGraduationAccessPermission(
+  user: UserProfile | null | undefined,
+  org: Partial<OrgStructure> | null | undefined
+): { canAccess: boolean; isAdmin: boolean; isGraduationManager: boolean; roleTitle: string } {
+  if (!user || !user.email) {
+    return { canAccess: false, isAdmin: false, isGraduationManager: false, roleTitle: '' };
+  }
+  const emailLower = user.email.trim().toLowerCase();
+  const isAdmin = Boolean(user.isAdmin);
+
+  if (org) {
+    // 1. 6학년 부장 및 6학년 담임 우선 판별
+    if (org.gradeHeads?.['6']?.toLowerCase() === emailLower) {
+      return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '6학년 부장' };
+    }
+    if (org.homerooms) {
+      for (const [key, tEmail] of Object.entries(org.homerooms)) {
+        if (key.startsWith('6-') && tEmail?.toLowerCase() === emailLower) {
+          return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '6학년 담임' };
+        }
+      }
+    }
+
+    // 2. 지정된 졸업 담당자(graduationManagers)
+    if (org.graduationManagers?.some(e => e.toLowerCase() === emailLower)) {
+      return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '졸업 담당' };
+    }
+
+    // 3. 부서별 부원 업무 할당 매핑 (deptMemberDuties)
+    if (org.deptMemberDuties) {
+      for (const deptId in org.deptMemberDuties) {
+        const memberDuties = org.deptMemberDuties[deptId]?.[emailLower] || [];
+        if (memberDuties.some(d => d.includes('졸업') || d === 'graduation')) {
+          return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '졸업 담당' };
+        }
+      }
+    }
+
+    // 4. 학교 리더십
+    if (org.principal?.toLowerCase() === emailLower) {
+      return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '학교장' };
+    }
+    if (org.vicePrincipal?.toLowerCase() === emailLower) {
+      return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '교감' };
+    }
+    if (org.academicHead?.toLowerCase() === emailLower) {
+      return { canAccess: true, isAdmin, isGraduationManager: true, roleTitle: '교무부장' };
+    }
+  }
+
+  // 5. 최고 관리자는 접근은 허용하되 불필요한 '시스템 관리자' 배지는 노출하지 않음
+  if (isAdmin) {
+    return { canAccess: true, isAdmin: true, isGraduationManager: true, roleTitle: '' };
+  }
+
+  return { canAccess: false, isAdmin: false, isGraduationManager: false, roleTitle: '' };
+}
+
+/**
  * 방과후학교 시스템 접근 권한 확인
  * - 방과후 담당자, 본인 개설 강좌 보유 교사, 강사, 관리자
  */

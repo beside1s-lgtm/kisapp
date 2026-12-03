@@ -25,7 +25,8 @@ import {
   X,
   Clock,
   ChevronDown,
-  FolderOpen
+  FolderOpen,
+  MessageSquare
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -69,7 +70,7 @@ import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { OrgStructure, DocConfig, Attachment } from '@/lib/types';
 import { ClassManagementTab } from '@/components/teacher/homeroom/ClassManagementTab';
 import { GradeMaterialsTab } from '@/components/teacher/homeroom/GradeMaterialsTab';
-import { ParentConsultationTab } from '@/components/teacher/homeroom/ParentConsultationTab';
+import { ParentCommunicationTab } from '@/components/teacher/homeroom/parent-communication/ParentCommunicationTab';
 import { HomeroomAttendanceTab } from '@/components/teacher/homeroom/HomeroomAttendanceTab';
 import { HomeroomProxyApplyForm } from '@/components/teacher/homeroom/HomeroomProxyApplyForm';
 import type { DiseaseCategoryType } from '@/components/health/disease-surveillance/types';
@@ -746,8 +747,8 @@ export default function TeacherHomeroomApplyPage() {
         },
         absenceType: absType,
         absenceReason: absReason,
-        diseaseCategory: absType === '병결' ? (absDiseaseCategory || undefined) : undefined,
-        diseaseName: absType === '병결' ? (absDiseaseName || undefined) : undefined,
+        ...(absType === '병결' && absDiseaseCategory ? { diseaseCategory: absDiseaseCategory } : {}),
+        ...(absType === '병결' && absDiseaseName ? { diseaseName: absDiseaseName } : {}),
         teacherConfirmMethod,
         teacherConfirmDate: applyDate,
         confirmationContent: teacherConfirmationContent.trim() || '결석 사유와 동일함을 확인합니다.',
@@ -929,8 +930,8 @@ export default function TeacherHomeroomApplyPage() {
               <span className="truncate">학년자료</span>
             </TabsTrigger>
             <TabsTrigger value="consultation" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold text-indigo-900 data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs">
-              <Phone className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">학부모상담</span>
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">학부모소통</span>
             </TabsTrigger>
           </TabsList>
 
@@ -1224,7 +1225,7 @@ export default function TeacherHomeroomApplyPage() {
           />
         </TabsContent>
 
-        {/* 탭 5: 학부모 상담 (상담 주간 신청 현황 및 교사/학부모 예약 관리) */}
+        {/* 탭 5: 학부모 소통 (알림장, 메신저, 학부모 상담) */}
         <TabsContent value="consultation" className="data-[state=active]:flex data-[state=active]:flex-col data-[state=inactive]:hidden m-0 space-y-3 p-0.5">
           {/* 학급 선택 바 (전교 권한일 경우 다른 학급도 선택/조회 가능) */}
           {availableClassKeys.length > 1 && (
@@ -1233,7 +1234,7 @@ export default function TeacherHomeroomApplyPage() {
                 <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-bold text-[10px] sm:text-xs shrink-0">
                   학급 선택
                 </Badge>
-                <span className="hidden sm:inline text-xs text-slate-500">상담 관리할 학급을 선택하세요.</span>
+                <span className="hidden sm:inline text-xs text-slate-500">학부모 소통을 관리할 학급을 선택하세요.</span>
               </div>
               <div className="w-36 sm:w-48 shrink-0">
                 <Select value={selectedClassKey} onValueChange={(val) => { setSelectedClassKey(val); setSelectedStudentId(''); }}>
@@ -1252,7 +1253,7 @@ export default function TeacherHomeroomApplyPage() {
             </div>
           )}
 
-          <ParentConsultationTab
+          <ParentCommunicationTab
             classKey={classDataKey}
             classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : '우리 반'}
             students={classStudents}

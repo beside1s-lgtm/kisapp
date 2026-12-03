@@ -929,6 +929,15 @@ export function OrgSettingsTab({
                         badgeClass: 'bg-indigo-100 text-indigo-800',
                         href: '/teacher/handover',
                       },
+                      {
+                        key: 'graduation',
+                        title: '졸업',
+                        colorClass: 'text-amber-800',
+                        borderClass: 'border-amber-200',
+                        bgClass: 'bg-amber-50/40',
+                        badgeClass: 'bg-amber-100 text-amber-800',
+                        href: '/teacher/graduation',
+                      },
                     ].map(item => {
                       const assignedDept = org.dutyRoleDepts?.[item.key];
                       const rolePerms = org.dutyRolePermissions?.[item.key] || DEFAULT_ROLE_PERMISSIONS[item.key] || { features: [], documents: [] };
@@ -972,7 +981,7 @@ export function OrgSettingsTab({
                               <div className="flex items-center justify-between text-[11px]">
                                 <span className="text-slate-500 font-medium">배속 부서:</span>
                                 <span className={cn("font-bold", assignedDept && assignedDept !== 'unassigned' ? "text-indigo-700" : "text-slate-400")}>
-                                  {assignedDept && assignedDept !== 'unassigned' ? assignedDept : '소속 부서 없음 (직속)'}
+                                  {assignedDept && assignedDept !== 'unassigned' ? assignedDept : (item.key === 'graduation' ? '소속 없음 (전 부서 가능)' : '소속 부서 없음 (직속)')}
                                 </span>
                               </div>
 
@@ -1832,6 +1841,7 @@ export function OrgSettingsTab({
                 if (org.specialTeachers?.some(m => m.toLowerCase() === emailLower)) matchedDuties.push('특수교사');
                 if (org.librarianTeachers?.some(m => m.toLowerCase() === emailLower)) matchedDuties.push('사서교사');
                 if (org.handoverManagers?.some(m => m.toLowerCase() === emailLower)) matchedDuties.push('인수인계');
+                if (org.graduationManagers?.some(m => m.toLowerCase() === emailLower)) matchedDuties.push('졸업');
                 if (org.volunteerManager && org.volunteerManager.toLowerCase() === emailLower) matchedDuties.push('봉사활동');
 
                 (org.customDutyRoles || []).forEach(duty => {
@@ -1854,6 +1864,7 @@ export function OrgSettingsTab({
                 { id: 'special', name: '특수교사', deptName: org.dutyRoleDepts?.['special'] },
                 { id: 'librarian', name: '사서교사', deptName: org.dutyRoleDepts?.['librarian'] },
                 { id: 'handover', name: '인수인계', deptName: org.dutyRoleDepts?.['handover'] },
+                { id: 'graduation', name: '졸업', deptName: org.dutyRoleDepts?.['graduation'] },
                 { id: 'volunteer', name: '봉사활동', deptName: org.dutyRoleDepts?.['volunteer'] },
                 ...(org.customDutyRoles || []).map(duty => ({
                   id: duty.id,
@@ -1903,7 +1914,7 @@ export function OrgSettingsTab({
                             createAndAssignCustomDuty(customName.trim(), dept.name);
                           }
                         } else {
-                          if (['afterschool', 'bus', 'system', 'pe', 'health', 'safety', 'special', 'librarian', 'handover', 'volunteer'].includes(val)) {
+                          if (['afterschool', 'bus', 'system', 'pe', 'health', 'safety', 'special', 'librarian', 'handover', 'graduation', 'volunteer'].includes(val)) {
                             setOrg(prev => ({
                               ...prev,
                               dutyRoleDepts: { ...(prev.dutyRoleDepts || {}), [val]: dept.name }

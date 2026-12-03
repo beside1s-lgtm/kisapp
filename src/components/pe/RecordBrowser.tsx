@@ -2,7 +2,8 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { exportToExcel, getQuizResultsBySchool, getQuizAssignments, deleteRecordsByDateAndItem, getSchoolByName } from '@/lib/services/peService';
+import { exportToExcel, exportToExcelBuffer, getQuizResultsBySchool, getQuizAssignments, deleteRecordsByDateAndItem, getSchoolByName } from '@/lib/services/peService';
+import { createZipBlob } from '@/lib/utils/zip';
 import type { Student, MeasurementItem, MeasurementRecord, QuizResult, QuizAssignment, SportsClub, MeasurementPeriod } from '@/lib/pe/types';
 import { getPapsGrade, calculatePapsScore, getCustomItemGrade } from '@/lib/pe/paps';
 import { calculateRanks } from '@/lib/services/peService';
@@ -31,7 +32,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { FileDown, Calendar as CalendarIcon, BookOpen, Trash2, Loader2, CloudUpload, ExternalLink, HardDrive, CheckCircle2, Printer, Filter, ArrowUp, ArrowDown, RotateCcw, Search } from 'lucide-react';
+import { FileDown, Calendar as CalendarIcon, BookOpen, Trash2, Loader2, CloudUpload, ExternalLink, HardDrive, CheckCircle2, Printer, Filter, ArrowUp, ArrowDown, RotateCcw, Search, Award, ChevronDown, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -43,6 +44,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { exportPeToGoogleDrive, type PeArchiveExportResult } from '@/lib/services/peDriveArchiveService';
 import PapsReportPrintDialog from '@/components/pe/PapsReportPrintDialog';
+import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
 
 
 interface RecordBrowserProps {
@@ -73,6 +75,9 @@ const papsFactors: Record<string, string> = {
 };
 
 const factorOrder = ['학년', '반', '번호', '이름', '성별', '심폐지구력', '유연성', '근력/근지구력', '순발력', '체질량지수(BMI)', '종합'];
+const PAPS_BASE_COLUMNS = ['학년', '반', '번호', '이름', '성별'];
+const PAPS_EXPORT_FACTOR_KEYS = ['심폐지구력', '유연성', '근력/근지구력', '순발력', '체질량지수(BMI)', '종합'];
+const PAPS_CORE_FACTORS = ['심폐지구력', '유연성', '근력/근지구력', '순발력'] as const;
 
 // 정렬 시 비어 있는 값('-', 'N/A' 등)은 방향과 관계없이 항상 맨 아래로 보낸다
 const isEmptySortValue = (v: any) => v === null || v === undefined || v === '' || v === '-' || v === 'N/A';
@@ -94,6 +99,7 @@ export default function RecordBrowser({
 }: RecordBrowserProps) {
   const { toast } = useToast();
   const { user } = useAuth(); const school = 'KISH';
+  const systemYear = useSystemAcademicYear();
 
   const [activeTab, setActiveTab] = useState<'paps' | 'item'>('paps');
   const [gradeFilter, setGradeFilter] = useState('all');
@@ -106,9 +112,31 @@ export default function RecordBrowser({
   const [papsSort, setPapsSort] = useState<SortDescriptor[]>([
     { column: '학년', direction: 'ascending'}
   ]);
+  const [isPapsExportDialogOpen, setIsPapsExportDialogOpen] = useState(false);
+  const [selectedExportFactors, setSelectedExportFactors] = useState<string[]>(PAPS_EXPORT_FACTOR_KEYS);
+  const [papsExportMode, setPapsExportMode] = useState<'single' | 'per-class-zip'>('single');
 
 
-  const [selectedItem, setSelectedItem] = useState('');
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [multiGradeThreshold, setMultiGradeThreshold] = useState<'all' | '1' | '2' | '3'>('all');
+  const [multiMinCount, setMultiMinCount] = useState<number>(2);
+  const [multiSort, setMultiSort] = useState<SortDescriptor[]>([
+    { column: 'grade', direction: 'ascending' },
+    { column: 'classNum', direction: 'ascending' },
+    { column: 'studentNum', direction: 'ascending' }
+  ]);
+  const [isItemSelectorOpen, setIsItemSelectorOpen] = useState(false);
+
+  const isMultiItemMode = useMemo(() => {
+    return selectedItems.length > 1 || (selectedItems.length === 1 && selectedItems[0].startsWith('factor:'));
+  }, [selectedItems]);
+
+  const selectedItem = useMemo(() => {
+    if (selectedItems.length === 1 && !selectedItems[0].startsWith('factor:')) {
+      return selectedItems[0];
+    }
+    return '';
+  }, [selectedItems]);
   const [itemGradeFilter, setItemGradeFilter] = useState('all');
   const [itemClassNumFilter, setItemClassNumFilter] = useState('all');
   const [itemDateFilter, setItemDateFilter] = useState('latest');
@@ -371,7 +399,16 @@ export default function RecordBrowser({
   }, [studentPapsTableData, papsSort]);
   
 
-  const handlePapsDownloadExcel = () => {
+  const getFactorDisplayLabel = (factorKey: string) => {
+    if (factorKey === '종합') {
+      return viewType === 'score' ? '종합점수' : '종합등급';
+    }
+    return factorKey;
+  };
+
+  const canSplitPapsByClass = selectedClubId === 'all' && classNumFilter === 'all';
+
+  const handleOpenPapsExportDialog = () => {
     if (sortedPapsData.length === 0) {
       toast({
         variant: 'destructive',
@@ -380,13 +417,202 @@ export default function RecordBrowser({
       });
       return;
     }
-    
-    const fileName = `PAPS_종합_현황_${viewType}_${new Date().toISOString().split('T')[0]}.xlsx`;
-    exportToExcel(fileName, sortedPapsData);
+    setSelectedExportFactors(PAPS_EXPORT_FACTOR_KEYS);
+    setPapsExportMode('single');
+    setIsPapsExportDialogOpen(true);
+  };
+
+  const handleToggleExportFactor = (factorKey: string) => {
+    setSelectedExportFactors(prev =>
+      prev.includes(factorKey)
+        ? prev.filter(k => k !== factorKey)
+        : [...prev, factorKey]
+    );
+  };
+
+  const buildSelectedPapsExportData = () => {
+    const activeFactors = PAPS_EXPORT_FACTOR_KEYS.filter(k => selectedExportFactors.includes(k));
+    const headers = [...PAPS_BASE_COLUMNS, ...activeFactors.map(getFactorDisplayLabel)];
+    const rows = sortedPapsData.map(row => {
+      const filteredRow: Record<string, any> = {};
+      PAPS_BASE_COLUMNS.forEach(col => {
+        filteredRow[col] = row[col];
+      });
+      activeFactors.forEach(factor => {
+        filteredRow[getFactorDisplayLabel(factor)] = row[factor];
+      });
+      return filteredRow;
+    });
+    return { headers, rows };
+  };
+
+  const handleConfirmPapsExcelDownload = () => {
+    if (selectedExportFactors.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: '종목 선택 필요',
+        description: '최소 1개 이상의 종목을 선택해주세요.',
+      });
+      return;
+    }
+
+    const { rows } = buildSelectedPapsExportData();
+    const yearPart = `${systemYear || new Date().getFullYear()}학년도`;
+    const clubName = selectedClubId !== 'all'
+      ? (sportsClubs.find(c => c.id === selectedClubId)?.name || '클럽').replace(/[\\/:*?"<>|]/g, '_')
+      : null;
+
+    if (canSplitPapsByClass && papsExportMode === 'per-class-zip') {
+      const grouped = new Map<string, { grade: string; classNum: string; rows: Record<string, any>[] }>();
+      rows.forEach((row) => {
+        const g = String(row['학년'] ?? '').trim();
+        const c = String(row['반'] ?? '').trim();
+        if (!g || !c) return;
+        const key = `${g}-${c}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { grade: g, classNum: c, rows: [] });
+        }
+        grouped.get(key)!.rows.push(row);
+      });
+
+      const sortedGroups = Array.from(grouped.values()).sort((a, b) => {
+        const gDiff = (parseInt(a.grade, 10) || 0) - (parseInt(b.grade, 10) || 0);
+        if (gDiff !== 0) return gDiff;
+        return (parseInt(a.classNum, 10) || 0) - (parseInt(b.classNum, 10) || 0);
+      });
+
+      const zipEntries = sortedGroups.map((group) => ({
+        name: `${yearPart}-${group.grade}학년-${group.classNum}반-PAPS.xlsx`,
+        data: exportToExcelBuffer(group.rows),
+      }));
+
+      const zipBlob = createZipBlob(zipEntries);
+      const zipUrl = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = zipUrl;
+      link.download = `${yearPart}-${gradeFilter === 'all' ? '전체학년' : `${gradeFilter}학년`}-학급별-PAPS.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
+
+      setIsPapsExportDialogOpen(false);
+      toast({
+        title: 'ZIP 다운로드 시작',
+        description: `총 ${sortedGroups.length}개 학급 파일을 ZIP으로 묶어 다운로드합니다.`,
+      });
+      return;
+    }
+
+    const fileName = clubName
+      ? `${yearPart}-${clubName}-PAPS등급.xlsx`
+      : `${yearPart}-${gradeFilter === 'all' ? '전체학년' : `${gradeFilter}학년`}-${classNumFilter === 'all' ? '전체반' : `${classNumFilter}반`}-PAPS등급.xlsx`;
+    exportToExcel(fileName, rows);
+    setIsPapsExportDialogOpen(false);
     toast({
       title: '다운로드 시작',
-      description: 'PAPS 종합 체력 현황을 엑셀 파일로 다운로드합니다.',
+      description: '선택한 PAPS 종합 체력 현황을 엑셀 파일로 다운로드합니다.',
     });
+  };
+
+  const handleConfirmPapsPrint = () => {
+    if (selectedExportFactors.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: '종목 선택 필요',
+        description: '최소 1개 이상의 종목을 선택해주세요.',
+      });
+      return;
+    }
+
+    const { headers, rows } = buildSelectedPapsExportData();
+    const escapeHtml = (val: unknown) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const clubName = selectedClubId !== 'all'
+      ? sportsClubs.find(c => c.id === selectedClubId)?.name || '클럽'
+      : null;
+    const scopeLabel = clubName
+      ? `클럽: ${clubName}`
+      : `${gradeFilter === 'all' ? '전체 학년' : `${gradeFilter}학년`} ${classNumFilter === 'all' ? '전체 반' : `${classNumFilter}반`}`;
+    const dateLabel = dateFilter === 'latest'
+      ? '최근 측정일 기준'
+      : dateFilter
+        ? format(dateFilter, 'yyyy-MM-dd')
+        : '전체';
+    const viewLabel = viewType === 'grade' ? '등급' : viewType === 'score' ? '점수' : '실제 기록';
+
+    const headerHtml = headers
+      .map(h => `<th>${escapeHtml(h)}</th>`)
+      .join('');
+    const bodyHtml = rows
+      .map(row => {
+        const cells = headers
+          .map(h => `<td>${escapeHtml(row[h])}</td>`)
+          .join('');
+        return `<tr>${cells}</tr>`;
+      })
+      .join('');
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>PAPS 종합 결과</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; color: #111827; margin: 0; padding: 0; }
+    .header { margin-bottom: 12px; border-bottom: 2px solid #1f2937; padding-bottom: 8px; }
+    .title { font-size: 18px; font-weight: 700; margin: 0 0 4px 0; }
+    .meta { font-size: 11px; color: #4b5563; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #d1d5db; padding: 5px 6px; text-align: center; }
+    th { background-color: #f3f4f6; font-weight: 700; }
+    tr:nth-child(even) td { background-color: #f9fafb; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="title">${escapeHtml(school ? `${school} ` : '')}PAPS 종합 결과</h1>
+    <p class="meta">대상: ${escapeHtml(scopeLabel)} | 기준일: ${escapeHtml(dateLabel)} | 표시 형식: ${escapeHtml(viewLabel)} | 출력일: ${escapeHtml(format(new Date(), 'yyyy-MM-dd'))} | 총 ${rows.length}명</p>
+  </div>
+  <table>
+    <thead><tr>${headerHtml}</tr></thead>
+    <tbody>${bodyHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(printHtml);
+      doc.close();
+      setIsPapsExportDialogOpen(false);
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        }, 1000);
+      }, 150);
+    }
   };
 
   const finalFactorOrder = useMemo(() => {
@@ -454,7 +680,15 @@ export default function RecordBrowser({
             const totalScore = hasAnyScore ? sumScore : null;
             let evaluationResult = '-';
             if (totalScore !== null) {
-                if (totalScore >= highMin) {
+                const levels = currentPeriod.criteria?.levels;
+                if (levels && levels.length > 0) {
+                    const thresholdLevels = levels
+                        .slice(0, -1)
+                        .filter(l => l.minScore !== undefined)
+                        .sort((a, b) => (b.minScore ?? 0) - (a.minScore ?? 0));
+                    const matched = thresholdLevels.find(l => totalScore >= (l.minScore ?? 0));
+                    evaluationResult = matched ? matched.label : (levels[levels.length - 1]?.label || '-');
+                } else if (totalScore >= highMin) {
                     evaluationResult = '잘함';
                 } else if (totalScore >= midMin) {
                     evaluationResult = '보통';
@@ -778,7 +1012,241 @@ export default function RecordBrowser({
   };
 
 
+  const getMultiItemLabel = (itemKey: string) => {
+    return itemKey.startsWith('factor:') ? itemKey.replace('factor:', '') : itemKey;
+  };
+
+  const multiItemTableData = useMemo(() => {
+    if (!isMultiItemMode || !school || selectedItems.length === 0) return [];
+
+    let filteredStudents = allStudents;
+    if (selectedClubId !== 'all') {
+      const club = sportsClubs.find(c => c.id === selectedClubId);
+      if (club) filteredStudents = filteredStudents.filter(s => club.memberIds.includes(s.id));
+    } else if (itemGradeFilter !== 'all') {
+      filteredStudents = filteredStudents.filter(s => s.grade === itemGradeFilter);
+      if (itemClassNumFilter !== 'all') {
+        filteredStudents = filteredStudents.filter(s => s.classNum === itemClassNumFilter);
+      }
+    }
+
+    const thresholdGrade = multiGradeThreshold === 'all' ? 2 : Number(multiGradeThreshold);
+    const effectiveMin = Math.min(multiMinCount, selectedItems.length);
+
+    return filteredStudents.map(student => {
+      const studentRecords = allRecords.filter(r => r.studentId === student.id);
+      const itemResults: Record<string, { valueText: string; grade: number | null; numericValue: number | null }> = {};
+      let qualifiedCount = 0;
+
+      selectedItems.forEach(itemKey => {
+        let matchedRecord: MeasurementRecord | undefined;
+        let matchedItem: MeasurementItem | undefined;
+
+        if (itemKey.startsWith('factor:')) {
+          const factorName = itemKey.replace('factor:', '');
+          const factorItemNames = Object.keys(papsFactors).filter(k => papsFactors[k] === factorName);
+          for (const candidateName of factorItemNames) {
+            const candidateInfo = allItems.find(i => i.name === candidateName);
+            if (!candidateInfo) continue;
+            const recs = studentRecords.filter(r => {
+              if (r.item !== candidateName) return false;
+              if (itemDateFilter === 'latest' || itemDateFilter === 'all') return true;
+              return r.date === itemDateFilter;
+            });
+            if (recs.length > 0) {
+              const latest = [...recs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+              if (!matchedRecord || new Date(latest.date).getTime() > new Date(matchedRecord.date).getTime()) {
+                matchedRecord = latest;
+                matchedItem = candidateInfo;
+              }
+            }
+          }
+        } else {
+          matchedItem = allItems.find(i => i.name === itemKey);
+          if (matchedItem) {
+            const recs = studentRecords.filter(r => {
+              if (r.item !== itemKey) return false;
+              if (itemDateFilter === 'latest' || itemDateFilter === 'all') return true;
+              return r.date === itemDateFilter;
+            });
+            if (recs.length > 0) {
+              matchedRecord = [...recs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+            }
+          }
+        }
+
+        if (matchedRecord && matchedItem) {
+          const grade = matchedItem.isPaps
+            ? getPapsGrade(matchedItem.name, student, matchedRecord.value)
+            : getCustomItemGrade(matchedItem, matchedRecord.value);
+          if (grade !== null && grade <= thresholdGrade) {
+            qualifiedCount++;
+          }
+          itemResults[itemKey] = {
+            valueText: `${matchedRecord.value}${matchedItem.unit || ''}`,
+            grade,
+            numericValue: parseFloat(String(matchedRecord.value)) || 0,
+          };
+        } else {
+          itemResults[itemKey] = {
+            valueText: '-',
+            grade: null,
+            numericValue: null,
+          };
+        }
+      });
+
+      const isQualified = qualifiedCount >= effectiveMin;
+      const awardScore = isQualified ? 5 : 4;
+
+      return {
+        ...student,
+        itemResults,
+        qualifiedCount,
+        isQualified,
+        awardScore,
+      };
+    });
+  }, [
+    isMultiItemMode,
+    school,
+    selectedItems,
+    allStudents,
+    selectedClubId,
+    sportsClubs,
+    itemGradeFilter,
+    itemClassNumFilter,
+    allRecords,
+    allItems,
+    itemDateFilter,
+    multiGradeThreshold,
+    multiMinCount,
+  ]);
+
+  const sortedMultiItemData = useMemo(() => {
+    if (!multiSort.length) return multiItemTableData;
+    return [...multiItemTableData].sort((a, b) => {
+      for (const sort of multiSort) {
+        const { column, direction } = sort;
+        const isAsc = direction === 'ascending';
+        let comparison = 0;
+
+        if (column === 'grade' || column === 'classNum' || column === 'studentNum') {
+          comparison = (parseFloat(String(a[column])) || 0) - (parseFloat(String(b[column])) || 0);
+        } else if (column === 'name' || column === 'gender') {
+          comparison = String(a[column]).localeCompare(String(b[column]));
+        } else if (column === 'qualifiedCount') {
+          comparison = a.qualifiedCount - b.qualifiedCount;
+        } else if (column === 'awardScore') {
+          comparison = a.awardScore - b.awardScore;
+        } else if (column.startsWith('multi_')) {
+          const itemKey = column.replace('multi_', '');
+          const resA = a.itemResults[itemKey];
+          const resB = b.itemResults[itemKey];
+          const gradeA = resA?.grade ?? 99;
+          const gradeB = resB?.grade ?? 99;
+          if (gradeA !== gradeB) {
+            comparison = gradeA - gradeB;
+          } else {
+            const numA = resA?.numericValue ?? -999999;
+            const numB = resB?.numericValue ?? -999999;
+            comparison = numA - numB;
+          }
+        }
+
+        if (comparison !== 0) {
+          return isAsc ? comparison : -comparison;
+        }
+      }
+      return 0;
+    });
+  }, [multiItemTableData, multiSort]);
+
+  const handleToggleMultiItem = (itemKey: string) => {
+    setSelectedItems(prev => {
+      const cleaned = prev.filter(k => k !== 'theory-exam' && !k.startsWith('period:'));
+      if (cleaned.includes(itemKey)) {
+        return cleaned.filter(k => k !== itemKey);
+      }
+      return [...cleaned, itemKey];
+    });
+    setItemDateFilter('latest');
+    clearAllFilters();
+  };
+
+  const handleSelectSingleOnlyItem = (itemKey: string) => {
+    setSelectedItems([itemKey]);
+    setItemDateFilter('latest');
+    clearAllFilters();
+    setIsItemSelectorOpen(false);
+  };
+
+  const handleApplyGraduationPreset = () => {
+    setSelectedItems(PAPS_CORE_FACTORS.map(f => `factor:${f}`));
+    setMultiGradeThreshold('2');
+    setMultiMinCount(3);
+    setItemDateFilter('latest');
+    clearAllFilters();
+    setIsItemSelectorOpen(false);
+  };
+
   const handleItemDownloadExcel = () => {
+    if (isMultiItemMode) {
+      if (sortedMultiItemData.length === 0) {
+        toast({
+          variant: 'destructive',
+          title: '다운로드 실패',
+          description: '다운로드할 데이터가 없습니다.',
+        });
+        return;
+      }
+
+      if (multiGradeThreshold !== 'all') {
+        const dataToExport = sortedMultiItemData.map(s => ({
+          '학년': s.grade,
+          '반': s.classNum,
+          '번호': s.studentNum,
+          '이름': s.name,
+          '성별': s.gender || '-',
+          '점수': s.awardScore,
+        }));
+        const fileName = `등급선별_점수_${multiGradeThreshold}등급이상_${Math.min(multiMinCount, selectedItems.length)}개이상_${new Date().toISOString().split('T')[0]}.xlsx`;
+        exportToExcel(fileName, dataToExport);
+        toast({
+          title: '다운로드 시작',
+          description: `전체 ${sortedMultiItemData.length}명의 판정 점수(5점/4점)를 엑셀 파일로 다운로드합니다.`,
+        });
+        return;
+      }
+
+      const countLabel = '1·2등급 수';
+      const dataToExport = sortedMultiItemData.map(s => {
+        const row: Record<string, any> = {
+          '학년': s.grade,
+          '반': s.classNum,
+          '번호': s.studentNum,
+          '이름': s.name,
+          '성별': s.gender || '-',
+        };
+        selectedItems.forEach(itemKey => {
+          const label = getMultiItemLabel(itemKey);
+          const res = s.itemResults[itemKey];
+          row[`${label}_기록`] = res?.valueText || '-';
+          row[`${label}_등급`] = res?.grade ? `${res.grade}등급` : '-';
+        });
+        row[countLabel] = `${s.qualifiedCount}개`;
+        return row;
+      });
+
+      const fileName = `다중종목_기록현황_${new Date().toISOString().split('T')[0]}.xlsx`;
+      exportToExcel(fileName, dataToExport);
+      toast({
+        title: '다운로드 시작',
+        description: `${sortedMultiItemData.length}명의 기록을 엑셀 파일로 다운로드합니다.`,
+      });
+      return;
+    }
+
     if (sortedItemData.length === 0) {
       toast({
         variant: 'destructive',
@@ -977,11 +1445,11 @@ export default function RecordBrowser({
               <span className="hidden sm:inline">보고서 인쇄</span>
             </Button>
             <Button 
-              onClick={activeTab === 'paps' ? handlePapsDownloadExcel : handleItemDownloadExcel} 
+              onClick={activeTab === 'paps' ? handleOpenPapsExportDialog : handleItemDownloadExcel} 
               variant="outline" 
               size="sm" 
               className="h-7 sm:h-8 px-2 text-xs" 
-              disabled={activeTab === 'item' && !selectedItem}
+              disabled={activeTab === 'item' && selectedItems.length === 0}
               title="PC로 엑셀 다운로드"
             >
               <FileDown className="h-3.5 w-3.5 sm:mr-1.5" />
@@ -1166,63 +1634,158 @@ export default function RecordBrowser({
         <TabsContent value="item" className="flex-1 min-h-0 flex flex-col space-y-1.5 overflow-hidden mt-0 data-[state=inactive]:hidden">
           {/* 종목별 기록 필터: 1줄 컴팩트 배치 */}
           <div className="flex items-center gap-1 sm:gap-1.5 bg-white p-1.5 sm:p-2 rounded-xl border border-slate-200/80 shadow-xs w-full overflow-hidden shrink-0">
-            {/* 1. 종목 선택 */}
-            <Select value={selectedItem} onValueChange={(v) => { setSelectedItem(v); setItemDateFilter('latest'); clearAllFilters(); }}>
-              <SelectTrigger className="w-[82px] sm:w-[150px] h-7 sm:h-8 text-[11px] sm:text-xs font-semibold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
-                <span className="truncate">
-                  {isPeriodSelected ? (
-                    currentPeriod ? `🏅 ${currentPeriod.name}` : '종합평가'
-                  ) : selectedItem === 'theory-exam' ? '이론평가' : (selectedItem ? selectedItem.slice(0, 5) : '종목')}
-                </span>
-              </SelectTrigger>
-              <SelectContent className="max-h-[400px]">
-                {measurementPeriods.length > 0 && (
-                  <>
-                    <div className="px-2 py-1.5 text-[11px] font-bold text-blue-600 bg-blue-50/50 flex items-center gap-1">
-                      🏆 기간 종합 평가 ({measurementPeriods.length})
-                    </div>
-                    {measurementPeriods.map((p) => (
-                      <SelectItem key={`period-${p.id}`} value={`period:${p.id}`} className="font-semibold text-blue-900 text-xs pl-4">
-                        🏅 {p.name}
-                      </SelectItem>
-                    ))}
-                  </>
-                )}
-
-                <div className="px-2 py-1.5 text-[11px] font-bold text-slate-500 border-t mt-1 flex items-center gap-1">
-                  <BookOpen className="h-3 w-3 text-slate-500" /> 이론 평가
+            {/* 1. 종목 선택 (단일 / 다중 / 졸업사정 프리셋) */}
+            <Popover open={isItemSelectorOpen} onOpenChange={setIsItemSelectorOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-[96px] sm:w-[165px] h-7 sm:h-8 text-[11px] sm:text-xs font-semibold px-1.5 sm:px-2.5 justify-between shrink-0"
+                >
+                  <span className="truncate">
+                    {selectedItems.length === 0
+                      ? '종목 선택'
+                      : selectedItems.length === 1
+                        ? isPeriodSelected
+                          ? (currentPeriod ? `🏅 ${currentPeriod.name}` : '종합평가')
+                          : selectedItems[0] === 'theory-exam'
+                            ? '이론평가'
+                            : getMultiItemLabel(selectedItems[0])
+                        : `${getMultiItemLabel(selectedItems[0])} 외 ${selectedItems.length - 1}개`}
+                  </span>
+                  <ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-[270px] sm:w-[300px] p-2 space-y-2">
+                <div className="flex items-center justify-between gap-1 pb-1.5 border-b">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-7 px-2 text-[11px] font-bold flex-1"
+                    onClick={handleApplyGraduationPreset}
+                  >
+                    <Award className="h-3.5 w-3.5 mr-1 text-amber-500" />
+                    PAPS 4영역 (졸업사정)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-[11px] text-muted-foreground"
+                    onClick={() => setSelectedItems([])}
+                  >
+                    초기화
+                  </Button>
                 </div>
-                <SelectItem value="theory-exam" className="font-bold text-primary flex items-center text-xs pl-4">
-                  📖 이론 평가
-                </SelectItem>
 
-                {itemsWithRecords.filter(i => i.isPaps).length > 0 && (
-                  <>
-                    <div className="px-2 py-1.5 text-[11px] font-bold text-slate-500 border-t mt-1">
-                      PAPS 정규 종목 ({itemsWithRecords.filter(i => i.isPaps).length})
+                <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
+                  {/* PAPS 4대 체력 영역 (다중 선택) */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] sm:text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-sm">
+                      PAPS 4대 체력 영역 (BMI 제외 · 다중 선택)
                     </div>
-                    {itemsWithRecords.filter(i => i.isPaps).map((item) => (
-                      <SelectItem key={item.id} value={item.name} className="text-xs pl-4">
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </>
-                )}
+                    {PAPS_CORE_FACTORS.map(factor => {
+                      const key = `factor:${factor}`;
+                      const checked = selectedItems.includes(key);
+                      return (
+                        <div
+                          key={key}
+                          onClick={() => handleToggleMultiItem(key)}
+                          className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer text-xs"
+                        >
+                          <Checkbox checked={checked} onCheckedChange={() => {}} />
+                          <span className="font-medium flex-1">{factor}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                {itemsWithRecords.filter(i => !i.isPaps).length > 0 && (
-                  <>
-                    <div className="px-2 py-1.5 text-[11px] font-bold text-slate-500 border-t mt-1">
-                      선택 및 기타 종목 ({itemsWithRecords.filter(i => !i.isPaps).length})
+                  {/* PAPS 정규 종목 (다중 선택) */}
+                  {itemsWithRecords.filter(i => i.isPaps).length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] sm:text-xs font-extrabold text-blue-600 bg-blue-50 px-2 py-1 rounded-sm">
+                        PAPS 정규 종목 ({itemsWithRecords.filter(i => i.isPaps).length})
+                      </div>
+                      {itemsWithRecords.filter(i => i.isPaps).map(item => {
+                        const checked = selectedItems.includes(item.name);
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => handleToggleMultiItem(item.name)}
+                            className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer text-xs"
+                          >
+                            <Checkbox checked={checked} onCheckedChange={() => {}} />
+                            <span className="flex-1 truncate">{item.name}</span>
+                          </div>
+                        );
+                      })}
                     </div>
-                    {itemsWithRecords.filter(i => !i.isPaps).map((item) => (
-                      <SelectItem key={item.id} value={item.name} className="text-xs pl-4">
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </>
-                )}
-              </SelectContent>
-            </Select>
+                  )}
+
+                  {/* 선택 및 기타 종목 (다중 선택) */}
+                  {itemsWithRecords.filter(i => !i.isPaps).length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-sm">
+                        선택 및 기타 종목 ({itemsWithRecords.filter(i => !i.isPaps).length})
+                      </div>
+                      {itemsWithRecords.filter(i => !i.isPaps).map(item => {
+                        const checked = selectedItems.includes(item.name);
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => handleToggleMultiItem(item.name)}
+                            className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer text-xs"
+                          >
+                            <Checkbox checked={checked} onCheckedChange={() => {}} />
+                            <span className="flex-1 truncate">{item.name}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* 단일 조회 전용 (기간 종합 평가 / 이론 평가) */}
+                  <div className="space-y-1 pt-1 border-t">
+                    <div className="text-[10px] font-bold text-slate-500 px-2 py-0.5">
+                      단일 조회 전용
+                    </div>
+                    {measurementPeriods.map(p => {
+                      const key = `period:${p.id}`;
+                      const isSel = selectedItems[0] === key && selectedItems.length === 1;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleSelectSingleOnlyItem(key)}
+                          className={cn(
+                            "w-full text-left px-2 py-1 rounded text-xs font-bold text-blue-900 hover:bg-slate-100 flex items-center justify-between",
+                            isSel && "bg-blue-50"
+                          )}
+                        >
+                          <span className="truncate">🏅 {p.name}</span>
+                          {isSel && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSingleOnlyItem('theory-exam')}
+                      className={cn(
+                        "w-full text-left px-2 py-1 rounded text-xs font-bold text-primary hover:bg-slate-100 flex items-center justify-between",
+                        selectedItems[0] === 'theory-exam' && selectedItems.length === 1 && "bg-indigo-50"
+                      )}
+                    >
+                      <span className="flex items-center">
+                        <BookOpen className="h-3.5 w-3.5 mr-1.5" /> 이론 평가
+                      </span>
+                      {selectedItems[0] === 'theory-exam' && selectedItems.length === 1 && <Check className="h-3.5 w-3.5 text-indigo-600" />}
+                    </button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {/* 2. 클럽 */}
             <Select value={selectedClubId} onValueChange={(v) => { setSelectedClubId(v); if(v !== 'all') { setItemGradeFilter('all'); setItemClassNumFilter('all'); } }}>
@@ -1288,9 +1851,175 @@ export default function RecordBrowser({
                 </SelectContent>
               </Select>
             )}
+
+            {/* 6. 졸업사정 원클릭 프리셋 */}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleApplyGraduationPreset}
+              className="h-7 sm:h-8 px-2 text-[11px] sm:text-xs font-semibold gap-1 shrink-0 ml-auto cursor-pointer"
+              title="선택한 학년/반에서 심폐지구력, 유연성, 근력/근지구력, 순발력 중 1·2등급이 3개 이상인 학생 판정(5점/4점)"
+            >
+              <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span className="hidden md:inline">졸업사정(2등급↑ 3개↑)</span>
+              <span className="md:hidden">졸업사정</span>
+            </Button>
           </div>
 
+          {/* 다중 종목 등급 선별 조건 바 */}
+          {isMultiItemMode && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs shadow-2xs shrink-0">
+              <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                <Award className="h-3.5 w-3.5 text-amber-500" />
+                <span>등급 선별 조건:</span>
+              </div>
+              <Select value={multiGradeThreshold} onValueChange={(v) => setMultiGradeThreshold(v as 'all' | '1' | '2' | '3')}>
+                <SelectTrigger className="w-[140px] h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">전체 학생 보기</SelectItem>
+                  <SelectItem value="1">1등급만</SelectItem>
+                  <SelectItem value="2">2등급 이상 (1·2등급)</SelectItem>
+                  <SelectItem value="3">3등급 이상 (1~3등급)</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {multiGradeThreshold !== 'all' && (
+                <div className="flex items-center gap-1.5">
+                  <Select
+                    value={String(Math.min(multiMinCount, selectedItems.length))}
+                    onValueChange={(v) => setMultiMinCount(Number(v))}
+                  >
+                    <SelectTrigger className="w-[95px] h-7 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: selectedItems.length }, (_, idx) => idx + 1).map(n => (
+                        <SelectItem key={n} value={String(n)}>{n}개 이상</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span className="text-slate-500 font-medium">충족 시 5점 / 미달 시 4점</span>
+                </div>
+              )}
+
+              <Badge variant="secondary" className="ml-auto font-bold bg-slate-100 text-slate-800">
+                {multiGradeThreshold !== 'all'
+                  ? `전체 ${sortedMultiItemData.length}명 (5점: ${sortedMultiItemData.filter(s => s.isQualified).length}명 / 4점: ${sortedMultiItemData.filter(s => !s.isQualified).length}명)`
+                  : `전체 ${sortedMultiItemData.length}명`}
+              </Badge>
+            </div>
+          )}
+
           {/* 종목별 기록 테이블: 내부 스크롤 (flex-1 min-h-0 overflow-y-auto) 및 상단 헤더 고정 */}
+          {isMultiItemMode ? (
+            <div className="flex-1 min-h-0 border rounded-xl bg-white overflow-y-auto overscroll-contain scrollbar-thin shadow-2xs">
+              <Table className="w-full">
+                <TableHeader className="sticky top-0 z-10 bg-slate-100 shadow-2xs">
+                  <TableRow className="h-8 bg-slate-100/90">
+                    <TableHead onClick={createSortHandler('grade', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
+                      학년{getSortIndicator('grade', multiSort)}
+                    </TableHead>
+                    <TableHead onClick={createSortHandler('classNum', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
+                      반{getSortIndicator('classNum', multiSort)}
+                    </TableHead>
+                    <TableHead onClick={createSortHandler('studentNum', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
+                      번호{getSortIndicator('studentNum', multiSort)}
+                    </TableHead>
+                    <TableHead onClick={createSortHandler('name', multiSort, setMultiSort)} className="min-w-[60px] text-left cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
+                      이름{getSortIndicator('name', multiSort)}
+                    </TableHead>
+                    <TableHead onClick={createSortHandler('gender', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
+                      성별{getSortIndicator('gender', multiSort)}
+                    </TableHead>
+                    {selectedItems.map(itemKey => (
+                      <TableHead
+                        key={itemKey}
+                        onClick={createSortHandler(`multi_${itemKey}`, multiSort, setMultiSort)}
+                        className="text-center min-w-[80px] sm:min-w-[100px] cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold"
+                      >
+                        {getMultiItemLabel(itemKey)}
+                        {getSortIndicator(`multi_${itemKey}`, multiSort)}
+                      </TableHead>
+                    ))}
+                    <TableHead onClick={createSortHandler('qualifiedCount', multiSort, setMultiSort)} className="text-center min-w-[80px] cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold text-indigo-700">
+                      {multiGradeThreshold === 'all' ? '1·2등급 수' : `${multiGradeThreshold}등급↑ 수`}
+                      {getSortIndicator('qualifiedCount', multiSort)}
+                    </TableHead>
+                    {multiGradeThreshold !== 'all' && (
+                      <TableHead onClick={createSortHandler('awardScore', multiSort, setMultiSort)} className="text-center min-w-[70px] cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold text-amber-600">
+                        판정 점수{getSortIndicator('awardScore', multiSort)}
+                      </TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedMultiItemData.length > 0 ? (
+                    sortedMultiItemData.map((s, idx) => (
+                      <TableRow key={`${s.id}-${idx}`} className="h-9 sm:h-10 hover:bg-slate-50">
+                        <TableCell className="p-1 text-center text-[11px] sm:text-xs">{s.grade}</TableCell>
+                        <TableCell className="p-1 text-center text-[11px] sm:text-xs">{s.classNum}</TableCell>
+                        <TableCell className="p-1 text-center text-[11px] sm:text-xs">{s.studentNum}</TableCell>
+                        <TableCell className="p-1 text-left font-bold whitespace-nowrap text-[11px] sm:text-xs">{s.name}</TableCell>
+                        <TableCell className="p-1 text-center text-[11px] sm:text-xs">{s.gender}</TableCell>
+                        {selectedItems.map(itemKey => {
+                          const res = s.itemResults[itemKey];
+                          const threshold = multiGradeThreshold === 'all' ? 2 : Number(multiGradeThreshold);
+                          const isQualified = res?.grade !== null && res?.grade !== undefined && res.grade <= threshold;
+                          return (
+                            <TableCell key={itemKey} className="p-1 text-center whitespace-nowrap text-[11px] sm:text-xs">
+                              {res && res.valueText !== '-' ? (
+                                <div className="inline-flex items-center gap-1">
+                                  {res.grade !== null ? (
+                                    <Badge
+                                      variant={isQualified ? "default" : "secondary"}
+                                      className={cn(
+                                        "text-[10px] px-1.5 py-0 font-bold",
+                                        isQualified && "bg-emerald-600 hover:bg-emerald-600 text-white"
+                                      )}
+                                    >
+                                      {res.grade}등급
+                                    </Badge>
+                                  ) : null}
+                                  <span className="text-slate-500 text-[10px] sm:text-[11px]">{res.valueText}</span>
+                                </div>
+                              ) : (
+                                <span className="text-slate-300">-</span>
+                              )}
+                            </TableCell>
+                          );
+                        })}
+                        <TableCell className="p-1 text-center font-bold whitespace-nowrap text-[11px] sm:text-xs text-indigo-700">
+                          {s.qualifiedCount} / {selectedItems.length}개
+                        </TableCell>
+                        {multiGradeThreshold !== 'all' && (
+                          <TableCell className="p-1 text-center font-bold whitespace-nowrap text-[11px] sm:text-xs">
+                            <Badge
+                              variant={s.isQualified ? "default" : "secondary"}
+                              className={cn(
+                                "text-[11px] px-2 py-0.5 font-bold",
+                                s.isQualified ? "bg-emerald-600 hover:bg-emerald-600 text-white" : "text-slate-600 bg-slate-100"
+                              )}
+                            >
+                              {s.awardScore}점
+                            </Badge>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={(multiGradeThreshold !== 'all' ? 7 : 6) + selectedItems.length} className="h-20 text-center text-xs text-muted-foreground">
+                        조건에 해당하는 학생이 없습니다.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
           <div className="flex-1 min-h-0 border rounded-xl bg-white overflow-y-auto overscroll-contain scrollbar-thin shadow-2xs">
             <Table className="w-full table-fixed">
               <TableHeader className="sticky top-0 z-10 bg-slate-100 shadow-2xs">
@@ -1450,12 +2179,16 @@ export default function RecordBrowser({
                             {(s as any).totalScore !== null && (s as any).totalScore !== undefined ? (s as any).totalScore : '-'}
                           </TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center whitespace-nowrap">
-                            {(s as any).evaluationResult === '잘함' ? (
+                            {(s as any).evaluationResult === '매우잘함' ? (
+                              <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300 font-bold hover:bg-indigo-100 text-[10px] sm:text-xs px-1.5 py-0">매우잘함</Badge>
+                            ) : (s as any).evaluationResult === '잘함' ? (
                               <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-bold hover:bg-emerald-100 text-[10px] sm:text-xs px-1.5 py-0">잘함</Badge>
                             ) : (s as any).evaluationResult === '보통' ? (
                               <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-bold hover:bg-blue-100 text-[10px] sm:text-xs px-1.5 py-0">보통</Badge>
                             ) : (s as any).evaluationResult === '노력요함' ? (
                               <Badge className="bg-amber-100 text-amber-900 border-amber-300 font-bold hover:bg-amber-100 text-[10px] sm:text-xs px-1.5 py-0">노력요함</Badge>
+                            ) : (s as any).evaluationResult && (s as any).evaluationResult !== '-' ? (
+                              <Badge variant="outline" className="bg-slate-100 text-slate-800 border-slate-300 font-bold text-[10px] sm:text-xs px-1.5 py-0">{(s as any).evaluationResult}</Badge>
                             ) : (
                               <span className="text-muted-foreground text-xs">-</span>
                             )}
@@ -1518,6 +2251,7 @@ export default function RecordBrowser({
               </TableBody>
             </Table>
           </div>
+          )}
         </TabsContent>
             </Tabs>
 
@@ -1649,6 +2383,134 @@ export default function RecordBrowser({
                   <span>지금 바로 아카이브 내보내기</span>
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* PAPS 종합 종목 선택 다운로드 / 인쇄 다이얼로그 */}
+      <Dialog open={isPapsExportDialogOpen} onOpenChange={setIsPapsExportDialogOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>PAPS 종합 결과 다운로드 / 인쇄</DialogTitle>
+            <DialogDescription className="text-xs">
+              포함할 종목을 선택하세요. 해제한 종목은 제외되며, 학생 기본 정보(학년, 반, 번호, 이름, 성별)는 항상 포함됩니다.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">
+                {selectedExportFactors.length} / {PAPS_EXPORT_FACTOR_KEYS.length}개 선택됨
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => setSelectedExportFactors(PAPS_EXPORT_FACTOR_KEYS)}
+                >
+                  전체 선택
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-muted-foreground"
+                  onClick={() => setSelectedExportFactors([])}
+                >
+                  전체 해제
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-md border p-3">
+              {PAPS_EXPORT_FACTOR_KEYS.map((factorKey) => {
+                const isChecked = selectedExportFactors.includes(factorKey);
+                const label = getFactorDisplayLabel(factorKey);
+                return (
+                  <label
+                    key={factorKey}
+                    htmlFor={`paps-export-${factorKey}`}
+                    className={cn(
+                      "flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs font-medium cursor-pointer transition-colors",
+                      isChecked ? "border-primary/50 bg-primary/5" : "border-border hover:bg-muted/50"
+                    )}
+                  >
+                    <Checkbox
+                      id={`paps-export-${factorKey}`}
+                      checked={isChecked}
+                      onCheckedChange={() => handleToggleExportFactor(factorKey)}
+                    />
+                    <span className="truncate">{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            {canSplitPapsByClass && (
+              <div className="space-y-1.5 pt-1">
+                <div className="text-xs font-semibold text-slate-700">파일 구성 방식</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPapsExportMode('single')}
+                    className={cn(
+                      "rounded-md border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer",
+                      papsExportMode === 'single'
+                        ? "border-primary bg-primary/5 text-primary font-bold"
+                        : "border-border hover:bg-muted/50 text-slate-700"
+                    )}
+                  >
+                    <div>전체 1개 파일</div>
+                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">전체 명단을 한 시트에 저장</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPapsExportMode('per-class-zip')}
+                    className={cn(
+                      "rounded-md border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer",
+                      papsExportMode === 'per-class-zip'
+                        ? "border-primary bg-primary/5 text-primary font-bold"
+                        : "border-border hover:bg-muted/50 text-slate-700"
+                    )}
+                  >
+                    <div>학급별 파일 (ZIP)</div>
+                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">학급별 엑셀을 ZIP으로 묶음</div>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="flex-row justify-end gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsPapsExportDialogOpen(false)}
+            >
+              취소
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleConfirmPapsPrint}
+              disabled={selectedExportFactors.length === 0}
+            >
+              <Printer className="mr-1.5 h-3.5 w-3.5" />
+              인쇄하기
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleConfirmPapsExcelDownload}
+              disabled={selectedExportFactors.length === 0}
+            >
+              <FileDown className="mr-1.5 h-3.5 w-3.5" />
+              엑셀 다운로드
             </Button>
           </DialogFooter>
         </DialogContent>

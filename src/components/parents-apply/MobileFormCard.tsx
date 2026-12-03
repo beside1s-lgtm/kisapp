@@ -7,6 +7,8 @@ import { Loader2, Send, AlertTriangle, Camera, FileImage, X, FileText, ExternalL
 import type { ApprovalDoc, FieldTripBlackoutPeriod, Attachment } from '@/lib/types';
 import { compressCertificateImage } from '@/lib/imageResize';
 import { AbsenceDiseaseSelector } from '@/components/health/disease-surveillance/AbsenceDiseaseSelector';
+import { AbsenceEvidenceGuide } from '@/components/absence/AbsenceEvidenceGuide';
+import { getAbsenceGuidance } from '@/lib/absence/absenceGuidance';
 import { openFileInNewTab } from '@/lib/utils';
 
 export function MobileFormCard({
@@ -174,9 +176,11 @@ export function MobileFormCard({
               className="w-full border border-slate-300 rounded-lg px-3 h-10 text-xs focus:outline-none focus:border-indigo-400 bg-white"
             >
               <option value="병결">{t('parents.apply.absence_type_illness') || '병결'}</option>
+              <option value="미인정">{t('parents.apply.absence_type_unauthorized') || '미인정'}</option>
               <option value="출석인정">{t('parents.apply.absence_type_authorized') || '출석인정'}</option>
               <option value="기타">{t('parents.apply.absence_type_other') || '기타'}</option>
             </select>
+            <AbsenceEvidenceGuide absenceType={watch('absenceType')} compact />
           </div>
 
           {/* 결석 사유 */}
@@ -209,7 +213,7 @@ export function MobileFormCard({
                 <textarea
                   value={watch('absenceReason') || ''}
                   onChange={(e) => setValue('absenceReason', e.target.value, { shouldValidate: true })}
-                  placeholder={t('parents.apply.absence_reason_ph') || '결석 사유를 자세히 입력해주세요 (예: 집안 사정, 경조사 참석 등)'}
+                  placeholder={getAbsenceGuidance(watch('absenceType')).reasonPlaceholder}
                   rows={4}
                   className={`w-full border rounded-lg p-3 text-xs focus:outline-none resize-none placeholder:text-slate-400 ${
                     (errors as any).absenceReason ? 'border-destructive bg-destructive/5 focus:ring-2 focus:ring-destructive/20' : 'border-slate-300 focus:border-indigo-400'
@@ -220,11 +224,12 @@ export function MobileFormCard({
             )}
           </div>
 
-          {/* 증빙서류 (소견서/진단서/처방전 사진 또는 PDF) */}
+          {/* 증빙서류 (미인정 시 컨테이너 숨김) */}
+          {getAbsenceGuidance(watch('absenceType')).requiresEvidence && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-slate-700">
-                {t('parents.apply.certificate_photo') || '증빙서류 등록 (소견서/진단서 사진 또는 PDF)'}
+                {getAbsenceGuidance(watch('absenceType')).evidenceTitle}
               </label>
               <span className="text-[10px] text-slate-500 font-bold">
                 ({currentAttachments.length}/5)
@@ -310,8 +315,8 @@ export function MobileFormCard({
             ) : (
               <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-3 text-center space-y-2">
                 <p className="text-[11px] text-slate-500 leading-tight">
-                  의사소견서, 진단서, 처방전 사진 또는 PDF 파일을 첨부할 수 있습니다.<br />
-                  (최대 5개까지 첨부 가능, 미첨부 시 추후 보완 제출 가능)
+                  {getAbsenceGuidance(watch('absenceType')).evidenceHint}<br />
+                  (최대 5개까지 첨부 가능)
                 </p>
                 <button
                   type="button"
@@ -319,11 +324,12 @@ export function MobileFormCard({
                   className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold shadow-2xs hover:bg-slate-50"
                 >
                   <Camera className="w-4 h-4 text-indigo-600" />
-                  소견서/진료확인서 사진 또는 PDF 파일 선택 (최대 5개)
+                  증빙서류 사진 또는 PDF 파일 선택 (최대 5개)
                 </button>
               </div>
             )}
           </div>
+          )}
 
           {/* 누적 결석 현황 (연간 누계 기능 활성화 시에만 노출) */}
           {enableCumulative && (

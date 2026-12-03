@@ -5,6 +5,8 @@ import { format } from 'date-fns';
 import { AlertTriangle, Upload, X, FileImage, Camera, FileText, ExternalLink } from 'lucide-react';
 import { compressCertificateImage } from '@/lib/imageResize';
 import { AbsenceDiseaseSelector } from '@/components/health/disease-surveillance/AbsenceDiseaseSelector';
+import { AbsenceEvidenceGuide } from '@/components/absence/AbsenceEvidenceGuide';
+import { getAbsenceGuidance } from '@/lib/absence/absenceGuidance';
 import { openFileInNewTab } from '@/lib/utils';
 
 import type { Attachment } from '@/lib/types';
@@ -220,6 +222,9 @@ export function DesktopAbsenceForm({
                   <option value="출석인정">출석인정</option>
                   <option value="기타">기타</option>
                 </select>
+                <div className="mt-1.5 print:hidden">
+                  <AbsenceEvidenceGuide absenceType={watch('absenceType')} />
+                </div>
               </td>
             </tr>
           <tr>
@@ -247,7 +252,7 @@ export function DesktopAbsenceForm({
                   <textarea
                     value={watch('absenceReason') || ''}
                     onChange={(e) => setValue('absenceReason', e.target.value, { shouldValidate: true })}
-                    placeholder="결석 사유를 자세히 입력해주세요 (예: 집안 사정, 경조사 참석 등)"
+                    placeholder={getAbsenceGuidance(watch('absenceType')).reasonPlaceholder}
                     className={`w-full h-24 bg-transparent focus:outline-none resize-none placeholder:text-gray-400 leading-relaxed ${(errors as any).absenceReason ? 'border-b border-destructive' : ''}`}
                   />
                   {(errors as any).absenceReason && <p className="text-xs text-destructive mt-1 font-sans font-normal">{(errors as any).absenceReason.message}</p>}
@@ -255,10 +260,13 @@ export function DesktopAbsenceForm({
               )}
             </td>
           </tr>
+          {getAbsenceGuidance(watch('absenceType')).requiresEvidence && (
           <tr>
             <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center">
               증빙서류
-              <span className="block text-[9px] font-normal text-slate-500 mt-0.5">(소견서/진단서)</span>
+              <span className="block text-[9px] font-normal text-slate-500 mt-0.5">
+                (사유별 증빙서류)
+              </span>
             </th>
             <td className="border border-black px-3 py-2.5">
               <input
@@ -347,10 +355,10 @@ export function DesktopAbsenceForm({
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50/60 p-2.5 rounded-lg border border-dashed border-slate-300 print:hidden">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold text-slate-700 block">
-                      의사 소견서, 진단서, 처방전 사진 또는 PDF 등록 (최대 5개)
+                      {getAbsenceGuidance(watch('absenceType')).evidenceTitle} (최대 5개)
                     </span>
                     <span className="text-[10px] text-slate-500 block leading-tight">
-                      ※ 병결 신청 시 소견서 사진 또는 PDF를 첨부해 주세요. (미첨부 시 추후 보완 제출 가능)
+                      ※ {getAbsenceGuidance(watch('absenceType')).evidenceHint}
                     </span>
                   </div>
                   <button
@@ -365,6 +373,7 @@ export function DesktopAbsenceForm({
               )}
             </td>
           </tr>
+          )}
           <tr>
             <td colSpan={2} className="border border-black px-4 py-6 relative">
               <div className="text-center mb-4 text-sm font-medium">

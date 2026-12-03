@@ -63,9 +63,15 @@ export type MeasurementRecord = {
   periodId?: string; // 입력 시 선택한 측정 주간 (기간이 겹치는 주간끼리 구분용)
 };
 
+export interface MeasurementPeriodLevel {
+  label: string;       // 예: '매우잘함', '잘함', '보통', '노력요함'
+  minScore?: number;   // 해당 등급 최소 점수 (이상), 최하위 단계는 생략
+}
+
 export interface MeasurementPeriodCriteria {
-  highMin: number;   // '잘함' 최소 점수 (기본 8)
-  midMin: number;    // '보통' 최소 점수 (기본 5)
+  highMin: number;   // '잘함' 최소 점수 (기본 8) - 하위 호환용
+  midMin: number;    // '보통' 최소 점수 (기본 5) - 하위 호환용
+  levels?: MeasurementPeriodLevel[]; // 동적 다단계 등급 기준 (상위 → 하위 순)
   itemNames?: string[]; // 해당 주간에 측정/합산할 종목명 목록
 }
 

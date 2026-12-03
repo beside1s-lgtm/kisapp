@@ -424,6 +424,7 @@ export type OrgStructure = {
   specialTeachers?: string[]; // 특수교사들 (이메일 배열)
   librarianTeachers?: string[]; // 사서교사들 (이메일 배열)
   handoverManagers?: string[]; // 학년 말 인수인계 담당자들 (이메일 배열)
+  graduationManagers?: string[]; // 졸업 업무 담당자들 (6학년 부장 및 담임 등, 소속 부서 무관)
   returningTeacherEmails?: string[]; // 올해 학교를 떠나는 귀임 교원 (조직도 > 부서 관리 > 후임 설정에서 체크)
   volunteerManager?: string; // 봉사활동 업무 담당자 (1인 이메일)
   subjectTeacherGroups?: SubjectTeacherGroup[]; // 교과전담교사 그룹 (과목명 커스텀 등록 + 담당 선생님 지정)

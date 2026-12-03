@@ -75,6 +75,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `src/app/(app)/teacher/overtime/page.tsx` : 초과근무 신청
   * `src/app/(app)/teacher/substitution/page.tsx` : 보강/대결 신청
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
+  * `src/app/(app)/teacher/graduation/page.tsx` : 졸업 업무 관리 페이지 (6학년 부장·담임 및 지정 담당자)
 * **특수 업무 및 교과**
   * `src/app/(app)/teacher/pe/page.tsx` : 체육 관리, PAPS, 팀 편성기
   * `src/app/(app)/teacher/health/page.tsx` : 보건 관리 및 학생 건강기록부
@@ -179,6 +180,10 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `CountdownOverlay.tsx` : 3, 2, 1 카운트다운 및 줄바꿈 없는 고급 '배정 완료!' 축하 카드 오버레이 애니메이션
 * `GradeMaterialsTab.tsx` : 학년 자료실 탭
 * `ParentConsultationTab.tsx` : 학부모 상담 관리 탭
+* **`parent-communication/` (학부모 소통 종합 서브 모듈)**:
+  * `ParentCommunicationTab.tsx` : 학부모 소통 메인 컨테이너 (알림장, 메신저, 학부모상담 3대 하위탭 오케스트레이션)
+  * `ParentNoticeTab.tsx` : 학급 알림장 하위탭
+  * `ParentMessengerTab.tsx` : 학부모 1:1 메신저 하위탭
 * `HomeroomProxyApplyForm.tsx` : 담임 대리 결석/체험학습 신청 폼
 
 ### 라. 보건 및 감염병 관리 (`src/components/health/`)
@@ -247,7 +252,10 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `settings/FacilitiesOrgTab.tsx` : [시설 및 학급] 전용 조직도 서브탭 (학교 전체 시설/학급 등록·수정·삭제, 순수 교직원 인라인 담당 배정, 차년도 학급 및 시설 매핑 토글, 2026년 시설/담당자 ➔ 2027년 시설/인수자 4단 확장 헤더 테이블 및 일괄 저장 지원)
 * `settings/TeacherSignatureProxyModal.tsx` : 교직원 서명/도장 확인 및 대리 등록 모달 (실제 서명 판별 및 검증, 결재란 직인 날인 예시 시뮬레이션, 도장/서명 사진 초경량 투명화 최적화, 직접 그리기 서명패드 및 대리 등록·삭제 지원)
 
-### 차. 학년 말 인수인계 및 비품 인계서 (`src/components/handover/`)
+### 차. 학년 말 인수인계 및 비품 인계서 (`src/components/handover/`) & 졸업 업무 (`src/components/graduation/`)
+* `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
+* `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
+* `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
 * `src/app/(app)/teacher/handover/page.tsx` : 학년 말 인수인계 통합 메인 페이지 (업무 인수인계 vs 비품 인수인계 2대 메인 모드 탭, 교무부장/관리자 전용 상단 인수인계 제어 토글 `[열림(잠그기)] / [잠김(열기)]`, 전역 마감 배너 및 잠금 상태 하위 전파)
 * **`src/components/handover/fixture/` (학급・특별실 비품 인수인계 모듈)**:
   * `FixtureHandoverMainTab.tsx` : 비품 인수인계 종합 대시보드 및 서브탭 (잠금 상태 연동, 제출 완료 전용 뷰/회수 액션 전환, 내 작성/수정, 수신 비품 목록, 교무부장 총괄 확인, 교감 최종 결재, 전체 목록)
@@ -282,6 +290,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `fixtureHandoverService.ts` : 학급・특별실 비품 인수인계 CRUD, 문서 회수(recallFixtureDocument), 품목 지속 템플릿 학습, 전자서명/직인도장 자동 날인, 교감 최종 입회 및 Google Drive 완결 PDF 자동 아카이빙 연동, A4 인쇄 HTML 생성
 * `handoverLockService.ts` : 학년 말 인수인계 전역 잠금/해제(Firestore `settings/handover_lock_{year}` SSOT) 관리, 교감 최종 결재 완료 시 자동 잠금 및 교무부장(관리자) 재오픈 토글 제어 서비스
 * `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동
+* `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `homeroomClassService.ts` : 담임 학급 배정 및 학생 목록 서비스
 * `homeroomAttendanceSync.ts` : 출석부와 학부모 신청서 실시간 연동
@@ -296,6 +305,9 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `src/lib/types/teams.ts` : 학급 팀 나누기 모델, 8대 테마 색상 팔레트 및 로컬 동기화 헬퍼
 * `src/lib/types/avatars.ts` : 학급 전용 학생 캐릭터 아바타(16종 프리셋) 및 직접 등록 사진(Base64) 모델, 로컬 스토리지 헬퍼
 * `src/lib/utils/imageOptimizer.ts` : 브라우저 Canvas 기반 학생 아바타 사진(1:1 중앙 크롭) 및 교직원 서명/도장(종횡비 보존 투명 PNG, <30KB) 자동 최적화 압축 유틸
+* `src/lib/utils/zip.ts` : 다수 바이너리 파일을 UTF-8 파일명 보존 표준 ZIP(Store) Blob으로 묶는 경량 유틸
+* `src/lib/absence/absenceGuidance.ts` : 결석 종류(미인정·병결·기타·출석인정)별 사유 및 필수 증빙서류 기준 SSOT
+* `src/components/absence/AbsenceEvidenceGuide.tsx` : 결석 종류별 증빙서류 안내 아코디언 UI 컴포넌트
 * `src/lib/types/seating.ts` : 자리배치도 3대 대형 설정 모델, 좌석 슬롯, 칭찬 티어/성장 단계 계산 엔진
 * `src/lib/types/praiseReward.ts` : 칭찬 보상 아이템, 학생별 소비형 포인트 통장(잔액/누적), 거래 내역 타입 모델
 * `src/lib/types/praisePromotion.ts` : 칭찬 성장 등급 승급 학생 정보 및 등급별 순차 그룹 모델

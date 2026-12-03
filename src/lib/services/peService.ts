@@ -43,6 +43,23 @@ import { initialItems } from '@/lib/pe/initial-data';
 // 1. 측정 종목 (Measurement Items)
 // ==========================================
 
+function deduplicateMeasurementItems(items: MeasurementItem[]): MeasurementItem[] {
+  const byName = new Map<string, MeasurementItem>();
+  // 우선순위: 활성(!isDeactivated && !isArchived) > 보관(!isDeactivated) > 비활성(isDeactivated)
+  const rank = (item: MeasurementItem) =>
+    !item.isDeactivated && !item.isArchived ? 0 : !item.isDeactivated ? 1 : 2;
+
+  for (const item of items) {
+    const key = (item.name || '').trim();
+    if (!key) continue;
+    const existing = byName.get(key);
+    if (!existing || rank(item) < rank(existing)) {
+      byName.set(key, item);
+    }
+  }
+  return Array.from(byName.values());
+}
+
 export async function getPeItems(school: string = 'KISH'): Promise<MeasurementItem[]> {
   try {
     const itemsRef = collection(db, 'pe_schools', school, 'items');
@@ -51,9 +68,13 @@ export async function getPeItems(school: string = 'KISH'): Promise<MeasurementIt
       // 초기 기본 종목 세팅
       await initializePeItems(school);
       const reSnap = await getDocs(itemsRef);
-      return reSnap.docs.map(d => ({ ...d.data(), id: d.id } as MeasurementItem));
+      return deduplicateMeasurementItems(
+        reSnap.docs.map(d => ({ ...d.data(), id: d.id } as MeasurementItem))
+      );
     }
-    return snapshot.docs.map(d => ({ ...d.data(), id: d.id } as MeasurementItem));
+    return deduplicateMeasurementItems(
+      snapshot.docs.map(d => ({ ...d.data(), id: d.id } as MeasurementItem))
+    );
   } catch (e) {
     console.error('getPeItems error:', e);
     return initialItems;
@@ -324,12 +345,23 @@ export async function rebuildAllStatistics(school: string = 'KISH'): Promise<voi
 // 8. 엑셀 내보내기 헬퍼
 // ==========================================
 
-export function exportToExcel(filename: string, data: any[]): void {
+function buildExcelWorkbook(data: any[]) {
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  return wb;
+}
+
+export function exportToExcel(filename: string, data: any[]): void {
+  const wb = buildExcelWorkbook(data);
   const validFilename = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
   XLSX.writeFile(wb, validFilename);
+}
+
+export function exportToExcelBuffer(data: any[]): Uint8Array {
+  const wb = buildExcelWorkbook(data);
+  const arr = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  return new Uint8Array(arr);
 }
 
 // ==========================================

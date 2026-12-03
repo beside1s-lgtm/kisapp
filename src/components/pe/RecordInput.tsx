@@ -292,7 +292,22 @@ export default function RecordInput({
     if (!selectedGrade) return [];
 
     let filtered = allStudents.filter(s => String(s.grade) === String(selectedGrade));
-    if (selectedClassNum !== 'all') {
+    if (selectedClassNum === 'no-record') {
+      const targetItems = isMultiItemMode
+        ? multiItemNames
+        : (batchRecordItem ? [batchRecordItem] : []);
+      if (targetItems.length > 0) {
+        filtered = filtered.filter(s =>
+          targetItems.some(itemName => {
+            const itemObj = allItems.find(i => i.name === itemName);
+            const hasPrevRec = allRecords.some(
+              r => r.studentId === s.id && (r.item === itemName || (itemObj && (r as any).itemId === itemObj.id))
+            );
+            return !hasPrevRec;
+          })
+        );
+      }
+    } else if (selectedClassNum !== 'all') {
       filtered = filtered.filter(s => String(s.classNum) === String(selectedClassNum));
     }
 
@@ -301,7 +316,7 @@ export default function RecordInput({
       if (classDiff !== 0) return classDiff;
       return (parseInt(a.studentNum || '0') || 0) - (parseInt(b.studentNum || '0') || 0);
     });
-  }, [allStudents, selectedGrade, selectedClassNum, selectedGroupId, allTeamGroups, sportsClubs]);
+  }, [allStudents, selectedGrade, selectedClassNum, selectedGroupId, allTeamGroups, sportsClubs, isMultiItemMode, multiItemNames, batchRecordItem, allRecords, allItems]);
 
   // 여러 종목 입력 대상 종목 (선택 순서가 아닌 종목 목록 순서로 표시)
   const multiItems = useMemo(() => {
@@ -910,9 +925,16 @@ export default function RecordInput({
                 {/* 반 */}
                 <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
                   <SelectTrigger className={toolbarFieldClass} title="반">
-                    <span className="whitespace-nowrap">{selectedClassNum === 'all' ? "전체" : (selectedClassNum ? `${selectedClassNum}반` : "반")}</span>
+                    <span className="whitespace-nowrap">
+                      {selectedClassNum === 'no-record'
+                        ? "기록 없음"
+                        : selectedClassNum === 'all'
+                          ? "전체"
+                          : (selectedClassNum ? `${selectedClassNum}반` : "반")}
+                    </span>
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">기록 없음</SelectItem>
                     <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
                     {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
                   </SelectContent>
@@ -1044,10 +1066,17 @@ export default function RecordInput({
                 </Select>
 
                 <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
-                  <SelectTrigger className="w-[36px] h-7 px-1 text-[11px] bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden">
-                    <span className="truncate block w-full text-center font-bold">{selectedClassNum === 'all' ? "전체" : (selectedClassNum ? `${selectedClassNum}반` : "반")}</span>
+                  <SelectTrigger className={cn("h-7 px-1 text-[11px] bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden", selectedClassNum === 'no-record' ? "w-auto px-1.5 text-rose-600" : "w-[36px]")}>
+                    <span className="truncate block w-full text-center font-bold">
+                      {selectedClassNum === 'no-record'
+                        ? "기록 없음"
+                        : selectedClassNum === 'all'
+                          ? "전체"
+                          : (selectedClassNum ? `${selectedClassNum}반` : "반")}
+                    </span>
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">기록 없음</SelectItem>
                     <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
                     {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
                   </SelectContent>

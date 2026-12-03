@@ -53,6 +53,7 @@ import {
   checkHomeroomAccessPermission, 
   checkSafetyAccessPermission, 
   checkHandoverAdminPermission,
+  checkGraduationAccessPermission,
   checkAfterschoolAccessPermission,
   checkBusAccessPermission,
   checkVolunteerAccessPermission,
@@ -239,6 +240,11 @@ export default function AppSidebar() {
   // 학년 말 인수인계 총괄 업무 담당자 권한 (담당자, 교무부장, 관리자 전용)
   const canAccessHandover = useMemo(() => {
     return checkHandoverAdminPermission(profile, orgStructure).canAccess;
+  }, [profile, orgStructure]);
+
+  // 졸업 업무 담당자 권한 (졸업 담당자, 6학년 부장/담임, 교무부장/교감/교장, 관리자)
+  const canAccessGraduation = useMemo(() => {
+    return checkGraduationAccessPermission(profile, orgStructure).canAccess;
   }, [profile, orgStructure]);
 
   // 담임 업무 바로가기 노출 조건: 학급 담임, 학생출결 담당자, 시스템 설정 담당자만 노출
@@ -650,6 +656,9 @@ export default function AppSidebar() {
                   <NavItem href="/teacher/disease" label="건강/질병 신고" icon={<Activity size={16} />} isSubItem />
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label="학년 말 인수인계" icon={<ArrowRightLeft size={16} />} isSubItem />
+                  )}
+                  {canAccessGraduation && (
+                    <NavItem href="/teacher/graduation" label="졸업 업무" icon={<GraduationCap size={16} />} isSubItem />
                   )}
                   <NavItem href="/teacher/registry" label="교원 서비스 조회" icon={<ListFilter size={16} />} isSubItem />
                 </DropdownSection>

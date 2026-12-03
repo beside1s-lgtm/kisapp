@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Plus, Loader2, Trash2, Pencil, Swords, Target, CalendarRange, Check, X, ChevronRight, Youtube, Calendar as CalendarIcon } from 'lucide-react';
-import type { MeasurementItem, RecordType, MeasurementPeriod } from '@/lib/pe/types';
+import type { MeasurementItem, RecordType, MeasurementPeriod, MeasurementPeriodLevel } from '@/lib/pe/types';
 import {
   Dialog,
   DialogContent,
@@ -68,6 +68,10 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Popover, PopoverContent } from '@/components/ui/popover';
+import { PopoverAnchor } from '@radix-ui/react-popover';
+import { Calendar } from '@/components/ui/calendar';
+import { parse, isValid } from 'date-fns';
 
 interface MeasurementManagementProps {
   items: MeasurementItem[];
@@ -274,15 +278,23 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
   const { groupedItems, groupedArchivedItems } = useMemo(() => {
     const active: Record<string, MeasurementItem[]> = {};
     const archived: Record<string, MeasurementItem[]> = {};
+    const seenActiveNames = new Set<string>();
+    const seenArchivedNames = new Set<string>();
 
     items.forEach(item => {
         if (item.isDeactivated) return; 
+        const normalizedName = (item.name || '').trim();
+        if (!normalizedName) return;
 
         const category = item.category || (item.isPaps ? 'PAPS' : '기타');
         if (item.isArchived) {
+            if (seenArchivedNames.has(normalizedName)) return;
+            seenArchivedNames.add(normalizedName);
             if (!archived[category]) archived[category] = [];
             archived[category].push(item);
         } else {
+            if (seenActiveNames.has(normalizedName)) return;
+            seenActiveNames.add(normalizedName);
             if (!active[category]) active[category] = [];
             active[category].push(item);
         }
@@ -889,6 +901,105 @@ function AddCustomItemDialog({ onAddItem }: { onAddItem: (item: Omit<Measurement
   );
 }
 
+function PeriodDateInput({
+  value,
+  onChange,
+  placeholder = 'YYYY-MM-DD',
+}: {
+  value: string;
+  onChange: (nextVal: string) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const parsedDate = useMemo(() => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+    const d = parse(value, 'yyyy-MM-dd', new Date());
+    return isValid(d) ? d : undefined;
+  }, [value]);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    // 숫자 8자리(예: 20261203) 입력 시 자동으로 YYYY-MM-DD로 보정
+    if (/^\d{8}$/.test(raw)) {
+      onChange(`${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`);
+      return;
+    }
+    onChange(raw);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div className="relative flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+          <div className="relative flex items-center">
+            <Input
+              type="text"
+              value={value}
+              onChange={handleTextChange}
+              onClick={() => setOpen(true)}
+              placeholder={placeholder}
+              maxLength={10}
+              className="h-7 text-xs bg-white pl-2 pr-6 font-medium tabular-nums"
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen((prev) => !prev);
+              }}
+              className="absolute right-1.5 text-slate-400 hover:text-indigo-600 cursor-pointer"
+              title="달력에서 날짜 선택"
+            >
+              <CalendarIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </PopoverAnchor>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="w-auto p-0 z-[100001] rounded-md border bg-white text-slate-900 shadow-lg outline-none pointer-events-auto"
+      >
+        <Calendar
+          mode="single"
+          selected={parsedDate}
+          defaultMonth={parsedDate}
+          onSelect={(date) => {
+            if (date) {
+              onChange(format(date, 'yyyy-MM-dd'));
+              setOpen(false);
+            }
+          }}
+          initialFocus={false}
+          className="p-2.5 w-[248px]"
+          classNames={{
+            months: 'flex flex-col',
+            month: 'space-y-2 relative',
+            month_caption: 'flex justify-center items-center h-7 relative',
+            caption_label: 'text-xs font-bold text-slate-800',
+            nav: 'flex items-center justify-between absolute inset-x-0 top-0 h-7 z-10 pointer-events-none',
+            button_previous: 'pointer-events-auto h-6 w-6 bg-white p-0 opacity-70 hover:opacity-100 inline-flex items-center justify-center rounded border border-slate-200 cursor-pointer',
+            button_next: 'pointer-events-auto h-6 w-6 bg-white p-0 opacity-70 hover:opacity-100 inline-flex items-center justify-center rounded border border-slate-200 cursor-pointer',
+            month_grid: 'w-full border-collapse',
+            weekdays: 'grid grid-cols-7',
+            weekday: 'text-slate-500 w-8 h-7 font-semibold text-[11px] flex items-center justify-center',
+            week: 'grid grid-cols-7 mt-0.5',
+            day: 'h-8 w-8 p-0 text-center text-xs flex items-center justify-center rounded-md',
+            day_button: 'h-8 w-8 p-0 font-normal rounded-md hover:bg-indigo-50 hover:text-indigo-700 inline-flex items-center justify-center cursor-pointer transition-colors',
+            selected: 'bg-indigo-600 text-white hover:bg-indigo-600 hover:text-white font-bold rounded-md',
+            today: 'bg-slate-100 text-slate-900 font-bold rounded-md',
+            outside: 'text-slate-300 opacity-60',
+            disabled: 'text-slate-300 opacity-40',
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school: any, onUpdate: (periods: MeasurementPeriod[]) => Promise<void>, items: MeasurementItem[], onToggleItem?: (item: MeasurementItem, checked: boolean) => Promise<void> }) {
     const [isOpen, setIsOpen] = useState(false);
     const [periods, setPeriods] = useState<MeasurementPeriod[]>([]);
@@ -916,7 +1027,35 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
         }
     }, [isOpen, school]);
 
-    const activeItems = useMemo(() => items.filter(i => !i.isDeactivated && !i.isArchived), [items]);
+    const activeItems = useMemo(() => {
+        const filtered = items.filter(i => !i.isDeactivated && !i.isArchived);
+        const catRank = (item: MeasurementItem) => {
+            const cat = item.category || (item.isPaps ? 'PAPS' : '기타');
+            if (item.isPaps || cat === 'PAPS') return 0;
+            if (cat === '기타') return 2;
+            return 1;
+        };
+        return [...filtered].sort((a, b) => {
+            const rankDiff = catRank(a) - catRank(b);
+            if (rankDiff !== 0) return rankDiff;
+            const catA = a.category || (a.isPaps ? 'PAPS' : '기타');
+            const catB = b.category || (b.isPaps ? 'PAPS' : '기타');
+            const catDiff = catA.localeCompare(catB, 'ko');
+            if (catDiff !== 0) return catDiff;
+            return a.name.localeCompare(b.name, 'ko');
+        });
+    }, [items]);
+
+    const groupedActiveItems = useMemo(() => {
+        const map = new Map<string, MeasurementItem[]>();
+        activeItems.forEach(item => {
+            const cat = item.isPaps ? 'PAPS' : (item.category || '기타');
+            const list = map.get(cat) || [];
+            list.push(item);
+            map.set(cat, list);
+        });
+        return Array.from(map.entries());
+    }, [activeItems]);
 
     const selectedPeriod = useMemo(() => {
         return periods.find(p => p.id === selectedPeriodId) || periods[0] || null;
@@ -986,6 +1125,63 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
     const midMin = selectedPeriod?.criteria?.midMin ?? 5;
     const selectedItemNames = selectedPeriod?.criteria?.itemNames || selectedPeriod?.items || [];
 
+    const selectedItemObjs = useMemo(() => {
+        return selectedItemNames
+            .map(name => items.find(i => i.name === name))
+            .filter(Boolean) as MeasurementItem[];
+    }, [selectedItemNames, items]);
+
+    const nonPapsSelectedItems = useMemo(
+        () => selectedItemObjs.filter(i => !i.isPaps),
+        [selectedItemObjs]
+    );
+    const hasNonPapsItems = nonPapsSelectedItems.length > 0;
+    const hasOnlyPapsItems = selectedItemObjs.length > 0 && nonPapsSelectedItems.length === 0;
+
+    const currentLevels: MeasurementPeriodLevel[] = useMemo(() => {
+        const saved = selectedPeriod?.criteria?.levels;
+        if (saved && saved.length >= 2) return saved;
+        return [
+            { label: '잘함', minScore: highMin },
+            { label: '보통', minScore: midMin },
+            { label: '노력요함' },
+        ];
+    }, [selectedPeriod?.criteria?.levels, highMin, midMin]);
+
+    const updateCriteriaLevels = (nextLevels: MeasurementPeriodLevel[]) => {
+        const thresholdLevels = nextLevels.slice(0, -1);
+        const nextHigh = thresholdLevels[0]?.minScore ?? 8;
+        const nextMid = thresholdLevels[thresholdLevels.length - 1]?.minScore ?? 5;
+        updateSelectedPeriod(prev => ({
+            ...prev,
+            criteria: {
+                ...(prev.criteria || { highMin: nextHigh, midMin: nextMid }),
+                highMin: nextHigh,
+                midMin: nextMid,
+                levels: nextLevels,
+                itemNames: prev.criteria?.itemNames || prev.items || [],
+            },
+        }));
+    };
+
+    const handleAddCriteriaLevel = () => {
+        const topMin = currentLevels[0]?.minScore ?? 8;
+        const hasVeryHigh = currentLevels.some(l => l.label === '매우잘함');
+        const newLevel: MeasurementPeriodLevel = hasVeryHigh
+            ? { label: `단계 ${currentLevels.length}`, minScore: Math.max(0, topMin + 2) }
+            : { label: '매우잘함', minScore: topMin + 2 };
+        updateCriteriaLevels([newLevel, ...currentLevels]);
+    };
+
+    const handleRemoveCriteriaLevel = (idx: number) => {
+        if (currentLevels.length <= 2) return;
+        const next = currentLevels.filter((_, i) => i !== idx);
+        if (next.length > 0) {
+            next[next.length - 1] = { label: next[next.length - 1].label };
+        }
+        updateCriteriaLevels(next);
+    };
+
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
@@ -1054,26 +1250,18 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                             </Button>
                                         </div>
                                         <div className="flex items-center gap-1 text-xs">
-                                            <Input
-                                                type="date"
+                                            <PeriodDateInput
                                                 value={p.startDate}
-                                                onClick={(e) => e.stopPropagation()}
-                                                onChange={e => {
-                                                    const val = e.target.value;
+                                                onChange={(val) => {
                                                     setPeriods(prev => prev.map(pr => pr.id === p.id ? { ...pr, startDate: val } : pr));
                                                 }}
-                                                className="h-7 text-xs bg-white px-1.5"
                                             />
-                                            <span className="text-slate-400 font-medium">~</span>
-                                            <Input
-                                                type="date"
+                                            <span className="text-slate-400 font-medium shrink-0">~</span>
+                                            <PeriodDateInput
                                                 value={p.endDate}
-                                                onClick={(e) => e.stopPropagation()}
-                                                onChange={e => {
-                                                    const val = e.target.value;
+                                                onChange={(val) => {
                                                     setPeriods(prev => prev.map(pr => pr.id === p.id ? { ...pr, endDate: val } : pr));
                                                 }}
-                                                className="h-7 text-xs bg-white px-1.5"
                                             />
                                         </div>
                                     </div>
@@ -1103,36 +1291,44 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                             </span>
                                         </h4>
                                     </div>
-                                    <div className="flex-1 min-h-0 max-h-[220px] overflow-y-auto pr-1 border rounded-lg p-2 bg-slate-50/50 space-y-1">
-                                        {activeItems.map(item => {
-                                            const isChecked = selectedItemNames.includes(item.name);
-                                            return (
-                                                <div
-                                                    key={item.id}
-                                                    onClick={() => toggleItemForPeriod(item.name)}
-                                                    className={cn(
-                                                        "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer text-xs",
-                                                        isChecked ? "bg-blue-100/60 font-semibold text-blue-900" : "hover:bg-slate-100 text-slate-700"
-                                                    )}
-                                                >
-                                                    <Checkbox
-                                                        id={`mp-item-${item.id}`}
-                                                        checked={isChecked}
-                                                        onCheckedChange={() => toggleItemForPeriod(item.name)}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                    />
-                                                    <label
-                                                        htmlFor={`mp-item-${item.id}`}
-                                                        className="text-xs font-medium leading-none cursor-pointer flex-1"
-                                                    >
-                                                        {item.name}
-                                                    </label>
-                                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-white shrink-0">
-                                                        {item.isPaps ? 'PAPS' : (item.category || '기타')}
-                                                    </Badge>
+                                    <div className="flex-1 min-h-0 max-h-[220px] overflow-y-auto pr-1 border rounded-lg p-2 bg-slate-50/50 space-y-2">
+                                        {groupedActiveItems.map(([category, categoryItems]) => (
+                                            <div key={category} className="space-y-1">
+                                                <div className="px-2 py-0.5 text-[11px] font-bold text-slate-600 bg-slate-200/70 rounded flex items-center justify-between">
+                                                    <span>{category}</span>
+                                                    <span className="text-[10px] font-semibold text-slate-500">{categoryItems.length}개</span>
                                                 </div>
-                                            );
-                                        })}
+                                                {categoryItems.map(item => {
+                                                    const isChecked = selectedItemNames.includes(item.name);
+                                                    return (
+                                                        <div
+                                                            key={item.id}
+                                                            onClick={() => toggleItemForPeriod(item.name)}
+                                                            className={cn(
+                                                                "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer text-xs",
+                                                                isChecked ? "bg-blue-100/60 font-semibold text-blue-900" : "hover:bg-slate-100 text-slate-700"
+                                                            )}
+                                                        >
+                                                            <Checkbox
+                                                                id={`mp-item-${item.id}`}
+                                                                checked={isChecked}
+                                                                onCheckedChange={() => toggleItemForPeriod(item.name)}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                            />
+                                                            <label
+                                                                htmlFor={`mp-item-${item.id}`}
+                                                                className="text-xs font-medium leading-none cursor-pointer flex-1"
+                                                            >
+                                                                {item.name}
+                                                            </label>
+                                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-white shrink-0">
+                                                                {item.isPaps ? 'PAPS' : (item.category || '기타')}
+                                                            </Badge>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ))}
                                         {activeItems.length === 0 && (
                                             <div className="p-4 text-center text-xs text-muted-foreground">
                                                 활성화된 종목이 없습니다.
@@ -1141,80 +1337,116 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                     </div>
                                 </div>
 
-                                {/* 하단: 종합 평가 산출 기준 (점수 합산) */}
-                                <div className="shrink-0 p-3.5 bg-slate-50 border rounded-lg space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
-                                            📊 종합 평가 산출 기준 (점수 합산)
-                                        </span>
-                                        <span className="text-[11px] text-muted-foreground">
-                                            합산 점수 = 선택 종목 기록의 합
-                                        </span>
-                                    </div>
+                                {/* 하단: 종합 평가 산출 기준 (스포츠/평가 종목 선택 시에만 노출, PAPS 전용 시 숨김) */}
+                                {hasNonPapsItems ? (
+                                    <div className="shrink-0 p-3.5 bg-slate-50 border rounded-lg space-y-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <span className="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
+                                                    📊 종합 평가 산출 기준 (점수 합산)
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground block mt-0.5">
+                                                    합산 대상: 선택된 스포츠·평가 {nonPapsSelectedItems.length}종목 기록의 총합
+                                                </span>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={handleAddCriteriaLevel}
+                                                className="h-7 px-2.5 text-xs font-bold bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-200 cursor-pointer"
+                                            >
+                                                <Plus className="h-3.5 w-3.5 mr-1" />
+                                                단계 추가
+                                            </Button>
+                                        </div>
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-1">
-                                            <label className="text-[11px] font-semibold text-slate-700 block">
-                                                '잘함' 최소 점수 (이상)
-                                            </label>
-                                            <div className="flex items-center gap-1.5">
-                                                <Input
-                                                    type="number"
-                                                    min={0}
-                                                    value={highMin}
-                                                    onChange={e => {
-                                                        const val = parseInt(e.target.value) || 0;
-                                                        updateSelectedPeriod(prev => ({
-                                                            ...prev,
-                                                            criteria: {
-                                                                ...(prev.criteria || { highMin: 8, midMin: 5 }),
-                                                                highMin: val,
-                                                                itemNames: prev.criteria?.itemNames || prev.items || []
-                                                            }
-                                                        }));
-                                                    }}
-                                                    className="h-8 w-24 text-center font-bold bg-white text-emerald-700"
-                                                />
-                                                <span className="text-xs text-slate-600">점 이상</span>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            {currentLevels.map((lvl, idx) => {
+                                                const isLowest = idx === currentLevels.length - 1;
+                                                const prevMin = idx > 0 ? (currentLevels[idx - 1]?.minScore ?? 0) : null;
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className="flex items-center gap-1 bg-white border border-slate-200 rounded-md px-2 py-1.5 min-w-0 overflow-hidden"
+                                                    >
+                                                        <Input
+                                                            type="text"
+                                                            value={lvl.label}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value;
+                                                                const next = currentLevels.map((item, i) =>
+                                                                    i === idx ? { ...item, label: val } : item
+                                                                );
+                                                                updateCriteriaLevels(next);
+                                                            }}
+                                                            placeholder="등급명"
+                                                            className="h-7 flex-1 min-w-0 text-xs font-bold px-1.5"
+                                                        />
+                                                        {!isLowest ? (
+                                                            <>
+                                                                <Input
+                                                                    type="number"
+                                                                    min={0}
+                                                                    value={lvl.minScore ?? 0}
+                                                                    onChange={(e) => {
+                                                                        const val = parseInt(e.target.value, 10) || 0;
+                                                                        const next = currentLevels.map((item, i) =>
+                                                                            i === idx ? { ...item, minScore: val } : item
+                                                                        );
+                                                                        updateCriteriaLevels(next);
+                                                                    }}
+                                                                    className="h-7 w-12 shrink-0 text-center font-bold text-xs px-1 text-emerald-700"
+                                                                />
+                                                                <span className="text-[11px] text-slate-600 whitespace-nowrap shrink-0">점 이상</span>
+                                                            </>
+                                                        ) : (
+                                                            <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 whitespace-nowrap shrink-0">
+                                                                {prevMin !== null ? `${Math.max(0, prevMin - 1)}점 이하` : '나머지'}
+                                                            </span>
+                                                        )}
+                                                        {currentLevels.length > 2 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveCriteriaLevel(idx)}
+                                                                className="ml-0.5 p-0.5 shrink-0 text-slate-400 hover:text-destructive cursor-pointer"
+                                                                title="단계 삭제"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+
+                                        <div className="text-[11px] bg-blue-50/80 border border-blue-200 text-blue-900 rounded p-2.5 space-y-1">
+                                            <div className="font-semibold leading-relaxed">
+                                                💡 설정된 기준 안내:{' '}
+                                                {currentLevels
+                                                    .map((lvl, idx) => {
+                                                        const isLowest = idx === currentLevels.length - 1;
+                                                        if (idx === 0) return `${lvl.label}: ${lvl.minScore ?? 0}점 이상`;
+                                                        const prevMin = currentLevels[idx - 1]?.minScore ?? 0;
+                                                        if (isLowest) return `${lvl.label}: ${Math.max(0, prevMin - 1)}점 이하`;
+                                                        return `${lvl.label}: ${lvl.minScore ?? 0}점 ~ ${Math.max(0, prevMin - 1)}점`;
+                                                    })
+                                                    .join(' | ')}
+                                            </div>
+                                            <div className="text-[10px] text-blue-700">
+                                                (선택된 종목들의 측정 기록이 합산되어 설정한 {currentLevels.length}단계 기준에 따라 자동 판정됩니다)
                                             </div>
                                         </div>
-
-                                        <div className="space-y-1">
-                                            <label className="text-[11px] font-semibold text-slate-700 block">
-                                                '보통' 최소 점수 (이상)
-                                            </label>
-                                            <div className="flex items-center gap-1.5">
-                                                <Input
-                                                    type="number"
-                                                    min={0}
-                                                    value={midMin}
-                                                    onChange={e => {
-                                                        const val = parseInt(e.target.value) || 0;
-                                                        updateSelectedPeriod(prev => ({
-                                                            ...prev,
-                                                            criteria: {
-                                                                ...(prev.criteria || { highMin: 8, midMin: 5 }),
-                                                                midMin: val,
-                                                                itemNames: prev.criteria?.itemNames || prev.items || []
-                                                            }
-                                                        }));
-                                                    }}
-                                                    className="h-8 w-24 text-center font-bold bg-white text-blue-700"
-                                                />
-                                                <span className="text-xs text-slate-600">점 이상</span>
-                                            </div>
-                                        </div>
                                     </div>
-
-                                    <div className="text-[11px] bg-blue-50/80 border border-blue-200 text-blue-900 rounded p-2.5 space-y-1">
-                                        <div className="font-semibold flex items-center gap-1">
-                                            💡 설정된 기준 안내: 잘함: {highMin}점 이상 | 보통: {midMin}점 ~ {Math.max(0, highMin - 1)}점 | 노력요함: {Math.max(0, midMin - 1)}점 이하
-                                        </div>
-                                        <div className="text-[10px] text-blue-700">
-                                            (선택된 종목들의 측정 기록이 모두 합산되어 학생별 종합 등급이 자동 판정됩니다)
-                                        </div>
+                                ) : hasOnlyPapsItems ? (
+                                    <div className="shrink-0 p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg text-xs text-indigo-900 font-medium">
+                                        PAPS 종목은 국가 표준 산출 기준(1~5등급)이 고정 적용되므로 별도의 점수 합산 기준을 설정하지 않습니다.
                                     </div>
-                                </div>
+                                ) : (
+                                    <div className="shrink-0 p-3 bg-slate-50 border border-dashed rounded-lg text-xs text-muted-foreground text-center">
+                                        평가할 스포츠 종목을 선택하면 종합 평가 산출 기준 설정이 표시됩니다.
+                                    </div>
+                                )}
                             </>
                         ) : (
                             <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground border rounded-lg">

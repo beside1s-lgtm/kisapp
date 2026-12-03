@@ -128,6 +128,9 @@ function getUserDepartmentOrClass(email: string, orgStructure: OrgStructure): st
   if (orgStructure.librarianTeachers?.map(m => m.toLowerCase()).includes(emailLower)) {
     roles.push('사서교사');
   }
+  if (orgStructure.graduationManagers?.map(m => m.toLowerCase()).includes(emailLower)) {
+    roles.push('졸업');
+  }
   if (orgStructure.subjectTeacherGroups) {
     for (const group of orgStructure.subjectTeacherGroups) {
       if (group.teacherEmails?.map(m => m.toLowerCase()).includes(emailLower)) {
@@ -236,6 +239,7 @@ export const AVAILABLE_FEATURE_PERMISSIONS = [
   { id: 'student_admin', label: '학생출결 및 학적 총괄 관리', desc: '전교생 마스터 DB 및 결석계/체험학습 전체 조회/출력 권한' },
   { id: 'duty_admin', label: '교원 복무/근태 관리', desc: '교원 휴가/출장 복무 승인 대장, 초과근무, 보결 관리' },
   { id: 'handover_admin', label: '학년 말 인수인계 총괄 관리', desc: '전 교원 인수인계 현황 대시보드, 작성 요청 공지 발송, 차년도 업무 배정 및 인수자 자동 라우팅' },
+  { id: 'graduation_admin', label: '졸업 업무 관리', desc: '6학년 졸업사정, 졸업 관련 서류 및 행사 총괄 관리' },
   { id: 'system_admin', label: '시스템 설정 관리', desc: '학사일정, 조직도, 전결규정, 사용자 관리 모달 접근' },
 ];
 
@@ -285,6 +289,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, DutyRolePermission> = {
   },
   handover: {
     features: ['handover_admin'],
+    documents: ['doc_registry']
+  },
+  graduation: {
+    features: ['graduation_admin'],
     documents: ['doc_registry']
   },
 };
@@ -1627,6 +1635,9 @@ export function SettingsModal() {
       } else if (dutyKeyOrId === 'handover') {
         const cur = next.handoverManagers || [];
         if (!cur.includes(email)) next.handoverManagers = [...cur, email];
+      } else if (dutyKeyOrId === 'graduation') {
+        const cur = next.graduationManagers || [];
+        if (!cur.includes(email)) next.graduationManagers = [...cur, email];
       } else if (dutyKeyOrId === 'volunteer') {
         next.volunteerManager = email;
       } else {
@@ -1684,6 +1695,8 @@ export function SettingsModal() {
         next.librarianTeachers = (next.librarianTeachers || []).filter(e => e !== email);
       } else if (dutyKeyOrId === 'handover' || dutyKeyOrId === '인수인계' || dutyKeyOrId === '학년 말 인수인계' || dutyKeyOrId === '학년 말 인수인계 담당') {
         next.handoverManagers = (next.handoverManagers || []).filter(e => e !== email);
+      } else if (dutyKeyOrId === 'graduation' || dutyKeyOrId === '졸업' || dutyKeyOrId === '졸업 담당') {
+        next.graduationManagers = (next.graduationManagers || []).filter(e => e !== email);
       } else if (dutyKeyOrId === 'volunteer' || dutyKeyOrId === '봉사활동' || dutyKeyOrId === '봉사활동 담당') {
         if (next.volunteerManager === email) next.volunteerManager = '';
       } else {
