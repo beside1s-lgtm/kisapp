@@ -844,7 +844,21 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
     // 내부 제어용 _override 필드는 Firestore에 저장하지 않음
     delete newDocData._overrideRequesterName;
     delete newDocData._overrideRequesterSignature;
-    await setDoc(newDocRef, newDocData);
+
+    // Firestore setDoc은 중첩 객체 내 undefined 값을 허용하지 않으므로 재귀적으로 제거 (serverTimestamp 등 특수 객체 보존)
+    const stripUndefinedDeep = (val: any): any => {
+      if (Array.isArray(val)) return val.map(stripUndefinedDeep).filter(v => v !== undefined);
+      if (val && typeof val === 'object' && Object.getPrototypeOf(val) === Object.prototype) {
+        const out: Record<string, any> = {};
+        for (const [k, v] of Object.entries(val)) {
+          if (v !== undefined) out[k] = stripUndefinedDeep(v);
+        }
+        return out;
+      }
+      return val;
+    };
+
+    await setDoc(newDocRef, stripUndefinedDeep(newDocData));
 
 
     // 감사 로그 기록

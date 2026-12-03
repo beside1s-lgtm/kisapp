@@ -534,6 +534,7 @@ export default function AppSidebar() {
 
   const isEducationActive = [
     '/teacher/homeroom',
+    '/teacher/graduation',
     '/teacher/afterschool',
     '/teacher/bus',
     '/teacher/pe',
@@ -657,9 +658,6 @@ export default function AppSidebar() {
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label="학년 말 인수인계" icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}
-                  {canAccessGraduation && (
-                    <NavItem href="/teacher/graduation" label="졸업 업무" icon={<GraduationCap size={16} />} isSubItem />
-                  )}
                   <NavItem href="/teacher/registry" label="교원 서비스 조회" icon={<ListFilter size={16} />} isSubItem />
                 </DropdownSection>
 
@@ -676,6 +674,9 @@ export default function AppSidebar() {
                 >
                   {canAccessHomeroom && (
                     <NavItem href="/teacher/homeroom" label="담임 업무 (출결/체험 대리)" icon={<Users2 size={16} />} isSubItem />
+                  )}
+                  {canAccessGraduation && (
+                    <NavItem href="/teacher/graduation" label="졸업 업무" icon={<GraduationCap size={16} />} isSubItem />
                   )}
                   {canAccessAfterschool && (
                     <NavItem 
