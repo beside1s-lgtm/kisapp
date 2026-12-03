@@ -7,7 +7,7 @@ import { approveDocument, rejectDocument, recallDocument, deleteDocument } from 
 import { getUserProfileByEmail } from '@/lib/services/userService';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle2, Loader2, XCircle, Undo2, Edit, CopyPlus, AlertTriangle, Paperclip, Trash2, Lock, Download, FileCheck, Printer, ArrowLeft, HardDrive, FileEdit } from 'lucide-react';
+import { CheckCircle2, Loader2, XCircle, Undo2, Edit, CopyPlus, AlertTriangle, Paperclip, Trash2, Lock, Download, FileCheck, Printer, ArrowLeft, HardDrive, FileEdit, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link'; 
@@ -26,6 +26,12 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ParentFormView } from './parent-form-view';
 import { ParentNotificationModal } from './parent-notification-modal';
 import { ProfileModal } from './profile-modal';
@@ -489,6 +495,66 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     }
   };
 
+  const handleIsolatedPrint = () => {
+    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.parent-form-view-wrapper .a4-print-sheet'));
+    const fallbackEl = document.getElementById('a4-document-paper') || document.querySelector<HTMLElement>('.printable-area');
+    const targets = sheets.length > 0 ? sheets : (fallbackEl ? [fallbackEl] : []);
+
+    if (targets.length === 0) {
+      toast({ variant: 'destructive', title: '인쇄 불가', description: '인쇄할 문서 본문을 찾지 못했습니다.' });
+      return;
+    }
+
+    const docTypeTitle = initialDoc.title || (initialDoc.docType === 'parent' ? (initialDoc.parentFormData?.type === 'absence' ? '결석계' : '교외체험학습 신청서') : '공문서');
+    const studentName = initialDoc.parentFormData?.studentName ? `_${initialDoc.parentFormData.studentName}` : '';
+    const printTitle = `${docTypeTitle}${studentName}`;
+
+    const styleTags = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map((node) => node.outerHTML)
+      .join('\n');
+
+    const bodyHtml = targets
+      .map((el) => {
+        const clone = el.cloneNode(true) as HTMLElement;
+        clone.style.boxShadow = 'none';
+        clone.style.margin = '0 auto';
+        return clone.outerHTML;
+      })
+      .join('\n');
+
+    const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>${printTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</title>
+  ${styleTags}
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+    .print\\:hidden { display: none !important; }
+    .a4-print-sheet { box-shadow: none !important; margin: 0 auto !important; page-break-after: always; break-after: page; }
+    .a4-print-sheet:last-child { page-break-after: auto; break-after: auto; }
+  </style>
+</head>
+<body>
+  ${bodyHtml}
+</body>
+</html>`;
+
+    const printWin = window.open('', '_blank', 'width=900,height=1100');
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(html);
+      printWin.document.close();
+      setTimeout(() => {
+        printWin.focus();
+        printWin.print();
+      }, 250);
+    } else {
+      toast({ variant: 'destructive', title: '팝업 차단됨', description: '브라우저 팝업 차단을 해제한 뒤 다시 출력해 주세요.' });
+    }
+  };
+
 
 
   return (
@@ -648,36 +714,34 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                   </Button>
               )}
 
-              <Button 
-                  variant={isVolunteerDoc ? "default" : "outline"} 
-                  size="sm"
-                  type="button" 
-                  onClick={() => window.print()}
-                  className={cn(
-                    "h-8 text-xs cursor-pointer shadow-xs font-bold",
-                    isVolunteerDoc 
-                      ? "bg-primary hover:bg-primary/90 text-primary-foreground" 
-                      : "bg-white hover:bg-slate-50 text-slate-700 border-slate-300"
-                  )}
-              >
-                  <Printer className="mr-1.5 h-3.5 w-3.5" />
-                  {isVolunteerDoc ? '인쇄 / PDF 저장' : '인쇄 / 브라우저 저장'}
-              </Button>
-
-              {/* 기안문서 전용 PDF 다운로드 버튼 (봉사활동 문서는 렌더링 구조가 달라 제외) */}
-              {!isVolunteerDoc && (
-                <Button 
-                    variant="default" 
+              {/* 통합 출력 버튼 (독립 창 프린트 / A4 PDF 다운로드) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="default"
                     size="sm"
-                    type="button" 
-                    onClick={handlePdfDownload}
+                    type="button"
                     disabled={isPdfGenerating}
-                    className="h-8 text-xs cursor-pointer shadow-xs bg-blue-600 hover:bg-blue-700 text-white font-bold"
-                >
-                    {isPdfGenerating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}
-                    {isPdfGenerating ? (pdfStatusText || 'PDF 생성 중...') : 'PDF 다운로드'}
-                </Button>
-              )}
+                    className="h-8 text-xs cursor-pointer shadow-xs bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5"
+                  >
+                    {isPdfGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />}
+                    <span>{isPdfGenerating ? (pdfStatusText || 'PDF 생성 중...') : '출력'}</span>
+                    <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuItem onClick={handleIsolatedPrint} className="text-xs font-semibold cursor-pointer gap-2">
+                    <Printer className="h-3.5 w-3.5 text-slate-600" />
+                    <span>프린트 (인쇄)</span>
+                  </DropdownMenuItem>
+                  {!isVolunteerDoc && (
+                    <DropdownMenuItem onClick={handlePdfDownload} disabled={isPdfGenerating} className="text-xs font-semibold cursor-pointer gap-2">
+                      <Download className="h-3.5 w-3.5 text-blue-600" />
+                      <span>PDF 다운로드</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
         </div>
 

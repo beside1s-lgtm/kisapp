@@ -102,54 +102,56 @@ export const ParentDocumentPrint = React.forwardRef<HTMLDivElement, ParentDocume
       const slots = ['담임', '부장', '교감', '교장'];
 
       return (
-        <table style={{ borderCollapse: 'collapse', border: '1px solid #000', width: '240px', fontSize: '8.5pt', marginLeft: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', border: '1px solid #000', width: '264px', tableLayout: 'fixed', fontSize: '8.5pt', marginLeft: 'auto' }}>
           <tbody>
-            <tr>
-              <th rowSpan={2} style={{ border: '1px solid #000', backgroundColor: '#f8fafc', width: '24px', textAlign: 'center', fontWeight: 'bold', padding: '2px', fontSize: '8pt', lineHeight: 1.1 }}>
+            <tr style={{ height: '26px' }}>
+              <th rowSpan={2} style={{ border: '1px solid #000', backgroundColor: '#f8fafc', width: '26px', textAlign: 'center', verticalAlign: 'middle', fontWeight: 'bold', padding: '2px', fontSize: '8.5pt', lineHeight: 1.25 }}>
                 결<br/>재
               </th>
               {slots.map((role, idx) => {
                 const matched = matchApprover(role);
                 const headerTitle = matched?.role && matched.role.length <= 4 ? matched.role : role;
                 return (
-                  <th key={idx} style={{ border: '1px solid #000', backgroundColor: '#f8fafc', textAlign: 'center', fontWeight: 'bold', padding: '3px 2px', fontSize: '8.5pt', whiteSpace: 'nowrap' }}>
+                  <th key={idx} style={{ border: '1px solid #000', backgroundColor: '#f8fafc', textAlign: 'center', verticalAlign: 'middle', fontWeight: 'bold', padding: '4px 2px', fontSize: '8.5pt', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
                     {headerTitle}
                   </th>
                 );
               })}
             </tr>
-            <tr style={{ height: '50px' }}>
+            <tr style={{ height: '62px' }}>
               {slots.map((role, idx) => {
                 const approver = matchApprover(role);
                 const approverEmail = approver?.email?.trim().toLowerCase();
                 const signature = approver?.signature || (approverEmail && approverSignatures ? approverSignatures[approverEmail] : undefined);
                 return (
-                  <td key={idx} style={{ border: '1px solid #000', textAlign: 'center', verticalAlign: 'middle', position: 'relative', padding: '2px', width: '54px' }}>
-                    {approver && approver.status === 'approved' && (
-                      signature ? (
-                        <>
-                          {approver.type === 'final' && (
-                            <span style={{ position: 'absolute', top: 0, right: 0, fontSize: '7pt', color: '#dc2626', fontWeight: 'bold', backgroundColor: 'rgba(255,255,255,0.95)', padding: '0 2px', zIndex: 10, lineHeight: 1 }}>
-                              전결
-                            </span>
-                          )}
-                          <img src={signature} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', mixBlendMode: 'multiply', padding: '2px' }} alt="sig" />
-                        </>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                          {approver.type === 'final' && (
-                            <span style={{ position: 'absolute', top: 0, right: 0, fontSize: '7pt', color: '#dc2626', fontWeight: 'bold', backgroundColor: 'rgba(255,255,255,0.95)', padding: '0 2px', zIndex: 10, lineHeight: 1 }}>
-                              전결
-                            </span>
-                          )}
-                          <span style={{ fontWeight: 'bold', fontSize: '8pt', color: '#1e293b', lineHeight: 1.1 }}>{approver.name || approver.approverName || '승인'}</span>
-                          <span style={{ fontSize: '7pt', color: '#64748b', fontWeight: 'normal' }}>(서명)</span>
-                        </div>
-                      )
-                    )}
-                    {approver && approver.status === 'rejected' && (
-                      <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '8pt' }}>반려</span>
-                    )}
+                  <td key={idx} style={{ border: '1px solid #000', textAlign: 'center', verticalAlign: 'middle', padding: '2px', width: '59px', height: '62px' }}>
+                    <div style={{ position: 'relative', width: '100%', height: '58px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {approver && approver.status === 'approved' && (
+                        signature ? (
+                          <>
+                            {approver.type === 'final' && (
+                              <span style={{ position: 'absolute', top: 0, right: 0, fontSize: '7pt', color: '#dc2626', fontWeight: 'bold', backgroundColor: 'rgba(255,255,255,0.95)', padding: '0 2px', zIndex: 10, lineHeight: 1 }}>
+                                전결
+                              </span>
+                            )}
+                            <img src={signature} style={{ maxWidth: '52px', maxHeight: '52px', width: 'auto', height: 'auto', objectFit: 'contain', mixBlendMode: 'multiply' }} alt="sig" />
+                          </>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                            {approver.type === 'final' && (
+                              <span style={{ position: 'absolute', top: 0, right: 0, fontSize: '7pt', color: '#dc2626', fontWeight: 'bold', backgroundColor: 'rgba(255,255,255,0.95)', padding: '0 2px', zIndex: 10, lineHeight: 1 }}>
+                                전결
+                              </span>
+                            )}
+                            <span style={{ fontWeight: 'bold', fontSize: '8pt', color: '#1e293b', lineHeight: 1.1 }}>{approver.name || approver.approverName || '승인'}</span>
+                            <span style={{ fontSize: '7pt', color: '#64748b', fontWeight: 'normal' }}>(서명)</span>
+                          </div>
+                        )
+                      )}
+                      {approver && approver.status === 'rejected' && (
+                        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '8pt' }}>반려</span>
+                      )}
+                    </div>
                   </td>
                 );
               })}
@@ -460,17 +462,20 @@ export const ParentDocumentPrint = React.forwardRef<HTMLDivElement, ParentDocume
         style={{
           width: '210mm',
           height: '297mm',
-          padding: '15mm 15mm 15mm 15mm',
+          padding: '14mm 15mm 14mm 15mm',
           boxSizing: 'border-box',
           backgroundColor: '#ffffff',
           fontFamily: 'Batang, Noto Serif KR, serif',
           color: '#000000',
           margin: '0 auto',
           position: 'relative',
-          display: 'block',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+        <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
           <div style={{ flex: 1, paddingRight: '8px', paddingTop: '2px' }}>
             <div style={{ fontSize: '9pt', color: '#334155', textAlign: 'left', marginBottom: '2px' }}>{'<서식 3>'}</div>
             <div style={{ textAlign: 'center' }}>
@@ -510,30 +515,30 @@ export const ParentDocumentPrint = React.forwardRef<HTMLDivElement, ParentDocume
                 {data.absencePeriod?.startDate} 부터 &nbsp;&nbsp; {data.absencePeriod?.endDate} 까지 &nbsp; ( <b>{data.absencePeriod?.totalDays}</b> 일간)
               </td>
             </tr>
-            <tr style={{ height: '140px' }}>
+            <tr style={{ height: '215px' }}>
               <th style={{ border: '1px solid #000', backgroundColor: '#f8fafc', fontWeight: 'bold', textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>결석사유</th>
-              <td style={{ border: '1px solid #000', padding: '10px 12px', whiteSpace: 'pre-wrap', verticalAlign: 'top', lineHeight: 1.6 }}>{data.absenceReason}</td>
+              <td style={{ border: '1px solid #000', padding: '12px 14px', whiteSpace: 'pre-wrap', verticalAlign: 'top', lineHeight: 1.6 }}>{data.absenceReason}</td>
             </tr>
-            <tr style={{ height: '140px' }}>
+            <tr style={{ height: '165px' }}>
               <td colSpan={2} style={{ border: '1px solid #000', padding: '16px 12px', position: 'relative' }}>
-                <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '10pt' }}>
+                <div style={{ textAlign: 'center', marginBottom: '16px', fontSize: '10pt' }}>
                   {format(submitDate, 'yyyy 년 MM 월 dd 일')}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', paddingRight: '48px', gap: '8px', fontSize: '10pt' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', paddingRight: '32px', gap: '10px', fontSize: '10pt' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontWeight: 500 }}>학 생 :</span>
-                    <span style={{ minWidth: '80px', textAlign: 'center', fontWeight: 'bold', marginRight: '8px' }}>{data.studentName}</span>
-                    <span style={{ display: 'inline-block', textAlign: 'center', width: '32px', color: 'transparent', userSelect: 'none' }}>(인)</span>
+                    <span style={{ minWidth: '80px', textAlign: 'center', fontWeight: 'bold' }}>{data.studentName}</span>
+                    <span style={{ display: 'inline-block', textAlign: 'center', width: '80px', color: 'transparent', userSelect: 'none' }}>(인)</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontWeight: 500 }}>학부모 :</span>
-                    <span style={{ minWidth: '80px', textAlign: 'center', fontWeight: 'bold', marginRight: '8px', color: '#1e3a8a' }}>{parentName}</span>
-                    <span style={{ position: 'relative', display: 'inline-block', textAlign: 'center', width: '32px', marginLeft: '4px' }}>
+                    <span style={{ minWidth: '80px', textAlign: 'center', fontWeight: 'bold', color: '#1e3a8a' }}>{parentName}</span>
+                    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '80px', height: '36px' }}>
                       <span style={{ fontWeight: 500 }}>(인)</span>
                       {parentSignature && (
                         <img 
                           src={parentSignature} 
-                          style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: '56px', height: '56px', maxWidth: 'none', objectFit: 'contain', mixBlendMode: 'multiply', pointerEvents: 'none', zIndex: 10 }} 
+                          style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', maxWidth: '72px', maxHeight: '48px', width: 'auto', height: 'auto', objectFit: 'contain', mixBlendMode: 'multiply', pointerEvents: 'none', zIndex: 10 }} 
                           alt="sig" 
                         />
                       )}
@@ -544,14 +549,16 @@ export const ParentDocumentPrint = React.forwardRef<HTMLDivElement, ParentDocume
             </tr>
           </tbody>
         </table>
+        </div>
 
-        <div style={{ textAlign: 'center', marginBottom: '6px' }}>
+        <div>
+        <div style={{ textAlign: 'center', marginBottom: '8px' }}>
           <h2 style={{ fontSize: '12pt', fontWeight: 'bold', letterSpacing: '0.4em', margin: 0 }}>확 인 서</h2>
         </div>
 
         <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #000', lineHeight: 1.4, fontSize: '9.5pt' }}>
           <tbody>
-            <tr style={{ height: '36px' }}>
+            <tr style={{ height: '42px' }}>
               <th style={{ border: '1px solid #000', backgroundColor: '#f8fafc', width: '100px', fontWeight: 'bold', textAlign: 'center', whiteSpace: 'nowrap' }}>구 분</th>
               <td style={{ border: '1px solid #000', padding: '0 12px', textAlign: 'center', fontSize: '9pt' }}>
                 병결 [ {data.absenceType === '병결' ? 'O' : ' '} ] &nbsp;&nbsp;&nbsp;
@@ -560,21 +567,22 @@ export const ParentDocumentPrint = React.forwardRef<HTMLDivElement, ParentDocume
                 출석인정(경조사, 법정전염병, 생리결석, 비자) [ {data.absenceType === '출석인정' ? 'O' : ' '} ]
               </td>
             </tr>
-            <tr style={{ height: '140px' }}>
-              <td colSpan={2} style={{ border: '1px solid #000', padding: '14px 12px', verticalAlign: 'top' }}>
-                <div style={{ textAlign: 'center', marginBottom: '10px', fontWeight: 500, fontSize: '10pt' }}>위 제출 내용이 사실과 다름없음을 확인함.</div>
-                <div style={{ fontSize: '9pt', lineHeight: 1.8 }}>
+            <tr style={{ height: '215px' }}>
+              <td colSpan={2} style={{ border: '1px solid #000', padding: '18px 14px', verticalAlign: 'middle' }}>
+                <div style={{ textAlign: 'center', marginBottom: '12px', fontWeight: 500, fontSize: '10pt' }}>위 제출 내용이 사실과 다름없음을 확인함.</div>
+                <div style={{ fontSize: '9pt', lineHeight: 1.9 }}>
                   <p style={{ margin: '2px 0' }}>1. 확인방법: 전화/문자({(teacherConfirmData?.confirmMethod || data.teacherConfirmMethod) === '전화/문자' ? 'O' : ' '}), 학부모 내교({(teacherConfirmData?.confirmMethod || data.teacherConfirmMethod) === '학부모 내교' ? 'O' : ' '}), 가정방문({(teacherConfirmData?.confirmMethod || data.teacherConfirmMethod) === '가정방문' ? 'O' : ' '}), 기타({(teacherConfirmData?.confirmMethod || data.teacherConfirmMethod) === '기타' ? 'O' : ' '})</p>
                   <p style={{ margin: '2px 0' }}>2. 확인내용: {confirmationContentText}</p>
                   <p style={{ margin: '2px 0' }}>3. 확인일시: {teacherConfirmDisplayDate ? format(teacherConfirmDisplayDate, 'yyyy 년 MM 월 dd 일') : '20   년   월   일'}</p>
                 </div>
-                <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '10pt' }}>
+                <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '10pt' }}>
                   {teacherConfirmDisplayDate ? format(teacherConfirmDisplayDate, 'yyyy 년 MM 월 dd 일') : '20   년   월   일'}
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     );
 

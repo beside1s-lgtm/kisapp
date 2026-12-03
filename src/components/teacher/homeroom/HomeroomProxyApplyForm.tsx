@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Loader2, Camera, FileImage, X, FileText, Exte
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DatePickerInput } from '@/components/ui/date-picker-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -201,8 +202,8 @@ export function HomeroomProxyApplyForm({
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  <Input type="date" value={ftStartDate} onChange={(e) => setFtStartDate(e.target.value)} className="h-8 text-xs bg-white px-2" />
-                  <Input type="date" value={ftEndDate} onChange={(e) => setFtEndDate(e.target.value)} className="h-8 text-xs bg-white px-2" />
+                  <DatePickerInput value={ftStartDate} onChange={setFtStartDate} placeholder="시작일 (YYYY-MM-DD)" title="신청 시작일" />
+                  <DatePickerInput value={ftEndDate} onChange={setFtEndDate} placeholder="종료일 (YYYY-MM-DD)" title="신청 종료일" />
                 </div>
               </div>
 
@@ -292,8 +293,8 @@ export function HomeroomProxyApplyForm({
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  <Input type="date" value={absStartDate} onChange={(e) => setAbsStartDate(e.target.value)} className="h-8 text-xs bg-white px-2" />
-                  <Input type="date" value={absEndDate} onChange={(e) => setAbsEndDate(e.target.value)} className="h-8 text-xs bg-white px-2" />
+                  <DatePickerInput value={absStartDate} onChange={setAbsStartDate} placeholder="시작일 (YYYY-MM-DD)" title="결석 시작일" />
+                  <DatePickerInput value={absEndDate} onChange={setAbsEndDate} placeholder="종료일 (YYYY-MM-DD)" title="결석 종료일" />
                 </div>
               </div>
 
@@ -490,19 +491,22 @@ export function HomeroomProxyApplyForm({
         </CardContent>
       </Card>
 
-      {/* 법적 기준: 신청인(학부모) 명의 및 서명 표기 안내 패널 */}
+      {/* 법적 기준: 신청인(학부모) 명의 및 서명 표기 / 미등록 시 직접 입력 */}
       <div className="bg-amber-50/90 border border-amber-200/90 rounded-xl p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-amber-900 shadow-2xs">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-bold text-[11px] text-amber-950">법적 신청인(보호자):</span>
-          <span className="font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-200 text-xs">
-            {parentName || '학부모 성명'}
-          </span>
+          <span className="font-bold text-[11px] text-amber-950">법적 신청인(보호자) <span className="text-red-500">*</span>:</span>
+          <Input
+            value={parentName}
+            onChange={(e) => setParentName?.(e.target.value)}
+            placeholder="학부모 성명 직접 입력"
+            className="h-7 w-36 bg-white border-blue-200 text-xs font-bold text-blue-900 px-2"
+          />
           <span className="text-[11px] text-amber-800 font-medium">
-            {parentSignature ? '(등록된 학부모 서명 날인)' : '(학부모 성명 도장(인) 자동 생성 날인)'}
+            {parentSignature ? '(등록된 학부모 서명 날인)' : '(입력한 학부모 성명 도장(인) 생성 날인)'}
           </span>
         </div>
         <span className="text-[10px] text-amber-700 font-normal">
-          ※ 신청서·결석계에는 담임 교사가 아닌 학부모 성명과 서명만 기재됩니다.
+          ※ 신청서·결석계에는 담임 교사가 아닌 실제 학부모 성명과 서명만 기재됩니다.
         </span>
       </div>
 

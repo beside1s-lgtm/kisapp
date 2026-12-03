@@ -333,6 +333,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `src/app/globals.css` : 학교 공식 브랜드 컬러 3종(:root `--primary-color: #2471B2`, `--secondary-color: #B01E23`, `--accent-color: #C49832`) 및 ShadCN UI 시맨틱 HSL 토큰 정의
 * `tailwind.config.ts` : Tailwind CSS 설정 및 `brand` 확장 팔레트(brand.blue, brand.red, brand.gold) 토큰 등록
 * `src/components/ui/` : Button, Badge, Tabs, Alert 등 브랜드 테마와 동기화된 기본 원자 컴포넌트
+* `src/components/ui/date-picker-input.tsx` : 직접 입력(YYYY-MM-DD)과 하단 드롭다운 달력 선택을 동시 지원하는 공통 날짜 입력 컴포넌트
 * `src/components/ui/signature-pad.tsx` : Pointer Events 기반 High-DPI(레티나) 지원, 무오차 좌표 보정 및 자체 트림(Trim) 알고리즘을 내장한 전자 서명 컴포넌트
 
 ---

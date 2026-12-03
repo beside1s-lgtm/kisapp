@@ -48,12 +48,28 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
 import { homeroomDataKey } from '@/lib/academicYear';
 
-// 법적 기준: 신청서·결석계 대리작성 시에도 신청인/보호자 자리에 학부모 이름과 도장(인) 날인 자동 생성
+// 법적 기준: 신청서·결석계 대리작성 시에도 신청인/보호자 자리에 실제 인장(세로 타원형 막도장) 날인 자동 생성
 function generateParentStampSignature(name: string): string {
-  const cleanName = (name || '학부모').replace(/\s+/g, '');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">
-    <rect x="4" y="4" width="112" height="52" rx="10" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="2 1"/>
-    <text x="60" y="36" font-family="'Batang', 'Noto Serif KR', serif" font-size="16" font-weight="bold" fill="#dc2626" text-anchor="middle">${cleanName} (인)</text>
+  const escapeXml = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const chars = Array.from((name || '학부모').replace(/\s+/g, '')).slice(0, 5);
+  const count = Math.max(1, chars.length);
+  const fontSize = count <= 2 ? 20 : count === 3 ? 17 : count === 4 ? 14 : 11.5;
+  const lineStep = count <= 2 ? 24 : count === 3 ? 19 : count === 4 ? 15.5 : 12.5;
+  const centerY = 44;
+  const startY = centerY - ((count - 1) * lineStep) / 2;
+
+  const textElements = chars
+    .map((ch, idx) => {
+      const y = (startY + idx * lineStep).toFixed(1);
+      return `<text x="28" y="${y}" font-family="'Batang', 'Gungsuh', 'Noto Serif KR', serif" font-size="${fontSize}" font-weight="900" fill="#c81e1e" text-anchor="middle" dominant-baseline="central">${escapeXml(ch)}</text>`;
+    })
+    .join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="88" viewBox="0 0 56 88">
+    <ellipse cx="28" cy="44" rx="22" ry="39" fill="none" stroke="#c81e1e" stroke-width="2.8"/>
+    <ellipse cx="28" cy="44" rx="19" ry="36" fill="none" stroke="#c81e1e" stroke-width="0.7" opacity="0.45"/>
+    ${textElements}
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -613,7 +629,7 @@ export default function TeacherHomeroomApplyPage() {
       const gcn = `${s.grade}-${s.classNum}-${s.studentNum || 1}`;
       setGradeClassNumber(gcn);
       setParentPhone(s.emergencyContact || s.contact || '');
-      const defaultParentName = s.parentName || `${s.name} 학부모`;
+      const defaultParentName = s.parentName?.trim() || '';
       setParentName(defaultParentName);
       setFtCompanionName(defaultParentName);
       setParentSignature('');
@@ -688,6 +704,15 @@ export default function TeacherHomeroomApplyPage() {
       }
     }
 
+    if (!parentName?.trim() || parentName.trim() === `${studentName} 학부모`) {
+      toast({
+        variant: 'destructive',
+        title: '학부모 성명 입력 필요',
+        description: '학부모 성명이 등록되어 있지 않습니다. 하단 법적 신청인(보호자) 칸에 실제 학부모 성명을 입력해 주세요.'
+      });
+      return;
+    }
+
     if (!profile.signature) {
       toast({ 
         variant: 'destructive', 
@@ -709,7 +734,7 @@ export default function TeacherHomeroomApplyPage() {
         : `[대리작성] 결석계 (${studentName}, ${gradeClassNumber})`;
 
       // 법적 기준: 신청서·결석계 서류상 신청인은 무조건 학부모 (담임 교사 서명·이름 원천 차단)
-      const resolvedParentName = parentName?.trim() || `${studentName} 학부모`;
+      const resolvedParentName = parentName.trim();
       const resolvedParentSignature = parentSignature || generateParentStampSignature(resolvedParentName);
 
       const parentFormData: any = isFieldTrip ? {
