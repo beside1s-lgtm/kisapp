@@ -803,6 +803,54 @@ export async function getTeacherPendingInspections(
 }
 
 /**
+ * 대리·일괄 점검 기록 저장 (공용)
+ * - Firestore는 undefined 필드를 거부하므로(특별실은 grade/classNum 없음) 미리 null로 바꾼다.
+ * - 서명 이미지가 커서 한 번에 묶으면 요청 크기 제한에 걸릴 수 있어 문서별로 저장한다.
+ * - 서버 저장에 성공한 기록만 브라우저 사본에 반영하고, 실패가 있으면 오류를 던진다.
+ */
+async function saveProxyInspectionRecords(
+  yearMonth: string,
+  records: MonthlyInspectionRecord[]
+): Promise<number> {
+  const db = getDb();
+  const clean = records.map(
+    (r) => JSON.parse(JSON.stringify({ ...r, grade: r.grade ?? null, classNum: r.classNum ?? null })) as MonthlyInspectionRecord
+  );
+  const results = await Promise.allSettled(
+    clean.map((rec) => setDoc(doc(collection(db, MONTHLY_INSPECTIONS_COLLECTION), rec.id), rec, { merge: true }))
+  );
+  const saved = clean.filter((_, i) => results[i].status === 'fulfilled');
+  const failed = clean.filter((_, i) => results[i].status === 'rejected');
+  failed.forEach((rec) => {
+    const r = results[clean.indexOf(rec)] as PromiseRejectedResult;
+    console.error('[safetyService] 대리·일괄 점검 저장 실패:', rec.facilityName, r.reason);
+  });
+
+  if (typeof window !== 'undefined' && saved.length) {
+    try {
+      const key = `kis_safety_inspections_${yearMonth}`;
+      const local = localStorage.getItem(key);
+      const list: MonthlyInspectionRecord[] = local ? JSON.parse(local) : [];
+      saved.forEach((b) => {
+        const idx = list.findIndex((r) => r.id === b.id);
+        if (idx >= 0) list[idx] = b;
+        else list.push(b);
+      });
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  if (failed.length) {
+    throw new Error(
+      `${records.length}개 중 ${failed.length}개 시설을 서버에 저장하지 못했습니다 (${failed
+        .map((f) => f.facilityName)
+        .join(', ')}). 다시 시도해 주세요.`
+    );
+  }
+  return saved.length;
+}
+
+/**
  * 16. 전체 미점검 시설 일괄 점검 완료 처리 (안전지도 관리 담당자 전결)
  */
 export async function batchCompleteAllInspections(
@@ -855,12 +903,13 @@ export async function batchCompleteAllInspections(
       category: fac.category,
       assignedTeacherName: teacherName,
       assignedTeacherEmail: fac.assignedTeacherEmail || '',
-      inspectorName: `${inspectorName}(일괄)`,
-      inspectorEmail,
+      // 담당 교사가 점검한 것으로 처리 (처리한 안전 담당자는 비고에 기록)
+      inspectorName: teacherName,
+      inspectorEmail: teacherEmail || inspectorEmail,
       inspectionDate: today,
       isCompleted: true,
       scores: defaultScores,
-      notes: '안전지도 담당 교사 일괄 점검 완료',
+      notes: `안전지도 담당자(${inspectorName}) 일괄 점검 완료 처리`,
       needsFacilityTeamFix: false,
       signature,
       submittedAt: now,
@@ -868,35 +917,8 @@ export async function batchCompleteAllInspections(
     };
   });
 
-  try {
-    const db = getDb();
-    const batch = writeBatch(db);
-    batchDocs.forEach(rec => {
-      batch.set(doc(collection(db, MONTHLY_INSPECTIONS_COLLECTION), rec.id), rec, { merge: true });
-    });
-    await batch.commit();
-  } catch (e) {
-    console.warn('[safetyService] batchCompleteAllInspections firestore error:', e);
-  }
-
-  if (typeof window !== 'undefined') {
-    try {
-      const key = `kis_safety_inspections_${yearMonth}`;
-      const local = localStorage.getItem(key);
-      const list: MonthlyInspectionRecord[] = local ? JSON.parse(local) : [];
-      batchDocs.forEach(b => {
-        const idx = list.findIndex(r => r.id === b.id);
-        if (idx >= 0) {
-          list[idx] = b;
-        } else {
-          list.push(b);
-        }
-      });
-      localStorage.setItem(key, JSON.stringify(list));
-    } catch (e) {}
-  }
-
-  return { success: true, completedCount: batchDocs.length };
+  const completedCount = await saveProxyInspectionRecords(yearMonth, batchDocs);
+  return { success: true, completedCount };
 }
 
 /**
@@ -947,12 +969,13 @@ export async function proxyCompleteTeacherInspections(
       category: fac.category,
       assignedTeacherName: tName,
       assignedTeacherEmail: fac.assignedTeacherEmail || teacherEmail,
-      inspectorName: `${proxyInspectorName}(대리)`,
-      inspectorEmail: proxyInspectorEmail,
+      // 담당 교사가 점검한 것으로 처리 (처리한 안전 담당자는 비고에 기록)
+      inspectorName: tName,
+      inspectorEmail: tEmail || proxyInspectorEmail,
       inspectionDate: today,
       isCompleted: true,
       scores: defaultScores,
-      notes: `안전지도 담당자(${proxyInspectorName}) 대리 점검 완료`,
+      notes: `안전지도 담당자(${proxyInspectorName}) 대리 점검 완료 처리`,
       needsFacilityTeamFix: false,
       signature,
       submittedAt: now,
@@ -960,35 +983,8 @@ export async function proxyCompleteTeacherInspections(
     };
   });
 
-  try {
-    const db = getDb();
-    const batch = writeBatch(db);
-    batchDocs.forEach(rec => {
-      batch.set(doc(collection(db, MONTHLY_INSPECTIONS_COLLECTION), rec.id), rec, { merge: true });
-    });
-    await batch.commit();
-  } catch (e) {
-    console.warn('[safetyService] proxyCompleteTeacherInspections firestore error:', e);
-  }
-
-  if (typeof window !== 'undefined') {
-    try {
-      const key = `kis_safety_inspections_${yearMonth}`;
-      const local = localStorage.getItem(key);
-      const list: MonthlyInspectionRecord[] = local ? JSON.parse(local) : [];
-      batchDocs.forEach(b => {
-        const idx = list.findIndex(r => r.id === b.id);
-        if (idx >= 0) {
-          list[idx] = b;
-        } else {
-          list.push(b);
-        }
-      });
-      localStorage.setItem(key, JSON.stringify(list));
-    } catch (e) {}
-  }
-
-  return { success: true, completedCount: batchDocs.length };
+  const completedCount = await saveProxyInspectionRecords(yearMonth, batchDocs);
+  return { success: true, completedCount };
 }
 
 /**
