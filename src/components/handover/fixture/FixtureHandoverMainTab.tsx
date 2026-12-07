@@ -331,7 +331,7 @@ export function FixtureHandoverMainTab({
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Card className="border-slate-200 shadow-2xs">
           <CardContent className="p-3.5 flex items-center gap-2.5">
-            <div className="p-2 bg-blue-50 text-[#2471B2] rounded-lg">
+            <div className="p-2 bg-blue-50 text-[#0E6EB8] rounded-lg">
               <Package className="w-4 h-4" />
             </div>
             <div>
@@ -343,12 +343,12 @@ export function FixtureHandoverMainTab({
 
         <Card className="border-slate-200 shadow-2xs">
           <CardContent className="p-3.5 flex items-center gap-2.5">
-            <div className="p-2 bg-blue-50 text-[#2471B2] rounded-lg">
+            <div className="p-2 bg-blue-50 text-[#0E6EB8] rounded-lg">
               <School className="w-4 h-4" />
             </div>
             <div>
               <span className="text-[11px] font-bold text-slate-500">학급 비품</span>
-              <p className="text-base font-bold text-[#2471B2]">{classroomCount}건</p>
+              <p className="text-base font-bold text-[#0E6EB8]">{classroomCount}건</p>
             </div>
           </CardContent>
         </Card>
@@ -407,7 +407,7 @@ export function FixtureHandoverMainTab({
           <TabsList className="bg-slate-100 p-1 rounded-xl h-auto flex flex-wrap gap-1">
             <TabsTrigger
               value="write"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <FileEdit className="w-3.5 h-3.5" />
               <span>
@@ -424,12 +424,12 @@ export function FixtureHandoverMainTab({
 
             <TabsTrigger
               value="received"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <Inbox className="w-3.5 h-3.5" />
               <span>수신 비품 인계서 목록</span>
               {myPendingReceivedCount > 0 ? (
-                <Badge className="text-[10px] h-4 px-1.5 bg-[#B01E23] text-white font-bold">
+                <Badge className="text-[10px] h-4 px-1.5 bg-[#C30D23] text-white font-bold">
                   {myPendingReceivedCount}
                 </Badge>
               ) : myReceivedDocs.length > 0 ? (
@@ -442,12 +442,12 @@ export function FixtureHandoverMainTab({
             {isVpOrAdmin && (
               <TabsTrigger
                 value="academic"
-                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>교무부장 총괄 확인 및 교감 상신</span>
                 {waitingAcademicCount > 0 && (
-                  <Badge className="text-[10px] h-4 px-1.5 bg-[#2471B2] text-white font-bold">
+                  <Badge className="text-[10px] h-4 px-1.5 bg-[#0E6EB8] text-white font-bold">
                     {waitingAcademicCount}
                   </Badge>
                 )}
@@ -495,7 +495,7 @@ export function FixtureHandoverMainTab({
                       setSelectedDocForEdit(null);
                       setIsWritingOrEditing(true);
                     }}
-                    className="h-7 text-xs font-bold gap-1 text-[#2471B2] border-[#2471B2]/30 bg-blue-50/50 hover:bg-blue-50"
+                    className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] border-[#0E6EB8]/30 bg-blue-50/50 hover:bg-blue-50"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>새 비품 인계서 추가 작성</span>
@@ -541,7 +541,7 @@ export function FixtureHandoverMainTab({
                           onClick={() => setSelectedSubmittedDocId(docItem.id)}
                           className={`text-xs px-2.5 py-1 rounded-lg font-bold transition-all ${
                             isSel
-                              ? 'bg-white text-[#2471B2] shadow-2xs border border-[#2471B2]/20'
+                              ? 'bg-white text-[#0E6EB8] shadow-2xs border border-[#0E6EB8]/20'
                               : 'text-slate-600 hover:bg-slate-200/60'
                           }`}
                         >
@@ -586,14 +586,14 @@ export function FixtureHandoverMainTab({
                       variant="outline"
                       size="sm"
                       onClick={() => openFixturePrintWindow(currentSubmittedDoc)}
-                      className="h-8 text-xs font-bold gap-1.5 text-[#2471B2] border-[#2471B2]/30 bg-white/80 hover:bg-white shadow-2xs"
+                      className="h-8 text-xs font-bold gap-1.5 text-[#0E6EB8] border-[#0E6EB8]/30 bg-white/80 hover:bg-white shadow-2xs"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>A4 원클릭 인쇄</span>
                     </Button>
 
                     {isLocked ? (
-                      <Badge className="bg-rose-50 text-[#B01E23] border border-rose-200 text-xs px-2.5 py-1">
+                      <Badge className="bg-rose-50 text-[#C30D23] border border-rose-200 text-xs px-2.5 py-1">
                         인수인계 마감 (수정/회수 잠김)
                       </Badge>
                     ) : currentSubmittedDoc.status !== 'APPROVED' ? (
@@ -602,7 +602,7 @@ export function FixtureHandoverMainTab({
                         variant="outline"
                         size="sm"
                         onClick={() => handleRecallDoc(currentSubmittedDoc)}
-                        className="h-8 text-xs font-bold gap-1.5 text-[#B01E23] border-[#B01E23]/30 bg-white/80 hover:bg-rose-50 shadow-2xs"
+                        className="h-8 text-xs font-bold gap-1.5 text-[#C30D23] border-[#C30D23]/30 bg-white/80 hover:bg-rose-50 shadow-2xs"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>회수하여 수정하기</span>
@@ -726,8 +726,8 @@ export function FixtureHandoverMainTab({
               {mySubmittedDocs.length > 0 && (
                 <div className="flex items-center justify-between p-3 bg-blue-50/70 border border-blue-200/70 rounded-xl">
                   <div className="flex items-center gap-2">
-                    <Package className="w-4 h-4 text-[#2471B2]" />
-                    <span className="text-xs font-bold text-[#2471B2]">
+                    <Package className="w-4 h-4 text-[#0E6EB8]" />
+                    <span className="text-xs font-bold text-[#0E6EB8]">
                       현재 {mySubmittedDocs.length}건의 비품 인계서가 이미 제출되어 있습니다.
                     </span>
                   </div>
@@ -770,7 +770,7 @@ export function FixtureHandoverMainTab({
             <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
               <div className="space-y-0.5">
                 <CardTitle className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <Inbox className="w-4 h-4 text-[#2471B2]" />
+                  <Inbox className="w-4 h-4 text-[#0E6EB8]" />
                   <span>내게 전달된 수신 비품 인계서 ({myReceivedDocs.length}건)</span>
                 </CardTitle>
                 <p className="text-[11px] text-slate-500">
@@ -794,7 +794,7 @@ export function FixtureHandoverMainTab({
                       <Card key={docItem.id} className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/40">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <div className="p-2 bg-blue-50 text-[#2471B2] rounded-lg">
+                            <div className="p-2 bg-blue-50 text-[#0E6EB8] rounded-lg">
                               {isClass ? <School className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
                             </div>
                             <div>
@@ -849,7 +849,7 @@ export function FixtureHandoverMainTab({
                             variant="outline"
                             size="sm"
                             onClick={() => openFixturePrintWindow(docItem)}
-                            className="h-7 text-xs font-bold gap-1 text-[#2471B2] border-[#2471B2]/30 hover:bg-blue-50"
+                            className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] border-[#0E6EB8]/30 hover:bg-blue-50"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>A4 인쇄</span>
@@ -859,7 +859,7 @@ export function FixtureHandoverMainTab({
                               type="button"
                               size="sm"
                               onClick={() => handleCheckReceivedDoc(docItem)}
-                              className="h-7 text-xs font-bold gap-1 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+                              className="h-7 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>수신 확인 완료</span>
@@ -882,7 +882,7 @@ export function FixtureHandoverMainTab({
               <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <CardTitle className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#2471B2]" />
+                    <Clock className="w-4 h-4 text-[#0E6EB8]" />
                     <span>교무부장 확인 대기 및 일괄 교감 결재 상신 ({waitingAcademicDocs.length}건)</span>
                   </CardTitle>
                   <p className="text-[11px] text-slate-500">
@@ -914,7 +914,7 @@ export function FixtureHandoverMainTab({
                       size="sm"
                       disabled={isForwardingToVp || selectedAcademicIds.length === 0}
                       onClick={handleBulkForwardToVp}
-                      className="h-8 text-xs font-bold gap-1 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+                      className="h-8 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
                     >
                       {isForwardingToVp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                       <span>확인 완료 / 상신 ({selectedAcademicIds.length}건)</span>
@@ -938,7 +938,7 @@ export function FixtureHandoverMainTab({
                         <div
                           key={docItem.id}
                           className={`p-3 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                            isSelected ? 'bg-blue-50/40 border-[#2471B2]' : 'bg-slate-50/30 border-slate-200 hover:bg-slate-50'
+                            isSelected ? 'bg-blue-50/40 border-[#0E6EB8]' : 'bg-slate-50/30 border-slate-200 hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -956,7 +956,7 @@ export function FixtureHandoverMainTab({
                                 <Badge variant="outline" className="text-[10px] bg-white text-slate-700">
                                   {isClass ? '학급 비품' : '특별실'}
                                 </Badge>
-                                <Badge className="text-[10px] bg-[#2471B2] text-white font-bold">
+                                <Badge className="text-[10px] bg-[#0E6EB8] text-white font-bold">
                                   {getFixtureStatusLabel(docItem.status)}
                                 </Badge>
                               </div>
@@ -983,7 +983,7 @@ export function FixtureHandoverMainTab({
                               variant="ghost"
                               size="sm"
                               onClick={() => setSelectedDocForView(docItem)}
-                              className="h-7 text-xs font-bold gap-1 text-[#2471B2] hover:bg-blue-50"
+                              className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] hover:bg-blue-50"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>열람</span>
@@ -1090,7 +1090,7 @@ export function FixtureHandoverMainTab({
                                 <Badge variant="outline" className="text-[10px] bg-white text-slate-700">
                                   {isClass ? '학급 비품' : '특별실'}
                                 </Badge>
-                                <Badge className="text-[10px] bg-[#C49832] text-white font-bold">
+                                <Badge className="text-[10px] bg-[#CEA320] text-white font-bold">
                                   교감 결재 대기
                                 </Badge>
                               </div>
@@ -1112,7 +1112,7 @@ export function FixtureHandoverMainTab({
                               variant="ghost"
                               size="sm"
                               onClick={() => setSelectedDocForView(docItem)}
-                              className="h-7 text-xs font-bold gap-1 text-[#2471B2] hover:bg-blue-50"
+                              className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] hover:bg-blue-50"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>열람</span>

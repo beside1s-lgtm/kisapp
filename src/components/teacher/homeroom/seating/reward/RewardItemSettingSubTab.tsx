@@ -168,7 +168,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
             type="button"
             size="sm"
             onClick={openNewModal}
-            className="h-8 px-2.5 text-xs font-black bg-[#2471B2] hover:bg-[#1E629D] text-white rounded-xl gap-1 shadow-xs"
+            className="h-8 px-2.5 text-xs font-black bg-[#0E6EB8] hover:bg-[#1E629D] text-white rounded-xl gap-1 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>새 보상 추가</span>
@@ -337,7 +337,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
               type="button"
               size="sm"
               onClick={handleSaveItem}
-              className="rounded-xl text-xs h-9 bg-[#2471B2] hover:bg-[#1E629D] text-white font-black"
+              className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
               저장

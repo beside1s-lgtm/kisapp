@@ -60,13 +60,13 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
         animate={{ opacity: 1, y: 0, height: 'auto' }}
         exit={{ opacity: 0, y: -16, height: 0 }}
         transition={{ type: 'spring', stiffness: 450, damping: 28 }}
-        className="w-full bg-gradient-to-r from-rose-50 via-red-50/80 to-rose-50 border-2 border-[#B01E23] rounded-2xl p-2.5 sm:p-3 shadow-md mb-2 overflow-hidden select-none"
+        className="w-full bg-gradient-to-r from-rose-50 via-red-50/80 to-rose-50 border-2 border-[#C30D23] rounded-2xl p-2.5 sm:p-3 shadow-md mb-2 overflow-hidden select-none"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
           {/* 좌측: 타이틀 및 나누기 방식 / 팀 수 선택 */}
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <div className="flex items-center gap-1.5">
-              <div className="w-7 h-7 rounded-xl bg-[#B01E23] flex items-center justify-center text-white shadow-xs shrink-0">
+              <div className="w-7 h-7 rounded-xl bg-[#C30D23] flex items-center justify-center text-white shadow-xs shrink-0">
                 <Users className="w-4 h-4" />
               </div>
               <span className="text-xs sm:text-sm font-black text-slate-900 tracking-tight shrink-0">
@@ -121,7 +121,7 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
             </div>
 
             {/* 인원수 안내 배지 */}
-            <Badge className="bg-rose-100 text-[#B01E23] border border-rose-200 text-[10px] font-bold px-1.5 py-0.5 h-6 shrink-0">
+            <Badge className="bg-rose-100 text-[#C30D23] border border-rose-200 text-[10px] font-bold px-1.5 py-0.5 h-6 shrink-0">
               팀당 약 {approxPerTeam}명 ({totalStudentsCount}명 기준)
             </Badge>
 
@@ -133,10 +133,10 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
               className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-white hover:bg-rose-100/70 text-slate-700 border border-rose-300 shadow-2xs transition-colors cursor-pointer shrink-0"
               title="현재 팀별 명단 보기 및 팀 이름/색상 편집"
             >
-              <ClipboardList className="w-3.5 h-3.5 text-[#B01E23]" />
+              <ClipboardList className="w-3.5 h-3.5 text-[#C30D23]" />
               <span>팀별 명단 보기</span>
               {hasExistingTeams && (
-                <span className="text-[10px] bg-rose-200 text-[#B01E23] px-1 py-0.2 rounded-full font-black">
+                <span className="text-[10px] bg-rose-200 text-[#C30D23] px-1 py-0.2 rounded-full font-black">
                   {existingTeamCount}팀
                 </span>
               )}

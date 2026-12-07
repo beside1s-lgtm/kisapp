@@ -207,7 +207,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
             type="button"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="px-5 text-xs font-black bg-[#2471B2] hover:bg-[#1E629D] text-white shadow-sm"
+            className="px-5 text-xs font-black bg-[#0E6EB8] hover:bg-[#1E629D] text-white shadow-sm"
           >
             확인
           </Button>

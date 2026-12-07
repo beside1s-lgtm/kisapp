@@ -203,7 +203,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               whileTap={{ scale: 0.94, y: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 20 }}
               onClick={() => handleApplyPraise(1)}
-              className="h-14 flex flex-col items-center justify-center bg-[#C49832] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white rounded-2xl shadow-sm transition-all select-none"
+              className="h-14 flex flex-col items-center justify-center bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+1</span>
               <span className="text-[10px] text-amber-100 font-bold whitespace-nowrap">참 잘했어요</span>
@@ -214,7 +214,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               whileTap={{ scale: 0.94, y: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 20 }}
               onClick={() => handleApplyPraise(2)}
-              className="h-14 flex flex-col items-center justify-center bg-[#2471B2] hover:bg-[#1E629D] border-b-4 border-[#1A5384] text-white rounded-2xl shadow-sm transition-all select-none"
+              className="h-14 flex flex-col items-center justify-center bg-[#0E6EB8] hover:bg-[#1E629D] border-b-4 border-[#1A5384] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+2</span>
               <span className="text-[10px] text-blue-100 font-bold whitespace-nowrap">적극 발표</span>
@@ -236,7 +236,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               whileTap={{ scale: 0.94, y: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 20 }}
               onClick={() => handleApplyPraise(5)}
-              className="h-14 flex flex-col items-center justify-center bg-[#B01E23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white rounded-2xl shadow-sm transition-all select-none"
+              className="h-14 flex flex-col items-center justify-center bg-[#C30D23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+5</span>
               <span className="text-[10px] text-rose-100 font-bold whitespace-nowrap">대활약 MVP</span>
@@ -309,7 +309,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               onOpenChange(false);
               onStartMove(targetSlot);
             }}
-            className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-2xl text-xs font-black bg-blue-50 text-[#2471B2] border-b-2 border-blue-200 hover:bg-blue-100/80 transition-all select-none whitespace-nowrap"
+            className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-2xl text-xs font-black bg-blue-50 text-[#0E6EB8] border-b-2 border-blue-200 hover:bg-blue-100/80 transition-all select-none whitespace-nowrap"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
             <span>자리 옮기기</span>
@@ -326,7 +326,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                 : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
             }`}
           >
-            <Pin className={`w-3.5 h-3.5 ${targetSlot.isFixed ? 'fill-[#C49832] text-[#C49832]' : ''}`} />
+            <Pin className={`w-3.5 h-3.5 ${targetSlot.isFixed ? 'fill-[#CEA320] text-[#CEA320]' : ''}`} />
             <span>{targetSlot.isFixed ? '고정 해제' : '자리 고정'}</span>
           </motion.button>
 
@@ -340,7 +340,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                 onOpenChange(false);
               }
             }}
-            className="h-10 px-3.5 rounded-2xl text-xs font-black text-[#B01E23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
+            className="h-10 px-3.5 rounded-2xl text-xs font-black text-[#C30D23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
           >
             <UserX className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">비우기</span>

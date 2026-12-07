@@ -254,10 +254,10 @@ function HandoverPageContent() {
 
   return (
     <div className="space-y-6">
-      {/* ── 최상위 2대 메인 모드 탭: 업무 인수인계 vs 비품 인수인계 (학교 공식 색상: KIS Blue #2471B2) ── */}
+      {/* ── 최상위 2대 메인 모드 탭: 업무 인수인계 vs 비품 인수인계 (학교 공식 색상: KIS Blue #0E6EB8) ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-blue-50/20 p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-[#2471B2] text-white rounded-xl shadow-xs">
+          <div className="p-2 bg-[#0E6EB8] text-white rounded-xl shadow-xs">
             {mainTab === 'duty' ? <FileText className="w-4 h-4" /> : <Package className="w-4 h-4" />}
           </div>
           <div>
@@ -265,11 +265,11 @@ function HandoverPageContent() {
               <h2 className="text-sm font-bold text-slate-900">
                 {mainTab === 'duty' ? '교원 업무 인수인계' : '학급・특별실 비품 인수인계'}
               </h2>
-              <Badge variant="outline" className="text-[10px] font-bold bg-white text-[#2471B2] border-[#2471B2]/30">
+              <Badge variant="outline" className="text-[10px] font-bold bg-white text-[#0E6EB8] border-[#0E6EB8]/30">
                 2026학년도
               </Badge>
               {isLocked ? (
-                <Badge className="text-[10px] font-bold bg-[#B01E23] text-white gap-1 px-1.5 shadow-2xs">
+                <Badge className="text-[10px] font-bold bg-[#C30D23] text-white gap-1 px-1.5 shadow-2xs">
                   <Lock className="w-3 h-3" />
                   <span>마감(잠김)</span>
                 </Badge>
@@ -301,7 +301,7 @@ function HandoverPageContent() {
                 onClick={handleToggleLock}
                 className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                   isLocked
-                    ? 'bg-rose-50 text-[#B01E23] border border-rose-200 hover:bg-rose-100'
+                    ? 'bg-rose-50 text-[#C30D23] border border-rose-200 hover:bg-rose-100'
                     : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                 }`}
                 title={isLocked ? '클릭 시 인수인계 잠금 해제 (재오픈)' : '클릭 시 인수인계 잠금 (마감)'}
@@ -309,7 +309,7 @@ function HandoverPageContent() {
                 {isLockUpdating ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : isLocked ? (
-                  <Lock className="w-3.5 h-3.5 text-[#B01E23]" />
+                  <Lock className="w-3.5 h-3.5 text-[#C30D23]" />
                 ) : (
                   <LockOpen className="w-3.5 h-3.5 text-emerald-600" />
                 )}
@@ -327,7 +327,7 @@ function HandoverPageContent() {
               }}
               className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                 mainTab === 'duty'
-                  ? 'bg-white text-[#2471B2] shadow-2xs'
+                  ? 'bg-white text-[#0E6EB8] shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -342,7 +342,7 @@ function HandoverPageContent() {
               }}
               className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
                 mainTab === 'fixture'
-                  ? 'bg-white text-[#2471B2] shadow-2xs'
+                  ? 'bg-white text-[#0E6EB8] shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -357,12 +357,12 @@ function HandoverPageContent() {
       {isLocked && (
         <div className="p-3.5 bg-rose-50/80 border border-rose-200/80 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-start sm:items-center gap-2.5">
-            <div className="p-2 bg-[#B01E23] text-white rounded-xl shadow-xs shrink-0 mt-0.5 sm:mt-0">
+            <div className="p-2 bg-[#C30D23] text-white rounded-xl shadow-xs shrink-0 mt-0.5 sm:mt-0">
               <Lock className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold text-[#B01E23]">
+                <span className="text-xs font-bold text-[#C30D23]">
                   2026학년도 학년 말 인수인계가 최종 마감(잠금)되었습니다.
                 </span>
                 {lockStatus?.lockedByName && (
@@ -383,7 +383,7 @@ function HandoverPageContent() {
               size="sm"
               disabled={isLockUpdating}
               onClick={handleToggleLock}
-              className="h-7 text-xs font-bold gap-1 text-[#2471B2] border-[#2471B2]/30 bg-white hover:bg-blue-50 shrink-0"
+              className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] border-[#0E6EB8]/30 bg-white hover:bg-blue-50 shrink-0"
             >
               <LockOpen className="w-3.5 h-3.5" />
               <span>잠금 해제 (재오픈)</span>
@@ -410,12 +410,12 @@ function HandoverPageContent() {
           <TabsList className="bg-slate-100 p-1 rounded-xl h-auto flex flex-wrap gap-1">
             <TabsTrigger
               value="my"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <FileEdit className="w-3.5 h-3.5" />
               <span>내 인수인계서 작성/제출</span>
               {myDocs.length > 0 && (
-                <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#2471B2] font-bold">
+                <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#0E6EB8] font-bold">
                   {myDocs.length}
                 </Badge>
               )}
@@ -423,12 +423,12 @@ function HandoverPageContent() {
 
             <TabsTrigger
               value="received"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <Inbox className="w-3.5 h-3.5" />
               <span>수신 인수인계 목록</span>
               {receivedDocs.length > 0 && (
-                <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#2471B2] font-bold">
+                <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#0E6EB8] font-bold">
                   {receivedDocs.length}
                 </Badge>
               )}
@@ -437,12 +437,12 @@ function HandoverPageContent() {
             {isVicePrincipal && (
               <TabsTrigger
                 value="vice_principal"
-                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>교감 최종 결재</span>
                 {vpDocs.length > 0 && (
-                  <Badge className="text-[10px] h-4 px-1 bg-[#B01E23] text-white font-bold animate-pulse">
+                  <Badge className="text-[10px] h-4 px-1 bg-[#C30D23] text-white font-bold animate-pulse">
                     {vpDocs.length}
                   </Badge>
                 )}
@@ -460,12 +460,12 @@ function HandoverPageContent() {
             {isAcademicHead && (
               <TabsTrigger
                 value="admin"
-                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#2471B2] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
+                className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
               >
-                <Layers className="w-3.5 h-3.5 text-[#2471B2]" />
+                <Layers className="w-3.5 h-3.5 text-[#0E6EB8]" />
                 <span>교무부장 총괄 관리</span>
                 {waitingAcademicHeadCount > 0 && (
-                  <Badge className="text-[10px] h-4 px-1 bg-[#2471B2] text-white font-bold">
+                  <Badge className="text-[10px] h-4 px-1 bg-[#0E6EB8] text-white font-bold">
                     {waitingAcademicHeadCount}
                   </Badge>
                 )}
@@ -533,7 +533,7 @@ function HandoverPageContent() {
                         className={`h-8 text-xs font-bold gap-1 shrink-0 ${
                           isLocked
                             ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                            : 'bg-[#2471B2] hover:bg-[#1f5e94] text-white'
+                            : 'bg-[#0E6EB8] hover:bg-[#1f5e94] text-white'
                         }`}
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
@@ -805,11 +805,11 @@ function HandoverPageContent() {
 
                     <div className="flex flex-col items-end gap-1">
                       {doc.successorChecked ? (
-                        <Badge className="bg-[#2471B2] text-white text-[10px] font-bold shadow-2xs">
+                        <Badge className="bg-[#0E6EB8] text-white text-[10px] font-bold shadow-2xs">
                           {doc.successorSignature ? '인수 서명 완료' : '수신 확인 완료'}
                         </Badge>
                       ) : isHandoverAwaitingSuccessorSignature(doc) ? (
-                        <Badge className="bg-[#B01E23] text-white text-[10px] font-bold animate-pulse shadow-2xs">
+                        <Badge className="bg-[#C30D23] text-white text-[10px] font-bold animate-pulse shadow-2xs">
                           확인·서명 필요
                         </Badge>
                       ) : null}
@@ -820,12 +820,12 @@ function HandoverPageContent() {
                         </Badge>
                       )}
                       {doc.status === 'READY_FOR_VP_APPROVAL' && (
-                        <Badge variant="outline" className="bg-[#C49832]/10 text-[#8d6917] text-[10px] border-[#C49832]/40 font-bold">
+                        <Badge variant="outline" className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold">
                           교감 결재 대기
                         </Badge>
                       )}
                       {doc.status === 'SUCCESSOR_APPROVED' && (
-                        <Badge variant="outline" className="bg-[#C49832]/10 text-[#8d6917] text-[10px] border-[#C49832]/40 font-bold">
+                        <Badge variant="outline" className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold">
                           인수 완료 (교감 결재 대기)
                         </Badge>
                       )}
@@ -837,15 +837,15 @@ function HandoverPageContent() {
                     </div>
                   </div>
 
-                  <div className="bg-blue-50/50 p-2.5 rounded-lg border border-[#2471B2]/20 text-xs text-blue-900 space-y-1">
+                  <div className="bg-blue-50/50 p-2.5 rounded-lg border border-[#0E6EB8]/20 text-xs text-blue-900 space-y-1">
                     <div className="flex justify-between text-[11px]">
                       <span>인계 항목 수:</span>
-                      <span className="font-bold text-[#2471B2]">{(doc.items || []).length}건</span>
+                      <span className="font-bold text-[#0E6EB8]">{(doc.items || []).length}건</span>
                     </div>
                     {doc.folderUrl && (
                       <div className="text-[11px] truncate">
                         <span>폴더: </span>
-                        <a href={doc.folderUrl} target="_blank" className="underline font-bold text-[#2471B2]">
+                        <a href={doc.folderUrl} target="_blank" className="underline font-bold text-[#0E6EB8]">
                           {doc.folderUrl}
                         </a>
                       </div>
@@ -858,7 +858,7 @@ function HandoverPageContent() {
                         type="button"
                         size="sm"
                         onClick={() => handleConfirmSuccessorCheck(doc)}
-                        className="h-8 text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white px-3 gap-1 shadow-xs"
+                        className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white px-3 gap-1 shadow-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>확인 및 서명</span>

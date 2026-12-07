@@ -8,36 +8,36 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "theme_color": "#0e6eb8",
   "orientation": "any",
   "categories": ["education", "productivity"],
   "icons": [
     {
-      "src": "/icons/icon-192x192.png?v=2",
+      "src": "/icons/icon-192x192.png?v=3",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512x512.png?v=2",
+      "src": "/icons/icon-512x512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-maskable-512x512.png?v=2",
+      "src": "/icons/icon-maskable-512x512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/apple-touch-icon.png?v=2",
+      "src": "/icons/apple-touch-icon.png?v=3",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon.svg?v=2",
+      "src": "/icons/icon.svg?v=3",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -49,21 +49,21 @@
       "short_name": "결재 대시보드",
       "description": "전자결재 대기 및 수신함",
       "url": "/inbox",
-      "icons": [{ "src": "/icons/icon-192x192.png?v=2", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192x192.png?v=3", "sizes": "192x192" }]
     },
     {
       "name": "버스 탑승 확인 (교사용)",
       "short_name": "스쿨버스",
       "description": "스쿨버스 탑승 및 노선 관리",
       "url": "/teacher/bus",
-      "icons": [{ "src": "/icons/icon-192x192.png?v=2", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192x192.png?v=3", "sizes": "192x192" }]
     },
     {
       "name": "방과후학교 콘솔",
       "short_name": "방과후학교",
       "description": "방과후학교 강좌 및 출결 관리",
       "url": "/teacher/afterschool",
-      "icons": [{ "src": "/icons/icon-192x192.png?v=2", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192x192.png?v=3", "sizes": "192x192" }]
     }
   ]
 }

@@ -146,12 +146,12 @@ export function SuccessorHandoverPopupModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden border-[#2471B2]/30 shadow-2xl">
+      <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden border-[#0E6EB8]/30 shadow-2xl">
         {/* 상단 KIS Blue 헤더 바 */}
-        <DialogHeader className="bg-[#2471B2] text-white p-5 shrink-0">
+        <DialogHeader className="bg-[#0E6EB8] text-white p-5 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Badge className="bg-[#C49832] text-white hover:bg-[#C49832] border-0 text-xs px-2.5 py-0.5">
+              <Badge className="bg-[#CEA320] text-white hover:bg-[#CEA320] border-0 text-xs px-2.5 py-0.5">
                 후임 인수자 수신 확인
               </Badge>
               <span className="text-xs text-white/80">
@@ -182,7 +182,7 @@ export function SuccessorHandoverPopupModal({
                   onClick={() => setCurrentIndex(idx)}
                   className={`px-2.5 py-1 text-xs rounded font-medium whitespace-nowrap transition-all ${
                     idx === currentIndex
-                      ? 'bg-white text-[#2471B2] shadow'
+                      ? 'bg-white text-[#0E6EB8] shadow'
                       : 'bg-white/10 text-white hover:bg-white/20'
                   }`}
                 >
@@ -201,7 +201,7 @@ export function SuccessorHandoverPopupModal({
               <CardContent className="p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div className="flex items-start gap-2">
-                    <User className="w-4 h-4 text-[#2471B2] shrink-0 mt-0.5" />
+                    <User className="w-4 h-4 text-[#0E6EB8] shrink-0 mt-0.5" />
                     <div>
                       <span className="text-xs text-slate-500 block">전임 인계자</span>
                       <span className="font-semibold text-slate-800">
@@ -215,7 +215,7 @@ export function SuccessorHandoverPopupModal({
                   </div>
 
                   <div className="flex items-start gap-2">
-                    <Calendar className="w-4 h-4 text-[#2471B2] shrink-0 mt-0.5" />
+                    <Calendar className="w-4 h-4 text-[#0E6EB8] shrink-0 mt-0.5" />
                     <div>
                       <span className="text-xs text-slate-500 block">제출 일시 및 항목 수</span>
                       <span className="font-semibold text-slate-800">
@@ -244,11 +244,11 @@ export function SuccessorHandoverPopupModal({
                       href={currentDoc.folderUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2471B2] hover:underline bg-blue-50 px-2.5 py-1.5 rounded border border-blue-200"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E6EB8] hover:underline bg-blue-50 px-2.5 py-1.5 rounded border border-blue-200"
                     >
                       <FolderOpen className="w-4 h-4" />
                       <span>전년도 업무 구글 드라이브 폴더 열람</span>
-                      <ExternalLink className="w-3 h-3 ml-0.5 text-[#2471B2]" />
+                      <ExternalLink className="w-3 h-3 ml-0.5 text-[#0E6EB8]" />
                     </a>
                   </div>
                 )}
@@ -260,7 +260,7 @@ export function SuccessorHandoverPopupModal({
               <Card className="border-amber-200 bg-amber-50/60 shadow-sm">
                 <CardContent className="p-4 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                    <AlertCircle className="w-4 h-4 text-[#C49832]" />
+                    <AlertCircle className="w-4 h-4 text-[#CEA320]" />
                     <span>전임자 총괄 인계 사항 및 연간 운영 팁</span>
                   </div>
                   <div className="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed pl-5">
@@ -274,7 +274,7 @@ export function SuccessorHandoverPopupModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-[#2471B2]" />
+                  <Layers className="w-4 h-4 text-[#0E6EB8]" />
                   <span>연간 인계 타임라인 항목 ({itemsSorted.length}건)</span>
                 </h4>
                 <span className="text-xs text-slate-500">시기순 정렬</span>
@@ -289,7 +289,7 @@ export function SuccessorHandoverPopupModal({
                   {itemsSorted.map((item, idx) => (
                     <div
                       key={item.id || idx}
-                      className="p-3 bg-white rounded border border-slate-200 text-xs space-y-1 hover:border-[#2471B2]/40 transition-colors"
+                      className="p-3 bg-white rounded border border-slate-200 text-xs space-y-1 hover:border-[#0E6EB8]/40 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -320,7 +320,7 @@ export function SuccessorHandoverPopupModal({
                             href={item.folderUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-[#2471B2] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] text-[#0E6EB8] hover:underline"
                           >
                             <ExternalLink className="w-3 h-3" />
                             <span>관련 문서/드라이브 열기</span>
@@ -375,7 +375,7 @@ export function SuccessorHandoverPopupModal({
               size="sm"
               onClick={handleConfirmChecked}
               disabled={submitting}
-              className="text-xs h-9 bg-[#2471B2] hover:bg-[#1f5e94] text-white font-semibold px-4 shadow-sm"
+              className="text-xs h-9 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white font-semibold px-4 shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4 mr-1.5" />
               {submitting ? '서명 처리 중...' : '인수인계서 확인 및 서명'}

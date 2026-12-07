@@ -246,7 +246,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
           <motion.div
             whileHover={{ scale: 1.1, rotate: 6 }}
             transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-            className="w-11 h-11 rounded-2xl bg-[#C49832] text-white flex items-center justify-center shadow-md border-b-4 border-[#8E6D21] shrink-0"
+            className="w-11 h-11 rounded-2xl bg-[#CEA320] text-white flex items-center justify-center shadow-md border-b-4 border-[#8E6D21] shrink-0"
           >
             <Trophy className="w-6 h-6 text-white" />
           </motion.div>
@@ -256,12 +256,12 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
               <span className="text-sm sm:text-base font-black text-slate-900 tracking-tight whitespace-nowrap break-keep">
                 우리 반 칭찬 온도계
               </span>
-              <Badge className="bg-[#C49832] text-white font-black text-xs px-2 py-0.5 rounded-full border-b-2 border-[#8E6D21] shadow-2xs whitespace-nowrap">
+              <Badge className="bg-[#CEA320] text-white font-black text-xs px-2 py-0.5 rounded-full border-b-2 border-[#8E6D21] shadow-2xs whitespace-nowrap">
                 총 {totalClassPraise}점
               </Badge>
               {totalClassPraise >= currentGoal && (
-                <span className="text-xs font-black text-[#2471B2] animate-bounce flex items-center gap-1 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  <Sparkles className="w-3.5 h-3.5 text-[#2471B2]" /> {GOAL_PERIOD_LABELS[period]} 달성!
+                <span className="text-xs font-black text-[#0E6EB8] animate-bounce flex items-center gap-1 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0E6EB8]" /> {GOAL_PERIOD_LABELS[period]} 달성!
                 </span>
               )}
             </div>
@@ -270,7 +270,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               {/* 드롭다운: 오늘의 목표 / 이번 주 목표 / 월간 목표 / 학기 목표 / 연간 목표 */}
               <Select value={period} onValueChange={(val: PraiseGoalPeriod) => setPeriod(val)}>
-                <SelectTrigger className="h-7 w-32 text-xs font-bold bg-white border border-amber-300 rounded-xl px-2 shadow-2xs focus:ring-[#C49832]">
+                <SelectTrigger className="h-7 w-32 text-xs font-bold bg-white border border-amber-300 rounded-xl px-2 shadow-2xs focus:ring-[#CEA320]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-2 border-slate-200 shadow-lg">
@@ -296,14 +296,14 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                     <span className="text-slate-500 group-hover:text-amber-800">
                       ({pct}%)
                     </span>
-                    <Pencil className="w-3 h-3 text-[#C49832] opacity-70 group-hover:opacity-100" />
+                    <Pencil className="w-3 h-3 text-[#CEA320] opacity-70 group-hover:opacity-100" />
                   </motion.button>
                 </PopoverTrigger>
 
                 <PopoverContent align="start" className="w-80 p-4 space-y-3 z-50 rounded-3xl border-2 border-slate-200 shadow-xl">
                   <div className="flex items-center justify-between border-b pb-2 border-slate-100">
                     <span className="text-xs font-black text-slate-800 flex items-center gap-1">
-                      <Settings className="w-4 h-4 text-[#C49832]" />
+                      <Settings className="w-4 h-4 text-[#CEA320]" />
                       {GOAL_PERIOD_LABELS[period]} 점수 설정
                     </span>
                     <Badge variant="outline" className="text-[10px] font-black text-[#8E6D21] bg-amber-50 border-amber-200 rounded-full">
@@ -326,7 +326,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                           onClick={() => handleSaveGoal(preset)}
                           className={`h-8 rounded-xl text-xs font-black transition-all border-b-2 select-none ${
                             currentGoal === preset
-                              ? 'bg-[#C49832] text-white border-[#8E6D21] shadow-xs'
+                              ? 'bg-[#CEA320] text-white border-[#8E6D21] shadow-xs'
                               : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-amber-50'
                           }`}
                         >
@@ -372,7 +372,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                         type="button"
                         size="sm"
                         onClick={() => handleSaveGoal(customGoalInput)}
-                        className="h-8 px-3 text-xs font-black bg-[#C49832] hover:bg-[#B0872A] text-white shrink-0 rounded-xl shadow-xs"
+                        className="h-8 px-3 text-xs font-black bg-[#CEA320] hover:bg-[#B0872A] text-white shrink-0 rounded-xl shadow-xs"
                       >
                         <Check className="w-3 h-3 mr-0.5" />
                         적용
@@ -389,7 +389,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           {/* 칭찬 조회 범위 드롭다운 (가로폭 축소) */}
           <Select value={viewMode} onValueChange={(val: 'ALL' | 'DIVISION' | 'GROUP') => setViewMode(val)}>
-            <SelectTrigger className="h-8 text-xs font-black bg-white border-2 border-slate-200/90 rounded-2xl px-2.5 w-[130px] sm:w-[140px] shrink-0 whitespace-nowrap break-keep shadow-2xs focus:ring-[#2471B2]">
+            <SelectTrigger className="h-8 text-xs font-black bg-white border-2 border-slate-200/90 rounded-2xl px-2.5 w-[130px] sm:w-[140px] shrink-0 whitespace-nowrap break-keep shadow-2xs focus:ring-[#0E6EB8]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-2 border-slate-200 shadow-lg z-[100000]">
@@ -436,9 +436,9 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             onClick={onResetPraise}
-            className="flex items-center gap-1 h-8 px-2.5 rounded-2xl text-xs font-bold bg-white hover:bg-rose-50 text-[#B01E23] border border-rose-200 shadow-2xs transition-all select-none whitespace-nowrap"
+            className="flex items-center gap-1 h-8 px-2.5 rounded-2xl text-xs font-bold bg-white hover:bg-rose-50 text-[#C30D23] border border-rose-200 shadow-2xs transition-all select-none whitespace-nowrap"
           >
-            <RotateCcw className="w-3 h-3 text-[#B01E23]" />
+            <RotateCcw className="w-3 h-3 text-[#C30D23]" />
             <span>초기화</span>
           </motion.button>
         </div>
@@ -455,7 +455,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
             initial={{ width: 0 }}
             animate={{ width: `${pct}%` }}
             transition={{ type: 'spring', stiffness: 100, damping: 15 }}
-            className="h-full bg-gradient-to-r from-[#2471B2] via-[#C49832] to-[#B01E23] rounded-full flex items-center justify-end pr-2 text-[10px] font-black text-white shadow-xs"
+            className="h-full bg-gradient-to-r from-[#0E6EB8] via-[#CEA320] to-[#C30D23] rounded-full flex items-center justify-end pr-2 text-[10px] font-black text-white shadow-xs"
           >
             {pct > 12 && <span>{pct}%</span>}
           </motion.div>
@@ -518,7 +518,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   whileHover={{ scale: 1.03, y: -2 }}
                   className={`p-3 rounded-2xl border-2 transition-all select-none ${
                     isTop
-                      ? 'bg-amber-50/90 border-[#C49832] border-b-4 border-b-[#8E6D21] shadow-sm'
+                      ? 'bg-amber-50/90 border-[#CEA320] border-b-4 border-b-[#8E6D21] shadow-sm'
                       : 'bg-white border-slate-200/80 border-b-4 border-b-slate-300 shadow-2xs'
                   }`}
                 >
@@ -526,7 +526,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                     <div className="flex items-center gap-1 min-w-0">
                       <span className="text-xs font-black text-slate-800 truncate">{d.label}</span>
                       {isTop && (
-                        <Crown className="w-3.5 h-3.5 text-[#C49832] fill-[#C49832] animate-pulse shrink-0" />
+                        <Crown className="w-3.5 h-3.5 text-[#CEA320] fill-[#CEA320] animate-pulse shrink-0" />
                       )}
                     </div>
                     <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
@@ -539,7 +539,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                       initial={{ width: 0 }}
                       animate={{ width: `${barPct}%` }}
                       transition={{ type: 'spring', stiffness: 100, damping: 15 }}
-                      className={`h-full rounded-full ${isTop ? 'bg-[#C49832]' : 'bg-[#2471B2]'}`}
+                      className={`h-full rounded-full ${isTop ? 'bg-[#CEA320]' : 'bg-[#0E6EB8]'}`}
                     />
                   </div>
 
@@ -581,7 +581,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                     whileHover={{ scale: 1.03, y: -2 }}
                     className={`p-3 rounded-2xl border-2 transition-all select-none ${
                       isTop
-                        ? 'bg-amber-50/90 border-[#C49832] border-b-4 border-b-[#8E6D21] shadow-sm'
+                        ? 'bg-amber-50/90 border-[#CEA320] border-b-4 border-b-[#8E6D21] shadow-sm'
                         : `${g.theme?.bg || 'bg-white'} ${g.theme?.border || 'border-slate-200/80'} border-b-4 shadow-2xs`
                     }`}
                   >
@@ -589,7 +589,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                       <div className="flex items-center gap-1 min-w-0">
                         <span className="text-xs font-black text-slate-800 truncate">{g.label}</span>
                         {isTop && (
-                          <Crown className="w-3.5 h-3.5 text-[#C49832] fill-[#C49832] animate-pulse shrink-0" />
+                          <Crown className="w-3.5 h-3.5 text-[#CEA320] fill-[#CEA320] animate-pulse shrink-0" />
                         )}
                       </div>
                       <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
@@ -602,7 +602,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                         initial={{ width: 0 }}
                         animate={{ width: `${barPct}%` }}
                         transition={{ type: 'spring', stiffness: 100, damping: 15 }}
-                        className={`h-full rounded-full ${isTop ? 'bg-[#C49832]' : g.theme?.badge || 'bg-[#2471B2]'}`}
+                        className={`h-full rounded-full ${isTop ? 'bg-[#CEA320]' : g.theme?.badge || 'bg-[#0E6EB8]'}`}
                       />
                     </div>
 

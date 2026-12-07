@@ -354,7 +354,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                 onClick={() => setSplitMode('BY_COUNT')}
                 className={`text-xs px-3.5 py-1.5 rounded-xl font-black transition-all select-none whitespace-nowrap ${
                   splitMode === 'BY_COUNT'
-                    ? 'bg-[#2471B2] text-white shadow-xs'
+                    ? 'bg-[#0E6EB8] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -366,7 +366,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                 onClick={() => setSplitMode('BY_SIZE')}
                 className={`text-xs px-3.5 py-1.5 rounded-xl font-black transition-all select-none whitespace-nowrap ${
                   splitMode === 'BY_SIZE'
-                    ? 'bg-[#2471B2] text-white shadow-xs'
+                    ? 'bg-[#0E6EB8] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -380,7 +380,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
               type="checkbox"
               checked={genderBalance}
               onChange={(e) => setGenderBalance(e.target.checked)}
-              className="w-4 h-4 rounded text-[#2471B2] focus:ring-[#2471B2]"
+              className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
             />
             <span>남녀 성별 균등 배분</span>
           </label>
@@ -402,7 +402,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                 onClick={() => setTargetNumber(num)}
                 className={`h-10 rounded-2xl font-black text-xs sm:text-sm transition-all border-b-4 select-none whitespace-nowrap ${
                   targetNumber === num
-                    ? 'bg-[#2471B2] text-white border-[#1A5384] shadow-sm'
+                    ? 'bg-[#0E6EB8] text-white border-[#1A5384] shadow-sm'
                     : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-300'
                 }`}
               >
@@ -420,7 +420,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
             whileTap={{ scale: 0.94, y: 2 }}
             transition={{ type: 'spring', stiffness: 500, damping: 20 }}
             onClick={handleGenerateTeams}
-            className="flex items-center gap-2.5 h-12 px-7 rounded-2xl bg-[#B01E23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white font-black text-xs sm:text-sm shadow-md transition-all select-none whitespace-nowrap break-keep active:border-b-0 active:translate-y-1"
+            className="flex items-center gap-2.5 h-12 px-7 rounded-2xl bg-[#C30D23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white font-black text-xs sm:text-sm shadow-md transition-all select-none whitespace-nowrap break-keep active:border-b-0 active:translate-y-1"
           >
             <Sparkles className="w-4 h-4 text-white" />
             <span>모둠/팀 생성하기</span>
@@ -500,7 +500,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => handlePickLeader(team.id)}
-                    className="flex items-center gap-1 h-7 px-2.5 text-[11px] font-black bg-[#C49832] hover:bg-[#B0872A] text-white border-b-2 border-[#8E6D21] rounded-xl shadow-2xs whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1 h-7 px-2.5 text-[11px] font-black bg-[#CEA320] hover:bg-[#B0872A] text-white border-b-2 border-[#8E6D21] rounded-xl shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <Crown className="w-3.5 h-3.5 text-white fill-white" />
                     <span>팀장 뽑기</span>
@@ -532,8 +532,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                             <div
                               className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-[10px] shrink-0 text-white ${
                                 isMale
-                                  ? 'bg-[#2471B2]'
-                                  : 'bg-[#B01E23]'
+                                  ? 'bg-[#0E6EB8]'
+                                  : 'bg-[#C30D23]'
                               }`}
                             >
                               {member.name.slice(-2)}
@@ -551,13 +551,13 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
 
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           {isLeader && (
-                            <span className="flex items-center gap-0.5 text-[9px] font-black bg-[#C49832] text-white px-1.5 py-0.2 rounded-full whitespace-nowrap">
+                            <span className="flex items-center gap-0.5 text-[9px] font-black bg-[#CEA320] text-white px-1.5 py-0.2 rounded-full whitespace-nowrap">
                               👑 팀장
                             </span>
                           )}
                           <span
                             className={`text-[9px] font-black px-1.5 py-0.2 rounded-full whitespace-nowrap ${
-                              isMale ? 'bg-blue-100 text-[#2471B2]' : 'bg-rose-100 text-[#B01E23]'
+                              isMale ? 'bg-blue-100 text-[#0E6EB8]' : 'bg-rose-100 text-[#C30D23]'
                             }`}
                           >
                             {isMale ? '남' : '여'}

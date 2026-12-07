@@ -770,11 +770,11 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             }}
             className={`h-7 sm:h-8 text-xs font-black gap-1.5 rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap transition-all cursor-pointer ${
               subTab === 'seating' || subTab === 'memo' || subTab === 'homework'
-                ? 'bg-[#2471B2] text-white shadow-xs hover:bg-[#1E629D]'
+                ? 'bg-[#0E6EB8] text-white shadow-xs hover:bg-[#1E629D]'
                 : 'text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            <Sparkles className={`w-3.5 h-3.5 shrink-0 ${subTab === 'seating' || subTab === 'memo' || subTab === 'homework' ? 'text-amber-300' : 'text-[#C49832]'}`} />
+            <Sparkles className={`w-3.5 h-3.5 shrink-0 ${subTab === 'seating' || subTab === 'memo' || subTab === 'homework' ? 'text-amber-300' : 'text-[#CEA320]'}`} />
             <span>수업 도구</span>
           </Button>
 

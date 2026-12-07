@@ -70,7 +70,7 @@ export function MemoTabContent({
               className={`p-1.5 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${
                 isFullscreen && boardTheme === 'chalk'
                   ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-[#2471B2]/10 text-[#2471B2] border border-[#2471B2]/20'
+                  : 'bg-[#0E6EB8]/10 text-[#0E6EB8] border border-[#0E6EB8]/20'
               }`}
             >
               <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -112,11 +112,11 @@ export function MemoTabContent({
                 title="화이트보드 모드 (화이트)"
                 className={`w-6 h-6 rounded-full transition-all flex items-center justify-center border ${
                   boardTheme === 'white'
-                    ? 'bg-white border-[#2471B2] ring-2 ring-[#2471B2]/60 shadow-sm scale-110'
+                    ? 'bg-white border-[#0E6EB8] ring-2 ring-[#0E6EB8]/60 shadow-sm scale-110'
                     : 'bg-white border-transparent opacity-40 hover:opacity-80'
                 }`}
               >
-                {boardTheme === 'white' && <div className="w-1.5 h-1.5 rounded-full bg-[#2471B2]" />}
+                {boardTheme === 'white' && <div className="w-1.5 h-1.5 rounded-full bg-[#0E6EB8]" />}
               </button>
             </div>
 
@@ -129,7 +129,7 @@ export function MemoTabContent({
               title="지난 알림 불러오기"
               className="w-9 h-9 rounded-2xl flex items-center justify-center bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-b-4 border-slate-300 transition-all select-none shadow-xs shrink-0 cursor-pointer"
             >
-              <FolderOpen className="w-4 h-4 text-[#2471B2]" />
+              <FolderOpen className="w-4 h-4 text-[#0E6EB8]" />
             </motion.button>
 
             {/* 6. 칠판 내용 저장: 아이콘만 남김 */}
@@ -142,7 +142,7 @@ export function MemoTabContent({
               className={`w-9 h-9 rounded-2xl flex items-center justify-center select-none border-b-4 transition-all shadow-sm shrink-0 cursor-pointer ${
                 saveSuccess
                   ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-800 text-white'
-                  : 'bg-[#2471B2] hover:bg-[#1E629D] border-[#1A5384] text-white'
+                  : 'bg-[#0E6EB8] hover:bg-[#1E629D] border-[#1A5384] text-white'
               }`}
             >
               {saveSuccess ? (
@@ -160,7 +160,7 @@ export function MemoTabContent({
                 whileTap={{ scale: 0.95, y: 1 }}
                 onClick={() => setIsMemoFullscreenOpen(true)}
                 title="단독 대형 팝업 창으로 칠판 열기"
-                className="w-9 h-9 rounded-2xl flex items-center justify-center bg-[#C49832] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white select-none transition-all shadow-xs shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-2xl flex items-center justify-center bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white select-none transition-all shadow-xs shrink-0 cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4 text-white" />
               </motion.button>
@@ -185,8 +185,8 @@ export function MemoTabContent({
               isFullscreen
                 ? boardTheme === 'chalk'
                   ? 'flex-1 h-full bg-[#12221A] text-emerald-100 placeholder-emerald-700/50 border-2 border-[#1E3B2D] focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20 shadow-inner'
-                  : 'flex-1 h-full bg-slate-50 text-slate-900 placeholder-slate-400 border-2 border-slate-200 focus:border-[#2471B2] focus:ring-4 focus:ring-[#2471B2]/20 shadow-inner'
-                : 'h-80 bg-slate-50/70 text-slate-900 placeholder-slate-400 border-2 border-slate-200 focus:border-[#2471B2] focus:ring-4 focus:ring-[#2471B2]/20 shadow-inner'
+                  : 'flex-1 h-full bg-slate-50 text-slate-900 placeholder-slate-400 border-2 border-slate-200 focus:border-[#0E6EB8] focus:ring-4 focus:ring-[#0E6EB8]/20 shadow-inner'
+                : 'h-80 bg-slate-50/70 text-slate-900 placeholder-slate-400 border-2 border-slate-200 focus:border-[#0E6EB8] focus:ring-4 focus:ring-[#0E6EB8]/20 shadow-inner'
             }`}
           />
         </div>
@@ -219,7 +219,7 @@ export function MemoTabContent({
                 onClick={() => setFontSizeLevel(1)}
                 className={`px-2 py-0.5 text-xs font-bold rounded-lg transition-all ${
                   fontSizeLevel === 1
-                    ? 'bg-[#2471B2] text-white shadow-xs'
+                    ? 'bg-[#0E6EB8] text-white shadow-xs'
                     : 'hover:bg-slate-200/50'
                 }`}
               >
@@ -230,7 +230,7 @@ export function MemoTabContent({
                 onClick={() => setFontSizeLevel(2)}
                 className={`px-2 py-0.5 text-xs font-bold rounded-lg transition-all ${
                   fontSizeLevel === 2
-                    ? 'bg-[#2471B2] text-white shadow-xs'
+                    ? 'bg-[#0E6EB8] text-white shadow-xs'
                     : 'hover:bg-slate-200/50'
                 }`}
               >
@@ -241,7 +241,7 @@ export function MemoTabContent({
                 onClick={() => setFontSizeLevel(3)}
                 className={`px-2 py-0.5 text-xs font-bold rounded-lg transition-all ${
                   fontSizeLevel === 3
-                    ? 'bg-[#2471B2] text-white shadow-xs'
+                    ? 'bg-[#0E6EB8] text-white shadow-xs'
                     : 'hover:bg-slate-200/50'
                 }`}
               >

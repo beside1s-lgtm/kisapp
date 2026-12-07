@@ -62,13 +62,13 @@ export const SeatingPickerBar: React.FC<SeatingPickerBarProps> = ({
         animate={{ opacity: 1, y: 0, height: 'auto' }}
         exit={{ opacity: 0, y: -16, height: 0 }}
         transition={{ type: 'spring', stiffness: 450, damping: 28 }}
-        className="w-full bg-gradient-to-r from-amber-50 via-yellow-50/80 to-amber-50 border-2 border-[#C49832] rounded-2xl p-2.5 sm:p-3 shadow-md mb-2 overflow-hidden select-none"
+        className="w-full bg-gradient-to-r from-amber-50 via-yellow-50/80 to-amber-50 border-2 border-[#CEA320] rounded-2xl p-2.5 sm:p-3 shadow-md mb-2 overflow-hidden select-none"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
           {/* 좌측: 타이틀 및 인원수 선택 */}
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <div className="flex items-center gap-1.5">
-              <div className="w-7 h-7 rounded-xl bg-[#C49832] flex items-center justify-center text-white shadow-xs shrink-0">
+              <div className="w-7 h-7 rounded-xl bg-[#CEA320] flex items-center justify-center text-white shadow-xs shrink-0">
                 <Dice5 className="w-4 h-4 animate-spin-slow" />
               </div>
               <span className="text-xs sm:text-sm font-black text-slate-900 tracking-tight shrink-0">
@@ -110,7 +110,7 @@ export const SeatingPickerBar: React.FC<SeatingPickerBarProps> = ({
                   disabled={isPicking}
                   className={`px-2 py-0.5 rounded-lg text-[10px] font-black border transition-all cursor-pointer ${
                     count === cnt
-                      ? 'bg-[#C49832] text-white border-[#8E6D21] shadow-xs'
+                      ? 'bg-[#CEA320] text-white border-[#8E6D21] shadow-xs'
                       : 'bg-white text-slate-600 hover:bg-amber-100/60 border-slate-200'
                   }`}
                 >

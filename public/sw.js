@@ -1,13 +1,13 @@
 // KIS Integrated Portal Service Worker (v2026.2)
-const CACHE_NAME = 'kis-portal-pwa-v2026-v2';
+const CACHE_NAME = 'kis-portal-pwa-v2026-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
-  '/icons/icon-192x192.png?v=2',
-  '/icons/icon-512x512.png?v=2',
-  '/icons/icon-maskable-512x512.png?v=2',
-  '/icons/apple-touch-icon.png?v=2',
-  '/icons/icon.svg?v=2',
+  '/icons/icon-192x192.png?v=3',
+  '/icons/icon-512x512.png?v=3',
+  '/icons/icon-maskable-512x512.png?v=3',
+  '/icons/apple-touch-icon.png?v=3',
+  '/icons/icon.svg?v=3',
   '/favicon.ico'
 ];
 

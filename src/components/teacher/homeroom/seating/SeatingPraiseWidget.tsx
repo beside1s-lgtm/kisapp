@@ -317,21 +317,21 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                       key={d.id}
                       className={`p-2 rounded-xl border transition-all ${
                         isTop
-                          ? 'bg-amber-50/90 border-[#C49832] shadow-2xs'
+                          ? 'bg-amber-50/90 border-[#CEA320] shadow-2xs'
                           : 'bg-white border-slate-200 shadow-2xs'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-1">
                           <span className="text-xs font-black text-slate-800">{d.label}</span>
-                          {isTop && <Crown className="w-3 h-3 text-[#C49832] fill-[#C49832]" />}
+                          {isTop && <Crown className="w-3 h-3 text-[#CEA320] fill-[#CEA320]" />}
                         </div>
                         <span className="text-xs font-black text-[#8E6D21] font-mono">{d.praiseTotal}점</span>
                       </div>
                       <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
                         <div
                           style={{ width: `${barPct}%` }}
-                          className={`h-full rounded-full ${isTop ? 'bg-[#C49832]' : 'bg-[#2471B2]'}`}
+                          className={`h-full rounded-full ${isTop ? 'bg-[#CEA320]' : 'bg-[#0E6EB8]'}`}
                         />
                       </div>
                       <div className="flex items-center justify-between text-[9px] text-slate-500 font-bold">
@@ -363,14 +363,14 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                           key={g.id}
                           className={`p-2 rounded-xl border transition-all ${
                             isTop
-                              ? 'bg-amber-50/90 border-[#C49832] shadow-2xs'
+                              ? 'bg-amber-50/90 border-[#CEA320] shadow-2xs'
                               : `${g.theme?.bg || 'bg-white'} ${g.theme?.border || 'border-slate-200'} shadow-2xs`
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-1 min-w-0">
                               <span className="text-xs font-black text-slate-800 truncate">{g.label}</span>
-                              {isTop && <Crown className="w-3 h-3 text-[#C49832] fill-[#C49832] shrink-0" />}
+                              {isTop && <Crown className="w-3 h-3 text-[#CEA320] fill-[#CEA320] shrink-0" />}
                             </div>
                             <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
                               {g.praiseTotal}점
@@ -379,7 +379,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
                             <div
                               style={{ width: `${barPct}%` }}
-                              className={`h-full rounded-full ${isTop ? 'bg-[#C49832]' : g.theme?.badge || 'bg-[#2471B2]'}`}
+                              className={`h-full rounded-full ${isTop ? 'bg-[#CEA320]' : g.theme?.badge || 'bg-[#0E6EB8]'}`}
                             />
                           </div>
                           <div className="flex items-center justify-between text-[9px] text-slate-500 font-bold">

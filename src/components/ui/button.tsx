@@ -17,9 +17,9 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-xs",
         gold:
-          "bg-[#c49832] text-white hover:bg-[#a88127] shadow-xs",
+          "bg-[#cea320] text-white hover:bg-[#ad881a] shadow-xs",
         subtle:
-          "bg-[#eef6fc] text-[#2471b2] hover:bg-[#e0eef8] border border-[#2471b2]/20",
+          "bg-[#eef6fc] text-[#0e6eb8] hover:bg-[#e0eef8] border border-[#0e6eb8]/20",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },

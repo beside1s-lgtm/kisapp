@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
             <span style="font-weight: bold; font-size: 10.5pt;">${escapeHtml(ap.role || '')}</span>
             ${
               typeText
-                ? `<span style="font-size: 8.5pt; color: #2471b2; font-weight: bold; margin-left: 3px;">(${escapeHtml(typeText)})</span>`
+                ? `<span style="font-size: 8.5pt; color: #0e6eb8; font-weight: bold; margin-left: 3px;">(${escapeHtml(typeText)})</span>`
                 : ''
             }
             <span style="margin-left: 6px; font-weight: 600; font-size: 10.5pt;">${escapeHtml(nameText)}</span>

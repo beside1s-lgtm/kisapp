@@ -144,7 +144,7 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
             type="button"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="px-6 text-xs font-black bg-[#B01E23] hover:bg-[#8E1519] text-white shadow-sm"
+            className="px-6 text-xs font-black bg-[#C30D23] hover:bg-[#8E1519] text-white shadow-sm"
           >
             확인 및 자리배치 색상 보기
           </Button>

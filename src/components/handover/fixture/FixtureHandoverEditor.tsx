@@ -553,7 +553,7 @@ export function FixtureHandoverEditor({
             size="sm"
             disabled={isSaving || isLocked}
             onClick={() => handleSave(false)}
-            className="h-8 text-xs font-bold gap-1.5 text-[#2471B2] border-[#2471B2]/30 bg-blue-50/50 hover:bg-blue-50"
+            className="h-8 text-xs font-bold gap-1.5 text-[#0E6EB8] border-[#0E6EB8]/30 bg-blue-50/50 hover:bg-blue-50"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>임시저장</span>
@@ -564,7 +564,7 @@ export function FixtureHandoverEditor({
             size="sm"
             disabled={isSaving || isLocked}
             onClick={() => handleSave(true)}
-            className="h-8 text-xs font-bold gap-1.5 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+            className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             <span>{successorEmail ? '제출 (후임 인수자 전달)' : '제출 (교무부장 확인 대기)'}</span>
@@ -990,7 +990,7 @@ export function FixtureHandoverEditor({
                 className="h-8 text-xs font-semibold bg-white border-slate-300"
               />
               {successorEmail ? (
-                <div className="mt-1 flex items-center gap-1 text-[11px] text-[#2471B2] font-bold">
+                <div className="mt-1 flex items-center gap-1 text-[11px] text-[#0E6EB8] font-bold">
                   <UserCheck className="w-3.5 h-3.5" />
                   <span>인수 교원 연결됨: {successorName}</span>
                 </div>
@@ -1048,7 +1048,7 @@ export function FixtureHandoverEditor({
             size="sm"
             disabled={isSaving || isLocked}
             onClick={() => handleSave(true)}
-            className="h-8 text-xs font-bold gap-1 bg-[#2471B2] hover:bg-[#1f5e94] text-white"
+            className="h-8 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{successorEmail ? '제출 (후임 인수자 전달)' : '제출 (교무부장 확인 대기)'}</span>

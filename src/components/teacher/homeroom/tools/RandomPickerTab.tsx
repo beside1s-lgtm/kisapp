@@ -163,9 +163,9 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
         <div>
           <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
             <label className="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-1.5 whitespace-nowrap break-keep">
-              <Dice5 className="w-4 h-4 text-[#2471B2]" />
+              <Dice5 className="w-4 h-4 text-[#0E6EB8]" />
               <span>뽑을 인원수 선택:</span>
-              <strong className="text-[#2471B2] font-mono text-base ml-1">
+              <strong className="text-[#0E6EB8] font-mono text-base ml-1">
                 {pickCount}명
               </strong>
             </label>
@@ -186,7 +186,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                 onClick={() => setPickCount(num)}
                 className={`h-10 rounded-2xl font-black text-xs sm:text-sm transition-all border-b-4 select-none whitespace-nowrap ${
                   pickCount === num
-                    ? 'bg-[#2471B2] text-white border-[#1A5384] shadow-sm'
+                    ? 'bg-[#0E6EB8] text-white border-[#1A5384] shadow-sm'
                     : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-300'
                 }`}
               >
@@ -204,7 +204,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                 type="checkbox"
                 checked={avoidPrevious}
                 onChange={(e) => setAvoidPrevious(e.target.checked)}
-                className="w-4 h-4 rounded text-[#2471B2] focus:ring-[#2471B2]"
+                className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
               />
               <span>이미 뽑힌 학생 제외하기 (중복 방지)</span>
               {pickedHistory.length > 0 && (
@@ -220,7 +220,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                   type="checkbox"
                   checked={genderBalance}
                   onChange={(e) => setGenderBalance(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#2471B2] focus:ring-[#2471B2]"
+                  className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
                 />
                 <span>남녀 성별 균등 배분</span>
               </label>
@@ -233,17 +233,17 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.95 }}
               onClick={handleResetHistory}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold text-[#B01E23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold text-[#C30D23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
             >
-              <RotateCcw className="w-3 h-3 text-[#B01E23]" />
+              <RotateCcw className="w-3 h-3 text-[#C30D23]" />
               <span>이력 초기화</span>
             </motion.button>
           )}
         </div>
       </div>
 
-      {/* ─── 뽑기 실행 메가 버튼 (학교 골드 #C49832 테마 듀오링고 3D 모션) ─── */}
-      <div className="flex flex-col items-center justify-center p-6 sm:p-10 rounded-3xl bg-gradient-to-b from-blue-50/50 via-amber-50/30 to-transparent border-2 border-dashed border-[#2471B2]/30">
+      {/* ─── 뽑기 실행 메가 버튼 (학교 골드 #CEA320 테마 듀오링고 3D 모션) ─── */}
+      <div className="flex flex-col items-center justify-center p-6 sm:p-10 rounded-3xl bg-gradient-to-b from-blue-50/50 via-amber-50/30 to-transparent border-2 border-dashed border-[#0E6EB8]/30">
         <motion.button
           type="button"
           whileHover={{ scale: 1.05, y: -2 }}
@@ -251,7 +251,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
           transition={{ type: 'spring', stiffness: 500, damping: 20 }}
           disabled={isRolling || candidatePool.length === 0}
           onClick={handleRoll}
-          className="flex items-center gap-3 h-14 sm:h-16 px-8 sm:px-12 rounded-2xl bg-[#C49832] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white font-black text-base sm:text-xl shadow-xl transition-all select-none disabled:opacity-50 disabled:pointer-events-none active:border-b-0 active:translate-y-1 whitespace-nowrap break-keep"
+          className="flex items-center gap-3 h-14 sm:h-16 px-8 sm:px-12 rounded-2xl bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white font-black text-base sm:text-xl shadow-xl transition-all select-none disabled:opacity-50 disabled:pointer-events-none active:border-b-0 active:translate-y-1 whitespace-nowrap break-keep"
         >
           <Sparkles className={`w-6 h-6 text-white ${isRolling ? 'animate-spin' : ''}`} />
           <span>{isRolling ? '두구두구... 추첨 중!' : `🎲 ${pickCount}명 뽑기 시작!`}</span>
@@ -259,7 +259,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
 
         {/* 롤링 중 텍스트 */}
         {isRolling && (
-          <div className="mt-4 flex items-center gap-2 text-[#C49832] font-black text-base sm:text-lg animate-pulse whitespace-nowrap break-keep">
+          <div className="mt-4 flex items-center gap-2 text-[#CEA320] font-black text-base sm:text-lg animate-pulse whitespace-nowrap break-keep">
             <span>추첨 중... {displayCandidates.join(' · ')}</span>
           </div>
         )}
@@ -270,7 +270,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
         <div className="space-y-3.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h4 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 whitespace-nowrap break-keep">
-              <Award className="w-5 h-5 text-[#C49832]" />
+              <Award className="w-5 h-5 text-[#CEA320]" />
               <span>선정된 발표자 ({currentWinners.length}명)</span>
             </h4>
             <span className="text-xs text-slate-500 font-bold whitespace-nowrap">
@@ -284,17 +284,17 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 450, damping: 18 }}
-              className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-amber-50/80 via-white to-blue-50/40 border-2 border-[#C49832] border-b-6 border-b-[#8E6D21] shadow-xl flex flex-col items-center justify-center max-w-sm mx-auto text-center gap-3 select-none"
+              className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-amber-50/80 via-white to-blue-50/40 border-2 border-[#CEA320] border-b-6 border-b-[#8E6D21] shadow-xl flex flex-col items-center justify-center max-w-sm mx-auto text-center gap-3 select-none"
             >
               {currentWinners[0].photoUrl ? (
                 <img
                   src={currentWinners[0].photoUrl}
                   alt={currentWinners[0].name}
-                  className="w-24 h-24 rounded-full object-cover border-4 border-[#C49832] shadow-md"
+                  className="w-24 h-24 rounded-full object-cover border-4 border-[#CEA320] shadow-md"
                 />
               ) : (
                 <div className={`w-24 h-24 rounded-full font-black text-2xl flex items-center justify-center border-4 border-white shadow-md text-white ${
-                  isMaleStudent(currentWinners[0]) ? 'bg-[#2471B2]' : 'bg-[#B01E23]'
+                  isMaleStudent(currentWinners[0]) ? 'bg-[#0E6EB8]' : 'bg-[#C30D23]'
                 }`}>
                   {currentWinners[0].name.slice(-2)}
                 </div>
@@ -309,8 +309,8 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                 </h3>
                 <Badge className={`mt-1 font-black text-xs px-2.5 py-0.5 rounded-full ${
                   isMaleStudent(currentWinners[0])
-                    ? 'bg-blue-100 text-[#2471B2] border border-blue-200'
-                    : 'bg-rose-100 text-[#B01E23] border border-rose-200'
+                    ? 'bg-blue-100 text-[#0E6EB8] border border-blue-200'
+                    : 'bg-rose-100 text-[#C30D23] border border-rose-200'
                 }`}>
                   {isMaleStudent(currentWinners[0]) ? '남학생' : '여학생'}
                 </Badge>
@@ -326,7 +326,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                 className={`mt-2 flex items-center justify-center gap-2 h-11 px-6 rounded-2xl font-black text-xs sm:text-sm border-b-4 transition-all select-none whitespace-nowrap ${
                   praisedStudentIds.has(currentWinners[0].studentId || currentWinners[0].id || '')
                     ? 'bg-emerald-600 text-white border-emerald-800'
-                    : 'bg-[#C49832] hover:bg-[#B0872A] text-white border-[#8E6D21] shadow-md'
+                    : 'bg-[#CEA320] hover:bg-[#B0872A] text-white border-[#8E6D21] shadow-md'
                 }`}
               >
                 {praisedStudentIds.has(currentWinners[0].studentId || currentWinners[0].id || '') ? (
@@ -361,14 +361,14 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                       <img
                         src={winner.photoUrl}
                         alt={winner.name}
-                        className="w-14 h-14 rounded-full object-cover border-2 border-[#2471B2]/30 shadow-xs"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-[#0E6EB8]/30 shadow-xs"
                       />
                     ) : (
                       <div
                         className={`w-14 h-14 rounded-full flex items-center justify-center font-black text-sm border-2 shadow-xs text-white ${
                           isMale
-                            ? 'bg-[#2471B2] border-blue-400'
-                            : 'bg-[#B01E23] border-rose-400'
+                            ? 'bg-[#0E6EB8] border-blue-400'
+                            : 'bg-[#C30D23] border-rose-400'
                         }`}
                       >
                         {winner.name.slice(-2)}
@@ -385,8 +385,8 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                       <span
                         className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full inline-block mt-0.5 whitespace-nowrap ${
                           isMale
-                            ? 'bg-blue-100 text-[#2471B2]'
-                            : 'bg-rose-100 text-[#B01E23]'
+                            ? 'bg-blue-100 text-[#0E6EB8]'
+                            : 'bg-rose-100 text-[#C30D23]'
                         }`}
                       >
                         {isMale ? '남' : '여'}
@@ -402,7 +402,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                       className={`w-full mt-1 h-8 rounded-xl font-black text-[11px] flex items-center justify-center gap-1 border-b-2 transition-all select-none whitespace-nowrap ${
                         isPraised
                           ? 'bg-emerald-600 text-white border-emerald-800'
-                          : 'bg-[#C49832] hover:bg-[#B0872A] text-white border-[#8E6D21]'
+                          : 'bg-[#CEA320] hover:bg-[#B0872A] text-white border-[#8E6D21]'
                       }`}
                     >
                       {isPraised ? (

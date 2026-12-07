@@ -124,7 +124,7 @@ export function AcademicHeadStagingCard({
             {forwardedToVpCount > 0 && (
               <Badge
                 variant="outline"
-                className="bg-[#C49832]/10 text-[#8d6917] border-[#C49832]/40 text-[10px] font-bold"
+                className="bg-[#CEA320]/10 text-[#8d6917] border-[#CEA320]/40 text-[10px] font-bold"
               >
                 교감 결재 대기 {forwardedToVpCount}건
               </Badge>
@@ -163,7 +163,7 @@ export function AcademicHeadStagingCard({
                 ? `선택한 ${selectedIds.length}건 확인 완료 및 교감 결재 상신`
                 : `전체 ${forwardableDocs.length}건 확인 완료 및 일괄 교감 결재 상신`
             }
-            className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
+            className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
           >
             {isForwarding ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -240,7 +240,7 @@ export function AcademicHeadStagingCard({
                       variant="ghost"
                       size="sm"
                       onClick={() => onOpenViewer?.(doc)}
-                      className="h-7 text-[11px] font-bold text-[#2471B2] hover:bg-blue-50 px-2 gap-1"
+                      className="h-7 text-[11px] font-bold text-[#0E6EB8] hover:bg-blue-50 px-2 gap-1"
                     >
                       <ExternalLink className="w-3 h-3" />
                       <span>열람</span>

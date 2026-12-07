@@ -99,9 +99,9 @@ export function FixtureSuccessorPopupModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
-        <DialogHeader className="bg-[#2471B2] text-white p-5 shrink-0">
+        <DialogHeader className="bg-[#0E6EB8] text-white p-5 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <Badge className="bg-[#C49832] text-white hover:bg-[#C49832] border-0 text-xs px-2.5 py-0.5">
+            <Badge className="bg-[#CEA320] text-white hover:bg-[#CEA320] border-0 text-xs px-2.5 py-0.5">
               비품 인계서 도착
             </Badge>
             {activeDocs.length > 1 && (
@@ -126,7 +126,7 @@ export function FixtureSuccessorPopupModal({
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
                   className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${
-                    idx === currentIndex ? 'bg-white text-[#2471B2] font-bold' : 'bg-white/15 text-white'
+                    idx === currentIndex ? 'bg-white text-[#0E6EB8] font-bold' : 'bg-white/15 text-white'
                   }`}
                 >
                   {getRoomLabel(d)}
@@ -138,7 +138,7 @@ export function FixtureSuccessorPopupModal({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
           <div className="flex items-center gap-2 text-xs bg-white border border-slate-200 rounded-lg p-2.5">
-            <KeyRound className="w-4 h-4 text-[#C49832] shrink-0" />
+            <KeyRound className="w-4 h-4 text-[#CEA320] shrink-0" />
             <span className="text-slate-600">윈도우 로그인 비밀번호:</span>
             <b className="text-slate-900">{currentDoc.windowsPassword || '없음'}</b>
           </div>
@@ -184,7 +184,7 @@ export function FixtureSuccessorPopupModal({
             size="sm"
             onClick={handleConfirm}
             disabled={submitting}
-            className="gap-1 text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white"
+            className="gap-1 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
           >
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
             <span>확인 및 서명</span>

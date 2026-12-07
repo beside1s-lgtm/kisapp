@@ -15,15 +15,15 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-2xs",
         pointRed:
-          "border-transparent bg-[#b01e23] text-white hover:bg-[#93181d] shadow-2xs",
+          "border-transparent bg-[#c30d23] text-white hover:bg-[#a00b1d] shadow-2xs",
         subGold:
-          "border-transparent bg-[#c49832] text-white hover:bg-[#a88127] shadow-2xs",
+          "border-transparent bg-[#cea320] text-white hover:bg-[#ad881a] shadow-2xs",
         subtleBlue:
-          "border border-[#2471b2]/30 bg-[#eef6fc] text-[#2471b2] font-semibold",
+          "border border-[#0e6eb8]/30 bg-[#eef6fc] text-[#0e6eb8] font-semibold",
         subtleGold:
-          "border border-[#c49832]/30 bg-[#fcf8ee] text-[#8a681c] font-semibold",
+          "border border-[#cea320]/30 bg-[#fcf8ee] text-[#8a681c] font-semibold",
         subtleRed:
-          "border border-[#b01e23]/30 bg-[#fdf2f2] text-[#b01e23] font-semibold",
+          "border border-[#c30d23]/30 bg-[#fdf2f2] text-[#c30d23] font-semibold",
         outline: "text-foreground",
       },
     },

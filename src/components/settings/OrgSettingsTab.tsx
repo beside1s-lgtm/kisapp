@@ -435,7 +435,7 @@ export function OrgSettingsTab({
               onClick={() => setOrgSubTab('facilities')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 orgSubTab === 'facilities'
-                  ? 'bg-white text-[#2471B2] shadow-xs'
+                  ? 'bg-white text-[#0E6EB8] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >

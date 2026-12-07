@@ -922,7 +922,7 @@ export default function TeacherHomeroomApplyPage() {
             </Badge>
           ) : null}
           {selectedClassKey && (
-            <Badge variant="outline" className="bg-blue-50 text-[#2471B2] border-blue-200 text-[11px] font-black px-2 py-0.5 rounded-full shrink-0 shadow-2xs">
+            <Badge variant="outline" className="bg-blue-50 text-[#0E6EB8] border-blue-200 text-[11px] font-black px-2 py-0.5 rounded-full shrink-0 shadow-2xs">
               {formatClassLabel(selectedClassKey)}
             </Badge>
           )}

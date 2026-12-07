@@ -188,7 +188,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
       <div className="flex items-center justify-between gap-1 sm:gap-2 p-1 sm:p-1.5 bg-white/95 backdrop-blur-sm rounded-2xl sm:rounded-3xl border-2 border-slate-200/90 shadow-sm shrink-0 flex-nowrap overflow-x-auto no-scrollbar">
         {/* 서브 도구 선택 탭군 (6대 핵심 도구 컴팩트 축약형) */}
         <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap shrink-0">
-          {/* 1. 자리 배치 (학교 공식 블루 #2471B2) */}
+          {/* 1. 자리 배치 (학교 공식 블루 #0E6EB8) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -201,15 +201,15 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'seating' && !isPickerOpen && !isTeamOpen
-                ? 'bg-[#2471B2] text-white border-b-4 border-[#1A5384] shadow-md'
+                ? 'bg-[#0E6EB8] text-white border-b-4 border-[#1A5384] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <LayoutGrid className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && !isPickerOpen && !isTeamOpen ? 'text-white' : 'text-[#2471B2]'}`} />
+            <LayoutGrid className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && !isPickerOpen && !isTeamOpen ? 'text-white' : 'text-[#0E6EB8]'}`} />
             <span>자리 배치</span>
           </motion.button>
 
-          {/* 2. 칭찬 (신규 분리: 학교 공식 골드 #C49832) */}
+          {/* 2. 칭찬 (신규 분리: 학교 공식 골드 #CEA320) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -222,15 +222,15 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'praise'
-                ? 'bg-[#C49832] text-white border-b-4 border-[#8E6D21] shadow-md'
+                ? 'bg-[#CEA320] text-white border-b-4 border-[#8E6D21] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <Award className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'praise' ? 'text-white' : 'text-[#C49832]'}`} />
+            <Award className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'praise' ? 'text-white' : 'text-[#CEA320]'}`} />
             <span>칭찬</span>
           </motion.button>
 
-          {/* 3. 숙제 (숙제 확인 축약형: 학교 공식 골드 #C49832) */}
+          {/* 3. 숙제 (숙제 확인 축약형: 학교 공식 골드 #CEA320) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -243,18 +243,18 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'homework'
-                ? 'bg-[#C49832] text-white border-b-4 border-[#8E6D21] shadow-md'
+                ? 'bg-[#CEA320] text-white border-b-4 border-[#8E6D21] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <CheckCircle2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'homework' ? 'text-white' : 'text-[#C49832]'}`} />
+            <CheckCircle2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'homework' ? 'text-white' : 'text-[#CEA320]'}`} />
             <span>숙제</span>
             {homeworkProps?.activeHwCount && homeworkProps.activeHwCount > 0 ? (
               <span
                 className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-black ${
                   activeTool === 'homework'
                     ? 'bg-white text-[#8E6D21] shadow-xs'
-                    : 'bg-[#C49832] text-white'
+                    : 'bg-[#CEA320] text-white'
                 }`}
               >
                 {homeworkProps.activeHwCount}
@@ -262,7 +262,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             ) : null}
           </motion.button>
 
-          {/* 4. 칠판 (칠판 알림 축약형: 학교 공식 블루 #2471B2) */}
+          {/* 4. 칠판 (칠판 알림 축약형: 학교 공식 블루 #0E6EB8) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -275,15 +275,15 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'memo'
-                ? 'bg-[#2471B2] text-white border-b-4 border-[#1A5384] shadow-md'
+                ? 'bg-[#0E6EB8] text-white border-b-4 border-[#1A5384] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'memo' ? 'text-white' : 'text-[#2471B2]'}`} />
+            <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'memo' ? 'text-white' : 'text-[#0E6EB8]'}`} />
             <span>칠판</span>
           </motion.button>
 
-          {/* 5. 뽑기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 골드 #C49832) */}
+          {/* 5. 뽑기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 골드 #CEA320) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -296,15 +296,15 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'seating' && isPickerOpen
-                ? 'bg-[#C49832] text-white border-b-4 border-[#8E6D21] shadow-md'
+                ? 'bg-[#CEA320] text-white border-b-4 border-[#8E6D21] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <Dice5 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isPickerOpen ? 'text-white' : 'text-[#C49832]'}`} />
+            <Dice5 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isPickerOpen ? 'text-white' : 'text-[#CEA320]'}`} />
             <span>뽑기</span>
           </motion.button>
 
-          {/* 6. 팀 나누기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 레드 #B01E23) */}
+          {/* 6. 팀 나누기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 레드 #C30D23) */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.02, y: -2 }}
@@ -317,11 +317,11 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl font-black text-xs sm:text-sm tracking-tight transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer ${
               activeTool === 'seating' && isTeamOpen
-                ? 'bg-[#B01E23] text-white border-b-4 border-[#7E1519] shadow-md'
+                ? 'bg-[#C30D23] text-white border-b-4 border-[#7E1519] shadow-md'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 border-b-4 border-slate-300'
             }`}
           >
-            <Users className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isTeamOpen ? 'text-white' : 'text-[#B01E23]'}`} />
+            <Users className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isTeamOpen ? 'text-white' : 'text-[#C30D23]'}`} />
             <span>팀 나누기</span>
           </motion.button>
         </div>
@@ -337,8 +337,8 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             title={isFullscreen ? '전체화면 종료 (ESC)' : '교실 화면 전체를 덮는 전체화면 모드로 보기'}
             className={`flex items-center justify-center p-2 sm:p-2.5 rounded-2xl font-black select-none border-b-4 transition-all shadow-sm shrink-0 cursor-pointer ${
               isFullscreen
-                ? 'bg-[#B01E23] hover:bg-[#9B191D] border-[#7E1519] text-white'
-                : 'bg-[#2471B2] hover:bg-[#1E629D] border-[#1A5384] text-white'
+                ? 'bg-[#C30D23] hover:bg-[#9B191D] border-[#7E1519] text-white'
+                : 'bg-[#0E6EB8] hover:bg-[#1E629D] border-[#1A5384] text-white'
             }`}
           >
             {isFullscreen ? (

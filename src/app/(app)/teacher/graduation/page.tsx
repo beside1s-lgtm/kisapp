@@ -100,7 +100,7 @@ export default function TeacherGraduationPage() {
         <div className="flex items-center gap-2 min-w-0">
           <GraduationCap className="w-5 h-5 text-amber-600 shrink-0" />
           <span className="font-bold text-slate-800 truncate">졸업 업무 관리</span>
-          <Badge variant="outline" className="bg-blue-50 text-[#2471B2] border-blue-200 text-[10px] font-bold shrink-0">
+          <Badge variant="outline" className="bg-blue-50 text-[#0E6EB8] border-blue-200 text-[10px] font-bold shrink-0">
             {academicYear}학년도
           </Badge>
           {perm.roleTitle && (

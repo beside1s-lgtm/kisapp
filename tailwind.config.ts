@@ -56,20 +56,20 @@ const config = {
         },
         // 학교 공식 테마 브랜드 색상 토큰 (School Brand Color Tokens)
         brand: {
-          DEFAULT: "var(--primary-color, #2471B2)",
+          DEFAULT: "var(--primary-color, #0E6EB8)",
           blue: {
-            DEFAULT: "var(--primary-color, #2471B2)",
-            hover: "var(--brand-blue-hover, #1e5e95)",
+            DEFAULT: "var(--primary-color, #0E6EB8)",
+            hover: "var(--brand-blue-hover, #0b5a97)",
             light: "var(--brand-blue-light, #eef6fc)",
           },
           red: {
-            DEFAULT: "var(--secondary-color, #B01E23)",
-            hover: "var(--brand-red-hover, #93181d)",
+            DEFAULT: "var(--secondary-color, #C30D23)",
+            hover: "var(--brand-red-hover, #a00b1d)",
             light: "var(--brand-red-light, #fdf2f2)",
           },
           gold: {
-            DEFAULT: "var(--accent-color, #C49832)",
-            hover: "var(--brand-gold-hover, #a88127)",
+            DEFAULT: "var(--accent-color, #CEA320)",
+            hover: "var(--brand-gold-hover, #ad881a)",
             light: "var(--brand-gold-light, #fcf8ee)",
           },
         },

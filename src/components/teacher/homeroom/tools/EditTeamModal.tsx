@@ -73,7 +73,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
       <DialogContent className="sm:max-w-md p-6 max-h-[90vh] overflow-y-auto rounded-3xl border-2 border-slate-200">
         <DialogHeader className="pb-3 border-b border-slate-100">
           <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
-            <Pencil className="w-5 h-5 text-[#2471B2]" />
+            <Pencil className="w-5 h-5 text-[#0E6EB8]" />
             <span>모둠/팀 설정 수정 ({team.id}모둠)</span>
           </DialogTitle>
         </DialogHeader>
@@ -90,7 +90,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               placeholder={`${team.id}모둠 팀명 입력...`}
-              className="h-10 text-sm font-bold rounded-2xl border-2 border-slate-200 focus:border-[#2471B2]"
+              className="h-10 text-sm font-bold rounded-2xl border-2 border-slate-200 focus:border-[#0E6EB8]"
               maxLength={20}
             />
           </div>
@@ -98,7 +98,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
           {/* 2. 팀 색상 팔레트 선택 */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Palette className="w-4 h-4 text-[#C49832]" />
+              <Palette className="w-4 h-4 text-[#CEA320]" />
               <span>팀 테마 색상 선택 (자리배치 책상 색상과 연동)</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -198,7 +198,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
           <Button
             type="button"
             onClick={handleSave}
-            className="rounded-2xl text-xs font-black h-10 bg-[#2471B2] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
+            className="rounded-2xl text-xs font-black h-10 bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
           >
             설정 저장
           </Button>

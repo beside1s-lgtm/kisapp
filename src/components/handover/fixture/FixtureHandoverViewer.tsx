@@ -231,7 +231,7 @@ export function FixtureHandoverViewer({
         );
       case 'READY_FOR_VP_APPROVAL':
         return (
-          <Badge className="bg-[#C49832] text-white font-bold gap-1 text-xs">
+          <Badge className="bg-[#CEA320] text-white font-bold gap-1 text-xs">
             <Clock className="w-3.5 h-3.5" />
             <span>교감 결재 대기</span>
           </Badge>
@@ -239,7 +239,7 @@ export function FixtureHandoverViewer({
       case 'SUBMITTED_WAITING_ACADEMIC_HEAD':
       case 'SUBMITTED':
         return (
-          <Badge className="bg-[#2471B2] text-white font-bold gap-1 text-xs">
+          <Badge className="bg-[#0E6EB8] text-white font-bold gap-1 text-xs">
             <Clock className="w-3.5 h-3.5" />
             <span>교무부장 확인 대기</span>
           </Badge>
@@ -253,7 +253,7 @@ export function FixtureHandoverViewer({
         );
       case 'REJECTED':
         return (
-          <Badge className="bg-[#B01E23] text-white font-bold gap-1 text-xs">
+          <Badge className="bg-[#C30D23] text-white font-bold gap-1 text-xs">
             <RotateCcw className="w-3.5 h-3.5" />
             <span>반려됨</span>
           </Badge>
@@ -301,7 +301,7 @@ export function FixtureHandoverViewer({
             variant="outline"
             size="sm"
             onClick={() => openFixturePrintWindow(docItem)}
-            className="h-8 text-xs font-bold gap-1.5 text-[#2471B2] border-[#2471B2]/30 bg-blue-50/50 hover:bg-blue-50"
+            className="h-8 text-xs font-bold gap-1.5 text-[#0E6EB8] border-[#0E6EB8]/30 bg-blue-50/50 hover:bg-blue-50"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>A4 원클릭 인쇄</span>
@@ -315,7 +315,7 @@ export function FixtureHandoverViewer({
               size="sm"
               disabled={isProcessing}
               onClick={handleRecall}
-              className="h-8 text-xs font-bold gap-1.5 text-[#B01E23] border-[#B01E23]/30 bg-rose-50/30 hover:bg-rose-50"
+              className="h-8 text-xs font-bold gap-1.5 text-[#C30D23] border-[#C30D23]/30 bg-rose-50/30 hover:bg-rose-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>회수하여 수정하기</span>
@@ -346,7 +346,7 @@ export function FixtureHandoverViewer({
               size="sm"
               disabled={isProcessing}
               onClick={handleSuccessorCheck}
-              className="h-8 text-xs font-bold gap-1.5 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+              className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
               <span>비품 수신 확인 완료</span>
@@ -360,7 +360,7 @@ export function FixtureHandoverViewer({
               size="sm"
               disabled={isProcessing}
               onClick={handleForwardToVp}
-              className="h-8 text-xs font-bold gap-1.5 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+              className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               <span>교무부장 확인 완료 및 교감 상신</span>
@@ -389,7 +389,7 @@ export function FixtureHandoverViewer({
               size="sm"
               disabled={isProcessing}
               onClick={handleReject}
-              className="h-8 text-xs font-bold gap-1 text-[#B01E23] border-[#B01E23]/30 hover:bg-rose-50"
+              className="h-8 text-xs font-bold gap-1 text-[#C30D23] border-[#C30D23]/30 hover:bg-rose-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>반려</span>

@@ -316,12 +316,12 @@ export function HandoverViewer({
           </div>
 
           {document.lastEditedByName && (
-            <div className="mt-3 p-2.5 bg-blue-50/70 border border-[#2471B2]/30 rounded-xl text-[11px] text-slate-800 flex items-center justify-between gap-2 flex-wrap">
+            <div className="mt-3 p-2.5 bg-blue-50/70 border border-[#0E6EB8]/30 rounded-xl text-[11px] text-slate-800 flex items-center justify-between gap-2 flex-wrap">
               <span>
                 최근 검토자 직접 수정 이력: <b>{document.lastEditedByRole || '관리자'} {document.lastEditedByName}</b>
               </span>
               {document.lastEditedAt && (
-                <span className="text-[#2471B2] font-medium">{document.lastEditedAt.slice(0, 16).replace('T', ' ')}</span>
+                <span className="text-[#0E6EB8] font-medium">{document.lastEditedAt.slice(0, 16).replace('T', ' ')}</span>
               )}
             </div>
           )}
@@ -332,15 +332,15 @@ export function HandoverViewer({
       <Card className="border border-slate-200 rounded-2xl shadow-2xs">
         <CardHeader className="p-4 pb-2 border-b border-slate-100">
           <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <FolderOpen className="w-4 h-4 text-[#2471B2]" />
+            <FolderOpen className="w-4 h-4 text-[#0E6EB8]" />
             전년도 업무 폴더 및 연락처
           </CardTitle>
         </CardHeader>
         <CardContent className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 bg-blue-50/50 border border-[#2471B2]/20 rounded-xl">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 bg-blue-50/50 border border-[#0E6EB8]/20 rounded-xl">
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-slate-900">전년도 업무 드라이브/스토리지 폴더</span>
-              <p className="text-[11px] text-[#2471B2] truncate max-w-md">
+              <p className="text-[11px] text-[#0E6EB8] truncate max-w-md">
                 {document.folderUrl || '등록된 폴더 링크가 없습니다.'}
               </p>
             </div>
@@ -349,7 +349,7 @@ export function HandoverViewer({
                 type="button"
                 size="sm"
                 onClick={() => window.open(document.folderUrl, '_blank')}
-                className="h-8 text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white gap-1 shrink-0"
+                className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 shrink-0"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>업무 드라이브 열기</span>
@@ -496,7 +496,7 @@ export function HandoverViewer({
                         variant="outline"
                         size="sm"
                         onClick={() => window.open(item.folderUrl, '_blank')}
-                        className="h-6 text-[10px] font-bold text-[#2471B2] border-[#2471B2]/30 bg-white hover:bg-blue-50 px-2 gap-1 shrink-0"
+                        className="h-6 text-[10px] font-bold text-[#0E6EB8] border-[#0E6EB8]/30 bg-white hover:bg-blue-50 px-2 gap-1 shrink-0"
                       >
                         <ExternalLink className="w-3 h-3" />
                         <span>관련 폴더/문서</span>
@@ -555,10 +555,10 @@ export function HandoverViewer({
 
       {/* 교감 최종 승인 / 직접수정 / 수정요청 / 반려 패널 */}
       {mode === 'vice_principal' && isHandoverInVpQueue(document.status) && (
-        <Card className="border-2 border-[#2471B2]/40 bg-blue-50/30 rounded-2xl shadow-sm p-4 space-y-3">
+        <Card className="border-2 border-[#0E6EB8]/40 bg-blue-50/30 rounded-2xl shadow-sm p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#2471B2]" />
+              <ShieldCheck className="w-5 h-5 text-[#0E6EB8]" />
               <div>
                 <h4 className="font-bold text-xs sm:text-sm text-slate-900">교감 최종 결재 및 검토 액션</h4>
                 <p className="text-[11px] text-slate-600">
@@ -574,7 +574,7 @@ export function HandoverViewer({
                 size="sm"
                 onClick={() => setIsDirectEditOpen(true)}
                 disabled={isProcessing}
-                className="h-8 text-xs font-bold bg-white text-[#2471B2] border-[#2471B2]/30 hover:bg-blue-50 gap-1"
+                className="h-8 text-xs font-bold bg-white text-[#0E6EB8] border-[#0E6EB8]/30 hover:bg-blue-50 gap-1"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>직접 수정</span>

@@ -378,7 +378,7 @@ export function FacilitiesOrgTab() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <School className="w-5 h-5 text-[#2471B2]" />
+            <School className="w-5 h-5 text-[#0E6EB8]" />
             <h3 className="font-bold text-slate-900 text-sm">
               학교 시설 및 학급 관리 ({facilities.length}개소 등록됨)
             </h3>
@@ -437,7 +437,7 @@ export function FacilitiesOrgTab() {
             size="sm"
             disabled={isSaving}
             onClick={handleSaveAllBatch}
-            className="h-8 text-xs font-bold gap-1.5 bg-[#2471B2] hover:bg-[#1f5e94] text-white shadow-2xs"
+            className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{showNextYear ? `${nextYear}년 매핑 일괄 저장` : '시설·학급 일괄 저장'}</span>
@@ -536,7 +536,7 @@ export function FacilitiesOrgTab() {
               {isLoading ? (
                 <tr>
                   <td colSpan={showNextYear ? 8 : 6} className="py-12 text-center text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#2471B2]" />
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#0E6EB8]" />
                     시설 및 학급 데이터를 불러오는 중입니다...
                   </td>
                 </tr>
@@ -725,7 +725,7 @@ export function FacilitiesOrgTab() {
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Building2 className="w-5 h-5 text-[#2471B2]" />
+              <Building2 className="w-5 h-5 text-[#0E6EB8]" />
               <span>
                 {editingFacility?.id ? '학교 시설/학급 정보 수정' : '신규 시설/학급 등록'}
               </span>
@@ -757,7 +757,7 @@ export function FacilitiesOrgTab() {
                       }
                       className={`py-1.5 text-xs font-bold rounded-lg border transition-all ${
                         editingFacility.category === cat.id
-                          ? 'bg-[#2471B2] text-white border-[#2471B2]'
+                          ? 'bg-[#0E6EB8] text-white border-[#0E6EB8]'
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -980,7 +980,7 @@ export function FacilitiesOrgTab() {
               size="sm"
               disabled={isSaving}
               onClick={handleSaveIndividualModal}
-              className="h-8 text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white"
+              className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
               저장하기

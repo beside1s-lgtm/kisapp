@@ -66,7 +66,7 @@ export function PwaInstallBanner({ className }: { className?: string }) {
                 <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 w-full sm:w-auto">
                         <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-indigo-500 to-indigo-700 p-0.5 shadow-md shrink-0 flex items-center justify-center">
-                            <img src="/icons/icon-192x192.png?v=2" alt="KIS Icon" className="w-full h-full rounded-[14px] object-cover" />
+                            <img src="/icons/icon-192x192.png?v=3" alt="KIS Icon" className="w-full h-full rounded-[14px] object-cover" />
                             <span className="absolute -top-1 -right-1 flex h-3 w-3">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>

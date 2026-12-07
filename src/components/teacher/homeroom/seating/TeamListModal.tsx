@@ -87,7 +87,7 @@ export const TeamListModal: React.FC<TeamListModalProps> = ({
           <DialogHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
             <div>
               <DialogTitle className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#B01E23]" />
+                <Users className="w-5 h-5 text-[#C30D23]" />
                 <span>팀별 명단 및 설정 ({teams.length}개 팀)</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">

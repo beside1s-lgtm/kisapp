@@ -340,7 +340,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
       <div className="bg-white/95 rounded-3xl p-4 sm:p-6 border-2 border-slate-200/90 shadow-sm">
         <div className="flex items-center justify-between mb-4 px-1 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-[#C49832]" />
+            <Trophy className="w-5 h-5 text-[#CEA320]" />
             <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
               학생별 칭찬 도장판 ({students.length}명)
             </h3>
@@ -428,7 +428,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                           description: `${s.name} 학생에게 칭찬이 부여되었습니다! (현재 ${praise + 1}개)`,
                         });
                       }}
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#C49832] hover:bg-[#B0872A] text-white flex items-center justify-center font-black text-xs shadow-md border-b-2 border-[#8E6D21] active:translate-y-0.5 cursor-pointer"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#CEA320] hover:bg-[#B0872A] text-white flex items-center justify-center font-black text-xs shadow-md border-b-2 border-[#8E6D21] active:translate-y-0.5 cursor-pointer"
                       title="원터치 칭찬 +1"
                     >
                       +1

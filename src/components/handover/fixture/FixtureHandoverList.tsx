@@ -140,7 +140,7 @@ export function FixtureHandoverList({
               type="button"
               onClick={() => setTypeFilter('ALL')}
               className={`px-2.5 py-1 rounded-md transition-all ${
-                typeFilter === 'ALL' ? 'bg-white text-[#2471B2] shadow-2xs' : 'text-slate-600'
+                typeFilter === 'ALL' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600'
               }`}
             >
               전체 구분
@@ -149,7 +149,7 @@ export function FixtureHandoverList({
               type="button"
               onClick={() => setTypeFilter('CLASSROOM')}
               className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                typeFilter === 'CLASSROOM' ? 'bg-white text-[#2471B2] shadow-2xs' : 'text-slate-600'
+                typeFilter === 'CLASSROOM' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600'
               }`}
             >
               <School className="w-3 h-3" />
@@ -159,7 +159,7 @@ export function FixtureHandoverList({
               type="button"
               onClick={() => setTypeFilter('SPECIAL_ROOM')}
               className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                typeFilter === 'SPECIAL_ROOM' ? 'bg-white text-[#2471B2] shadow-2xs' : 'text-slate-600'
+                typeFilter === 'SPECIAL_ROOM' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600'
               }`}
             >
               <Building2 className="w-3 h-3" />
@@ -173,7 +173,7 @@ export function FixtureHandoverList({
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={`px-2.5 py-1 rounded-md transition-all ${
-                statusFilter === 'ALL' ? 'bg-white text-[#2471B2] shadow-2xs' : 'text-slate-600'
+                statusFilter === 'ALL' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600'
               }`}
             >
               전체 상태
@@ -190,7 +190,7 @@ export function FixtureHandoverList({
             <button
               type="button"
               onClick={() => setStatusFilter('SUBMITTED_WAITING_ACADEMIC_HEAD')}
-              className={`px-2.5 py-1 rounded-md transition-all text-[#2471B2] ${
+              className={`px-2.5 py-1 rounded-md transition-all text-[#0E6EB8] ${
                 statusFilter === 'SUBMITTED_WAITING_ACADEMIC_HEAD' ? 'bg-white shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -199,7 +199,7 @@ export function FixtureHandoverList({
             <button
               type="button"
               onClick={() => setStatusFilter('READY_FOR_VP_APPROVAL')}
-              className={`px-2.5 py-1 rounded-md transition-all text-[#C49832] ${
+              className={`px-2.5 py-1 rounded-md transition-all text-[#CEA320] ${
                 statusFilter === 'READY_FOR_VP_APPROVAL' ? 'bg-white shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -365,7 +365,7 @@ export function FixtureHandoverList({
                             교감 결재 대기
                           </Badge>
                         ) : docItem.status === 'SUBMITTED_WAITING_ACADEMIC_HEAD' || docItem.status === 'SUBMITTED' ? (
-                          <Badge className="bg-blue-100 text-[#2471B2] border-blue-200 text-[10px] font-bold">
+                          <Badge className="bg-blue-100 text-[#0E6EB8] border-blue-200 text-[10px] font-bold">
                             교무부장 확인 대기
                           </Badge>
                         ) : docItem.status === 'SUBMITTED_WAITING_SUCCESSOR' ? (
@@ -373,7 +373,7 @@ export function FixtureHandoverList({
                             인수자 확인 대기
                           </Badge>
                         ) : docItem.status === 'REJECTED' ? (
-                          <Badge className="bg-rose-100 text-[#B01E23] border-rose-200 text-[10px] font-bold">
+                          <Badge className="bg-rose-100 text-[#C30D23] border-rose-200 text-[10px] font-bold">
                             반려됨
                           </Badge>
                         ) : (

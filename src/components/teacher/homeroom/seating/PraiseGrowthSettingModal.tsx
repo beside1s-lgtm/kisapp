@@ -333,7 +333,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
             <Button
               type="button"
               onClick={handleSave}
-              className="rounded-2xl text-xs font-black h-10 bg-[#2471B2] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
+              className="rounded-2xl text-xs font-black h-10 bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
             >
               <Check className="w-4 h-4 mr-1" />
               성장 체계 저장

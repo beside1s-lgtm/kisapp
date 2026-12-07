@@ -137,7 +137,7 @@ export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ it
                       <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
                         <div
                           style={{ width: `${h.pct}%` }}
-                          className={`h-full rounded-full ${done ? 'bg-emerald-500' : 'bg-[#2471B2]'}`}
+                          className={`h-full rounded-full ${done ? 'bg-emerald-500' : 'bg-[#0E6EB8]'}`}
                         />
                       </div>
                       <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold text-slate-500 min-w-0">

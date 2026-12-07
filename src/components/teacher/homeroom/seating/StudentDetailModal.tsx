@@ -439,7 +439,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 ) : (
                   <div
                     className={`w-56 h-56 sm:w-64 sm:h-64 lg:w-[272px] lg:h-[272px] rounded-[2rem] flex items-center justify-center font-black text-5xl sm:text-6xl border-4 shadow-xl text-white ${
-                      isFemale ? 'bg-[#B01E23] border-rose-300' : 'bg-[#2471B2] border-blue-300'
+                      isFemale ? 'bg-[#C30D23] border-rose-300' : 'bg-[#0E6EB8] border-blue-300'
                     }`}
                   >
                     {studentName.slice(-2)}
@@ -467,8 +467,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <Badge
                   className={`text-xs font-black px-2 py-0.5 rounded-md ${
                     isFemale
-                      ? 'bg-rose-100 text-[#B01E23] border border-rose-200'
-                      : 'bg-blue-100 text-[#2471B2] border border-blue-200'
+                      ? 'bg-rose-100 text-[#C30D23] border border-rose-200'
+                      : 'bg-blue-100 text-[#0E6EB8] border border-blue-200'
                   }`}
                 >
                   {isFemale ? '여학생' : '남학생'}
@@ -539,7 +539,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     setViewMode('MANAGE');
                     setManageTab('HOMEWORK');
                   }}
-                  className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-xs hover:border-[#2471B2] hover:bg-blue-50/30 cursor-pointer transition-all flex flex-col justify-between gap-2 min-w-0"
+                  className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-xs hover:border-[#0E6EB8] hover:bg-blue-50/30 cursor-pointer transition-all flex flex-col justify-between gap-2 min-w-0"
                 >
                   <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-500">
                     <span className="flex items-center gap-1 min-w-0">
@@ -626,7 +626,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <span className="font-black text-slate-900 text-base">{studentName}</span>
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                    isMale ? 'bg-blue-100 text-[#2471B2]' : 'bg-rose-100 text-[#B01E23]'
+                    isMale ? 'bg-blue-100 text-[#0E6EB8]' : 'bg-rose-100 text-[#C30D23]'
                   }`}
                 >
                   {isMale ? '남' : '여'}
@@ -734,7 +734,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         ) : (
                           <div
                             className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-sm text-white ${
-                              isMale ? 'bg-[#2471B2]' : 'bg-[#B01E23]'
+                              isMale ? 'bg-[#0E6EB8]' : 'bg-[#C30D23]'
                             }`}
                           >
                             {studentName.slice(-2)}

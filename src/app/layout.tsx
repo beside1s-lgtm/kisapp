@@ -27,7 +27,7 @@ const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space
 const sourceCodePro = Source_Code_Pro({ subsets: ['latin'], variable: '--font-source-code-pro' });
 
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: '#0e6eb8',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

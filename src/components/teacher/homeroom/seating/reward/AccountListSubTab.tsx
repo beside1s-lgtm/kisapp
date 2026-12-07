@@ -338,7 +338,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               size="sm"
               disabled={!selectedReward}
               onClick={handleConfirmExchange}
-              className="rounded-xl text-xs h-9 bg-[#2471B2] hover:bg-[#1E629D] text-white font-black"
+              className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
               보상 교환 확정
@@ -442,7 +442,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               type="button"
               size="sm"
               onClick={handleConfirmAdjust}
-              className="rounded-xl text-xs h-9 bg-[#2471B2] hover:bg-[#1E629D] text-white font-black"
+              className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
               적용

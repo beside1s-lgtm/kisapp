@@ -203,11 +203,11 @@ export function VicePrincipalHandoverTab({
   return (
     <div className="space-y-4">
       {/* 상단 일괄 결재 컨트롤 바 (학교 공식 Blue 테마) */}
-      <Card className="p-4 border border-[#2471B2]/20 bg-blue-50/25 rounded-2xl shadow-2xs space-y-3">
+      <Card className="p-4 border border-[#0E6EB8]/20 bg-blue-50/25 rounded-2xl shadow-2xs space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#2471B2]" />
+              <ShieldCheck className="w-4 h-4 text-[#0E6EB8]" />
               <h3 className="font-bold text-sm text-slate-900">
                 교감 최종 결재 대기 목록 ({vpDocs.length}건)
               </h3>
@@ -232,10 +232,10 @@ export function VicePrincipalHandoverTab({
               size="sm"
               onClick={toggleSelectAllFiltered}
               disabled={filteredDocs.length === 0 || isBatchApproving}
-              className="h-8 text-xs font-bold bg-white border-[#2471B2]/30 text-[#2471B2] hover:bg-blue-50 gap-1"
+              className="h-8 text-xs font-bold bg-white border-[#0E6EB8]/30 text-[#0E6EB8] hover:bg-blue-50 gap-1"
             >
               {allFilteredSelected ? (
-                <CheckSquare className="w-3.5 h-3.5 text-[#2471B2]" />
+                <CheckSquare className="w-3.5 h-3.5 text-[#0E6EB8]" />
               ) : (
                 <Square className="w-3.5 h-3.5 text-slate-400" />
               )}
@@ -264,7 +264,7 @@ export function VicePrincipalHandoverTab({
               size="sm"
               onClick={() => runBatchApprove(vpDocs.map((d) => d.id))}
               disabled={vpDocs.length === 0 || isBatchApproving}
-              className="h-8 text-xs font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white gap-1.5 shadow-xs"
+              className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1.5 shadow-xs"
             >
               {isBatchApproving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -324,8 +324,8 @@ export function VicePrincipalHandoverTab({
                 key={doc.id}
                 className={`p-4 rounded-xl transition-all space-y-3 shadow-2xs border ${
                   isChecked
-                    ? 'border-[#2471B2] bg-blue-50/20 ring-1 ring-[#2471B2]/30'
-                    : 'border-slate-200 bg-white hover:border-[#2471B2]/40'
+                    ? 'border-[#0E6EB8] bg-blue-50/20 ring-1 ring-[#0E6EB8]/30'
+                    : 'border-slate-200 bg-white hover:border-[#0E6EB8]/40'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -333,11 +333,11 @@ export function VicePrincipalHandoverTab({
                     <button
                       type="button"
                       onClick={() => toggleSelectDoc(doc.id)}
-                      className="mt-0.5 text-[#2471B2] hover:text-[#1f5e94] shrink-0"
+                      className="mt-0.5 text-[#0E6EB8] hover:text-[#1f5e94] shrink-0"
                       aria-label={`${doc.primaryDuty} 선택`}
                     >
                       {isChecked ? (
-                        <CheckSquare className="w-4 h-4 text-[#2471B2]" />
+                        <CheckSquare className="w-4 h-4 text-[#0E6EB8]" />
                       ) : (
                         <Square className="w-4 h-4 text-slate-400" />
                       )}
@@ -351,7 +351,7 @@ export function VicePrincipalHandoverTab({
                         {doc.lastEditedByName && (
                           <Badge
                             variant="outline"
-                            className="bg-blue-50 text-[#2471B2] border-[#2471B2]/30 text-[9px] font-bold px-1.5 py-0"
+                            className="bg-blue-50 text-[#0E6EB8] border-[#0E6EB8]/30 text-[9px] font-bold px-1.5 py-0"
                           >
                             {doc.lastEditedByRole || '관리자'} 수정됨
                           </Badge>
@@ -372,7 +372,7 @@ export function VicePrincipalHandoverTab({
 
                   <Badge
                     variant="outline"
-                    className="bg-[#C49832]/10 text-[#8d6917] text-[10px] border-[#C49832]/40 font-bold shrink-0"
+                    className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold shrink-0"
                   >
                     교감 결재 대기
                   </Badge>
@@ -407,7 +407,7 @@ export function VicePrincipalHandoverTab({
                       size="sm"
                       onClick={() => setEditingDoc(doc)}
                       disabled={isBatchApproving}
-                      className="h-7 text-[11px] font-bold text-[#2471B2] border-[#2471B2]/30 hover:bg-blue-50 px-2 gap-1"
+                      className="h-7 text-[11px] font-bold text-[#0E6EB8] border-[#0E6EB8]/30 hover:bg-blue-50 px-2 gap-1"
                     >
                       <Pencil className="w-3 h-3" />
                       <span>직접 수정</span>
@@ -431,7 +431,7 @@ export function VicePrincipalHandoverTab({
                       size="sm"
                       onClick={() => openFeedback(doc, 'reject')}
                       disabled={isBatchApproving}
-                      className="h-7 text-[11px] font-bold text-[#B01E23] border-[#B01E23]/30 hover:bg-rose-50 px-2 gap-1"
+                      className="h-7 text-[11px] font-bold text-[#C30D23] border-[#C30D23]/30 hover:bg-rose-50 px-2 gap-1"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>반려</span>
@@ -442,7 +442,7 @@ export function VicePrincipalHandoverTab({
                       size="sm"
                       onClick={() => onOpenViewer(doc)}
                       disabled={isBatchApproving}
-                      className="h-7 text-[11px] font-bold bg-[#2471B2] hover:bg-[#1f5e94] text-white px-2.5 gap-1"
+                      className="h-7 text-[11px] font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white px-2.5 gap-1"
                     >
                       <Eye className="w-3 h-3" />
                       <span>열람 / 결재</span>

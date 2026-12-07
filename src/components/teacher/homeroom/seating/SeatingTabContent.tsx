@@ -1088,11 +1088,11 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
           /* [접힌 상태 (평소 기본 모드)] - 파워포인트 스타일: 별도 바 없이 얇은 인라인 꺽쇠 버튼만 최소화 노출 */
           <div className="flex items-center justify-between px-1.5 py-0.5 shrink-0 select-none">
             <div className="flex items-center gap-1.5 min-w-0 opacity-80 hover:opacity-100 transition-opacity">
-              <FolderOpen className="w-3.5 h-3.5 text-[#2471B2] shrink-0" />
+              <FolderOpen className="w-3.5 h-3.5 text-[#0E6EB8] shrink-0" />
               <span className="text-xs font-black text-slate-700 truncate">
                 {currentTitle}
               </span>
-              <Badge className="bg-[#2471B2]/90 text-white font-black text-[9px] px-1.5 py-0.2 rounded-full whitespace-nowrap shrink-0">
+              <Badge className="bg-[#0E6EB8]/90 text-white font-black text-[9px] px-1.5 py-0.2 rounded-full whitespace-nowrap shrink-0">
                 {currentConfig.layoutType === 'ROW'
                   ? `분단형 (${currentConfig.rowConfig.rowType}열, ${currentConfig.rowConfig.divisionCount}분단)`
                   : currentConfig.layoutType === 'GROUP'
@@ -1133,13 +1133,13 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
               <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
                 {/* 배치도 선택 드롭다운 */}
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <FolderOpen className="w-4 h-4 text-[#2471B2] shrink-0" />
+                  <FolderOpen className="w-4 h-4 text-[#0E6EB8] shrink-0" />
                   <Select value={selectedPlanId || '__new__'} onValueChange={handleSelectPlan}>
-                    <SelectTrigger className="h-8 sm:h-9 text-xs font-bold border-2 border-slate-200 bg-slate-50/80 rounded-2xl focus:ring-[#2471B2] w-[155px] sm:w-[175px] px-2.5 shrink-0 whitespace-nowrap break-keep [&>span]:truncate">
+                    <SelectTrigger className="h-8 sm:h-9 text-xs font-bold border-2 border-slate-200 bg-slate-50/80 rounded-2xl focus:ring-[#0E6EB8] w-[155px] sm:w-[175px] px-2.5 shrink-0 whitespace-nowrap break-keep [&>span]:truncate">
                       <SelectValue placeholder="배치도 선택..." />
                     </SelectTrigger>
                     <SelectContent className="rounded-2xl border-2 border-slate-200 shadow-lg z-[100000]">
-                      <SelectItem value="__new__" className="text-xs font-black text-[#2471B2]">
+                      <SelectItem value="__new__" className="text-xs font-black text-[#0E6EB8]">
                         + 새 배치도 만들기
                       </SelectItem>
                       {plans.map((p) => (
@@ -1152,7 +1152,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                 </div>
 
                 {/* 자리배치정보 배지 */}
-                <Badge className="bg-[#2471B2] text-white font-black text-xs px-2.5 py-1 rounded-2xl shadow-2xs whitespace-nowrap shrink-0 ml-0.5 sm:ml-1">
+                <Badge className="bg-[#0E6EB8] text-white font-black text-xs px-2.5 py-1 rounded-2xl shadow-2xs whitespace-nowrap shrink-0 ml-0.5 sm:ml-1">
                   {currentConfig.layoutType === 'ROW'
                     ? `분단형 (${currentConfig.rowConfig.rowType}열, ${currentConfig.rowConfig.divisionCount}분단)`
                     : currentConfig.layoutType === 'GROUP'
@@ -1186,7 +1186,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   whileTap={{ scale: 0.95, y: 1 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={handleStartRandomSeating}
-                  className="flex items-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-2xl text-xs font-black bg-[#C49832] hover:bg-[#B0872A] text-white border-b-4 border-[#8E6D21] shadow-md transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer active:translate-y-0.5"
+                  className="flex items-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-2xl text-xs font-black bg-[#CEA320] hover:bg-[#B0872A] text-white border-b-4 border-[#8E6D21] shadow-md transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer active:translate-y-0.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-white animate-spin" />
                   <span>랜덤 자리 배정</span>
@@ -1236,13 +1236,13 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                     transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                     onClick={handleDeletePlan}
                     title="이 배치도 삭제"
-                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-rose-50 hover:bg-rose-100/80 text-[#B01E23] border-b-4 border-[#B01E23]/30 transition-all select-none shrink-0 cursor-pointer shadow-xs"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-rose-50 hover:bg-rose-100/80 text-[#C30D23] border-b-4 border-[#C30D23]/30 transition-all select-none shrink-0 cursor-pointer shadow-xs"
                   >
-                    <Trash2 className="w-3.5 h-3.5 text-[#B01E23]" />
+                    <Trash2 className="w-3.5 h-3.5 text-[#C30D23]" />
                   </motion.button>
                 )}
 
-                {/* 저장하기 (학교 공식 블루 #2471B2) */}
+                {/* 저장하기 (학교 공식 블루 #0E6EB8) */}
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.05, y: -2 }}
@@ -1250,7 +1250,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={handleSavePlan}
                   title="배치도 저장하기"
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-[#2471B2] hover:bg-[#1E629D] text-white border-b-4 border-[#1A5384] shadow-sm transition-all select-none shrink-0 cursor-pointer"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-4 border-[#1A5384] shadow-sm transition-all select-none shrink-0 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5 text-white" />
                 </motion.button>

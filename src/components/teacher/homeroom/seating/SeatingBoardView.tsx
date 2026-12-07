@@ -527,17 +527,17 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
         }}
         className={`relative group ${cardSizeClass} rounded-xl sm:rounded-2xl lg:rounded-3xl border-2 transition-all px-1.5 py-1 sm:px-2 sm:py-1.5 flex items-center select-none cursor-pointer border-b-[3px] sm:border-b-4 ${
           isHighlighted
-            ? 'ring-4 ring-amber-400 ring-offset-2 scale-105 bg-amber-100 border-[#C49832] border-b-[#8E6D21] shadow-xl z-30 animate-pulse'
+            ? 'ring-4 ring-amber-400 ring-offset-2 scale-105 bg-amber-100 border-[#CEA320] border-b-[#8E6D21] shadow-xl z-30 animate-pulse'
             : isDragOver
-            ? 'ring-4 ring-[#2471B2] ring-offset-2 scale-105 bg-blue-100 border-[#2471B2] border-b-[#1A5384] shadow-lg z-20'
+            ? 'ring-4 ring-[#0E6EB8] ring-offset-2 scale-105 bg-blue-100 border-[#0E6EB8] border-b-[#1A5384] shadow-lg z-20'
             : isDragging
-            ? 'opacity-40 scale-95 border-dashed border-[#2471B2] bg-blue-50/50'
+            ? 'opacity-40 scale-95 border-dashed border-[#0E6EB8] bg-blue-50/50'
             : isCurrentMovingSource
-            ? 'ring-4 ring-[#C49832] ring-offset-2 scale-105 bg-amber-100 border-[#C49832] border-b-[#8E6D21] shadow-md animate-pulse z-20'
+            ? 'ring-4 ring-[#CEA320] ring-offset-2 scale-105 bg-amber-100 border-[#CEA320] border-b-[#8E6D21] shadow-md animate-pulse z-20'
             : movingSourceSlot
             ? 'hover:ring-2 hover:ring-amber-400 bg-amber-50/90 border-amber-300 border-b-amber-400'
             : slot.isFixed
-            ? 'border-[#C49832] bg-amber-50/90 border-b-[#8E6D21] shadow-xs'
+            ? 'border-[#CEA320] bg-amber-50/90 border-b-[#8E6D21] shadow-xs'
             : slot.studentId
             ? studentTeamInfo
               ? `${studentTeamInfo.theme.border} ${studentTeamInfo.theme.bg} shadow-xs`
@@ -745,7 +745,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
               }`}
             >
               <Badge
-                className="bg-[#2471B2] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#1A5384] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
+                className="bg-[#0E6EB8] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#1A5384] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
               >
                 {divNum}분단
               </Badge>
@@ -804,7 +804,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
               }`}
             >
               <Badge
-                className="bg-[#C49832] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#8E6D21] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
+                className="bg-[#CEA320] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#8E6D21] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
               >
                 {gId}모둠
               </Badge>
@@ -850,8 +850,8 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
           : 'flex flex-col items-center gap-1.5 sm:gap-2'
       }`}
     >
-      {/* ─── 상단 칠판(교탁) 영역 (학교 공식 블루 #2471B2 테마 듀오링고 스타일) ─── */}
-      <div className="shrink-0 w-full max-w-2xl bg-[#2471B2] text-white rounded-xl sm:rounded-2xl py-1 sm:py-1.5 px-4 sm:px-6 shadow-sm border-b-[3px] border-[#1A5384] flex items-center justify-between text-xs sm:text-sm font-black tracking-widest select-none whitespace-nowrap break-keep">
+      {/* ─── 상단 칠판(교탁) 영역 (학교 공식 블루 #0E6EB8 테마 듀오링고 스타일) ─── */}
+      <div className="shrink-0 w-full max-w-2xl bg-[#0E6EB8] text-white rounded-xl sm:rounded-2xl py-1 sm:py-1.5 px-4 sm:px-6 shadow-sm border-b-[3px] border-[#1A5384] flex items-center justify-between text-xs sm:text-sm font-black tracking-widest select-none whitespace-nowrap break-keep">
         <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">[ 앞 ]</span>
         <span className="text-xs sm:text-sm lg:text-base font-black text-white tracking-widest">칠 판</span>
         <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">[ 교탁 ]</span>
