@@ -1,3 +1,4 @@
+import { notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
 import { db } from '@/lib/firebase';
 import {
   collection,
@@ -92,17 +93,17 @@ export async function initializePeItems(school: string = 'KISH'): Promise<void> 
 
 export async function addPeItem(school: string = 'KISH', item: Omit<MeasurementItem, 'id'>): Promise<MeasurementItem> {
   const newItemRef = doc(collection(db, 'pe_schools', school, 'items'));
-  const newItem: MeasurementItem = {
+  const newItem: MeasurementItem = stripUndefined({
     ...item,
     id: newItemRef.id,
-  };
+  });
   await setDoc(newItemRef, newItem);
   return newItem;
 }
 
 export async function updatePeItem(school: string = 'KISH', item: MeasurementItem): Promise<void> {
   const itemRef = doc(db, 'pe_schools', school, 'items', item.id);
-  await setDoc(itemRef, { ...item }, { merge: true });
+  await setDoc(itemRef, stripUndefined({ ...item }), { merge: true });
 }
 
 export async function deletePeItem(school: string = 'KISH', itemId: string): Promise<void> {
@@ -657,6 +658,16 @@ export async function suggestPeEventToDepartment(
   await updateDoc(eventRef, {
     suggestion: suggestionPayload,
     updatedAt: serverTimestamp(),
+  });
+
+  // KIS 메신저: 교무기획부 부장(교무부장)에게 교육계획 반영 제안 팝업
+  notifyMessenger(getOrgRecipients(['academicPlanning']), {
+    title: `[교육계획 반영 제안] ${suggestionPayload?.title || '체육 행사'}`,
+    body: `${suggestionPayload?.suggestedBy || '체육 담당'}: ${String(suggestionPayload?.content || '').slice(0, 300)}`,
+    link: '/teacher/pe',
+    fromEmail: typeof suggestionOrEmail === 'string' ? suggestionOrEmail : undefined,
+    fromName: suggestionPayload?.suggestedBy || '체육 담당',
+    source: 'pe_event_suggestion',
   });
 }
 

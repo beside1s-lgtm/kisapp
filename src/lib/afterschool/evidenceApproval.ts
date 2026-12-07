@@ -9,6 +9,8 @@
  */
 import { doc, writeBatch, deleteField } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase';
+import { notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
+const EVIDENCE_APPROVAL_PATH = '/teacher/afterschool/evidence-approval'; // EvidenceApprovalNotice.tsx 와 동일
 import type { SubmittedApprovalDoc } from '@/lib/afterschool/types';
 
 export type EvidenceStage = 'SUBMITTED' | 'VP_PENDING' | 'APPROVED' | 'RETURNED';
@@ -73,6 +75,15 @@ export async function approveEvidenceAsManager(ids: string[], manager: Approver,
     vpRejectReason: deleteField(),
     vpRejectedAt: deleteField(),
   }));
+  // KIS 메신저: 교감에게 결재 요청 팝업
+  notifyMessenger(vicePrincipalEmail ? [vicePrincipalEmail] : getOrgRecipients(['vicePrincipal']), {
+    title: `[방과후 결재 요청] 출석부·출근부 ${ids.length}건`,
+    body: `${manager.name} 부장이 방과후 출석부·출근부 ${ids.length}건의 결재를 요청했습니다.`,
+    link: EVIDENCE_APPROVAL_PATH,
+    fromEmail: manager.email,
+    fromName: manager.name,
+    source: 'afterschool_evidence_vp',
+  });
 }
 
 /** 교감 결재 전이라면 부장이 상신을 취소(회수) */
@@ -114,4 +125,13 @@ export async function returnEvidenceAsVicePrincipal(ids: string[], vp: Approver,
     vpRejectedAt: at,
     vpRejectedBy: vp.name,
   }));
+  // KIS 메신저: 방과후 담당 부장에게 반려(재검토) 알림
+  notifyMessenger(getOrgRecipients(['afterschool']), {
+    title: `[방과후 반려] 출석부·출근부 ${ids.length}건`,
+    body: `${vp.name} 교감이 반려했습니다. 사유: ${reason.trim() || '사유 미기재'}`,
+    link: '/admin/afterschool',
+    fromEmail: vp.email,
+    fromName: vp.name,
+    source: 'afterschool_evidence_return',
+  });
 }

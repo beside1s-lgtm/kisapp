@@ -1,5 +1,6 @@
 'use client';
 
+import { sendMessengerPopup } from '@/lib/services/messengerService';
 import { bulkRegisterUsers, bulkRegisterStudents, getUsersDirectory, saveUserProfile, deleteUser, invalidateUsersCache, normalizeGrade, resolveDepartment, syncAllUsersToOrgStructure, isFacultyMember, resetParentPin, getTeacherSignaturesDirectory, invalidateSignaturesCache } from '@/lib/services/userService';
 import { updateCachedSignature } from '@/lib/teachers/teacherRegistry';
 import { isActualSignature } from '@/lib/safety/stampHelper';
@@ -901,6 +902,23 @@ export function SettingsModal() {
         academicCalendar: updatedCal
       };
       await saveDocConfig(finalConfig);
+      // KIS 메신저로 교직원에게 팝업 발송 (학부모는 기존 웹 팝업으로만 안내)
+      try {
+        const allUsers = await getUsersDirectory();
+        await sendMessengerPopup(
+          allUsers.filter(u => isFacultyMember(u)).map(u => u.email),
+          {
+            title: `[학사일정] 최신 학사 일정이 공유되었습니다 (v${nextVer})`,
+            body: '학사 일정이 업데이트되었습니다. 웹앱에서 최신 학사 일정 캘린더를 확인해 주세요.',
+            link: '/',
+            fromEmail: profile?.email,
+            fromName: profile?.name || '교무',
+            source: 'academic_calendar',
+          }
+        );
+      } catch (e) {
+        console.error('[CalendarSync] 메신저 팝업 발송 실패:', e);
+      }
       toast({
         title: '전체 사용자 공유 알림 발송 완료',
         description: `(v${nextVer}) 전체 교직원 및 학부모 계정 접속 시 최신 학사 일정 캘린더 공유 팝업 알림이 전송됩니다.`

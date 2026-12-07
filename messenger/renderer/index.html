@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>KIS 메신저</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 로그인 -->
+  <section id="login" class="screen">
+    <div class="login-box">
+      <div class="logo" aria-label="KIS"></div>
+      <h1>KIS 메신저</h1>
+      <p>웹앱 교직원 계정으로 로그인합니다.<br />브라우저가 열리면 로그인 후 '메신저 연결'을 눌러 주세요.</p>
+      <button id="btnLogin" class="primary">웹앱 계정으로 로그인</button>
+      <p id="loginMsg" class="muted"></p>
+      <details class="small">
+        <summary>웹앱 주소 설정</summary>
+        <input id="appUrl" type="text" />
+        <button id="btnSaveUrl">저장</button>
+      </details>
+    </div>
+  </section>
+
+  <!-- 메인 -->
+  <section id="main" class="screen hidden">
+    <header class="top">
+      <div class="me"><span id="meName"></span><span id="meRole" class="muted"></span></div>
+      <div class="shortcuts" id="shortcuts"></div>
+      <button id="btnLogout" class="ghost small" title="로그아웃">로그아웃</button>
+    </header>
+    <nav class="tabs">
+      <button data-tab="org" class="active">조직도</button>
+      <button data-tab="rooms">대화<span class="badge" id="bRooms"></span></button>
+      <button data-tab="inbox">알림함<span class="badge" id="bInbox"></span></button>
+      <button data-tab="work">업무<span class="badge" id="bWork"></span></button>
+    </nav>
+
+    <!-- 조직도 -->
+    <div class="tab" id="tab-org">
+      <div class="toolbar">
+        <input id="orgSearch" type="search" placeholder="이름·부서·학년 검색" />
+        <button id="btnOrgEdit" class="small" title="그룹 순서·펼침 설정" style="white-space:nowrap">편집</button>
+      </div>
+      <div id="orgTree" class="scroll"></div>
+      <footer class="selbar">
+        <span id="selCount">0명 선택</span>
+        <div class="sel-actions">
+          <button id="btnNote" class="primary small">쪽지</button>
+          <button id="btnRoom" class="small">대화방</button>
+          <button id="btnSurvey" class="small">설문/수합</button>
+          <button id="btnClearSel" class="ghost small">해제</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 대화방 목록 / 대화방 -->
+    <div class="tab hidden" id="tab-rooms">
+      <div id="roomList" class="scroll"></div>
+      <div id="roomView" class="room hidden">
+        <div class="room-head">
+          <button id="btnRoomBack" class="ghost small">←</button>
+          <div><b id="roomTitle"></b><div id="roomMembers" class="muted small"></div></div>
+          <button id="btnRoomLeave" class="ghost small">나가기</button>
+          <button id="btnRoomDelete" class="ghost small hidden" style="color: var(--danger)" title="모든 참여자에게서 대화방과 대화 내용을 삭제합니다">방 없애기</button>
+        </div>
+        <div id="msgList" class="scroll msgs"></div>
+        <form id="msgForm" class="msg-form">
+          <textarea id="msgInput" rows="2" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+          <button class="primary">전송</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 알림함 -->
+    <div class="tab hidden" id="tab-inbox">
+      <div class="toolbar">
+        <select id="inboxFilter">
+          <option value="all">전체</option>
+          <option value="note">쪽지</option>
+          <option value="notice">공지</option>
+          <option value="popup">웹앱 알림</option>
+          <option value="survey">설문/수합</option>
+        </select>
+        <button id="btnReadAll" class="ghost small">모두 읽음</button>
+        <button id="btnDelRead" class="ghost small">읽은 알림 삭제</button>
+        <button id="btnNotice" class="small hidden">전체 공지</button>
+      </div>
+      <div id="inboxList" class="scroll"></div>
+    </div>
+
+    <!-- 업무: 설문·의견수합 -->
+    <div class="tab hidden" id="tab-work">
+      <div class="toolbar">
+        <button data-work="todo" class="seg active">응답할 것</button>
+        <button data-work="mine" class="seg">내가 만든 것</button>
+        <button data-work="sent" class="seg">보낸 쪽지</button>
+      </div>
+      <div id="workList" class="scroll"></div>
+    </div>
+  </section>
+
+  <!-- 공용 모달 -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head"><b id="modalTitle"></b><button id="modalClose" class="ghost small">✕</button></div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

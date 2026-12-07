@@ -12,6 +12,7 @@ import { getGoogleDriveConfig, saveGoogleDriveConfig } from '@/lib/services/sett
 import { openSafetyInspectionPrintWindow, saveSafetyInspectionToGoogleDrive } from './InspectionPrintModal';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
+import { sendMessengerPopup } from '@/lib/services/messengerService';
 
 interface UninspectedStatusCardProps {
   facilities: SchoolFacility[];
@@ -72,18 +73,49 @@ export function UninspectedStatusCard({
 
   const monthDisplay = parseInt(yearMonth.split('-')[1], 10);
 
-  const handleSendReminder = (teacherName: string, facilityNames: string[]) => {
-    toast({
-      title: '점검 독려 알림 발송',
-      description: `${teacherName} 선생님에게 ${monthDisplay}월 안전점검(${facilityNames.join(', ')}) 독려 메시지가 전송되었습니다.`,
-    });
+  // 미점검 교사에게 KIS 메신저 팝업으로 독려 알림 발송
+  const sendSafetyReminders = async (targets: { name: string; email?: string; facilities: string[] }[]) => {
+    const withEmail = targets.filter(t => t.email);
+    const noEmail = targets.filter(t => !t.email).map(t => t.name);
+    await Promise.all(
+      withEmail.map(t =>
+        sendMessengerPopup([t.email!], {
+          title: `[안전점검] ${monthDisplay}월 안전점검을 완료해 주세요`,
+          body: `${t.name} 선생님, ${monthDisplay}월 담당 시설 안전점검이 아직 완료되지 않았습니다.\n대상:${t.facilities.join(', ')}`,
+          link: '/teacher/safety',
+          fromEmail: inspectorEmail,
+          fromName: inspectorName,
+          source: 'safety_reminder',
+        })
+      )
+    );
+    return { sent: withEmail.length, noEmail };
   };
 
-  const handleSendAllReminders = () => {
-    toast({
-      title: '미점검 교사 전원 독려 알림 발송',
-      description: `미점검 교사 ${uninspectedTeachers.length}명에게 ${monthDisplay}월 안전점검 독려 알림이 일괄 전송되었습니다.`,
-    });
+  const handleSendReminder = async (teacher: { name: string; email?: string; facilities: string[] }) => {
+    try {
+      const { sent, noEmail } = await sendSafetyReminders([teacher]);
+      toast(
+        sent
+          ? { title: '점검 독려 알림 발송', description: `${teacher.name} 선생님에게 ${monthDisplay}월 안전점검(${teacher.facilities.join(', ')}) 독려 알림을 메신저로 보냈습니다.` }
+          : { variant: 'destructive', title: '발송 불가', description: `${noEmail.join(', ')} 선생님의 계정(이메일)이 시설에 연결되어 있지 않습니다.` }
+      );
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '발송 실패', description: e?.message || String(e) });
+    }
+  };
+
+  const handleSendAllReminders = async () => {
+    try {
+      const { sent, noEmail } = await sendSafetyReminders(uninspectedTeachers);
+      toast({
+        title: '미점검 교사 전원 독려 알림 발송',
+        description: `${sent}명에게 ${monthDisplay}월 안전점검 독려 알림을 메신저로 보냈습니다.` +
+          (noEmail.length ? ` (계정 미연결로 제외: ${noEmail.join(', ')})` : ''),
+      });
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '발송 실패', description: e?.message || String(e) });
+    }
   };
 
   // 대리 점검 처리
@@ -331,7 +363,7 @@ export function UninspectedStatusCard({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleSendReminder(t.name, t.facilities)}
+                    onClick={() => handleSendReminder(t)}
                     className="h-7 text-[10px] font-bold text-rose-700 border-rose-200 hover:bg-rose-50 px-2"
                   >
                     독려

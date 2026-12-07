@@ -1,5 +1,6 @@
 import { getDb, auth } from '@/lib/firebase';
 import { buildStaffApiHeaders } from '@/lib/staffApiHeaders';
+import { sendMessengerPopup, htmlToPlainText } from '@/lib/services/messengerService';
 import {
   collection,
   doc,
@@ -120,6 +121,17 @@ export async function sendMailNotification(
   try {
     const normalizedEmail = toEmail.trim().toLowerCase();
     if (!normalizedEmail) return;
+
+    // KIS 메신저 팝업 (메일 중복 제한과 무관하게 건별 발송)
+    // 메일 본문의 첫 웹앱 링크(예: /documents/{id}, /inbox)를 그대로 바로가기 경로로 사용
+    const hrefPath = htmlContent.match(/href="https?:\/\/[^/"]+(\/[^"]*)"/)?.[1];
+    sendMessengerPopup([normalizedEmail], {
+      title: subject,
+      body: htmlToPlainText(htmlContent).slice(0, 500),
+      link: hrefPath || (isInboxNotification ? '/inbox' : '/sent'),
+      fromName: '전자결재',
+      source: isInboxNotification ? 'approval_pending' : 'approval_result',
+    }).catch((e) => console.error('[MailNotification] 메신저 팝업 실패:', e));
 
     // 결재자 대상 결재 대기 알림(Inbox 알림)인 경우, 첫 1회 발송 제한 적용
     if (isInboxNotification) {

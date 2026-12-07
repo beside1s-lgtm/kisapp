@@ -956,6 +956,7 @@ export function CreateDepartmentTaskDialog({
       });
 
       if (res.success) {
+        // KIS 메신저 팝업은 createDepartmentTask 에서 공통 발송
         // 선택 시 수신 교사에게 이메일 알림 (업무 바로가기 링크 포함)
         let mailNote = '';
         if (notifyByEmail && res.id) {

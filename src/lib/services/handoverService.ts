@@ -23,6 +23,7 @@ import {
 } from '@/lib/types/handover';
 import { UserProfile, OrgStructure, GoogleDriveConfig, ApprovalDoc, DepartmentTask } from '@/lib/types';
 import { getUsersDirectory, getTeacherSignaturesDirectory } from '@/lib/services/userService';
+import { sendMessengerPopup, notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
 import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
 import { formatServicePeriod } from '@/lib/handover/returningTeacher';
 import {
@@ -945,6 +946,24 @@ export async function rejectHandoverDocument(
     rejectedBy: rejectedByName,
     updatedAt: nowIso,
   });
+  notifyHandoverAuthor(docId, '[인수인계 반려]', `${rejectedByName}: ${reason || '내용 보완이 필요하여 반려되었습니다.'}`, 'handover_rejected');
+}
+
+/** KIS 메신저: 인수인계서 작성자에게 반려/수정 요청 알림 */
+function notifyHandoverAuthor(docId: string, prefix: string, body: string, source: string) {
+  getDoc(doc(getDb(), HANDOVER_DOCS_COL, docId))
+    .then((snap) => {
+      const d = snap.data() as HandoverDocument | undefined;
+      if (!d?.authorEmail) return;
+      notifyMessenger([d.authorEmail], {
+        title: `${prefix} ${d.authorName} 선생님 인수인계서`,
+        body: `${body}
+보완 후 다시 제출해 주세요.`,
+        link: '/teacher/handover',
+        source,
+      });
+    })
+    .catch((e) => console.warn('[handover] 작성자 알림 실패:', e));
 }
 
 /**
@@ -969,6 +988,7 @@ export async function requestHandoverRevision(
     revisionRequestedByRole: requestedByRole,
     updatedAt: nowIso,
   });
+  notifyHandoverAuthor(docId, '[인수인계 수정 요청]', `${requestedByName}(${requestedByRole}): ${reason || '내용 보완이 필요하여 수정을 요청합니다.'}`, 'handover_revision');
 }
 
 export interface ReviewerHandoverPatch {
@@ -1558,6 +1578,15 @@ export async function submitHandoverDocument(
   }
 
   await updateDoc(docRef, updateData);
+  // KIS 메신저: 인수자(없으면 교무부장·인수인계 담당)에게 확인 요청
+  notifyMessenger(successorEmail ? [successorEmail] : getOrgRecipients(['handover']), {
+    title: successorEmail ? `[인수인계 확인 요청] ${current.authorName} 선생님 인수인계서` : `[인수인계 인수자 지정 필요] ${current.authorName} 선생님 인수인계서`,
+    body: successorEmail ? '인수인계서를 확인하고 인수자 서명을 해 주세요.' : '인수자가 지정되지 않은 인수인계서가 제출되었습니다. 인수자를 지정해 주세요.',
+    link: '/teacher/handover',
+    fromEmail: authorProfile.email,
+    fromName: authorProfile.name,
+    source: 'handover_submit',
+  }, authorProfile.email);
   return { status: newStatus, assignedSuccessor: successorName || successorEmail };
 }
 
@@ -1610,6 +1639,17 @@ export async function confirmAndForwardHandoversToVicePrincipal(
     await batch.commit();
   }
 
+  if (forwardableIds.length) {
+    // KIS 메신저: 교감에게 결재 요청
+    notifyMessenger(getOrgRecipients(['vicePrincipal']), {
+      title: `[인수인계 결재 요청] ${forwardableIds.length}건`,
+      body: `${headName}이 인수인계서 ${forwardableIds.length}건의 결재를 요청했습니다.`,
+      link: '/teacher/handover',
+      fromEmail: headEmail,
+      fromName: headName,
+      source: 'handover_vp',
+    });
+  }
   return { forwardedCount: forwardableIds.length, forwardedIds: forwardableIds, skippedIds };
 }
 
@@ -1643,6 +1683,16 @@ export async function approveBySuccessor(
     targetSuccessorName: successorProfile.name,
     updatedAt: nowIso,
   });
+  // KIS 메신저: 교무부장에게 확인 요청
+  const signedDoc = snap.data() as HandoverDocument;
+  notifyMessenger(getOrgRecipients(['handover']), {
+    title: `[인수인계 확인 요청] ${signedDoc.authorName} → ${successorProfile.name}`,
+    body: '인수자 서명이 완료되었습니다. 확인 후 교감 결재로 올려 주세요.',
+    link: '/teacher/handover',
+    fromEmail: successorProfile.email,
+    fromName: successorProfile.name,
+    source: 'handover_successor_signed',
+  }, successorProfile.email);
 }
 
 export interface ApproveHandoverResult {
@@ -2212,6 +2262,23 @@ export async function triggerHandoverNotice(
   };
 
   await setDoc(doc(db, SETTINGS_COL, 'handover_notice'), payload);
+
+  // KIS 메신저로도 팝업 발송 (웹앱에 접속하지 않은 교원도 데스크탑에서 수신)
+  try {
+    const NON_STAFF = ['학부모', '학생', 'parent', 'student', '강사'];
+    const users = await getUsersDirectory();
+    const targets = users.filter((u) => u.email && !NON_STAFF.includes(u.role)).map((u) => u.email);
+    await sendMessengerPopup(targets, {
+      title: payload.title,
+      body: payload.message,
+      link: '/teacher/handover',
+      fromEmail: senderProfile.email,
+      fromName: senderProfile.name,
+      source: 'handover',
+    });
+  } catch (e) {
+    console.error('[handover] 메신저 팝업 발송 실패:', e);
+  }
 }
 
 /**
@@ -2395,7 +2462,7 @@ export function generateHandoverA4Html(doc: HandoverDocument): string {
     /* 머리말 + 결재란 */
     .head { width: 100%; border: none; margin-bottom: 5mm; }
     .head td { border: none; padding: 0; vertical-align: bottom; }
-    .school { font-size: 10pt; font-weight: bold; color: #2471B2; letter-spacing: 0.5px; }
+    .school { font-size: 10pt; font-weight: bold; color: #0E6EB8; letter-spacing: 0.5px; }
     .title { font-size: 19pt; font-weight: 900; letter-spacing: -0.5px; margin-top: 2mm; line-height: 1.25; }
     .approval { width: 100%; }
     .approval th, .approval td { border: 1px solid #333; text-align: center; padding: 0; }
@@ -2414,7 +2481,7 @@ export function generateHandoverA4Html(doc: HandoverDocument): string {
     }
     .sign-wait { color: #cbd5e1; font-size: 8pt; line-height: 1; }
 
-    .section { font-size: 11pt; font-weight: bold; color: #1e293b; border-left: 3px solid #2471B2; padding-left: 6px; margin: 5mm 0 2mm; }
+    .section { font-size: 11pt; font-weight: bold; color: #1e293b; border-left: 3px solid #0E6EB8; padding-left: 6px; margin: 5mm 0 2mm; }
     .info th { width: 18%; }
     .timeline thead th { font-size: 9pt; }
     .timeline td { font-size: 9pt; vertical-align: top; }

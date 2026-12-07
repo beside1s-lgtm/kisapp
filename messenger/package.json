@@ -1,0 +1,23 @@
+{
+  "name": "kis-messenger",
+  "productName": "KIS 메신저",
+  "version": "0.1.0",
+  "description": "KIS 교직원 메신저 (웹앱 조직도 연동, 팝업 수신)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "net.kshcm.kis-messenger",
+    "productName": "KIS 메신저",
+    "files": ["main.js", "preload.js", "renderer/**/*", "assets/**/*"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true }
+  }
+}

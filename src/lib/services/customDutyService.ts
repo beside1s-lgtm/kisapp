@@ -1,3 +1,4 @@
+import { notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
 import {
   collection,
   doc,
@@ -530,6 +531,15 @@ export async function submitCustomFeatureUpgradeRequest(
   };
 
   await setDoc(doc(db, COLLECTION_NAME, reqId), reqDoc);
+  // KIS 메신저: 시스템 담당자에게 업무기능 추가 요청 팝업
+  notifyMessenger(getOrgRecipients(['system']), {
+    title: `[업무기능 추가 요청] ${reqDoc.dutyName} - ${reqDoc.requestTitle}`,
+    body: `${reqDoc.requesterName}${reqDoc.deptName ? ` (${reqDoc.deptName})` : ''}: ${reqDoc.requestDescription.slice(0, 300)}`,
+    link: '/teacher/custom-duty',
+    fromEmail: reqDoc.requesterEmail,
+    fromName: reqDoc.requesterName,
+    source: 'custom_feature_request',
+  }, reqDoc.requesterEmail);
 
   // 워크스페이스 상태를 'requested'로 전환하고 첨부된 표준 기안서/참고자료를 동기화
   const mergedRefNames = new Set((ws.referenceFiles || []).map((f) => `${f.name}:${f.size || 0}`));

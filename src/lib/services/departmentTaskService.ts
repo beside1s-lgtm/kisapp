@@ -10,6 +10,7 @@ import {
   orderBy,
   where
 } from 'firebase/firestore';
+import { notifyMessenger } from '@/lib/services/messengerService';
 import { getDb } from '@/lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import type { DepartmentTask, TaskSubmission } from '@/lib/types';
@@ -227,6 +228,26 @@ export async function createDepartmentTask(
     };
 
     await setDoc(docRef, cleanUndefined(taskData));
+
+    // KIS 메신저: 받는 교사에게 업무 요청 팝업 (업무를 만드는 모든 화면에 공통 적용)
+    // 확인·체크·의견 작성형은 메신저 팝업에서 바로 제출된다 (/inbox?task= 링크로 업무를 찾음)
+    const descLine = String(taskData.description || '').trim();
+    notifyMessenger(
+      (taskData.targetEmails || []).map(e => (e || '').trim().toLowerCase()),
+      {
+        title: `[업무 요청] ${taskData.title}`,
+        body: [
+          `요청자: ${taskData.creatorName || '교직원'}${taskData.creatorDept ? ` (${taskData.creatorDept})` : ''}`,
+          `마감: ${taskData.deadline || '미지정'}`,
+          descLine,
+        ].filter(Boolean).join('\n'),
+        link: `/inbox?task=${encodeURIComponent(taskId)}`,
+        fromEmail: taskData.creatorEmail,
+        fromName: taskData.creatorName || '교직원',
+        source: 'department_task',
+      },
+      taskData.creatorEmail
+    );
     return { success: true, id: taskId };
   } catch (error: any) {
     console.error('[DepartmentTaskService] createDepartmentTask error:', error);

@@ -1,4 +1,5 @@
 import { getDb, auth } from '@/lib/firebase';
+import { notifyMessenger, getOrgRecipients, getCourseInstructorEmails } from '@/lib/services/messengerService';
 import { doc, getDoc, getDocs, setDoc, collection, onSnapshot, updateDoc, deleteDoc, writeBatch, runTransaction, query, where, orderBy, QueryDocumentSnapshot } from 'firebase/firestore';
 import type { DocConfig } from '@/lib/types';
 import type { Course, Enrollment } from '@/lib/afterschool/types';
@@ -982,6 +983,14 @@ export async function submitMaterialRequest(
   try {
     const docRef = doc(getDb(), 'afterschool_material_requests', request.id);
     await setDoc(docRef, cleanUndefined(request));
+    // KIS 메신저: 방과후 담당자에게 교구·준비물 승인 요청 팝업
+    notifyMessenger(getOrgRecipients(['afterschool']), {
+      title: `[방과후 승인 요청] ${request.courseTitle} 교구·준비물 신청`,
+      body: `${request.instructorName} 강사 · ${(request.items || []).length}개 품목 · 합계 ${Number(request.totalAmount || 0).toLocaleString()}원`,
+      link: '/admin/afterschool',
+      fromName: request.instructorName,
+      source: 'afterschool_material',
+    });
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e.message };
@@ -1051,6 +1060,14 @@ export async function submitExpenseProof(proof: import('@/lib/afterschool/types'
   try {
     const cleanProof = cleanUndefined(proof);
     await setDoc(doc(getDb(), 'afterschool_expense_proofs', proof.id), cleanProof);
+    // KIS 메신저: 방과후 담당자에게 지출증빙 검토 요청 팝업
+    notifyMessenger(getOrgRecipients(['afterschool']), {
+      title: `[방과후 검토 요청] ${proof.courseTitle} 지출증빙`,
+      body: `${proof.instructorName} 강사 · 사용액 ${Number(proof.spentAmount || 0).toLocaleString()}원`,
+      link: '/admin/afterschool',
+      fromName: proof.instructorName,
+      source: 'afterschool_expense',
+    });
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e.message };
@@ -1111,6 +1128,14 @@ export async function sendSubmissionReminder(
   try {
     const cleanData = cleanUndefined(reminder);
     await setDoc(doc(getDb(), 'afterschool_reminders', reminder.id), cleanData);
+    // KIS 메신저: 해당 강좌 강사에게 제출 독촉 팝업
+    notifyMessenger(getCourseInstructorEmails(reminder.courseId), {
+      title: `[방과후] ${reminder.courseTitle} 서류 제출 요청`,
+      body: `${(reminder.missingDocs || []).join(', ')} 제출이 필요합니다.${reminder.message ? '\n' + reminder.message : ''}`,
+      link: '/teacher/afterschool',
+      fromName: '방과후학교 담당',
+      source: 'afterschool_reminder',
+    });
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e.message };
@@ -1266,6 +1291,16 @@ export async function submitAfterschoolApprovalDoc(
   try {
     const docRef = doc(getDb(), 'afterschool_approval_docs', docItem.id);
     await setDoc(docRef, cleanUndefined(docItem), { merge: true });
+    // KIS 메신저: 새로 상신된 출석부·출근부는 방과후 담당 부장에게 결재 요청 팝업
+    if (docItem.status === 'PENDING' && !docItem.managerApproved) {
+      notifyMessenger(getOrgRecipients(['afterschool']), {
+        title: `[방과후 결재 요청] ${docItem.courseTitle} ${docItem.title || docItem.docType || '출석부·출근부'}`,
+        body: `${docItem.instructorName} 강사가 결재를 요청했습니다.`,
+        link: '/admin/afterschool',
+        fromName: docItem.instructorName,
+        source: 'afterschool_approval',
+      });
+    }
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e.message };

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    html, body { margin: 0; height: 100%; font-family: 'Malgun Gothic', sans-serif; font-size: 13px; overflow: hidden; }
+    .box { height: 100%; box-sizing: border-box; border: 1px solid #106EB6; border-radius: 8px; background: #fff; display: flex; flex-direction: column; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+    .head { background: linear-gradient(90deg, #0B5590, #106EB6); border-bottom: 2px solid #CFA323; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; border-radius: 7px 7px 0 0; -webkit-app-region: drag; flex-shrink: 0; }
+    .head button { -webkit-app-region: no-drag; background: none; border: none; color: #fff; cursor: pointer; font-size: 14px; }
+    .content { flex: 1; padding: 8px 12px; overflow: hidden; cursor: pointer; min-height: 0; }
+    .expanded .content { overflow-y: auto; cursor: default; }
+    .title { font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .expanded .title { white-space: normal; }
+    .from { color: #6b7280; font-size: 11px; margin-bottom: 4px; }
+    .body { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .expanded .body { display: block; }
+    .foot { display: flex; justify-content: flex-end; gap: 6px; padding: 6px 10px; border-top: 1px solid #eee; flex-shrink: 0; }
+    button.b { font: inherit; padding: 3px 10px; border: 1px solid #ddd; background: #fff; border-radius: 5px; cursor: pointer; }
+    button.primary { background: #106EB6; color: #fff; border-color: #106EB6; }
+    button.go { background: #CFA323; color: #fff; border-color: #CFA323; }
+    button:disabled { opacity: .5; cursor: default; }
+    form { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .q { border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; }
+    .q b { display: block; margin-bottom: 4px; }
+    .q label { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+    textarea { font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 5px; padding: 5px; resize: vertical; }
+    .err { color: #dc2626; font-size: 12px; }
+    .done { color: #16a34a; font-weight: 700; text-align: center; padding: 16px 0; }
+    .meta { color: #6b7280; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="box" id="box">
+    <div class="head"><span><img src="../assets/tray.png" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;background:#fff;border-radius:3px" /><span id="kind"></span></span><button id="x" title="닫기">✕</button></div>
+    <div class="content" id="content">
+      <div class="title" id="title"></div>
+      <div class="from" id="from"></div>
+      <div class="body" id="body"></div>
+      <div id="formArea"></div>
+    </div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <script>
+    const item = JSON.parse(new URLSearchParams(location.search).get('data') || '{}');
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const KIND = { note: '쪽지', notice: '📢 전체 공지', popup: '웹앱 알림', survey: '설문 요청', collect: '의견 수합 요청', chat: '새 메시지' };
+    const TASK_BTN = { acknowledgment: '확인했습니다', simple_check: '완료 체크', text_response: '의견 제출' };
+
+    $('kind').textContent = KIND[item.type] || '알림';
+    $('title').textContent = item.title || '';
+    const at = item.at ? new Date(item.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('from').textContent = [item.fromName, at].filter(Boolean).join(' · ');
+    $('body').textContent = item.body || '';
+    $('x').onclick = () => window.kis.closePopup();
+
+    const canQuick = !!(item.survey || (item.task && !item.task.submitted));
+    let autoClose = null;
+
+    function footer(btns) {
+      $('foot').innerHTML = '';
+      btns.forEach(([label, cls, fn]) => {
+        const b = document.createElement('button');
+        b.className = 'b ' + (cls || '');
+        b.textContent = label;
+        b.onclick = fn;
+        $('foot').appendChild(b);
+      });
+    }
+    const goBtn = () => (item.link ? ['바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)] : ['열기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)]);
+
+    function collapsedView() {
+      const btns = [['확인', '', () => { window.kis.ackFromPopup(item); window.kis.closePopup(); }], goBtn()];
+      if (canQuick) btns.push([item.survey ? '바로 응답' : '바로 처리', 'go', expand]);
+      footer(btns);
+      $('content').onclick = canQuick ? expand : () => window.kis.openFromPopup(item);
+    }
+
+    function expand() {
+      clearTimeout(autoClose);
+      $('content').onclick = null;
+      $('box').classList.add('expanded');
+      if (item.survey) renderSurveyForm();
+      else renderTaskForm();
+      footer([goBtn(), [item.task ? (TASK_BTN[item.task.taskType] || '제출') : '제출', 'go', submit]]);
+      requestAnimationFrame(() => {
+        const need = $('content').scrollHeight + 34 + 44 + 4;
+        window.kis.resizePopup(Math.min(need, 560));
+      });
+    }
+
+    function renderSurveyForm() {
+      const sv = item.survey;
+      if (sv.desc && sv.desc !== item.body) $('body').textContent = sv.desc;
+      $('formArea').innerHTML = '<form id="f">' + (sv.note ? `<div class="meta">${esc(sv.note)}</div>` : '') + sv.questions.map((q, i) => `
+        <div class="q" data-q="${esc(q.id)}" data-type="${q.type}"><b>${i + 1}. ${esc(q.text)}</b>
+        ${q.type === 'text'
+          ? '<textarea rows="3"></textarea>'
+          : q.options.map((o) => `<label><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="${esc(q.id)}" value="${esc(o)}" /> ${esc(o)}</label>`).join('')}
+        </div>`).join('') + '<div class="err" id="err"></div></form>';
+    }
+
+    function renderTaskForm() {
+      const t = item.task;
+      if (t.description) $('body').textContent = t.description;
+      $('formArea').innerHTML = `<form id="f">
+        ${t.deadline ? `<div class="meta">마감: ${esc(t.deadline)}</div>` : ''}
+        <textarea id="note" rows="${t.taskType === 'text_response' ? 5 : 2}" placeholder="${t.taskType === 'text_response' ? '의견을 입력해 주세요' : '전달할 의견 (선택)'}"></textarea>
+        <div class="err" id="err"></div></form>`;
+    }
+
+    async function submit() {
+      const err = $('err');
+      err.textContent = '';
+      let action;
+      if (item.survey) {
+        const answers = {};
+        for (const el of document.querySelectorAll('.q')) {
+          const id = el.dataset.q, type = el.dataset.type;
+          if (type === 'text') answers[id] = el.querySelector('textarea').value.trim();
+          else if (type === 'single') answers[id] = el.querySelector('input:checked')?.value || '';
+          else answers[id] = [...el.querySelectorAll('input:checked')].map((x) => x.value);
+        }
+        action = { kind: 'survey', itemId: item.id, surveyId: item.survey.id, answers };
+      } else {
+        const note = $('note').value.trim();
+        if (item.task.taskType === 'text_response' && !note) { err.textContent = '의견을 입력해 주세요.'; return; }
+        action = { kind: 'task', itemId: item.id, taskId: item.task.id, note };
+      }
+      document.querySelectorAll('#foot button').forEach((b) => (b.disabled = true));
+      const res = await window.kis.popupAction(action);
+      if (res?.ok) {
+        $('formArea').innerHTML = '<div class="done">✓ 제출되었습니다</div>';
+        footer([['닫기', 'primary', () => window.kis.closePopup()]]);
+        setTimeout(() => window.kis.closePopup(), 2000);
+      } else {
+        err.textContent = '제출 실패: ' + (res?.error || '알 수 없는 오류');
+        document.querySelectorAll('#foot button').forEach((b) => (b.disabled = false));
+      }
+    }
+
+    collapsedView();
+    // 공지·웹앱 알림·설문은 닫을 때까지 유지, 나머지는 15초 후 자동으로 닫힘 (알림함에는 남음)
+    if (!['notice', 'popup', 'survey', 'collect'].includes(item.type)) autoClose = setTimeout(() => window.kis.closePopup(), 15000);
+  </script>
+</body>
+</html>

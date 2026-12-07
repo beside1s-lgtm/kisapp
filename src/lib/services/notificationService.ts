@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/firebase';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { isMessengerActive } from '@/lib/services/messengerService';
 import { getMorningGateDutyConfig, extractTeacherDutySlots } from '@/lib/kisbus/morning-gate-duty';
 
 export interface UserNotificationSettings {
@@ -242,12 +243,16 @@ export const subscribePendingApprovals = (
       const docTitle = latestDoc?.title || latestDoc?.formTitle || '전자결재 문서';
       const requester = latestDoc?.requesterName ? `${latestDoc.requesterName} 교사` : '기안자';
 
-      sendBrowserNotification(`[결재 요청] ${docTitle}`, {
-        body: `${requester}로부터 승인 대기 문서(${diff}건)가 도착했습니다.`,
-        url: latestDoc?.id ? `/inbox?docId=${latestDoc.id}` : '/inbox',
-        tag: `approval_${latestDoc?.id || Date.now()}`,
-        playSound: settings.enableSound,
-        requireInteraction: settings.keepPopupUntilDismissed ?? true
+      // KIS 메신저 실행 중이면 메신저 팝업이 대신 뜨므로 브라우저 알림 생략
+      isMessengerActive(normalizedEmail).then((active) => {
+        if (active) return;
+        sendBrowserNotification(`[결재 요청] ${docTitle}`, {
+          body: `${requester}로부터 승인 대기 문서(${diff}건)가 도착했습니다.`,
+          url: latestDoc?.id ? `/inbox?docId=${latestDoc.id}` : '/inbox',
+          tag: `approval_${latestDoc?.id || Date.now()}`,
+          playSound: settings.enableSound,
+          requireInteraction: settings.keepPopupUntilDismissed ?? true
+        });
       });
     }
 
@@ -327,10 +332,15 @@ export const checkAndScheduleDutyNotification = async (
 
     const timeDiff = triggerTime.getTime() - now.getTime();
 
-    const fireDutyNotification = () => {
+    const fireDutyNotification = async () => {
       // 발송 시점에도 최신 설정 다시 확인
       const currentSettings = loadNotificationSettings(userEmail);
       if (!currentSettings.enableBrowserNotification || !currentSettings.notifyOnDutySchedule) return;
+      // KIS 메신저 실행 중이면 메신저가 같은 알림을 띄우므로 생략 (발송 기록은 남겨 재시도 방지)
+      if (await isMessengerActive(userEmail)) {
+        localStorage.setItem(storageKey, new Date().toISOString());
+        return;
+      }
 
       const title = isMondayDuty
         ? `[등교지도 알림] 월요일 아침 등교지도 근무일입니다`
