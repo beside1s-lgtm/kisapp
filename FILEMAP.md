@@ -243,6 +243,10 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `create-department-task-dialog.tsx` : 부서 업무 기안 다이얼로그
 * `TaskTypeConfigSection.tsx` : 업무 유형 및 결재선 설정 섹션
 * `EventDetailsSection.tsx` : 행사/일정 세부 사항 입력 섹션
+* `submit-department-task-dialog.tsx` : 업무 제출 다이얼로그 (확인형 / 취합 표형 / 행사 학년별 세부계획형 / 일반 업무형 분기, 업무 위임)
+* `GeneralTaskSubmitSection.tsx` : 일반 업무(파일 제출·의견 작성) 단순 제출 화면 (파일 1개·웹 링크·의견, 필수 항목 인라인 오류)
+* `EditDepartmentTaskDialog.tsx` : 요청한 업무 수정 창 (제목·요청 내용·마감일, 미제출 대상자에게 메신저 변경 알림 `department_task_update`)
+* `AssignedTaskRow.tsx` : 나의 업무 대시보드 할당 업무 행 (나에게 할당된 업무 / 완료한 업무 탭 공용, `isTaskDoneForMe` 받는 쪽 완료 판정 — 반복 업무 제외, `isRequesterDone` 요청자 확인 완료/마감 판정)
 * `create-weekly-proposal-dialog.tsx` : 주간 교육계획안 제출 모달
 * `create-weekly-schedule-dialog.tsx` : 주간 주요일정 등록 모달
 

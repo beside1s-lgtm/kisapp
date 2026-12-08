@@ -30,6 +30,7 @@ textarea { resize: vertical; }
 .top .me { white-space: nowrap; }
 .shortcuts { flex: 1; display: flex; justify-content: center; gap: 4px; min-width: 0; overflow: hidden; }
 .shortcuts button { width: 30px; height: 30px; padding: 0; border: none; border-radius: 8px; background: rgba(255,255,255,.15); color: #fff; font-size: 16px; line-height: 30px; flex-shrink: 0; }
+.shortcuts button .sc-logo { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
 .shortcuts button:hover { background: rgba(255,255,255,.3); }
 .shortcuts button.gear { background: transparent; font-size: 13px; opacity: .8; }
 .sc-row { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); padding: 6px 0; flex-wrap: wrap; }

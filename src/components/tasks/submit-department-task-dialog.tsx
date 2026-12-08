@@ -58,6 +58,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { getDriveTypeInfo } from '@/lib/services/googleDriveService';
+import { GeneralTaskSubmitSection } from './GeneralTaskSubmitSection';
 
 interface SubmitDepartmentTaskDialogProps {
   task: DepartmentTask | null;
@@ -77,6 +78,8 @@ export function SubmitDepartmentTaskDialog({
   const [linkUrl, setLinkUrl] = useState('');
   const [linkTitle, setLinkTitle] = useState('');
   const [note, setNote] = useState('');
+  // 일반 업무 제출 화면 인라인 오류 (의견 누락 / 파일 누락)
+  const [generalErrors, setGeneralErrors] = useState<{ note?: string; file?: string }>({});
   const [selectedGrade, setSelectedGrade] = useState<string>('1');
   const [scenarios, setScenarios] = useState<TaskScenarioItem[]>([]);
   // 기안문 붙임 문서 자동 생성형(html_draft): 요청자가 정한 컬럼 기준 입력 행
@@ -225,6 +228,7 @@ export function SubmitDepartmentTaskDialog({
         }
       }
       setSelectedFile(null);
+      setGeneralErrors({});
     }
   }, [task, open, existingSubmission, assignedGradeForMe]);
 
@@ -235,6 +239,12 @@ export function SubmitDepartmentTaskDialog({
 
   // 기안문 붙임 문서 자동 생성형 여부 및 컬럼 정의
   const isDraftTable = task.taskType === 'html_draft' || task.sheetsConfig?.mode === 'html_draft';
+  // 학년별 세부계획(체육 행사 등) 업무 여부 — task-submissions-dialog 의 행사 판별 기준과 동일
+  const isGradePlanTask =
+    task.category === 'event' || (task.eventSchedules && task.eventSchedules.length > 0) || /세부계획/.test(task.title || '');
+  const isAckTask = task.taskType === 'acknowledgment' || task.taskType === 'simple_check';
+  // 일반 업무(파일 제출·의견 작성 등): 학년 선택·타임테이블 없이 단순 제출 화면
+  const isGeneralTask = !isAckTask && !isDraftTable && !isGradePlanTask;
   const draftColumnDefs: Array<{ id: string; name: string; guide?: string }> =
     task.sheetsConfig?.columnDefs && task.sheetsConfig.columnDefs.length > 0
       ? task.sheetsConfig.columnDefs
@@ -339,6 +349,19 @@ export function SubmitDepartmentTaskDialog({
       return;
     }
 
+    if (isGeneralTask) {
+      const errs: { note?: string; file?: string } = {};
+      if (task.taskType === 'text_response' && !note.trim()) {
+        errs.note = '의견을 입력해 주세요. 의견 작성 업무는 의견이 있어야 제출됩니다.';
+      }
+      if (task.taskType === 'file_submission' && !selectedFile && !existingSubmission?.fileUrl && !linkUrl.trim()) {
+        errs.file = '제출할 파일을 선택하거나 웹 링크를 입력해 주세요.';
+      }
+      setGeneralErrors(errs);
+      if (errs.file) { document.getElementById('general-task-file-input')?.focus(); return; }
+      if (errs.note) { document.getElementById('general-task-note')?.focus(); return; }
+    }
+
     setIsSubmitting(true);
     try {
       let fileUrl = existingSubmission?.fileUrl;
@@ -365,8 +388,9 @@ export function SubmitDepartmentTaskDialog({
         linkUrl: linkUrl.trim() || undefined,
         linkTitle: linkTitle.trim() || (linkUrl.trim() ? '캔바/웹 발표자료' : undefined),
         note: note.trim(),
-        grade: isDraftTable ? undefined : (selectedGrade || myAssignedGrade || undefined),
-        scenarios: isDraftTable ? [] : scenarios.filter(s => s.program.trim() !== ''),
+        // 일반 업무는 학년 구분 없이 본인 이메일 키로만 제출
+        grade: (isDraftTable || isGeneralTask) ? undefined : (selectedGrade || myAssignedGrade || undefined),
+        scenarios: (isDraftTable || isGeneralTask) ? [] : scenarios.filter(s => s.program.trim() !== ''),
         ...(isDraftTable
           ? {
               tableRows: filledDraftRows.map(r =>
@@ -388,6 +412,11 @@ export function SubmitDepartmentTaskDialog({
             title: '취합 표 제출 완료',
             description: `${filledDraftRows.length}행이 제출되었습니다. 요청자가 기안문 [붙임] 표로 취합합니다.`
           });
+        } else if (isGeneralTask) {
+          toast({
+            title: existingSubmission ? '수정 제출 완료' : '제출 완료',
+            description: '요청자의 제출 현황에 반영되었습니다.'
+          });
         } else {
           toast({
             title: '세부계획 제출 완료',
@@ -407,7 +436,8 @@ export function SubmitDepartmentTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl">
+      {/* 우상단 X 버튼 숨김: 하단 [취소]/[닫기] 버튼으로 닫는다 (위임 버튼과 겹침 방지) */}
+      <DialogContent hideCloseButton className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl">
         <DialogHeader className="border-b pb-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
@@ -764,6 +794,24 @@ export function SubmitDepartmentTaskDialog({
                 </Button>
               </DialogFooter>
             </div>
+          ) : isGeneralTask ? (
+            /* ── [CASE B] 일반 업무(파일 제출·의견 작성 등) 단순 제출 UI ── */
+            <GeneralTaskSubmitSection
+              taskType={task.taskType}
+              existingSubmission={existingSubmission}
+              selectedFile={selectedFile}
+              onFileChange={(e) => { handleFileChange(e); setGeneralErrors(prev => ({ ...prev, file: undefined })); }}
+              linkTitle={linkTitle}
+              onLinkTitleChange={setLinkTitle}
+              linkUrl={linkUrl}
+              onLinkUrlChange={(v) => { setLinkUrl(v); setGeneralErrors(prev => ({ ...prev, file: undefined })); }}
+              note={note}
+              onNoteChange={(v) => { setNote(v); setGeneralErrors(prev => ({ ...prev, note: undefined })); }}
+              noteError={generalErrors.note}
+              fileError={generalErrors.file}
+              isSubmitting={isSubmitting}
+              onCancel={() => onOpenChange(false)}
+            />
           ) : (
             <>
               {!isDraftTable && (<>

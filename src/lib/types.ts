@@ -726,6 +726,9 @@ export interface DepartmentTask {
   deadline: string;
   status: 'active' | 'completed' | 'closed';
   completedAt?: string;
+  /** 요청자가 제출 현황을 확인하고 [업무 완료]/[업무 마감] 처리한 시각 → '요청 업무 > 완료' 목록으로 이동 (재개 시 null) */
+  requesterConfirmedAt?: string | null;
+  requesterConfirmedBy?: string | null;
   addToHandover?: boolean;
   handoverCategory?: string;
   driveTargetFolderId?: string;

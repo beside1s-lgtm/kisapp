@@ -16,6 +16,14 @@ import { Button } from '@/components/ui/button';
 
 const ADMIN_EMAIL = 'beside1s@kshcm.net';
 
+// KIS 메신저 연결(/messenger-link)·자동 로그인(/messenger-auth) 페이지 여부
+// → 담당·강사 계정의 로그인 후 자동 이동에서 제외한다.
+function isMessengerLinkRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const p = window.location.pathname;
+  return p.startsWith('/messenger-link') || p.startsWith('/messenger-auth');
+}
+
 // --- Pure JS TOTP & Base32 Decoding Helpers (Offline & Turbopack Safe) ---
 
 function base32Decode(base32: string): Uint8Array {
@@ -368,7 +376,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setPendingMfaUser(null);
                 setPendingMfaProfile(null);
                 // 담당 및 강사 계정: 로그인 후 지정 페이지로 자동 이동
-                if (fetchedProfile.loginRedirectUrl) {
+                // (KIS 메신저 연결·자동 로그인 페이지는 제외 — 연결 버튼/next 경로가 사라지지 않도록)
+                if (isMessengerLinkRoute()) {
+                  // 이동하지 않음
+                } else if (fetchedProfile.loginRedirectUrl) {
                   router.replace(fetchedProfile.loginRedirectUrl);
                 } else if (fetchedProfile.role === '강사') {
                   router.replace('/teacher/afterschool');
@@ -554,7 +565,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       description: "교직원 보안 인증에 통과했습니다."
     });
     // 담당 및 강사 계정: MFA 완료 후 지정 페이지로 자동 이동
-    if (pendingMfaProfile?.loginRedirectUrl) {
+    if (isMessengerLinkRoute()) {
+      // KIS 메신저 연결·자동 로그인 페이지는 이동하지 않음
+    } else if (pendingMfaProfile?.loginRedirectUrl) {
       router.replace(pendingMfaProfile.loginRedirectUrl);
     } else if (pendingMfaProfile?.role === '강사') {
       router.replace('/teacher/afterschool');

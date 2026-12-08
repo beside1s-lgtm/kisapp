@@ -510,11 +510,76 @@ export async function deleteDepartmentTask(taskId: string): Promise<void> {
 }
 
 /**
+ * 요청한 업무의 제목·요청 내용·마감일 수정 (요청자/관리자)
+ * - 대상자·업무 종류·제출 내역은 바꾸지 않는다.
+ * - 바뀐 항목이 있으면 아직 제출하지 않은 대상자에게 메신저 팝업으로 변경 내용을 알린다.
+ */
+export async function updateDepartmentTaskInfo(
+  taskId: string,
+  changes: { title: string; description: string; deadline: string },
+  editor: { email: string; name: string }
+): Promise<{ success: boolean; changed?: string[]; error?: string }> {
+  try {
+    const docRef = doc(getTasksCol(), taskId);
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return { success: false, error: '존재하지 않는 업무입니다.' };
+    const prev = snap.data() as DepartmentTask;
+
+    const title = (changes.title || '').trim();
+    const description = (changes.description || '').trim();
+    const deadline = (changes.deadline || '').trim();
+    if (!title) return { success: false, error: '업무 제목을 입력해 주세요.' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return { success: false, error: '마감일을 선택해 주세요.' };
+
+    const changed: string[] = [];
+    if (title !== (prev.title || '')) changed.push('제목');
+    if (description !== (prev.description || '').trim()) changed.push('요청 내용');
+    if (deadline !== (prev.deadline || '')) changed.push('마감일');
+    if (changed.length === 0) return { success: true, changed };
+
+    await setDoc(docRef, cleanUndefined({ title, description, deadline, updatedAt: new Date().toISOString() }), { merge: true });
+
+    // 아직 제출하지 않은 대상자에게만 변경 알림 (KIS 메신저 팝업, GEMINI.md 16절)
+    const subs = prev.submissions || {};
+    const submitted = (email: string) =>
+      !!subs[email] || Object.values(subs).some(s => (s?.submitterEmail || '').toLowerCase() === email);
+    const pendingTargets = [...new Set((prev.targetEmails || []).map(e => (e || '').trim().toLowerCase()))]
+      .filter(e => e && !submitted(e));
+    if (pendingTargets.length > 0 && prev.status !== 'closed') {
+      const lines = [
+        `요청자: ${prev.creatorName || editor.name || '교직원'}${prev.creatorDept ? ` (${prev.creatorDept})` : ''}`,
+        changed.includes('마감일') ? `마감일 변경: ${prev.deadline || '미지정'} → ${deadline}` : `마감: ${deadline}`,
+        changed.includes('제목') ? `제목 변경: ${prev.title} → ${title}` : '',
+        changed.includes('요청 내용') ? `요청 내용이 수정되었습니다.\n${description}` : '',
+      ].filter(Boolean);
+      notifyMessenger(
+        pendingTargets,
+        {
+          title: `[업무 변경] ${title}`,
+          body: lines.join('\n'),
+          link: `/inbox?task=${encodeURIComponent(taskId)}`,
+          fromEmail: editor.email,
+          fromName: editor.name || '교직원',
+          source: 'department_task_update',
+        },
+        editor.email
+      );
+    }
+    return { success: true, changed };
+  } catch (error: any) {
+    console.error('[DepartmentTaskService] updateDepartmentTaskInfo error:', error);
+    return { success: false, error: error.message || '업무 수정에 실패했습니다.' };
+  }
+}
+
+/**
  * 업무 상태 변경 (마감/완료/재활성화)
  */
 export async function updateDepartmentTaskStatus(
   taskId: string, 
-  status: 'active' | 'completed' | 'closed'
+  status: 'active' | 'completed' | 'closed',
+  // 요청자 확인 처리 (선택, 기존 호출과 호환): 완료/마감 시 확인자 기록 → 요청 업무 '완료' 목록으로 이동
+  opts?: { confirmedBy?: string }
 ): Promise<void> {
   try {
     const docRef = doc(getTasksCol(), taskId);
@@ -528,6 +593,15 @@ export async function updateDepartmentTaskStatus(
     };
     if (status === 'completed') {
       updates.completedAt = nowIso;
+    }
+    if ((status === 'completed' || status === 'closed') && opts?.confirmedBy) {
+      updates.requesterConfirmedAt = nowIso;
+      updates.requesterConfirmedBy = opts.confirmedBy.trim().toLowerCase();
+    }
+    if (status === 'active') {
+      // 업무 재개: 다시 '진행 중' 목록으로
+      updates.requesterConfirmedAt = null;
+      updates.requesterConfirmedBy = null;
     }
 
     await setDoc(docRef, updates, { merge: true });

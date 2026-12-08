@@ -50,6 +50,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
+import { EditDepartmentTaskDialog } from './EditDepartmentTaskDialog';
 import { v4 as uuidv4 } from 'uuid';
 import { getDriveTypeInfo } from '@/lib/services/googleDriveService';
 
@@ -67,9 +69,12 @@ export function TaskSubmissionsDialog({
   onTaskDeleted
 }: TaskSubmissionsDialogProps) {
   const { toast } = useToast();
+  const { profile } = useAuth();
 
   const router = useRouter();
   const [isDrafting, setIsDrafting] = useState(false);
+  // 요청한 업무 수정 창 (제목·요청 내용·마감일)
+  const [isEditTaskOpen, setIsEditTaskOpen] = useState(false);
 
   // 로컬 제출 데이터 상태 (삭제 및 수정 시 즉각 UI 반영)
   const [localSubmissions, setLocalSubmissions] = useState<Record<string, TaskSubmission>>({});
@@ -814,12 +819,12 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
   // 업무 완료 처리 (학년 말 인수인계 타임라인 자동 연동 포함)
   const handleCompleteTask = async () => {
     try {
-      await updateDepartmentTaskStatus(task.id, 'completed');
+      await updateDepartmentTaskStatus(task.id, 'completed', { confirmedBy: profile?.email || '' });
       toast({
         title: '업무 완료 처리됨',
         description: task.addToHandover
-          ? '업무가 완료되었으며 학년 말 인수인계 타임라인에 제목과 일시가 등록되었습니다.'
-          : '업무 상태가 완료로 변경되었습니다.',
+          ? '업무가 완료되었으며 학년 말 인수인계 타임라인에 제목과 일시가 등록되었습니다. 요청 업무의 [완료] 목록으로 이동합니다.'
+          : '요청 업무의 [완료] 목록으로 이동합니다.',
       });
     } catch (err: any) {
       toast({ variant: 'destructive', title: '완료 처리 실패', description: err.message });
@@ -830,7 +835,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
   const handleToggleStatus = async () => {
     const nextStatus = task.status === 'closed' || task.status === 'completed' ? 'active' : 'closed';
     try {
-      await updateDepartmentTaskStatus(task.id, nextStatus);
+      await updateDepartmentTaskStatus(task.id, nextStatus, { confirmedBy: profile?.email || '' });
       toast({ 
         title: nextStatus === 'closed' ? '업무 마감 완료' : '업무 재활성화 완료',
         description: nextStatus === 'closed'
@@ -914,11 +919,13 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl">
         <DialogHeader className="border-b pb-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          {/* 좁은 화면에서 배지가 세로로 쪼개지지 않도록 줄바꿈 허용 + 배지 whitespace-nowrap */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap [&>*]:whitespace-nowrap [&>*]:shrink-0">
               {task.category === 'routine' && (
                 <Badge className="bg-purple-600 text-white text-[10px] px-1.5 py-0 h-4 leading-none font-bold flex items-center gap-1">
                   <Repeat className="w-2.5 h-2.5" />
@@ -941,18 +948,29 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
                 {task.status === 'completed' ? '업무 완료' : task.status === 'closed' ? '마감됨' : '진행 중'}
               </Badge>
             </div>
-            <div className="flex items-center gap-1.5">
-              {task.status !== 'completed' && (
+            <div className="flex items-center gap-1.5 flex-wrap justify-end [&>*]:whitespace-nowrap">
+              {!task.requesterConfirmedAt && task.status !== 'closed' && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleCompleteTask}
+                  title="제출 현황을 확인하고 업무를 끝냅니다 (요청 업무의 [완료] 목록으로 이동)"
                   className="h-7 text-xs font-bold text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 rounded-lg px-2.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
                   업무 완료
                 </Button>
               )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditTaskOpen(true)}
+                className="h-7 text-xs text-slate-600 hover:text-slate-900 rounded-lg px-2"
+                title="제목·요청 내용·마감일 수정 (미제출 대상자에게 메신저로 변경 알림)"
+              >
+                <Edit className="w-3 h-3 mr-1" />
+                수정
+              </Button>
               <Button 
                 variant="ghost" 
                 size="sm" 
@@ -1454,5 +1472,9 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    {isEditTaskOpen && (
+      <EditDepartmentTaskDialog task={task} open={isEditTaskOpen} onOpenChange={setIsEditTaskOpen} />
+    )}
+    </>
   );
 }

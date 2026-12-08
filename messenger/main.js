@@ -198,7 +198,8 @@ ipcMain.handle('popup:action', (_e, action) => {
     };
     ipcMain.on('action-result', onResult);
     mainWin.webContents.send('popup-action', { ...action, reqId });
-    setTimeout(() => { ipcMain.removeListener('action-result', onResult); resolve({ ok: false, error: '응답 시간이 초과되었습니다.' }); }, 20000);
+    // 파일 제출은 업로드 시간이 걸리므로 3분까지 기다린다
+    setTimeout(() => { ipcMain.removeListener('action-result', onResult); resolve({ ok: false, error: '응답 시간이 초과되었습니다.' }); }, action?.file ? 180000 : 20000);
   });
 });
 ipcMain.on('popup:ack', (_e, item) => mainWin?.webContents.send('popup-ack', item));

@@ -11,7 +11,8 @@ const firebaseConfig = {
   apiKey: "AIzaSyDIG0l-il8rggQEBWK6rUFwFs0oFcNGkrg",
   authDomain: "studio-9153973571-7837c.firebaseapp.com",
   projectId: "studio-9153973571-7837c",
-  storageBucket: "studio-9153973571-7837c.appspot.com",
+  // 실제 버킷은 firebasestorage.app (appspot.com 버킷은 존재하지 않아 storage/unknown(404) 오류 발생)
+  storageBucket: "studio-9153973571-7837c.firebasestorage.app",
   messagingSenderId: "450357468060",
   appId: "1:450357468060:web:9987ff7b76682415ed8659"
 };

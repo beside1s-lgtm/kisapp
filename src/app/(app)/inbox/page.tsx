@@ -22,6 +22,7 @@ import {
   isDepartmentTaskUnreadFor
 } from "@/lib/services/departmentTaskService";
 import { OPEN_DEPT_TASK_EVENT } from "@/components/tasks/DepartmentTaskRequestWatcher";
+import { AssignedTaskRow, isTaskDoneForMe, isRequesterDone } from "@/components/tasks/AssignedTaskRow";
 import {
   onDepartmentWeeklySchedulesUpdate,
   deleteDepartmentWeeklySchedule,
@@ -128,7 +129,9 @@ export default function InboxPage() {
     const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
     const [submittingTask, setSubmittingTask] = useState<DepartmentTask | null>(null);
     const [viewingSubmissionsTask, setViewingSubmissionsTask] = useState<DepartmentTask | null>(null);
-    const [activeTaskSubTab, setActiveTaskSubTab] = useState<'assigned' | 'created'>('assigned');
+    const [activeTaskSubTab, setActiveTaskSubTab] = useState<'assigned' | 'completed' | 'created'>('assigned');
+    // 요청 업무: 진행 중 / 완료(요청자가 확인 완료·마감한 업무)
+    const [createdTaskFilter, setCreatedTaskFilter] = useState<'active' | 'done'>('active');
 
     // 부서 주간 일정 및 학사 일정 연동 상태
     const [weeklySchedules, setWeeklySchedules] = useState<DepartmentWeeklySchedule[]>([]);
@@ -203,10 +206,11 @@ export default function InboxPage() {
             return;
         }
         if (target.targetEmails?.some(e => e.toLowerCase() === myEmail)) {
-            setActiveTaskSubTab('assigned');
+            setActiveTaskSubTab(isTaskDoneForMe(target, myEmail) ? 'completed' : 'assigned');
             setSubmittingTask(target);
         } else if (target.creatorEmail?.toLowerCase() === myEmail || profile?.isAdmin) {
             setActiveTaskSubTab('created');
+            setCreatedTaskFilter(isRequesterDone(target) ? 'done' : 'active');
             setViewingSubmissionsTask(target);
         } else {
             toast({ variant: 'destructive', title: '할당 대상 아님', description: '이 업무의 할당 대상자가 아닙니다.' });
@@ -1406,9 +1410,13 @@ export default function InboxPage() {
                                 {(() => {
                                     const myEmail = profile?.email?.toLowerCase() || '';
                                     // 내가 대상자(targetEmails)에 포함되어 있는 모든 업무를 '나에게 할당된 업무'로 표시 (본인이 직접 할당한 경우도 포함)
-                                    const assignedCount = deptTasks.filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail)).length;
+                                    const myAllAssigned = deptTasks.filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail));
+                                    // 제출(확인 완료 포함)한 업무는 '완료한 업무' 탭으로 이동 (반복 업무 제외)
+                                    const assignedCount = myAllAssigned.filter(t => !isTaskDoneForMe(t, myEmail)).length;
+                                    const completedCount = myAllAssigned.filter(t => isTaskDoneForMe(t, myEmail)).length;
                                     const unreadAssignedCount = deptTasks.filter(t => isDepartmentTaskUnreadFor(t, myEmail)).length;
-                                    const createdCount = deptTasks.filter(t => t.creatorEmail?.toLowerCase() === myEmail || myBelongingInfo.isHead || profile?.isAdmin).length;
+                                    // 요청 업무 배지: 요청자가 아직 확인 완료하지 않은(진행 중) 업무 수
+                                    const createdCount = deptTasks.filter(t => (t.creatorEmail?.toLowerCase() === myEmail || myBelongingInfo.isHead || profile?.isAdmin) && !isRequesterDone(t)).length;
 
                                     return (
                                         <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0">
@@ -1433,6 +1441,25 @@ export default function InboxPage() {
                                                         NEW {unreadAssignedCount}
                                                     </Badge>
                                                 )}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTaskSubTab('completed')}
+                                                className={cn(
+                                                    "px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0",
+                                                    activeTaskSubTab === 'completed'
+                                                        ? "bg-indigo-600 text-white shadow-xs"
+                                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                                )}
+                                                title="제출을 마친 업무 (제출 내용 확인·수정 가능)"
+                                            >
+                                                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                                <span className="hidden sm:inline">완료한 업무</span>
+                                                <span className="sm:hidden">완료</span>
+                                                <Badge className={cn("px-1 py-0 text-[9px] h-3.5 leading-none font-bold shrink-0", activeTaskSubTab === 'completed' ? "bg-white text-indigo-700" : "bg-slate-300 text-slate-800")}>
+                                                    {completedCount}
+                                                </Badge>
                                             </button>
 
                                             <button
@@ -1472,125 +1499,107 @@ export default function InboxPage() {
                             {/* 업무 목록 뷰 (컴팩트 높이) */}
                             {activeTaskSubTab === 'assigned' && (() => {
                                 const myEmail = profile?.email?.toLowerCase() || '';
-                                const myAssignedList = deptTasks.filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail));
+                                // 아직 제출하지 않은 업무만 (제출한 업무는 '완료한 업무' 탭, 반복 업무는 항상 여기)
+                                const myAssignedList = deptTasks.filter(t =>
+                                    t.targetEmails?.some(e => e.toLowerCase() === myEmail) && !isTaskDoneForMe(t, myEmail)
+                                );
 
                                 if (myAssignedList.length === 0) {
                                     return (
                                         <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
                                             <ClipboardList className="w-4 h-4 text-slate-300 shrink-0" />
-                                            <span className="text-xs font-medium">할당된 부서 및 학년 업무가 없습니다.</span>
+                                            <span className="text-xs font-medium">처리할 부서 및 학년 업무가 없습니다.</span>
                                         </div>
                                     );
                                 }
 
                                 return (
                                     <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
-                                        {myAssignedList.map((task) => {
-                                            const sub = task.submissions?.[myEmail];
-                                            const isSubmitted = !!sub;
-                                            const isUnread = isDepartmentTaskUnreadFor(task, myEmail);
+                                        {myAssignedList.map((task) => (
+                                            <AssignedTaskRow key={task.id} task={task} myEmail={myEmail} onOpen={setSubmittingTask} />
+                                        ))}
+                                    </div>
+                                );
+                            })()}
 
-                                            return (
-                                                <div 
-                                                    key={task.id} 
-                                                    className={cn(
-                                                        "p-2 rounded-xl border bg-white shadow-xs hover:border-indigo-300 transition-all flex items-center justify-between gap-2",
-                                                        isUnread ? "border-rose-300 ring-1 ring-rose-200" : "border-slate-200"
-                                                    )}
-                                                >
-                                                    <div className="space-y-0.5 min-w-0 flex-1">
-                                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                                            {isUnread && (
-                                                                <Badge className="bg-rose-500 text-white text-[9px] px-1 py-0 font-black">
-                                                                    NEW
-                                                                </Badge>
-                                                            )}
-                                                            {task.taskType === 'html_draft' && (
-                                                                <Badge className="bg-indigo-100 text-indigo-700 border-0 text-[9px] px-1 py-0 font-bold" title="입력 내용이 기안문 [붙임] 표로 취합됩니다">
-                                                                    기안 연동
-                                                                </Badge>
-                                                            )}
-                                                            {task.category === 'routine' && (
-                                                                <Badge className="bg-purple-600 text-white text-[9px] px-1 py-0 font-bold flex items-center gap-0.5">
-                                                                    <Repeat className="w-2.5 h-2.5" />
-                                                                    <span>{task.routineConfig?.cycle === 'weekly' ? '루틴 (주간)' : '루틴 (월간)'}</span>
-                                                                </Badge>
-                                                            )}
-                                                            <Badge className="bg-indigo-600 text-white text-[9px] px-1 py-0 font-bold">
-                                                                {task.creatorDept || '부서'}
-                                                            </Badge>
-                                                            <span className="text-[10px] text-slate-500">
-                                                                {task.creatorName}
-                                                            </span>
-                                                            <span className="text-[10px] text-rose-600 font-semibold">
-                                                                마감: {task.deadline}
-                                                            </span>
-                                                            {isSubmitted ? (
-                                                                <Badge className="bg-emerald-500 text-white text-[8px] px-1 py-0 font-bold">
-                                                                    완료
-                                                                </Badge>
-                                                            ) : (
-                                                                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[8px] px-1 py-0 font-semibold">
-                                                                    미제출
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <h4 className="font-bold text-slate-900 text-xs truncate">{task.title}</h4>
-                                                    </div>
+                            {activeTaskSubTab === 'completed' && (() => {
+                                const myEmail = profile?.email?.toLowerCase() || '';
+                                // 제출한 업무: 최근 제출 순
+                                const myCompletedList = deptTasks
+                                    .filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail) && isTaskDoneForMe(t, myEmail))
+                                    .sort((a, b) => (b.submissions?.[myEmail]?.submittedAt || '').localeCompare(a.submissions?.[myEmail]?.submittedAt || ''));
 
-                                                    <div className="flex items-center gap-1.5 shrink-0">
-                                                        {task.deadline && (
-                                                            <a
-                                                                href={buildAssignedTaskGoogleCalendarUrl(task)}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="h-6 px-1.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg flex items-center gap-1 shrink-0 transition-colors whitespace-nowrap shadow-2xs"
-                                                                title="이 업무 구글 캘린더에 바로 등록"
-                                                            >
-                                                                <CalendarCheck className="w-2.5 h-2.5 text-indigo-600" />
-                                                                <span>+캘린더</span>
-                                                            </a>
-                                                        )}
+                                if (myCompletedList.length === 0) {
+                                    return (
+                                        <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
+                                            <CheckCircle2 className="w-4 h-4 text-slate-300 shrink-0" />
+                                            <span className="text-xs font-medium">완료한 업무가 없습니다.</span>
+                                        </div>
+                                    );
+                                }
 
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={() => setSubmittingTask(task)}
-                                                            className={cn(
-                                                                "h-6 px-2 text-[10px] font-extrabold rounded-lg shadow-xs flex items-center gap-1 shrink-0",
-                                                                isSubmitted 
-                                                                    ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300" 
-                                                                    : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                                                            )}
-                                                        >
-                                                            <FileUp className="w-2.5 h-2.5 text-amber-300" />
-                                                            <span>{isSubmitted ? '수정' : '제출'}</span>
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                return (
+                                    <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
+                                        {myCompletedList.map((task) => (
+                                            <AssignedTaskRow key={task.id} task={task} myEmail={myEmail} variant="completed" onOpen={setSubmittingTask} />
+                                        ))}
                                     </div>
                                 );
                             })()}
 
                             {activeTaskSubTab === 'created' && (() => {
                                 const myEmail = profile?.email?.toLowerCase() || '';
-                                const myCreatedList = deptTasks.filter(t => 
+                                const myAllCreated = deptTasks.filter(t => 
                                     t.creatorEmail?.toLowerCase() === myEmail || 
                                     myBelongingInfo.isHead || 
                                     profile?.isAdmin
                                 );
+                                const activeCreated = myAllCreated.filter(t => !isRequesterDone(t));
+                                const doneCreated = myAllCreated
+                                    .filter(t => isRequesterDone(t))
+                                    .sort((a, b) => (b.requesterConfirmedAt || b.updatedAt || '').localeCompare(a.requesterConfirmedAt || a.updatedAt || ''));
+                                const myCreatedList = createdTaskFilter === 'done' ? doneCreated : activeCreated;
+
+                                const filterBar = (
+                                    <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="요청 업무 상태">
+                                        {([['active', '진행 중', activeCreated.length], ['done', '완료', doneCreated.length]] as const).map(([key, label, cnt]) => (
+                                            <button
+                                                key={key}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={createdTaskFilter === key}
+                                                onClick={() => setCreatedTaskFilter(key)}
+                                                className={cn(
+                                                    "px-2 py-0.5 rounded-md text-[11px] font-bold border transition-all whitespace-nowrap",
+                                                    createdTaskFilter === key
+                                                        ? "bg-white text-indigo-700 border-indigo-300 shadow-2xs"
+                                                        : "bg-slate-50 text-slate-500 border-transparent hover:text-slate-700"
+                                                )}
+                                            >
+                                                {label} {cnt}
+                                            </button>
+                                        ))}
+                                        <span className="text-[10px] text-slate-400 ml-1 truncate">
+                                            {createdTaskFilter === 'active' ? '제출 확인 후 [조회] → [업무 완료]를 누르면 완료로 이동' : '업무 재개 시 진행 중으로 돌아갑니다'}
+                                        </span>
+                                    </div>
+                                );
 
                                 if (myCreatedList.length === 0) {
                                     return (
-                                        <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
-                                            <Send className="w-4 h-4 text-slate-300 shrink-0" />
-                                            <span className="text-xs font-medium">요청한 부서/학년 업무가 없습니다.</span>
+                                        <div className="space-y-1.5">
+                                            {filterBar}
+                                            <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
+                                                <Send className="w-4 h-4 text-slate-300 shrink-0" />
+                                                <span className="text-xs font-medium">{createdTaskFilter === 'done' ? '완료한 요청 업무가 없습니다.' : '진행 중인 요청 업무가 없습니다.'}</span>
+                                            </div>
                                         </div>
                                     );
                                 }
 
                                 return (
+                                    <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
+                                    {filterBar}
                                     <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
                                         {myCreatedList.map((task) => {
                                             const emails = task.targetEmails || [];
@@ -1670,6 +1679,7 @@ export default function InboxPage() {
                                                 </div>
                                             );
                                         })}
+                                    </div>
                                     </div>
                                 );
                             })()}

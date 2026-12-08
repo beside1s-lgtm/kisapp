@@ -16,6 +16,9 @@ const {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit,
   serverTimestamp, writeBatch, arrayRemove, Timestamp,
 } = fs;
+// 웹앱 업무 파일 제출 (웹앱 uploadTaskSubmissionFile 과 같은 버킷·경로)
+const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = await import(`${CDN}/firebase-storage.js`);
+const TASK_BUCKET = 'gs://studio-9153973571-7837c.firebasestorage.app';
 
 const fbApp = initializeApp(firebaseConfig, 'kis-messenger');
 // 자동 로그인: 로그인 정보를 PC에 저장해 다음 실행 때 다시 로그인하지 않는다 (로그아웃 전까지 유지)
@@ -88,7 +91,7 @@ onAuthStateChanged(auth, async (user) => {
     await signOut(auth);
     return;
   }
-  S.me = { email, name: p.name || email, role: p.role || '', isAdmin: !!p.isAdmin };
+  S.me = { email, name: p.name || email, role: p.role || '', dept: p.dept || '', isAdmin: !!p.isAdmin };
   $('meName').textContent = S.me.name;
   $('meRole').textContent = S.me.role;
   $('btnNotice').classList.toggle('hidden', !canNotice());
@@ -99,7 +102,104 @@ onAuthStateChanged(auth, async (user) => {
   startListeners();
   startDutyReminder();
   startPresence();
+  // 접속할 때마다 아직 제출하지 않은 업무를 다시 팝업 (마감 지난 업무는 빨강·흰색 깜빡임)
+  setTimeout(() => runTaskReminder(), 1500);
+  startMorningTaskReminder();
 });
+
+function runTaskReminder() {
+  const now = new Date();
+  // 아침 알림 시각 이후에 접속해 이미 알렸으면, 그날 아침 알림은 다시 띄우지 않는다
+  if (now.getHours() * 60 + now.getMinutes() >= MORNING_REMIND_MIN) localStorage.setItem(remindDayKey(), ymdLocal(now));
+  remindPendingTasks().catch((e) => console.warn('미처리 업무 알림 실패:', e));
+}
+
+// ── 매일 아침 미처리 업무 재알림: 메신저를 켜 둔 채로 지내는 교사에게도 평일 08:30 에 다시 알린다 ──
+const MORNING_REMIND_MIN = 8 * 60 + 30;
+const remindDayKey = () => `kis_task_remind_day_${S.me?.email || ''}`;
+let morningRemindTimer = null;
+function startMorningTaskReminder() {
+  clearInterval(morningRemindTimer);
+  const tick = () => {
+    if (!S.me) return;
+    const now = new Date();
+    const dow = now.getDay();
+    if (dow === 0 || dow === 6) return; // 주말 제외
+    if (now.getHours() * 60 + now.getMinutes() < MORNING_REMIND_MIN) return;
+    if (localStorage.getItem(remindDayKey()) === ymdLocal(now)) return; // 오늘 이미 알림
+    runTaskReminder();
+  };
+  morningRemindTimer = setInterval(tick, 60 * 1000);
+}
+
+// ── 미처리 업무 재알림 ─────────────────────────────────
+// 메신저를 켜거나 로그인할 때마다, 나에게 할당됐지만 아직 제출하지 않은 웹앱 업무를 팝업으로 다시 띄운다.
+// 팝업 창은 한 번에 최대 4개라서 급한 순(마감 지난 것 → 마감 가까운 것)으로 3건까지 따로 띄우고, 나머지는 묶어서 1건으로 알린다.
+const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function isTaskSubmittedByMe(task) {
+  const subs = task.submissions || {};
+  return !!subs[S.me.email] || Object.values(subs).some((x) => lc(x?.submitterEmail) === S.me.email);
+}
+// 지금도 내가 처리해야 하는 업무인가: 대상자에 포함 + 미제출 + 마감(closed)·요청자 완료 확인 전
+function isTaskStillMine(task) {
+  const assigned = (task.targetEmails || []).some((e) => lc(e) === S.me.email);
+  return assigned && task.status !== 'closed' && !task.requesterConfirmedAt && !isTaskSubmittedByMe(task);
+}
+// 마감일 당일부터 '마감' (YYYY-MM-DD 문자열 비교)
+const isTaskDue = (task) => !!task.deadline && task.deadline <= ymdLocal(new Date());
+
+async function remindPendingTasks() {
+  if (!S.me) return;
+  const snap = await getDocs(query(collection(db, 'department_tasks'), where('targetEmails', 'array-contains', S.me.email)));
+  const pending = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter(isTaskStillMine)
+    .sort((a, b) => (isTaskDue(b) - isTaskDue(a)) || (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  if (!pending.length) return;
+
+  const showN = pending.length <= 4 ? pending.length : 3;
+  const today = ymdLocal(new Date());
+  const items = [];
+  for (const t of pending.slice(0, showN)) {
+    const due = isTaskDue(t);
+    const p = await buildPopupItem({
+      type: 'popup',
+      id: `remind_${t.id}`,
+      title: `${due ? '[마감 지남] ' : '[미처리 업무] '}${t.title}`,
+      body: [
+        `요청자: ${t.creatorName || ''}${t.creatorDept ? ` (${t.creatorDept})` : ''}`,
+        `마감: ${t.deadline || '미지정'}${due ? (t.deadline === today ? ' — 오늘 마감입니다!' : ' — 기한이 지났습니다!') : ''}`,
+        (t.description || '').trim(),
+      ].filter(Boolean).join('\n'),
+      fromName: t.creatorName || '',
+      link: `/inbox?task=${encodeURIComponent(t.id)}`,
+      createdAt: new Date(),
+    });
+    p.kindLabel = due ? '🚨 마감 지난 업무' : '⏰ 미처리 업무';
+    p.urgent = due;
+    items.push(p);
+  }
+  const rest = pending.slice(showN);
+  if (rest.length) {
+    const dueRest = rest.filter(isTaskDue).length;
+    items.push({
+      type: 'popup',
+      id: 'remind_rest',
+      kindLabel: dueRest ? '🚨 마감 지난 업무' : '⏰ 미처리 업무',
+      urgent: dueRest > 0,
+      title: `미처리 업무가 ${rest.length}건 더 있습니다${dueRest ? ` (마감 지남 ${dueRest}건)` : ''}`,
+      body: rest.slice(0, 5).map((t) => `· ${t.title} (마감 ${t.deadline || '미지정'})`).join('\n') + (rest.length > 5 ? `\n· 외 ${rest.length - 5}건` : ''),
+      fromName: '업무 알림',
+      link: '/inbox',
+      at: new Date().toISOString(),
+    });
+  }
+  // 아래에서 위로 쌓이므로 덜 급한 것부터 띄워 가장 급한 업무가 맨 위에 오게 한다
+  for (const p of items.reverse()) {
+    window.kis.showPopup(p);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
 
 // ── 접속 상태 기록: 웹앱은 메신저 실행 중인 교사에게 브라우저 알림을 생략한다 ──
 let presenceTimer = null;
@@ -172,6 +272,7 @@ function stopAll() {
   S.unsubs = [];
   clearInterval(dutyTimer);
   clearInterval(presenceTimer);
+  clearInterval(morningRemindTimer);
   S.roomUnsub?.();
   S.roomUnsub = null;
   S.roomsReady = false;
@@ -232,7 +333,7 @@ function startListeners() {
     for (const it of S.inbox) {
       if (!it.popped && !it.read) {
         updateDoc(doc(db, 'messenger_inbox', S.me.email, 'items', it.id), { popped: true }).catch(() => {});
-        buildPopupItem(it).then((p) => window.kis.showPopup(p));
+        buildPopupItem(it).then((p) => { if (!p.skip) window.kis.showPopup(p); });
       }
     }
     renderInbox();
@@ -243,11 +344,12 @@ function startListeners() {
 // ── 상단바 바로가기 (settings/messengerShortcuts, 시스템 관리자가 편집) ──
 // type: app = 웹앱 경로(메신저 창, 자동 로그인) / drive = 중앙 저장소 공유 드라이브 / url = 외부 링크(기본 브라우저)
 const DEFAULT_SHORTCUTS = [
-  { id: 'app', icon: '🖥️', label: 'KIS 웹앱', type: 'app', url: '/' },
+  { id: 'app', icon: 'kis', label: 'KIS 웹앱', type: 'app', url: '/' },
   { id: 'drive', icon: '📁', label: '공유 드라이브', type: 'drive', url: '' },
   { id: 'home', icon: '🏫', label: '학교 홈페이지', type: 'url', url: '' },
 ];
-const SC_ICONS = ['🖥️', '📁', '🏫', '🌐', '📅', '📚', '📝', '📊', '📢', '🍱', '🚌', '🏥', '⚽', '🎵', '🔗', '📧', '☎️', '🗂️', '✅', '⭐'];
+// 'kis' = KIS 로고 이미지(assets/logo.png), 나머지는 이모지
+const SC_ICONS = ['kis', '🖥️', '📁', '🏫', '🌐', '📅', '📚', '📝', '📊', '📢', '🍱', '🚌', '🏥', '⚽', '🎵', '🔗', '📧', '☎️', '🗂️', '✅', '⭐'];
 S.shortcuts = DEFAULT_SHORTCUTS;
 S.driveUrl = '';
 function canManageShortcuts() {
@@ -256,7 +358,7 @@ function canManageShortcuts() {
 }
 function renderShortcuts() {
   const list = S.shortcuts.filter((s) => s.type === 'drive' || s.type === 'app' || s.url);
-  $('shortcuts').innerHTML = list.map((s, i) => `<button data-sc="${i}" title="${esc(s.label)}">${esc(s.icon || '🔗')}</button>`).join('') +
+  $('shortcuts').innerHTML = list.map((s, i) => `<button data-sc="${i}" title="${esc(s.label)}">${s.icon === 'kis' ? '<img class="sc-logo" src="../assets/logo.png" alt="KIS" />' : esc(s.icon || '🔗')}</button>`).join('') +
     (S.me && canManageShortcuts() ? '<button class="gear" id="scEdit" title="바로가기 편집">⚙</button>' : '');
   $('shortcuts').querySelectorAll('[data-sc]').forEach((b) => (b.onclick = () => openShortcut(list[Number(b.dataset.sc)])));
   $('scEdit')?.addEventListener('click', editShortcuts);
@@ -279,7 +381,7 @@ function editShortcuts() {
   const draw = () => {
     body.querySelector('#scList').innerHTML = list.map((s, i) => `
       <div class="sc-row" data-i="${i}">
-        <select class="sc-icon" data-f="icon">${SC_ICONS.concat(SC_ICONS.includes(s.icon) ? [] : [s.icon || '🔗']).map((ic) => `<option ${ic === s.icon ? 'selected' : ''}>${ic}</option>`).join('')}</select>
+        <select class="sc-icon" data-f="icon">${SC_ICONS.concat(SC_ICONS.includes(s.icon) ? [] : [s.icon || '🔗']).map((ic) => `<option value="${ic}" ${ic === s.icon ? 'selected' : ''}>${ic === 'kis' ? 'KIS 로고' : ic}</option>`).join('')}</select>
         <input class="sc-label" data-f="label" value="${esc(s.label)}" placeholder="이름" />
         <select class="sc-type" data-f="type">
           <option value="url" ${s.type === 'url' ? 'selected' : ''}>링크</option>
@@ -342,7 +444,7 @@ async function openWebLink(link) {
 
 // ── 팝업에서 바로 처리할 수 있도록 내용 첨부 ──
 // 메신저 설문·의견 수합: 문항 / 웹앱 업무 요청(확인·체크·의견 작성형): 업무 정보
-const QUICK_TASK_TYPES = ['acknowledgment', 'simple_check', 'text_response'];
+const QUICK_TASK_TYPES = ['acknowledgment', 'simple_check', 'text_response', 'file_submission'];
 async function buildPopupItem(it) {
   const p = { type: it.type, id: it.id, title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
   try {
@@ -366,6 +468,10 @@ async function buildPopupItem(it) {
       const t = await getDoc(doc(db, 'department_tasks', decodeURIComponent(taskId)));
       if (t.exists()) {
         const task = t.data();
+        // 업무 요청 알림인데 이미 제출했거나·대상자가 아니거나(위임 등)·마감/완료 처리된 업무 → 팝업을 띄우지 않는다
+        if ((it.source === 'department_task' || it.source === 'department_task_update') && !isTaskStillMine(task)) p.skip = true;
+        // 마감일이 됐는데 아직 제출하지 않은 업무 → 팝업 빨강·흰색 깜빡임
+        if (isTaskStillMine(task) && isTaskDue(task)) p.urgent = true;
         const byGrade = Object.values(task.targetNames || {}).some((n) => /[1-6]학년/.test(String(n)));
         if (QUICK_TASK_TYPES.includes(task.taskType) && task.status !== 'closed' && !byGrade) {
           p.task = { id: t.id, taskType: task.taskType, description: task.description || '', deadline: task.deadline || '', submitted: !!task.submissions?.[S.me.email] };
@@ -386,7 +492,7 @@ window.kis.onPopupAction(async (a) => {
     if (!sv) throw new Error('삭제된 설문입니다.');
     await saveSurveyResponse(a.surveyId, sv, a.answers);
   } else if (a.kind === 'task') {
-    await submitWebTask(a.taskId, a.note || '');
+    await submitWebTask(a.taskId, a.note || '', a.file || null);
   } else {
     throw new Error('알 수 없는 요청입니다.');
   }
@@ -395,16 +501,28 @@ window.kis.onPopupAction(async (a) => {
   return {};
 });
 
-// 웹앱 업무 요청 제출 (웹앱 submitDepartmentTaskResponse 와 같은 형식, 확인·체크·의견 작성형만)
-async function submitWebTask(taskId, note) {
+// 웹앱 업무 요청 제출 (웹앱 submitDepartmentTaskResponse 와 같은 형식, 확인·체크·의견 작성·파일 제출형)
+// file: { name, type, data(Uint8Array) } — 팝업에서 넘어온 파일 1개 (웹앱도 제출당 파일 1개)
+async function submitWebTask(taskId, note, file = null) {
   const ref = doc(db, 'department_tasks', taskId);
   const snap = await getDoc(ref);
   if (!snap.exists()) throw new Error('존재하지 않는 업무입니다.');
   const task = snap.data();
   if (task.status === 'closed') throw new Error('마감된 업무입니다.');
+  const prev = task.submissions?.[S.me.email] || {};
+  let fileUrl = prev.fileUrl, fileName = prev.fileName;
+  if (file?.data) {
+    const safeEmail = S.me.email.replace(/[^a-zA-Z0-9]/g, '_');
+    const fref = storageRef(getStorage(fbApp, TASK_BUCKET), `department_tasks/${taskId}/${safeEmail}_${Date.now()}_${file.name}`);
+    await uploadBytes(fref, new Blob([file.data], { type: file.type || 'application/octet-stream' }), { contentType: file.type || 'application/octet-stream' });
+    fileUrl = await getDownloadURL(fref);
+    fileName = file.name;
+  }
+  if (task.taskType === 'file_submission' && !fileUrl) throw new Error('제출할 파일을 선택해 주세요.');
   const nowIso = new Date().toISOString();
   const submission = { submitterEmail: S.me.email, submitterName: S.me.name, submittedAt: nowIso, status: 'submitted' };
   if (note) submission.note = note;
+  if (fileUrl) { submission.fileUrl = fileUrl; submission.fileName = fileName || '첨부파일'; }
   const subs = { ...(task.submissions || {}), [S.me.email]: submission };
   const targets = [...new Set((task.targetEmails || []).map(lc).filter(Boolean))];
   const allDone = task.category !== 'routine' && targets.length > 0 &&
@@ -998,22 +1116,32 @@ function composeSurvey(targets) {
     <div class="row"><button class="seg active" data-k="survey">설문조사</button><button class="seg" data-k="collect">의견 수합</button></div>
     <div id="sKindHelp" class="muted small"></div>
     <label class="row" id="sAnonRow"><input type="checkbox" id="sAnon" style="width:auto" /> 익명으로 받기 <span class="muted small">(결과에 이름이 나오지 않고, 제출 후 수정할 수 없음)</span></label>
-    <label class="row hidden" id="sFileRow"><input type="checkbox" id="sAllowFiles" checked style="width:auto" /> 응답에 파일 첨부 허용 <span class="muted small">(파일당 25MB · 30일 보관)</span></label>
+    <div id="sTaskRow" class="hidden"><label>제출 방식</label>
+      <select id="sTaskType">
+        <option value="text_response">의견 작성 (글로 제출 · 메신저 팝업에서 바로 제출 가능)</option>
+        <option value="file_submission">파일 제출 (파일 1개 + 의견 · 메신저 팝업에서도 제출 가능)</option>
+      </select></div>
     <label>제목</label><input id="sTitle" />
     <label>안내</label><textarea id="sDesc" rows="3"></textarea>
-    <label>마감</label><input id="sDeadline" type="datetime-local" />
+    <label>마감</label><input id="sDeadline" type="datetime-local" /><input id="sDeadlineDate" type="date" class="hidden" />
     <div id="sQs"></div>
     <button id="sAddQ" class="small">+ 문항 추가</button>
     <button id="sSend" class="primary">발송</button>`);
   let kind = 'survey';
   const KIND_HELP = {
     survey: '선택형 문항으로 의견을 모아 보기별 인원·비율로 봅니다. 익명으로 받을 수 있습니다.',
-    collect: '사람별 의견·자료를 모읍니다. 파일을 첨부할 수 있고 마감 전까지 수정할 수 있으며, 결과를 사람별 목록으로 복사할 수 있습니다.',
+    collect: '웹앱 「나의 업무」에 업무 요청으로 등록됩니다. 받는 분은 메신저 팝업이나 웹앱에서 제출하고, 결과는 웹앱 「요청한 업무」에서 확인합니다.',
   };
   const syncKind = () => {
+    const c = kind === 'collect';
     body.querySelector('#sKindHelp').textContent = KIND_HELP[kind];
-    body.querySelector('#sAnonRow').classList.toggle('hidden', kind !== 'survey');
-    body.querySelector('#sFileRow').classList.toggle('hidden', kind !== 'collect');
+    body.querySelector('#sAnonRow').classList.toggle('hidden', c);
+    body.querySelector('#sTaskRow').classList.toggle('hidden', !c);
+    body.querySelector('#sQs').classList.toggle('hidden', c);
+    body.querySelector('#sAddQ').classList.toggle('hidden', c);
+    body.querySelector('#sDeadline').classList.toggle('hidden', c);
+    body.querySelector('#sDeadlineDate').classList.toggle('hidden', !c);
+    $('sSend').textContent = c ? '업무 요청 보내기' : '발송';
   };
   syncKind();
   const qs = [{ type: 'single', text: '', options: ['', ''] }];
@@ -1035,7 +1163,6 @@ function composeSurvey(targets) {
   body.querySelectorAll('.seg').forEach((b) => (b.onclick = () => {
     kind = b.dataset.k;
     body.querySelectorAll('.seg').forEach((x) => x.classList.toggle('active', x === b));
-    if (kind === 'collect' && qs.length === 1 && !qs[0].text) { qs[0] = { type: 'text', text: '의견을 작성해 주세요.', options: [] }; drawQs(); }
     syncKind();
   }));
   body.querySelector('#sQs').addEventListener('input', (e) => {
@@ -1055,6 +1182,7 @@ function composeSurvey(targets) {
   });
   body.querySelector('#sAddQ').onclick = () => { qs.push({ type: 'single', text: '', options: ['', ''] }); drawQs(); };
   body.querySelector('#sSend').onclick = async () => {
+    if (kind === 'collect') return sendCollectAsWebTask(targets);
     const title = $('sTitle').value.trim();
     const questions = qs.filter((q) => q.text.trim()).map((q, i) => ({ id: 'q' + (i + 1), type: q.type, text: q.text.trim(), options: q.type === 'text' ? [] : q.options.map((o) => o.trim()).filter(Boolean) }));
     if (!title || !questions.length) return alert('제목과 문항을 입력해 주세요.');
@@ -1063,14 +1191,55 @@ function composeSurvey(targets) {
     const ref = await addDoc(collection(db, 'messenger_surveys'), {
       kind, title, desc: $('sDesc').value.trim(), questions, targetEmails: targets, deadline: dl ? Timestamp.fromDate(new Date(dl)) : null,
       createdBy: S.me.email, createdByName: S.me.name, createdAt: serverTimestamp(), closed: false,
-      anonymous: kind === 'survey' && $('sAnon').checked,
-      allowFiles: kind === 'collect' && $('sAllowFiles').checked,
+      anonymous: $('sAnon').checked,
     });
     await deliver(targets, { type: kind, refId: ref.id, title, body: $('sDesc').value.trim() || `${kind === 'survey' ? '설문' : '의견 수합'}에 응답해 주세요.`, fromEmail: S.me.email, fromName: S.me.name });
     closeModal();
     S.selected.clear(); renderOrg();
     showTab('work'); setWork('mine');
   };
+}
+
+// 의견 수합 → 웹앱 부서 업무(department_tasks)로 등록 (웹앱 createDepartmentTask 와 같은 형식)
+// 받는 분 메신저에는 웹앱 업무 요청과 같은 팝업을 보내고, 결과는 웹앱 「요청한 업무」에서 본다.
+async function sendCollectAsWebTask(targets) {
+  const title = $('sTitle').value.trim();
+  const description = $('sDesc').value.trim();
+  if (!title) return alert('제목을 입력해 주세요.');
+  let deadline = $('sDeadlineDate').value;
+  if (!deadline) {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    deadline = d.toISOString().split('T')[0];
+  }
+  const taskType = $('sTaskType').value;
+  const btn = $('sSend');
+  btn.disabled = true;
+  try {
+    const taskId = `dept_task_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const nowIso = new Date().toISOString();
+    const emails = [...new Set(targets.map(lc).filter(Boolean))];
+    await setDoc(doc(db, 'department_tasks', taskId), {
+      id: taskId, title, description,
+      creatorEmail: S.me.email, creatorName: S.me.name, creatorDept: S.me.dept || '소속',
+      targetType: 'custom', targetEmails: emails,
+      targetNames: Object.fromEntries(emails.map((e) => [e, nameOf(e)])),
+      taskType, deadline, status: 'active', category: 'general',
+      submissions: {}, createdAt: nowIso, updatedAt: nowIso,
+    });
+    await deliver(emails.filter((e) => e !== S.me.email), {
+      type: 'popup', title: `[업무 요청] ${title}`,
+      body: [`요청자: ${S.me.name}${S.me.dept ? ` (${S.me.dept})` : ''}`, `마감: ${deadline}`, description].filter(Boolean).join('\n'),
+      link: `/inbox?task=${encodeURIComponent(taskId)}`,
+      fromEmail: S.me.email, fromName: S.me.name, source: 'department_task',
+    });
+    closeModal();
+    S.selected.clear(); renderOrg();
+    showTab('work'); setWork('mine');
+  } catch (e) {
+    alert('업무 요청 실패: ' + (e.message || e));
+    btn.disabled = false;
+  }
 }
 
 // 응답 저장 (메신저 창·팝업 공통)
@@ -1286,17 +1455,34 @@ async function renderWork() {
   if (S.workMode === 'todo') {
     const snap = await getDocs(query(collection(db, 'messenger_surveys'), where('targetEmails', 'array-contains', S.me.email)));
     const list = await Promise.all(snap.docs.map(async (d) => ({ id: d.id, ...d.data(), done: (await getDoc(doc(db, 'messenger_surveys', d.id, 'responses', S.me.email))).exists() })));
-    list.sort((a, b) => a.done - b.done || (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0));
-    $('bWork').textContent = list.filter((x) => !x.done && !x.closed).length || '';
-    html = list.map((s) => `<div class="item ${s.done || s.closed ? '' : 'unread'}" data-s="${s.id}">
-      <div class="body"><div class="title"><span class="kind survey">${s.kind === 'collect' ? '수합' : '설문'}</span>${esc(s.title)}</div>
-      <div class="sub">${esc(s.createdByName)} · ${s.done ? '응답 완료' : s.closed ? '마감' : '미응답'}${s.deadline ? ' · 마감 ' + fmtTime(s.deadline) : ''}</div></div></div>`).join('');
+    // 웹앱 업무 요청 중 나에게 온 것 (메신저 의견 수합 포함)
+    const tsnap = await getDocs(query(collection(db, 'department_tasks'), where('targetEmails', 'array-contains', S.me.email)));
+    const tasks = tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((t) => t.status !== 'closed').map((t) => ({
+      web: true, id: t.id, title: t.title, from: t.creatorName, deadline: t.deadline, closed: t.status === 'completed',
+      done: !!t.submissions?.[S.me.email] || Object.values(t.submissions || {}).some((x) => lc(x?.submitterEmail) === S.me.email),
+      at: new Date(t.createdAt || 0).getTime(),
+    }));
+    const all = [
+      ...list.map((s) => ({ id: s.id, title: s.title, from: s.createdByName, kind: s.kind, done: s.done, closed: s.closed, deadlineText: s.deadline ? fmtTime(s.deadline) : '', at: toDate(s.createdAt)?.getTime() || 0 })),
+      ...tasks.map((t) => ({ ...t, deadlineText: t.deadline || '' })),
+    ].filter((x) => !(x.web && x.done && x.closed));
+    all.sort((a, b) => a.done - b.done || b.at - a.at);
+    $('bWork').textContent = all.filter((x) => !x.done && !x.closed).length || '';
+    html = all.map((s) => `<div class="item ${s.done || s.closed ? '' : 'unread'}" ${s.web ? `data-t="${s.id}"` : `data-s="${s.id}"`}>
+      <div class="body"><div class="title"><span class="kind ${s.web ? 'popup' : 'survey'}">${s.web ? '업무' : s.kind === 'collect' ? '수합' : '설문'}</span>${esc(s.title)}</div>
+      <div class="sub">${esc(s.from || '')} · ${s.done ? '응답 완료' : s.closed ? '마감' : '미응답'}${s.deadlineText ? ' · 마감 ' + esc(s.deadlineText) : ''}</div></div></div>`).join('');
   } else if (S.workMode === 'mine') {
     const snap = await getDocs(query(collection(db, 'messenger_surveys'), where('createdBy', '==', S.me.email)));
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0));
-    html = list.map((s) => `<div class="item" data-r="${s.id}">
-      <div class="body"><div class="title"><span class="kind survey">${s.kind === 'collect' ? '수합' : '설문'}</span>${esc(s.title)}</div>
-      <div class="sub">대상 ${s.targetEmails.length}명 · ${s.closed ? '마감' : '진행 중'}</div></div><div class="time">${fmtTime(s.createdAt)}</div></div>`).join('');
+    const tsnap = await getDocs(query(collection(db, 'department_tasks'), where('creatorEmail', '==', S.me.email)));
+    const submittedCount = (t) => (t.targetEmails || []).filter((e) => t.submissions?.[lc(e)] || Object.values(t.submissions || {}).some((x) => lc(x?.submitterEmail) === lc(e))).length;
+    const STATUS = { active: '진행 중', completed: '전원 제출', closed: '마감' };
+    const all = [
+      ...snap.docs.map((d) => ({ id: d.id, ...d.data() })).map((s) => ({ id: s.id, title: s.title, label: s.kind === 'collect' ? '수합' : '설문', sub: `대상 ${s.targetEmails.length}명 · ${s.closed ? '마감' : '진행 중'}`, at: toDate(s.createdAt)?.getTime() || 0, created: s.createdAt })),
+      ...tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).map((t) => ({ web: true, id: t.id, title: t.title, label: '업무', sub: `제출 ${submittedCount(t)}/${(t.targetEmails || []).length}명 · ${STATUS[t.status] || t.status} · 마감 ${t.deadline || '-'}`, at: new Date(t.createdAt || 0).getTime(), created: t.createdAt })),
+    ].sort((a, b) => b.at - a.at).slice(0, 100);
+    html = all.map((s) => `<div class="item" ${s.web ? `data-t="${s.id}"` : `data-r="${s.id}"`}>
+      <div class="body"><div class="title"><span class="kind ${s.web ? 'popup' : 'survey'}">${s.label}</span>${esc(s.title)}</div>
+      <div class="sub">${esc(s.sub)}</div></div><div class="time">${fmtTime(s.created)}</div></div>`).join('');
   } else {
     const snap = await getDocs(query(collection(db, 'messenger_notes'), where('fromEmail', '==', S.me.email)));
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0)).slice(0, 100);
@@ -1312,5 +1498,7 @@ $('workList').onclick = (e) => {
   if (!el) return;
   if (el.dataset.s) openSurveyRespond(el.dataset.s);
   if (el.dataset.r) openSurveyResults(el.dataset.r);
+  // 웹앱 업무: 받는 분은 제출 창, 요청자는 제출 현황이 웹앱(자동 로그인)에서 바로 열린다
+  if (el.dataset.t) openWebLink(`/inbox?task=${encodeURIComponent(el.dataset.t)}`);
   if (el.dataset.n) openNoteStatus(el.dataset.n);
 };

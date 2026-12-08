@@ -29,13 +29,47 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+// 창 안에 이미 [닫기]/[취소] 버튼이 있으면 우상단 X 버튼을 자동으로 숨긴다 (중복 닫기 버튼 방지 — 전역 UI 표준).
+// 닫기 수단이 X뿐인 창에서는 X를 그대로 보여 준다. hideCloseButton: 항상 숨김 / showCloseButton: 항상 표시.
+// 첫 화면에서 X가 잠깐 보였다 사라지는 깜빡임 방지 (브라우저에서는 layout effect)
+const useIsoLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+const OWN_CLOSE_LABELS = new Set(['닫기', '취소', 'close', 'cancel', 'đóng', 'hủy'])
+function hasOwnCloseButton(root: HTMLElement): boolean {
+  const buttons = root.querySelectorAll<HTMLElement>('button:not([data-dialog-x]), [role="button"]:not([data-dialog-x])')
+  for (const b of Array.from(buttons)) {
+    const label = (b.textContent || '').replace(/\s+/g, '').toLowerCase()
+    if (OWN_CLOSE_LABELS.has(label)) return true
+  }
+  return false
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
+    showCloseButton?: boolean;
     container?: HTMLElement | null;
   }
->(({ className, children, hideCloseButton, container, ...props }, ref) => {
+>(({ className, children, hideCloseButton, showCloseButton, container, ...props }, ref) => {
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const setRefs = React.useCallback((node: HTMLDivElement | null) => {
+    contentRef.current = node
+    if (typeof ref === 'function') ref(node)
+    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
+  }, [ref])
+  // 내용 변화(탭 전환·단계 이동 등)에 따라 자체 닫기 버튼 유무를 다시 판단
+  const [ownClose, setOwnClose] = React.useState(false)
+  useIsoLayoutEffect(() => {
+    if (hideCloseButton || showCloseButton) return
+    const node = contentRef.current
+    if (!node) return
+    const check = () => setOwnClose(hasOwnCloseButton(node))
+    check()
+    const mo = new MutationObserver(check)
+    mo.observe(node, { childList: true, subtree: true, characterData: true })
+    return () => mo.disconnect()
+  })
+  const showX = showCloseButton || (!hideCloseButton && !ownClose)
   // 브라우저 전체화면(Fullscreen API) 활성화 시 모달이 전체화면 뒤로 가려지는 문제 원천 차단
   const [mountNode, setMountNode] = React.useState<HTMLElement | undefined>(() => {
     if (container) return container;
@@ -68,7 +102,7 @@ const DialogContent = React.forwardRef<
     <DialogPortal container={mountNode}>
       <DialogOverlay />
       <DialogPrimitive.Content
-        ref={ref}
+        ref={setRefs}
         className={cn(
           "fixed left-[50%] top-[50%] z-[99999] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
           className
@@ -76,8 +110,8 @@ const DialogContent = React.forwardRef<
         {...props}
       >
         {children}
-        {!hideCloseButton && (
-          <DialogPrimitive.Close className="absolute right-4 top-4 z-50 rounded-md p-1 opacity-70 ring-offset-background transition-all hover:opacity-100 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground cursor-pointer">
+        {showX && (
+          <DialogPrimitive.Close data-dialog-x="" className="absolute right-4 top-4 z-50 rounded-md p-1 opacity-70 ring-offset-background transition-all hover:opacity-100 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground cursor-pointer">
             <X className="h-4 w-4 text-slate-700" />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
