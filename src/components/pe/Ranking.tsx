@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { calculateRanks } from '@/lib/services/peService';
+import { getLevelEvaluationLabel } from '@/lib/pe/paps';
 import { Student, MeasurementItem, MeasurementRecord, SportsClub } from '@/lib/pe/types';
 import {
   Card,
@@ -76,7 +77,9 @@ function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingP
         return {
           rank: rankInfo.rank,
           name: student?.name || '알 수 없음',
-          value: `${rankInfo.value}${item.unit}`,
+          value: item.recordType === 'level'
+            ? `${rankInfo.value}${item.unit} (${getLevelEvaluationLabel(rankInfo.value)})`
+            : `${rankInfo.value}${item.unit}`,
           grade: student?.grade,
           classNum: student?.classNum
         };
@@ -220,11 +223,7 @@ export default function Ranking({
               studentNum: student.studentNum,
               value:
                 itemInfo.recordType === "level"
-                  ? rankInfo.value === 1
-                    ? "상"
-                    : rankInfo.value === 2
-                    ? "중"
-                    : "하"
+                  ? `${rankInfo.value}${itemInfo.unit} (${getLevelEvaluationLabel(rankInfo.value)})`
                   : `${rankInfo.value}${itemInfo.unit}`,
             };
           })

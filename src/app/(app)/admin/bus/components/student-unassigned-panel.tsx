@@ -58,9 +58,9 @@ export const StudentUnassignedPanel = ({
             });
 
             // 시각적 하이라이트 효과 (강조 링 및 배경 펄스)
-            firstCard.style.outline = '2px solid #6366f1';
+            firstCard.style.outline = '2px solid #0e6eb8';
             firstCard.style.borderRadius = '8px';
-            firstCard.style.backgroundColor = '#eef2ff';
+            firstCard.style.backgroundColor = '#eef6fc';
             firstCard.style.transition = 'all 0.3s ease';
             setTimeout(() => {
                 if (firstCard) {

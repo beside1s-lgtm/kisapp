@@ -12,7 +12,6 @@ import {
   getTeacherAssignments,
   saveTeacherAssignmentsBulk,
   routePendingHandoversToSuccessors,
-  triggerHandoverNotice,
   buildFacultyHandoverStatusList,
   filterValidHandoverFaculty,
   resolveFacultyDepartment,
@@ -27,6 +26,7 @@ import {
   CURRENT_SCHOOL_YEAR
 } from '@/lib/services/handoverService';
 import { AcademicHeadStagingCard } from './AcademicHeadStagingCard';
+import { HandoverNoticeSendDialog } from './admin/HandoverNoticeSendDialog';
 import {
   HandoverFeedbackDialog,
   HandoverFeedbackMode,
@@ -102,13 +102,6 @@ export function HandoverAdminView({
 
   // 팝업 발송 모달 상태
   const [isNoticeDialogOpen, setIsNoticeDialogOpen] = useState(false);
-  const [noticeTitle, setNoticeTitle] = useState(
-    `[학년 말 인수인계] ${year}학년도 업무 인수인계서 작성 요청`
-  );
-  const [noticeMessage, setNoticeMessage] = useState(
-    `${year}학년도 학년 말 교원 업무 인수인계를 진행합니다. 일년간 기안기로 작성된 업무 기록을 불러와 시기별로 정리하고 전년도 업무 폴더를 연결하여 기한 내 제출해 주시기 바랍니다.`
-  );
-  const [isSendingNotice, setIsSendingNotice] = useState(false);
   const [isRouting, setIsRouting] = useState(false);
   const [isSavingAssignments, setIsSavingAssignments] = useState(false);
 
@@ -202,35 +195,6 @@ export function HandoverAdminView({
   useEffect(() => {
     loadData();
   }, [year, org]);
-
-  // 공지 팝업 일괄 발송
-  const handleSendNotice = async () => {
-    if (isLocked) {
-      toast({
-        variant: 'destructive',
-        title: '팝업 발송 불가',
-        description: '현재 인수인계가 마감(잠김)되어 있어 팝업을 발송할 수 없습니다. 상단의 [인수인계 잠김 (열기)] 버튼으로 먼저 잠금을 해제해 주세요.',
-      });
-      return;
-    }
-    setIsSendingNotice(true);
-    try {
-      await triggerHandoverNotice(
-        { title: noticeTitle, message: noticeMessage, year },
-        currentUserProfile
-      );
-      toast({
-        title: '팝업 발송 완료',
-        description: '전 교원을 대상으로 학년 말 인수인계 작성 요청 팝업이 활성화되었습니다. 미제출 교원은 접속 시 팝업이 표출됩니다.',
-      });
-      setIsNoticeDialogOpen(false);
-    } catch (err) {
-      console.error('send notice error:', err);
-      toast({ variant: 'destructive', description: '팝업 발송 중 오류가 발생했습니다.' });
-    } finally {
-      setIsSendingNotice(false);
-    }
-  };
 
   // 대기 인계서 자동 라우팅 실행
   const handleAutoRoute = async () => {
@@ -695,6 +659,11 @@ export function HandoverAdminView({
                               완료
                             </Badge>
                           )}
+                          {row.status === 'SUBMITTED' && (
+                            <div className="mt-1 text-[10px] font-bold text-[#0E6EB8] whitespace-nowrap" title="이 교원이 제출한 업무 인수인계서 건수">
+                              {row.submittedDocCount || 1}건 제출
+                            </div>
+                          )}
                           {row.status === 'UNSUBMITTED' && (
                             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 font-bold text-[10px] px-2 py-0.5">
                               미제출
@@ -963,73 +932,14 @@ export function HandoverAdminView({
         </Card>
       )}
 
-      {/* 3. 공지 팝업 발송 모달 */}
-      <Dialog open={isNoticeDialogOpen} onOpenChange={setIsNoticeDialogOpen}>
-        <DialogContent className="max-w-md p-5 bg-white border border-[#0E6EB8]/30 rounded-2xl shadow-xl">
-          <DialogHeader className="space-y-1.5 pb-2 border-b">
-            <div className="flex items-center gap-1.5">
-              <BellRing className="w-4 h-4 text-[#0E6EB8] animate-pulse" />
-              <Badge className="bg-[#0E6EB8] text-white font-bold text-xs">{year}학년도</Badge>
-            </div>
-            <DialogTitle className="text-sm sm:text-base font-bold text-slate-900">
-              전 교원 인수인계서 작성 요청 팝업 발송
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              발송 시 모든 교직원이 앱에 접속할 때 인수인계서 작성 팝업이 뜨며, 제출할 때까지 계속 표출됩니다.
-            </DialogDescription>
-          </DialogHeader>
-
-          {isLocked && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#C30D23] flex items-center gap-2 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>현재 인수인계가 <strong>마감(잠김)</strong> 상태입니다. 잠금을 해제해야 팝업을 발송할 수 있습니다.</span>
-            </div>
-          )}
-
-          <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">공지 제목</Label>
-              <Input
-                value={noticeTitle}
-                onChange={e => setNoticeTitle(e.target.value)}
-                className="h-8 text-xs bg-white border-slate-300 font-semibold"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">공지 및 안내 메시지</Label>
-              <Textarea
-                value={noticeMessage}
-                onChange={e => setNoticeMessage(e.target.value)}
-                rows={4}
-                className="text-xs bg-white resize-none border-slate-300"
-              />
-            </div>
-          </div>
-
-          <DialogFooter className="pt-2 border-t flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsNoticeDialogOpen(false)}
-              className="h-8 text-xs"
-            >
-              취소
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSendNotice}
-              disabled={isSendingNotice || isLocked}
-              className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 disabled:opacity-50"
-            >
-              {isSendingNotice ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              <span>작성 요청 팝업 발송하기</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* 3. 학년 말 인수인계 알림 팝업 발송 모달 (업무·비품 통합 — 비품 탭 [팝업 발송]과 같은 창) */}
+      <HandoverNoticeSendDialog
+        open={isNoticeDialogOpen}
+        onOpenChange={setIsNoticeDialogOpen}
+        year={year}
+        isLocked={isLocked}
+        currentUserProfile={currentUserProfile}
+      />
 
       {/* 4. 인계서 반려 모달 */}
       <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>

@@ -1447,6 +1447,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
         onToggleFixed={handleToggleFixed}
         onStartMove={handleStartMove}
         onClearSeat={handleClearSeat}
+        showAttendanceSelect
+        userEmail={userEmail}
       />
       {/* ─── 칭찬 성장 등급 승급 축하 순차 팝업 모달 ─── */}
       <PraisePromotionModal classKey={classKey} />

@@ -1,5 +1,7 @@
 'use client';
 
+import { cn } from '@/lib/utils';
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Dialog,
@@ -77,6 +79,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { getHandoverDeadlineInfo } from '@/lib/handover/handoverDeadline';
 
 const PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_PERIOD_OPTIONS];
 
@@ -89,6 +92,11 @@ interface HandoverPopupModalProps {
   defaultDuty?: string | null;
   remainingDuties?: string[];
   onSubmittedSuccess?: () => void;
+  /**
+   * 메신저 작성 전용 창(/handover-write) 탭 화면에 끼워 넣을 때: 배경 가림막 없이 상단 탭바 아래에 고정 표시.
+   * 기본값(false)은 기존 웹 로그인 팝업 동작 그대로.
+   */
+  embedded?: boolean;
 }
 
 export function HandoverPopupModal({
@@ -100,9 +108,11 @@ export function HandoverPopupModal({
   defaultDuty,
   remainingDuties = [],
   onSubmittedSuccess,
+  embedded = false,
 }: HandoverPopupModalProps) {
   const { toast } = useToast();
   const year = notice.year || CURRENT_SCHOOL_YEAR;
+  const deadlineInfo = getHandoverDeadlineInfo(notice.deadline);
 
   const [loadedOrg, setLoadedOrg] = useState<Partial<OrgStructure> | null>(null);
   const [driveConfig, setDriveConfig] = useState<GoogleDriveConfig | null>(null);
@@ -648,18 +658,34 @@ export function HandoverPopupModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal={!embedded}>
       <DialogContent 
-        className="max-w-2xl max-h-[88vh] overflow-y-auto p-5 bg-white border border-indigo-200 rounded-2xl shadow-2xl"
+        className={cn(
+          'max-w-2xl max-h-[88vh] overflow-y-auto p-5 bg-white border border-indigo-200 rounded-2xl shadow-2xl',
+          deadlineInfo?.urgent && 'border-2 border-[#C30D23] ring-4 ring-rose-300/70',
+          // 메신저 작성 창: 창 너비에 맞춰 넓히고, grid 단일 열을 minmax(0,1fr) 로 고정해 가로 스크롤 차단
+          embedded && 'top-[64px] translate-y-0 max-h-[calc(100vh-76px)] z-[40] data-[state=open]:slide-in-from-top-0 w-[calc(100vw-24px)] max-w-5xl grid-cols-1 overflow-x-hidden'
+        )}
         onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={embedded ? (e) => e.preventDefault() : undefined}
         hideCloseButton={true}
       >
         <DialogHeader className="space-y-1.5 pb-3 border-b">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge className="bg-indigo-600 text-white font-bold text-xs gap-1 px-2.5 py-0.5">
               <BellRing className="w-3.5 h-3.5 animate-pulse" />
               {year}학년도 학년 말 인수인계
             </Badge>
+            {deadlineInfo && (
+              <Badge
+                className={cn(
+                  'font-bold text-xs whitespace-nowrap',
+                  deadlineInfo.urgent ? 'bg-[#C30D23] text-white animate-pulse' : 'bg-slate-100 text-slate-700 border border-slate-300'
+                )}
+              >
+                제출 기한 {notice.deadline} · {deadlineInfo.label}
+              </Badge>
+            )}
 
             {status === 'REJECTED' ? (
               <Badge variant="destructive" className="font-bold text-xs">반려됨 (재제출 필요)</Badge>

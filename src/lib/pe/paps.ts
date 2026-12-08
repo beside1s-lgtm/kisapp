@@ -489,16 +489,25 @@ export function calculatePapsScore(item: string, student: Student, value: number
     return Math.round(Math.max(0, Math.min(20, score)));
 }
 
+export type LevelEvaluationLabel = '잘함' | '보통' | '노력요함';
+
+export function getLevelEvaluationLabel(value: number): LevelEvaluationLabel {
+  const rounded = Math.round(value);
+  if (rounded >= 3) return '잘함';
+  if (rounded === 2) return '보통';
+  return '노력요함';
+}
+
 export function getCustomItemGrade(item: MeasurementItem, value: number): number | null {
   if (item.isPaps || item.recordType === 'time') {
     return null;
   }
   
   if (item.recordType === 'level') {
-    if(value === 1) return 1;
-    if(value === 2) return 3; // '중'을 3등급으로 매핑
-    if(value === 3) return 5; // '하'를 5등급으로 매핑
-    return null;
+    const rounded = Math.round(value);
+    if (rounded >= 3) return 1; // '잘함'을 1등급 상당으로 매핑
+    if (rounded === 2) return 3; // '보통'을 3등급 상당으로 매핑
+    return 5; // '노력요함'을 5등급 상당으로 매핑
   }
   
   if (!item.goal) return null;
@@ -520,10 +529,10 @@ export function normalizePapsRecord(grade: number, value: number, item: string, 
 
 export function normalizeCustomRecord(item: MeasurementItem, value: number): number {
     if (item.recordType === 'level') {
-        if (value === 1) return 100;
-        if (value === 2) return 75;
-        if (value === 3) return 50;
-        return 0;
+        const rounded = Math.round(value);
+        if (rounded >= 3) return 100;
+        if (rounded === 2) return 75;
+        return 50;
     }
     
     if (!item.goal || item.goal === 0 || item.recordType === 'time') {

@@ -359,3 +359,61 @@ UI 스크롤 덜컹거림, 상단 틈새 내용 비침, 테이블 헤더 겹침 
 
 
 
+
+## 16. [KIS 메신저] 업무 요청 알림 및 팝업 처리 표준 (모든 신규 업무 기능 필수)
+
+1. **교직원·강사에게 무언가를 요청/독려/통보하는 모든 기능은 메신저 팝업을 함께 발송한다**:
+   - `@/lib/services/messengerService`의 `sendMessengerPopup(수신자이메일[], { title, body, link, fromEmail, fromName, source })`를 호출한다.
+   - 이메일·웹 팝업·토스트만으로 끝내지 않는다. (토스트만 띄우고 실제 발송이 없는 '가짜 발송' 금지)
+   - 발송 실패가 본 업무 저장을 막지 않도록 `try/catch` 또는 `.catch()`로 격리한다.
+2. **`link`는 수신자가 그 업무를 바로 처리하는 웹앱 화면의 경로로 지정한다**:
+   - 목록이 아니라 해당 건으로 바로 열리는 경로를 우선한다 (예: `/documents/{id}`, `/inbox?task={id}`).
+   - 팝업의 [바로가기]는 이 경로를 메신저 창에서 자동 로그인 상태로 연다 (`/messenger-auth`). 해당 페이지는 쿼리 파라미터만으로 대상 건이 열리도록 만든다.
+3. **간단한 응답형 업무는 팝업 안에서 처리 가능하게 한다**:
+   - 확인/체크/의견 작성처럼 짧은 응답은 메신저 팝업의 [바로 처리]로 제출된다 (현재: 메신저 설문·의견 수합, 부서 업무 `acknowledgment`/`simple_check`/`text_response`).
+   - 새 응답형 업무를 만들면 메신저 `renderer/app.js`의 `buildPopupItem`·`onPopupAction`과 `popup.html`에 처리 양식을 추가하고, 웹앱과 같은 데이터 형식으로 저장한다.
+4. **`source`에는 기능 식별자를 넣는다** (예: `handover`, `safety_reminder`, `department_task`, `approval_pending`).
+
+---
+
+## 17. [프로젝트 구조] 폴더 구성 및 파일 배치 규칙
+
+1. **루트 디렉토리 역할 분리**:
+   - `src/`: Next.js 웹 애플리케이션 소스 코드 루트
+   - `messenger/`: Electron 기반 KIS 메신저 데스크톱 앱
+   - `public/`: 정적 리소스 (이미지, 아이콘, 폰트 등)
+   - `docs/`: 프로젝트 설계 및 아키텍처 문서 (`blueprint.md` 등)
+   - `scripts/`: 데이터 마이그레이션·검증·시드용 유틸리티 스크립트
+   - `.agent/`: AI 에이전트 전용 스킬(`skills/`) 및 설정
+
+2. **라우팅 계층 (`src/app/`) — 레이아웃·사용자군별 격리**:
+   - `src/app/(app)/`: 교직원·관리자 내부 포털 (`MainLayout` 적용 — 전자결재, `admin/`, `teacher/`, 각종 대장)
+   - `src/app/parents/` 및 `src/app/(parents)/`: 학부모 전용 포털 (`ParentsLayout` 적용)
+   - `src/app/(auth)/`: 로그인 등 인증 전용 라우트
+   - `src/app/teacher/bus/`, `src/app/messenger-auth/`, `src/app/attendance/share/` 등: `MainLayout` 없이 단독 뷰로 렌더링되는 전용 화면
+   - `src/app/api/`: Next.js 서버 API Route Handlers (`drive`, `messenger`, `afterschool`, `time` 등)
+   - **원칙**: `page.tsx`는 라우트 진입점과 최상위 상태 조율에만 집중하고, 세부 UI는 `src/components/<domain>/`로, 비즈니스 로직은 `src/lib/`로 분리한다. (예외적 소규모 모달은 해당 라우트 하위 `components/` 허용)
+
+3. **UI 컴포넌트 계층 (`src/components/`) — 도메인 격리 및 선제적 모듈화**:
+   - `src/components/ui/`: Shadcn/Radix 기반 공통 원자 UI (`kebab-case.tsx`)
+   - `src/components/layout/`: 전역 셸(`MainLayout`, `AppLayout`, 헤더, 사이드바)
+   - `src/components/<domain>/`: 도메인별 컴포넌트 격리 (`pe`, `health`, `afterschool`, `bus`, `teacher`, `handover`, `safety`, `settings`, `document-form`, `document-view`, `graduation`, `volunteer` 등)
+   - **서브 기능 분리**: 단일 파일이 300~400줄 이상 커지는 경우 `src/components/<domain>/<feature-name>/` 하위 폴더를 만들어 탭·테이블·다이얼로그 단위로 선제 분리한다. (예: `pe/measurement-management/`, `health/disease-surveillance/`, `teacher/homeroom/`)
+   - **격리 원칙**: 타 도메인 컴포넌트나 `layout/`, `ui/` 폴더의 공통 컴포넌트를 특정 페이지 목적만으로 임의 수정하지 않는다.
+
+4. **비즈니스 로직·서비스 계층 (`src/lib/`)**:
+   - `src/lib/services/`: Firestore CRUD 및 외부 서비스 연동 (`*Service.ts`, camelCase 명명)
+   - `src/lib/types/`: 도메인 공용 TypeScript 모델 및 인터페이스
+   - `src/lib/server/`: Firebase Admin SDK, Google Auth 등 **서버 전용** 모듈 (클라이언트 컴포넌트에서 직접 import 금지)
+   - `src/lib/<domain>/`: 도메인 특화 순수 로직, 계산 엔진, 어댑터 (`pe`, `kisbus`, `afterschool`, `handover`, `absence`, `safety`, `drive`, `students`, `teachers`, `utils`)
+
+5. **보조 계층 (`src/` 직속 공용 폴더)**:
+   - `src/hooks/`: 커스텀 React Hooks (`use-*.ts`, `use-*.tsx`)
+   - `src/contexts/`: 전역 React Context (`*-context.tsx`)
+   - `src/locales/`: 다국어 리소스 (`ko`, `en`, `vi`)
+   - `src/types/`: 외부 라이브러리 타입 선언(`*.d.ts`) 등 전역 타입 보강
+   - `src/ai/`: Genkit 등 AI 플로우(`flows/`)
+
+6. **파일명 및 문서 동기화 원칙**:
+   - 서비스/유틸/훅 파일은 각각 `*Service.ts`(camelCase), `use-*.ts`(kebab-case), UI 원자 컴포넌트(`ui/`)는 `kebab-case.tsx`, 도메인 컴포넌트는 `PascalCase.tsx` 또는 `kebab-case.tsx`(기존 도메인 폴더 관례 따름)로 통일한다.
+   - 폴더 또는 파일의 신설·이동·삭제·분리 작업이 발생하면 마무리 단계에서 반드시 [FILEMAP.md](file:///c:/myapp/kisapp/FILEMAP.md)를 즉시 갱신한다.

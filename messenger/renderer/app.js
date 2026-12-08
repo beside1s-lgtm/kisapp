@@ -112,6 +112,158 @@ function runTaskReminder() {
   // 아침 알림 시각 이후에 접속해 이미 알렸으면, 그날 아침 알림은 다시 띄우지 않는다
   if (now.getHours() * 60 + now.getMinutes() >= MORNING_REMIND_MIN) localStorage.setItem(remindDayKey(), ymdLocal(now));
   remindPendingTasks().catch((e) => console.warn('미처리 업무 알림 실패:', e));
+  // 인수인계 작성 요청: 수신함 팝업이 먼저 뜰 수 있도록 조금 늦게 검사 (같은 접속에서 이미 띄웠으면 생략)
+  setTimeout(() => remindPendingHandover().catch((e) => console.warn('인수인계 알림 실패:', e)), 4000);
+}
+
+// ── 인수인계서 작성 요청 재알림 ─────────────────────────
+// 웹앱 교무부장 [팝업 발송]으로 공지가 켜져 있고(잠금 아님), 내가 대상 교원인데 아직 제출하지 않았으면 팝업.
+// 제출 판정은 웹앱 교무부장 명렬표와 같음: 제출 완료(작성자 수정 불가 상태) 문서가 1건이라도 있으면 완료.
+const HANDOVER_EDITABLE = ['DRAFT', 'REJECTED', 'REVISION_REQUESTED'];
+let handoverPopupShownThisSession = false;
+async function getMyPendingHandoverNotice() {
+  if (!S.me) return null;
+  const ns = await getDoc(doc(db, 'settings', 'handover_notice'));
+  if (!ns.exists()) return null;
+  const n = ns.data();
+  if (!n.active) return null;
+  const year = n.year;
+  const lock = await getDoc(doc(db, 'settings', `handover_lock_${year}`)).catch(() => null);
+  if (lock?.exists() && lock.data().isLocked) return null;
+  const me = S.me.email;
+  if (n.recipientEmails?.length && !n.recipientEmails.map(lc).includes(me)) return null;
+  if (n.eligibleEmails?.length && !n.eligibleEmails.map(lc).includes(me)) return null;
+  if (!n.eligibleEmails?.length && !n.recipientEmails?.length) return null; // 대상 목록 없는 옛 공지는 메신저에서 띄우지 않음
+  const ds = await getDocs(query(collection(db, 'handover_documents'), where('authorEmail', '==', me)));
+  const submitted = ds.docs.map((d) => d.data()).some((d) => !d.isFixture && d.year === year && d.status && !HANDOVER_EDITABLE.includes(d.status));
+  return submitted ? null : n;
+}
+// 내가 차년도 인수자로 지정됐는데 아직 확인·서명하지 않은 인계서 (웹앱 isHandoverAwaitingSuccessorSignature 와 같은 기준, 잠금 시 제외)
+const HANDOVER_SUCCESSOR_QUEUE = ['SUBMITTED_WAITING_ACADEMIC_HEAD', 'SUBMITTED_WAITING_SUCCESSOR', 'ASSIGNED_TO_SUCCESSOR'];
+let successorPopupShownThisSession = false;
+async function getMyUncheckedSuccessorHandovers() {
+  if (!S.me) return [];
+  const ds = await getDocs(query(collection(db, 'handover_documents'), where('targetSuccessorEmail', '==', S.me.email)));
+  const list = ds.docs.map((d) => d.data()).filter((d) => !d.isFixture && !d.successorChecked && HANDOVER_SUCCESSOR_QUEUE.includes(d.status));
+  if (!list.length) return [];
+  const year = list[0].year;
+  const lock = await getDoc(doc(db, 'settings', `handover_lock_${year}`)).catch(() => null);
+  if (lock?.exists() && lock.data().isLocked) return [];
+  return list;
+}
+async function remindSuccessorHandover() {
+  if (successorPopupShownThisSession) return;
+  const list = await getMyUncheckedSuccessorHandovers();
+  if (!list.length || successorPopupShownThisSession) return;
+  successorPopupShownThisSession = true;
+  const duties = [...new Set(list.map((d) => d.primaryDuty).filter(Boolean))];
+  window.kis.showPopup({
+    type: 'popup',
+    id: 'remind_handover_successor',
+    kindLabel: '⏰ 인수 확인 대기',
+    title: `[인수 확인 요청] 업무 인수인계서 ${list.length}건`,
+    body: `인계받을 인수인계서를 확인하고 서명해 주세요.
+인수 업무: ${duties.join(', ') || '-'}
+확인을 마칠 때까지 메신저를 켤 때마다 알려 드립니다.`,
+    fromName: '인수인계 알림',
+    link: '/handover-write?type=receive',
+    linkLabel: '인수 확인하기',
+    at: new Date().toISOString(),
+  });
+}
+// ── 비품 인계서 (학급·특별실) — 업무 인수인계와 같은 절차 ──
+// 작성 요청: settings/fixture_handover_notice 가 켜져 있고 내가 대상인데 제출한 비품 인계서가 없으면 팝업
+// 인수 확인: 내가 인수자로 지정된 비품 인계서 중 아직 확인·서명하지 않은 것이 있으면 팝업
+const FIXTURE_EDITABLE = ['DRAFT', 'REJECTED'];
+let fixtureSuccessorPopupShownThisSession = false;
+async function isHandoverLocked(year) {
+  const lock = await getDoc(doc(db, 'settings', `handover_lock_${year}`)).catch(() => null);
+  return !!(lock?.exists() && lock.data().isLocked);
+}
+async function getMyPendingFixtureNotice() {
+  if (!S.me) return null;
+  const ns = await getDoc(doc(db, 'settings', 'fixture_handover_notice'));
+  if (!ns.exists()) return null;
+  const n = ns.data();
+  if (!n.active || (await isHandoverLocked(n.year))) return null;
+  const me = S.me.email;
+  if (n.recipientEmails?.length && !n.recipientEmails.map(lc).includes(me)) return null;
+  if (!n.eligibleEmails?.map(lc).includes(me)) return null;
+  const ds = await getDocs(query(collection(db, 'handover_documents'), where('authorEmail', '==', me)));
+  const submitted = ds.docs.map((d) => d.data()).some((d) => d.isFixture && d.year === n.year && d.status && !FIXTURE_EDITABLE.includes(d.status));
+  return submitted ? null : n;
+}
+async function getMyUncheckedFixtures() {
+  if (!S.me) return [];
+  const ds = await getDocs(query(collection(db, 'handover_documents'), where('successorEmail', '==', S.me.email)));
+  const list = ds.docs.map((d) => d.data()).filter((d) => d.isFixture && d.status === 'SUBMITTED_WAITING_SUCCESSOR' && !d.successorChecked);
+  if (!list.length || (await isHandoverLocked(list[0].year))) return [];
+  return list;
+}
+const fixtureRoom = (d) => (d.type === 'CLASSROOM' ? `${d.grade || '?'}학년 ${d.classNum || '?'}반` : d.roomName || '특별실');
+async function remindFixtureHandover() {
+  // 비품 인계서 작성 요청은 업무 인수인계서와 합쳐 remindPendingHandover 에서 1건으로 알린다
+  if (!fixtureSuccessorPopupShownThisSession) {
+    const list = await getMyUncheckedFixtures();
+    if (list.length && !fixtureSuccessorPopupShownThisSession) {
+      fixtureSuccessorPopupShownThisSession = true;
+      window.kis.showPopup({
+        type: 'popup', id: 'remind_fixture_successor', kindLabel: '⏰ 비품 인수 확인 대기',
+        title: `[비품 인수 확인 요청] 비품 인계서 ${list.length}건`,
+        body: `인계받을 비품 인계서를 확인하고 서명해 주세요.
+인수 학급·특별실: ${[...new Set(list.map(fixtureRoom))].join(', ')}
+확인을 마칠 때까지 메신저를 켤 때마다 알려 드립니다.`,
+        fromName: '인수인계 알림', link: '/handover-write?type=fixture-receive', linkLabel: '인수 확인하기', at: new Date().toISOString(),
+      });
+    }
+  }
+}
+
+// 인수인계서 제출 기한 판정 (웹앱 src/lib/handover/handoverDeadline.ts 와 같은 기준: D-1 부터 임박 → 깜빡임)
+function handoverDeadlineInfo(deadline) {
+  if (!deadline || !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return null;
+  const [y, m, d] = deadline.split('-').map(Number);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const daysLeft = Math.round((new Date(y, m - 1, d).getTime() - today) / 86400000);
+  const label = daysLeft > 0 ? `D-${daysLeft}` : daysLeft === 0 ? '오늘 마감' : `마감 ${-daysLeft}일 지남`;
+  return { daysLeft, label, urgent: daysLeft <= 1 };
+}
+
+// 업무·비품 인수인계서 통합 작성 요청: 둘 중 하나라도 미제출이면 팝업 1건 (작성 창에서 탭으로 선택)
+async function getMyPendingHandoverWrite() {
+  const [duty, fixture] = await Promise.all([
+    getMyPendingHandoverNotice().catch(() => null),
+    getMyPendingFixtureNotice().catch(() => null),
+  ]);
+  if (!duty && !fixture) return null;
+  return {
+    notice: duty || fixture,
+    label: duty && fixture ? '업무 인수인계서 · 비품 인계서' : duty ? '업무 인수인계서' : '비품 인계서',
+    link: duty ? '/handover-write' : '/handover-write?tab=fixture',
+  };
+}
+
+async function remindPendingHandover() {
+  remindSuccessorHandover().catch((e) => console.warn('인수 확인 알림 실패:', e));
+  setTimeout(() => remindFixtureHandover().catch((e) => console.warn('비품 인수인계 알림 실패:', e)), 600);
+  if (handoverPopupShownThisSession) return;
+  const w = await getMyPendingHandoverWrite();
+  if (!w || handoverPopupShownThisSession) return;
+  handoverPopupShownThisSession = true;
+  const dl = handoverDeadlineInfo(w.notice.deadline);
+  window.kis.showPopup({
+    type: 'popup',
+    id: 'remind_handover',
+    kindLabel: dl?.urgent ? '🚨 인수인계서 마감 임박' : '⏰ 인수인계서 미제출',
+    title: `[${dl?.urgent ? (dl.daysLeft > 0 ? `마감 임박 ${dl.label}` : dl.label) : '미제출'}] ${w.notice.title || '학년 말 인수인계서 작성 요청'}`,
+    urgent: !!dl?.urgent,
+    body: `${w.notice.message || ''}\n\n미제출: ${w.label}${dl ? `\n제출 기한: ${w.notice.deadline} (${dl.label})` : ''}\n요청: ${w.notice.requestedByName || '교무부장'} · 모두 제출할 때까지 메신저를 켤 때마다 알려 드립니다.`,
+    fromName: w.notice.requestedByName || '',
+    link: w.link,
+    linkLabel: '인수인계서 작성',
+    at: new Date().toISOString(),
+  });
 }
 
 // ── 매일 아침 미처리 업무 재알림: 메신저를 켜 둔 채로 지내는 교사에게도 평일 08:30 에 다시 알린다 ──
@@ -127,6 +279,10 @@ function startMorningTaskReminder() {
     if (dow === 0 || dow === 6) return; // 주말 제외
     if (now.getHours() * 60 + now.getMinutes() < MORNING_REMIND_MIN) return;
     if (localStorage.getItem(remindDayKey()) === ymdLocal(now)) return; // 오늘 이미 알림
+    // 인수인계 미제출·인수 미확인도 매일 아침 다시 알린다 (기한 임박 시 깜빡임)
+    handoverPopupShownThisSession = false;
+    successorPopupShownThisSession = false;
+    fixtureSuccessorPopupShownThisSession = false;
     runTaskReminder();
   };
   morningRemindTimer = setInterval(tick, 60 * 1000);
@@ -141,6 +297,8 @@ function isTaskSubmittedByMe(task) {
   return !!subs[S.me.email] || Object.values(subs).some((x) => lc(x?.submitterEmail) === S.me.email);
 }
 // 지금도 내가 처리해야 하는 업무인가: 대상자에 포함 + 미제출 + 마감(closed)·요청자 완료 확인 전
+// 웹앱 '나의 업무'에서 내 목록에서 숨긴 완료 업무 (hiddenBy) — 메신저 업무 탭에서도 제외
+const isHiddenByMe = (task) => (task.hiddenBy || []).some((e) => lc(e) === S.me.email);
 function isTaskStillMine(task) {
   const assigned = (task.targetEmails || []).some((e) => lc(e) === S.me.email);
   return assigned && task.status !== 'closed' && !task.requesterConfirmedAt && !isTaskSubmittedByMe(task);
@@ -462,6 +620,31 @@ async function buildPopupItem(it) {
           };
         }
       }
+    }
+    // 인수인계서 작성 요청(업무·비품 통합): 둘 다 제출했거나 대상이 아니거나 공지가 꺼졌으면 띄우지 않는다
+    if (it.source === 'handover' || it.source === 'fixture_handover') {
+      const w = await getMyPendingHandoverWrite();
+      if (!w) p.skip = true;
+      else {
+        handoverPopupShownThisSession = true;
+        if (handoverDeadlineInfo(w.notice.deadline)?.urgent) p.urgent = true; // 기한 임박 → 깜빡임 경고
+      }
+      // 포털 없이 작성 전용 창(업무/비품 탭)으로 바로 연다 (예전에 보낸 링크도 전환)
+      p.link = w?.link || '/handover-write';
+      p.linkLabel = '인수인계서 작성';
+    }
+    if (it.source === 'fixture_handover_successor') {
+      if (!(await getMyUncheckedFixtures()).length) p.skip = true;
+      else fixtureSuccessorPopupShownThisSession = true;
+      p.link = '/handover-write?type=fixture-receive';
+      p.linkLabel = '인수 확인하기';
+    }
+    // 인수 확인 요청: 이미 모두 확인·서명했으면 띄우지 않는다
+    if (it.source === 'handover_successor') {
+      if (!(await getMyUncheckedSuccessorHandovers()).length) p.skip = true;
+      else successorPopupShownThisSession = true;
+      p.link = '/handover-write?type=receive';
+      p.linkLabel = '인수 확인하기';
     }
     const taskId = (it.link || '').match(/[?&]task=([^&]+)/)?.[1];
     if (taskId) {
@@ -1457,7 +1640,7 @@ async function renderWork() {
     const list = await Promise.all(snap.docs.map(async (d) => ({ id: d.id, ...d.data(), done: (await getDoc(doc(db, 'messenger_surveys', d.id, 'responses', S.me.email))).exists() })));
     // 웹앱 업무 요청 중 나에게 온 것 (메신저 의견 수합 포함)
     const tsnap = await getDocs(query(collection(db, 'department_tasks'), where('targetEmails', 'array-contains', S.me.email)));
-    const tasks = tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((t) => t.status !== 'closed').map((t) => ({
+    const tasks = tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((t) => t.status !== 'closed' && !isHiddenByMe(t)).map((t) => ({
       web: true, id: t.id, title: t.title, from: t.creatorName, deadline: t.deadline, closed: t.status === 'completed',
       done: !!t.submissions?.[S.me.email] || Object.values(t.submissions || {}).some((x) => lc(x?.submitterEmail) === S.me.email),
       at: new Date(t.createdAt || 0).getTime(),
@@ -1478,7 +1661,7 @@ async function renderWork() {
     const STATUS = { active: '진행 중', completed: '전원 제출', closed: '마감' };
     const all = [
       ...snap.docs.map((d) => ({ id: d.id, ...d.data() })).map((s) => ({ id: s.id, title: s.title, label: s.kind === 'collect' ? '수합' : '설문', sub: `대상 ${s.targetEmails.length}명 · ${s.closed ? '마감' : '진행 중'}`, at: toDate(s.createdAt)?.getTime() || 0, created: s.createdAt })),
-      ...tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).map((t) => ({ web: true, id: t.id, title: t.title, label: '업무', sub: `제출 ${submittedCount(t)}/${(t.targetEmails || []).length}명 · ${STATUS[t.status] || t.status} · 마감 ${t.deadline || '-'}`, at: new Date(t.createdAt || 0).getTime(), created: t.createdAt })),
+      ...tsnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((t) => !isHiddenByMe(t)).map((t) => ({ web: true, id: t.id, title: t.title, label: '업무', sub: `제출 ${submittedCount(t)}/${(t.targetEmails || []).length}명 · ${STATUS[t.status] || t.status} · 마감 ${t.deadline || '-'}`, at: new Date(t.createdAt || 0).getTime(), created: t.createdAt })),
     ].sort((a, b) => b.at - a.at).slice(0, 100);
     html = all.map((s) => `<div class="item" ${s.web ? `data-t="${s.id}"` : `data-r="${s.id}"`}>
       <div class="body"><div class="title"><span class="kind ${s.web ? 'popup' : 'survey'}">${s.label}</span>${esc(s.title)}</div>

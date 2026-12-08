@@ -966,12 +966,20 @@ export function HandoverEditor({
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <div className="space-y-1">
               <Label className="text-[11px] font-bold text-slate-700">추진 일자</Label>
-              <Input
-                type="date"
-                value={newItemDate}
-                onChange={e => setNewItemDate(e.target.value)}
-                className="h-8 text-xs bg-white border-slate-300"
-              />
+              {newItemPeriod === '정기 업무' ||
+              newItemPeriod === '수시 / 미정기' ||
+              newItemPeriod === '연간 상시' ? (
+                <div className="h-8 flex items-center px-3 rounded-md border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 whitespace-nowrap">
+                  일자 지정 없음
+                </div>
+              ) : (
+                <Input
+                  type="date"
+                  value={newItemDate}
+                  onChange={e => setNewItemDate(e.target.value)}
+                  className="h-8 text-xs bg-white border-slate-300"
+                />
+              )}
             </div>
 
             <div className="sm:col-span-3 space-y-1">

@@ -820,7 +820,19 @@ function AddMetricInCategoryDialog({ category, onAddItem }: { category: string, 
     const handleSubmit = async () => {
         if (!name.trim() || !unit.trim()) return;
         setIsSubmitting(true);
-        await onAddItem({ name: name.trim(), unit: unit.trim(), recordType, category, isPaps: false, goal: goal ? parseFloat(goal) : undefined, videoUrl: videoUrl.trim() });
+        const itemData: Omit<MeasurementItem, 'id'> = {
+            name: name.trim(),
+            unit: unit.trim(),
+            recordType,
+            category,
+            isPaps: false,
+            videoUrl: videoUrl.trim(),
+        };
+        if (recordType !== 'time' && recordType !== 'level' && goal.trim() !== '') {
+            const parsedGoal = parseFloat(goal);
+            if (!isNaN(parsedGoal)) itemData.goal = parsedGoal;
+        }
+        await onAddItem(itemData);
         setIsSubmitting(false); setIsOpen(false); setName(''); setUnit(''); setGoal(''); setVideoUrl('');
     }
 

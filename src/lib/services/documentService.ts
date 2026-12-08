@@ -894,14 +894,14 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
         const mailSubject = `[Kish 결재 시스템] 새 결재 문서가 상신되었습니다.`;
         const mailContent = `
           <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 10px; max-width: 600px;">
-            <h2 style="color: #6366f1; margin-top: 0;">새 결재 대기 알림</h2>
+            <h2 style="color: #0e6eb8; margin-top: 0;">새 결재 대기 알림</h2>
             <p><strong>기안자:</strong> ${newDocData.requesterName} (${newDocData.requesterEmail})</p>
             <p><strong>문서번호:</strong> ${finalDocNoStr}</p>
             <p><strong>제목:</strong> ${payload.title}</p>
             <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
             <p>결재 대기 중인 새 기안문이 있습니다. 결재 시스템 대시보드에 접속하여 확인해 주세요.</p>
             <a href="https://studio-9153973571-7837c.firebaseapp.com/inbox" 
-               style="display: inline-block; background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
+               style="display: inline-block; background-color: #0e6eb8; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
                대시보드로 이동
             </a>
           </div>
@@ -1430,7 +1430,7 @@ export async function approveDocument(docId: string, userProfile: UserProfile, u
         const subject = `[Kish 결재 시스템] 새 결재 대기 문서가 도착했습니다.`;
         const content = `
           <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 10px; max-width: 600px;">
-            <h2 style="color: #6366f1; margin-top: 0;">결재 대기 알림</h2>
+            <h2 style="color: #0e6eb8; margin-top: 0;">결재 대기 알림</h2>
             <p>귀하의 결재를 대기 중인 새 문서가 있습니다.</p>
             <p><strong>기안자:</strong> ${requesterName} (${requesterEmail})</p>
             <p><strong>문서번호:</strong> ${docNo}</p>
@@ -1438,7 +1438,7 @@ export async function approveDocument(docId: string, userProfile: UserProfile, u
             <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
             <p>대시보드에서 결재 처리를 진행해 주세요.</p>
             <a href="https://app.cjwave.kr/inbox" 
-               style="display: inline-block; background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
+               style="display: inline-block; background-color: #0e6eb8; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
                대시보드로 이동
             </a>
           </div>

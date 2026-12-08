@@ -22,7 +22,9 @@ import {
   isDepartmentTaskUnreadFor
 } from "@/lib/services/departmentTaskService";
 import { OPEN_DEPT_TASK_EVENT } from "@/components/tasks/DepartmentTaskRequestWatcher";
-import { AssignedTaskRow, isTaskDoneForMe, isRequesterDone } from "@/components/tasks/AssignedTaskRow";
+import { AssignedTaskRow, isTaskDoneForMe, isRequesterDone, isTaskHiddenFor, TaskHideButton } from "@/components/tasks/AssignedTaskRow";
+import { DoneTasksControls } from "@/components/tasks/DoneTasksControls";
+import { setDepartmentTasksHidden } from "@/lib/services/departmentTaskService";
 import {
   onDepartmentWeeklySchedulesUpdate,
   deleteDepartmentWeeklySchedule,
@@ -132,6 +134,24 @@ export default function InboxPage() {
     const [activeTaskSubTab, setActiveTaskSubTab] = useState<'assigned' | 'completed' | 'created'>('assigned');
     // 요청 업무: 진행 중 / 완료(요청자가 확인 완료·마감한 업무)
     const [createdTaskFilter, setCreatedTaskFilter] = useState<'active' | 'done'>('active');
+    // 완료 업무 '내 목록에서 숨기기': 숨긴 업무 보기 토글 / 처리 중
+    const [showHiddenDone, setShowHiddenDone] = useState(false);
+    const [hidingTasks, setHidingTasks] = useState(false);
+    const setTasksHidden = async (ids: string[], hidden: boolean) => {
+        const me = profile?.email?.toLowerCase() || '';
+        if (!me || ids.length === 0) return;
+        setHidingTasks(true);
+        const res = await setDepartmentTasksHidden(ids, me, hidden);
+        setHidingTasks(false);
+        if (!res.success) {
+            toast({ variant: 'destructive', title: '목록 정리 실패', description: res.error });
+            return;
+        }
+        toast({
+            title: hidden ? `${ids.length}건을 목록에서 숨겼습니다` : '목록에 다시 표시했습니다',
+            description: hidden ? '데이터는 그대로이며 [숨긴 업무 보기]에서 되돌릴 수 있습니다.' : undefined,
+        });
+    };
 
     // 부서 주간 일정 및 학사 일정 연동 상태
     const [weeklySchedules, setWeeklySchedules] = useState<DepartmentWeeklySchedule[]>([]);
@@ -1413,7 +1433,7 @@ export default function InboxPage() {
                                     const myAllAssigned = deptTasks.filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail));
                                     // 제출(확인 완료 포함)한 업무는 '완료한 업무' 탭으로 이동 (반복 업무 제외)
                                     const assignedCount = myAllAssigned.filter(t => !isTaskDoneForMe(t, myEmail)).length;
-                                    const completedCount = myAllAssigned.filter(t => isTaskDoneForMe(t, myEmail)).length;
+                                    const completedCount = myAllAssigned.filter(t => isTaskDoneForMe(t, myEmail) && !isTaskHiddenFor(t, myEmail)).length;
                                     const unreadAssignedCount = deptTasks.filter(t => isDepartmentTaskUnreadFor(t, myEmail)).length;
                                     // 요청 업무 배지: 요청자가 아직 확인 완료하지 않은(진행 중) 업무 수
                                     const createdCount = deptTasks.filter(t => (t.creatorEmail?.toLowerCase() === myEmail || myBelongingInfo.isHead || profile?.isAdmin) && !isRequesterDone(t)).length;
@@ -1525,24 +1545,50 @@ export default function InboxPage() {
                             {activeTaskSubTab === 'completed' && (() => {
                                 const myEmail = profile?.email?.toLowerCase() || '';
                                 // 제출한 업무: 최근 제출 순
-                                const myCompletedList = deptTasks
+                                const allDone = deptTasks
                                     .filter(t => t.targetEmails?.some(e => e.toLowerCase() === myEmail) && isTaskDoneForMe(t, myEmail))
                                     .sort((a, b) => (b.submissions?.[myEmail]?.submittedAt || '').localeCompare(a.submissions?.[myEmail]?.submittedAt || ''));
+                                const visibleDone = allDone.filter(t => !isTaskHiddenFor(t, myEmail));
+                                const hiddenDone = allDone.filter(t => isTaskHiddenFor(t, myEmail));
+                                const myCompletedList = showHiddenDone && hiddenDone.length > 0 ? hiddenDone : visibleDone;
+                                const controls = (
+                                    <DoneTasksControls
+                                        visibleCount={visibleDone.length}
+                                        hiddenCount={hiddenDone.length}
+                                        showHidden={showHiddenDone && hiddenDone.length > 0}
+                                        onToggleShowHidden={() => setShowHiddenDone(v => !v)}
+                                        onHideAll={() => setTasksHidden(visibleDone.map(t => t.id), true)}
+                                        busy={hidingTasks}
+                                    />
+                                );
 
                                 if (myCompletedList.length === 0) {
                                     return (
-                                        <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
-                                            <CheckCircle2 className="w-4 h-4 text-slate-300 shrink-0" />
-                                            <span className="text-xs font-medium">완료한 업무가 없습니다.</span>
+                                        <div className="space-y-1.5">
+                                            {controls}
+                                            <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
+                                                <CheckCircle2 className="w-4 h-4 text-slate-300 shrink-0" />
+                                                <span className="text-xs font-medium">{hiddenDone.length > 0 ? '목록이 깨끗합니다. 완료한 업무는 모두 숨겨져 있습니다.' : '완료한 업무가 없습니다.'}</span>
+                                            </div>
                                         </div>
                                     );
                                 }
 
                                 return (
+                                    <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
+                                    {controls}
                                     <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
                                         {myCompletedList.map((task) => (
-                                            <AssignedTaskRow key={task.id} task={task} myEmail={myEmail} variant="completed" onOpen={setSubmittingTask} />
+                                            <AssignedTaskRow
+                                                key={task.id}
+                                                task={task}
+                                                myEmail={myEmail}
+                                                variant="completed"
+                                                onOpen={setSubmittingTask}
+                                                onToggleHidden={(t) => setTasksHidden([t.id], !isTaskHiddenFor(t, myEmail))}
+                                            />
                                         ))}
+                                    </div>
                                     </div>
                                 );
                             })()}
@@ -1555,10 +1601,24 @@ export default function InboxPage() {
                                     profile?.isAdmin
                                 );
                                 const activeCreated = myAllCreated.filter(t => !isRequesterDone(t));
-                                const doneCreated = myAllCreated
+                                const allDoneCreated = myAllCreated
                                     .filter(t => isRequesterDone(t))
                                     .sort((a, b) => (b.requesterConfirmedAt || b.updatedAt || '').localeCompare(a.requesterConfirmedAt || a.updatedAt || ''));
-                                const myCreatedList = createdTaskFilter === 'done' ? doneCreated : activeCreated;
+                                // 완료 목록은 내가 숨긴 업무 제외 (숨긴 업무 보기 시 숨긴 것만)
+                                const doneCreated = allDoneCreated.filter(t => !isTaskHiddenFor(t, myEmail));
+                                const hiddenCreated = allDoneCreated.filter(t => isTaskHiddenFor(t, myEmail));
+                                const viewingHiddenCreated = createdTaskFilter === 'done' && showHiddenDone && hiddenCreated.length > 0;
+                                const myCreatedList = createdTaskFilter === 'done' ? (viewingHiddenCreated ? hiddenCreated : doneCreated) : activeCreated;
+                                const doneControls = createdTaskFilter === 'done' ? (
+                                    <DoneTasksControls
+                                        visibleCount={doneCreated.length}
+                                        hiddenCount={hiddenCreated.length}
+                                        showHidden={viewingHiddenCreated}
+                                        onToggleShowHidden={() => setShowHiddenDone(v => !v)}
+                                        onHideAll={() => setTasksHidden(doneCreated.map(t => t.id), true)}
+                                        busy={hidingTasks}
+                                    />
+                                ) : null;
 
                                 const filterBar = (
                                     <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="요청 업무 상태">
@@ -1589,9 +1649,10 @@ export default function InboxPage() {
                                     return (
                                         <div className="space-y-1.5">
                                             {filterBar}
+                                            {doneControls}
                                             <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
                                                 <Send className="w-4 h-4 text-slate-300 shrink-0" />
-                                                <span className="text-xs font-medium">{createdTaskFilter === 'done' ? '완료한 요청 업무가 없습니다.' : '진행 중인 요청 업무가 없습니다.'}</span>
+                                                <span className="text-xs font-medium">{createdTaskFilter === 'done' ? (hiddenCreated.length > 0 ? '목록이 깨끗합니다. 완료한 요청 업무는 모두 숨겨져 있습니다.' : '완료한 요청 업무가 없습니다.') : '진행 중인 요청 업무가 없습니다.'}</span>
                                             </div>
                                         </div>
                                     );
@@ -1600,6 +1661,7 @@ export default function InboxPage() {
                                 return (
                                     <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
                                     {filterBar}
+                                    {doneControls}
                                     <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
                                         {myCreatedList.map((task) => {
                                             const emails = task.targetEmails || [];
@@ -1668,6 +1730,13 @@ export default function InboxPage() {
                                                         <h4 className="font-bold text-slate-900 text-xs truncate">{task.title}</h4>
                                                     </div>
 
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                    {createdTaskFilter === 'done' && (
+                                                        <TaskHideButton
+                                                            hidden={isTaskHiddenFor(task, myEmail)}
+                                                            onClick={() => setTasksHidden([task.id], !isTaskHiddenFor(task, myEmail))}
+                                                        />
+                                                    )}
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
@@ -1676,6 +1745,7 @@ export default function InboxPage() {
                                                     >
                                                         조회
                                                     </Button>
+                                                    </div>
                                                 </div>
                                             );
                                         })}

@@ -18,6 +18,7 @@ import { checkHandoverAdminPermission } from '@/lib/services/permissionService';
 import { FixtureHandoverEditor } from './FixtureHandoverEditor';
 import { FixtureHandoverViewer } from './FixtureHandoverViewer';
 import { FixtureHandoverList } from './FixtureHandoverList';
+import { HandoverNoticeSendDialog } from '../admin/HandoverNoticeSendDialog';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
+  BellRing,
   Package,
   School,
   Building2,
@@ -73,6 +75,20 @@ export function FixtureHandoverMainTab({
 
   // 상태 관리
   const [activeSubTab, setActiveSubTab] = useState<'write' | 'received' | 'academic' | 'vp' | 'list'>('write');
+
+  // 교감 최종 결재 탭은 조직도에 지정된 교감 본인에게만 노출 (업무 인수인계 탭바와 동일 기준)
+  const isVicePrincipalOnly = Boolean(
+    org?.vicePrincipal && org.vicePrincipal.trim().toLowerCase() === userEmailLower
+  );
+  // 교감 전용 모드: 교감은 최종 결재만 수행하므로 다른 탭을 숨긴다.
+  const isVpOnlyMode = isVicePrincipalOnly && !isAcademicHead;
+  // 비품 인수인계 알림 팝업 발송 (작성 요청 / 인수 확인 요청)
+  const [isNoticeDialogOpen, setIsNoticeDialogOpen] = useState(false);
+  const effectiveSubTab = isVpOnlyMode
+    ? 'vp'
+    : activeSubTab === 'vp' && !isVicePrincipalOnly
+      ? 'write'
+      : activeSubTab;
   const [allDocs, setAllDocs] = useState<FixtureHandoverDocument[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -399,12 +415,14 @@ export function FixtureHandoverMainTab({
 
       {/* 내부 서브 탭 네비게이션 */}
       <Tabs
-        value={activeSubTab}
+        value={effectiveSubTab}
         onValueChange={(val) => setActiveSubTab(val as any)}
         className="w-full"
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-2">
           <TabsList className="bg-slate-100 p-1 rounded-xl h-auto flex flex-wrap gap-1">
+            {!isVpOnlyMode && (
+            <>
             <TabsTrigger
               value="write"
               className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
@@ -439,7 +457,7 @@ export function FixtureHandoverMainTab({
               ) : null}
             </TabsTrigger>
 
-            {isVpOrAdmin && (
+            {isVpOrAdmin && !isVpOnlyMode && (
               <TabsTrigger
                 value="academic"
                 className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
@@ -454,7 +472,10 @@ export function FixtureHandoverMainTab({
               </TabsTrigger>
             )}
 
-            {isVpOrAdmin && (
+            </>
+            )}
+
+            {isVicePrincipalOnly && (
               <TabsTrigger
                 value="vp"
                 className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-2xs rounded-lg gap-1.5"
@@ -469,21 +490,10 @@ export function FixtureHandoverMainTab({
               </TabsTrigger>
             )}
 
-            <TabsTrigger
-              value="list"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-slate-800 data-[state=active]:shadow-2xs rounded-lg gap-1.5"
-            >
-              <ListFilter className="w-3.5 h-3.5" />
-              <span>전체 비품 인계서 목록</span>
-              {totalCount > 0 && (
-                <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-slate-200 text-slate-700 font-bold">
-                  {totalCount}
-                </Badge>
-              )}
-            </TabsTrigger>
           </TabsList>
 
-          {activeSubTab === 'write' && (
+          <div className="flex items-center gap-2 flex-wrap sm:ml-auto">
+          {effectiveSubTab === 'write' && (
             <div className="flex items-center gap-2">
               {currentSubmittedDoc && !isWritingOrEditing ? (
                 !isLocked && (
@@ -515,6 +525,25 @@ export function FixtureHandoverMainTab({
               ) : null}
             </div>
           )}
+
+          {/* 전체 비품 인계서 목록 (탭바와 분리된 우측 전용 진입 버튼) */}
+          {!isVpOnlyMode && (
+            <TabsList className="bg-transparent p-0 h-auto shrink-0">
+              <TabsTrigger
+                value="list"
+                className="text-xs font-bold px-3 py-1.5 h-9 rounded-lg gap-1.5 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 data-[state=active]:bg-slate-700 data-[state=active]:text-white data-[state=active]:border-slate-700 data-[state=active]:shadow-2xs"
+              >
+                <ListFilter className="w-3.5 h-3.5" />
+                <span>전체 비품 인계서 목록</span>
+                {totalCount > 0 && (
+                  <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-slate-200 text-slate-700 font-bold">
+                    {totalCount}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          )}
+          </div>
         </div>
 
         {/* 1. 내 비품 인계서 (제출 완료 뷰 또는 작성/수정 에디터) */}
@@ -878,6 +907,29 @@ export function FixtureHandoverMainTab({
         {/* 3. 교무부장 총괄 확인 및 교감 상신 탭 */}
         {isVpOrAdmin && (
           <TabsContent value="academic" className="mt-4 space-y-4">
+            {isAcademicHead && (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3 sm:p-4 bg-[#0E6EB8]/5 border border-[#0E6EB8]/20 rounded-2xl">
+                <div className="space-y-0.5 min-w-0 flex-1">
+                  <h3 className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                    <BellRing className="w-4 h-4 text-[#0E6EB8] shrink-0" />
+                    <span>학년 말 인수인계 알림 팝업 (업무·비품 통합)</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    업무 인수인계서와 비품 인계서를 한 번에 요청합니다. 받은 교원은 KIS 메신저 작성 창에서 탭을 골라 두 인계서를 바로 작성·제출할 수 있습니다. (업무 인수인계 탭의 [팝업 발송]과 같은 기능)
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setIsNoticeDialogOpen(true)}
+                  disabled={isLocked}
+                  className="h-8 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shrink-0 self-end sm:self-auto"
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  <span>팝업 발송</span>
+                </Button>
+              </div>
+            )}
             <Card className="border border-slate-200 rounded-2xl shadow-2xs bg-white">
               <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
@@ -1153,6 +1205,15 @@ export function FixtureHandoverMainTab({
           />
         </TabsContent>
       </Tabs>
+      {isAcademicHead && (
+        <HandoverNoticeSendDialog
+          open={isNoticeDialogOpen}
+          onOpenChange={setIsNoticeDialogOpen}
+          year={CURRENT_SCHOOL_YEAR}
+          isLocked={isLocked}
+          currentUserProfile={currentUserProfile}
+        />
+      )}
     </div>
   );
 }

@@ -8,7 +8,10 @@ import {
   onSnapshot, 
   query, 
   orderBy,
-  where
+  where,
+  writeBatch,
+  arrayUnion,
+  arrayRemove
 } from 'firebase/firestore';
 import { notifyMessenger } from '@/lib/services/messengerService';
 import { getDb } from '@/lib/firebase';
@@ -178,15 +181,15 @@ export async function sendDepartmentTaskEmailNotifications(
   const desc = (task.description || '').trim();
   const html = `
     <div style="font-family: sans-serif; padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; max-width: 600px;">
-      <h2 style="color: #4f46e5; margin-top: 0;">새 업무 요청이 도착했습니다</h2>
+      <h2 style="color: #0e6eb8; margin-top: 0;">새 업무 요청이 도착했습니다</h2>
       <p><strong>요청자:</strong> ${escapeHtml(task.creatorName || '')} (${escapeHtml(task.creatorDept || '')})</p>
       <p><strong>업무 제목:</strong> ${escapeHtml(task.title)}</p>
       <p><strong>제출 마감:</strong> ${escapeHtml(task.deadline || '미지정')}</p>
-      ${isDraft ? '<p style="color:#4338ca;"><strong>※ 기안문 연동 업무:</strong> 입력하신 내용은 요청자가 기안문 [붙임] 표로 취합하여 결재 상신합니다.</p>' : ''}
+      ${isDraft ? '<p style="color:#0b5a97;"><strong>※ 기안문 연동 업무:</strong> 입력하신 내용은 요청자가 기안문 [붙임] 표로 취합하여 결재 상신합니다.</p>' : ''}
       ${desc ? `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; white-space:pre-wrap;">${escapeHtml(desc)}</div>` : ''}
       <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
       <a href="${link}"
-         style="display: inline-block; background-color: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+         style="display: inline-block; background-color: #0e6eb8; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: bold;">
          업무 확인 및 제출하러 가기
       </a>
       <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">버튼이 열리지 않으면 아래 주소를 복사하여 접속하세요.<br/>${escapeHtml(link)}</p>
@@ -569,6 +572,33 @@ export async function updateDepartmentTaskInfo(
   } catch (error: any) {
     console.error('[DepartmentTaskService] updateDepartmentTaskInfo error:', error);
     return { success: false, error: error.message || '업무 수정에 실패했습니다.' };
+  }
+}
+
+/**
+ * 완료한 업무를 '내 목록에서만' 숨기기/다시 표시 (데이터·다른 사람 화면은 그대로)
+ * hiddenBy 배열에 본인 이메일을 넣고 뺀다.
+ */
+export async function setDepartmentTasksHidden(
+  taskIds: string[],
+  email: string,
+  hidden: boolean
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const me = (email || '').trim().toLowerCase();
+    if (!me || taskIds.length === 0) return { success: true };
+    // 배치 한도(500) 안에서 나눠 처리
+    for (let i = 0; i < taskIds.length; i += 400) {
+      const batch = writeBatch(getDb());
+      taskIds.slice(i, i + 400).forEach(id => {
+        batch.set(doc(getTasksCol(), id), { hiddenBy: hidden ? arrayUnion(me) : arrayRemove(me) }, { merge: true });
+      });
+      await batch.commit();
+    }
+    return { success: true };
+  } catch (error: any) {
+    console.error('[DepartmentTaskService] setDepartmentTasksHidden error:', error);
+    return { success: false, error: error.message || '목록 정리에 실패했습니다.' };
   }
 }
 

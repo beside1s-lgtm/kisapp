@@ -178,9 +178,17 @@ function HandoverPageContent() {
     (org?.academicHead && org.academicHead.trim().toLowerCase() === userEmailLower) ||
     handoverPerm.canAccess;
 
-  const isVicePrincipal =
-    profile?.isAdmin ||
-    (org?.vicePrincipal && org.vicePrincipal.trim().toLowerCase() === userEmailLower);
+  // 교감 최종 결재 탭은 조직도에 지정된 교감 본인에게만 노출 (교무부장·담당자·관리자 비노출)
+  const isVicePrincipal = Boolean(
+    org?.vicePrincipal && org.vicePrincipal.trim().toLowerCase() === userEmailLower
+  );
+  // 교감 전용 모드: 교감은 확인 및 결재/반려만 수행하므로 다른 탭을 숨긴다.
+  const isVpOnlyMode = isVicePrincipal && !isAcademicHead;
+  const effectiveTab = isVpOnlyMode
+    ? 'vice_principal'
+    : activeTab === 'vice_principal' && !isVicePrincipal
+      ? 'my'
+      : activeTab;
 
   // 교무부장(또는 관리자) 인수인계 잠금 토글 액션
   const handleToggleLock = async () => {
@@ -397,7 +405,7 @@ function HandoverPageContent() {
       ) : (
         /* 기존 업무 인수인계 전체 탭 */
         <Tabs
-          value={activeTab}
+          value={effectiveTab}
           onValueChange={(val) => {
             setActiveTab(val);
             router.replace(`/teacher/handover?mainTab=duty&tab=${val}`);
@@ -408,6 +416,8 @@ function HandoverPageContent() {
         >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-2">
           <TabsList className="bg-slate-100 p-1 rounded-xl h-auto flex flex-wrap gap-1">
+            {!isVpOnlyMode && (
+            <>
             <TabsTrigger
               value="my"
               className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
@@ -433,6 +443,8 @@ function HandoverPageContent() {
                 </Badge>
               )}
             </TabsTrigger>
+            </>
+            )}
 
             {isVicePrincipal && (
               <TabsTrigger
@@ -449,14 +461,6 @@ function HandoverPageContent() {
               </TabsTrigger>
             )}
 
-            <TabsTrigger
-              value="archive"
-              className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-2xs rounded-lg gap-1.5"
-            >
-              <Archive className="w-3.5 h-3.5" />
-              <span>전년도 업무 보관함</span>
-            </TabsTrigger>
-
             {isAcademicHead && (
               <TabsTrigger
                 value="admin"
@@ -472,6 +476,24 @@ function HandoverPageContent() {
               </TabsTrigger>
             )}
           </TabsList>
+
+          {/* 교감 결재 완료 인수인계서 보관함 (탭바와 분리된 우측 전용 진입 버튼) */}
+          {!isVpOnlyMode && (
+            <TabsList className="bg-transparent p-0 h-auto shrink-0 sm:ml-auto">
+              <TabsTrigger
+                value="archive"
+                className="text-xs font-bold px-3 py-1.5 h-9 rounded-lg gap-1.5 border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:border-emerald-600 data-[state=active]:shadow-2xs"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                <span>전년도 업무 보관함</span>
+                {archivedDocs.length > 0 && (
+                  <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-emerald-100 text-emerald-800 font-bold">
+                    {archivedDocs.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          )}
         </div>
 
         {/* ─── 탭 1: 내 인수인계서 작성/제출 ──────────────────────── */}
@@ -753,13 +775,13 @@ function HandoverPageContent() {
                       currentUserProfile={profile}
                       year={CURRENT_SCHOOL_YEAR}
                       orgStructure={org}
-                      onSaved={(_, savedStatus) => {
+                      onSaved={() => {
                         loadAllData();
-                        if (savedStatus !== 'DRAFT') {
-                          setIsEditingNew(false);
-                          setSelectedDocForEdit(null);
-                          setPreselectedDutyForNew(null);
-                        }
+                        // 임시저장·최종 제출 모두 저장 후 내 인계서 목록 화면으로 복귀
+                        setIsEditingNew(false);
+                        setSelectedDocForEdit(null);
+                        setPreselectedDutyForNew(null);
+                        document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                     />
                   </div>

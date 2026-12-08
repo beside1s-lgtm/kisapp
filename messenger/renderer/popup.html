@@ -84,7 +84,7 @@
         $('foot').appendChild(b);
       });
     }
-    const goBtn = () => (item.link ? ['바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)] : ['열기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)]);
+    const goBtn = () => (item.link ? [item.linkLabel || '바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)] : ['열기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)]);
 
     function collapsedView() {
       const btns = [['확인', '', () => { window.kis.ackFromPopup(item); window.kis.closePopup(); }], goBtn()];

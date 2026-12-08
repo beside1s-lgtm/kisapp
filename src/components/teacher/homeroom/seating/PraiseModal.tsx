@@ -28,6 +28,7 @@ import { getPraiseTier } from '@/lib/types/seating';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { getSavedAccounts } from '@/lib/services/praiseRewardService';
 import { getCustomAvatar } from '@/lib/types/avatars';
+import { SeatingAttendanceSelect } from './SeatingAttendanceSelect';
 
 interface PraiseModalProps {
   isOpen: boolean;
@@ -40,6 +41,9 @@ interface PraiseModalProps {
   onToggleFixed: (slotId: string) => void;
   onStartMove: (slot: DeskSlot) => void;
   onClearSeat: (slotId: string) => void;
+  /** 자리배치도에서만 전달: 오늘 출결/버스 탑승 드롭다운 표시 */
+  showAttendanceSelect?: boolean;
+  userEmail?: string;
 }
 
 const PRAISE_REASONS = [
@@ -62,6 +66,8 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
   onToggleFixed,
   onStartMove,
   onClearSeat,
+  showAttendanceSelect = false,
+  userEmail,
 }) => {
   const [recentReason, setRecentReason] = useState<string | null>(null);
 
@@ -93,14 +99,25 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
         className="sm:max-w-md p-6 max-h-[90vh] overflow-y-auto z-[99999]"
       >
         <DialogHeader className="pb-3 border-b border-slate-100">
-          <DialogTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-base font-bold text-slate-800">
-              <Sparkles className="w-5 h-5 text-amber-500" />
-              학생 칭찬 & 자리 관리
+          <DialogTitle className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-base font-bold text-slate-800 min-w-0">
+              <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+              <span className="truncate">학생 칭찬 & 자리 관리</span>
             </span>
-            <Badge variant="outline" className="text-xs font-mono text-slate-500">
-              {targetSlot.groupId ? `${targetSlot.groupId}분단/모둠` : '좌석'}
-            </Badge>
+            <span className="flex items-center gap-2 shrink-0">
+              {showAttendanceSelect && classKey && targetSlot.studentId && (
+                <SeatingAttendanceSelect
+                  classKey={classKey}
+                  studentId={student?.studentId || student?.id || targetSlot.studentId}
+                  masterId={student?.id}
+                  studentName={(student?.nameKo || student?.name || targetSlot.studentName || '').trim()}
+                  userEmail={userEmail}
+                />
+              )}
+              <Badge variant="outline" className="text-xs font-mono text-slate-500">
+                {targetSlot.groupId ? `${targetSlot.groupId}분단/모둠` : '좌석'}
+              </Badge>
+            </span>
           </DialogTitle>
           <DialogDescription className="sr-only">
             학생 칭찬 점수 부여 및 좌석 관리

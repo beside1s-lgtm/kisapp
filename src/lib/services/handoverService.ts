@@ -24,6 +24,7 @@ import {
 import { UserProfile, OrgStructure, GoogleDriveConfig, ApprovalDoc, DepartmentTask } from '@/lib/types';
 import { getUsersDirectory, getTeacherSignaturesDirectory } from '@/lib/services/userService';
 import { sendMessengerPopup, notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
+import { notifyDutySuccessorAssigned } from '@/lib/services/handoverSuccessorNotify';
 import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
 import { formatServicePeriod } from '@/lib/handover/returningTeacher';
 import {
@@ -1578,15 +1579,24 @@ export async function submitHandoverDocument(
   }
 
   await updateDoc(docRef, updateData);
-  // KIS 메신저: 인수자(없으면 교무부장·인수인계 담당)에게 확인 요청
-  notifyMessenger(successorEmail ? [successorEmail] : getOrgRecipients(['handover']), {
-    title: successorEmail ? `[인수인계 확인 요청] ${current.authorName} 선생님 인수인계서` : `[인수인계 인수자 지정 필요] ${current.authorName} 선생님 인수인계서`,
-    body: successorEmail ? '인수인계서를 확인하고 인수자 서명을 해 주세요.' : '인수자가 지정되지 않은 인수인계서가 제출되었습니다. 인수자를 지정해 주세요.',
-    link: '/teacher/handover',
-    fromEmail: authorProfile.email,
-    fromName: authorProfile.name,
-    source: 'handover_submit',
-  }, authorProfile.email);
+  if (successorEmail) {
+    // 인수자 연결 즉시 인수자에게 인수 확인 팝업 (메신저 [인수 확인하기] → 작성 전용 창, 웹앱은 실시간 감지)
+    notifyDutySuccessorAssigned(
+      successorEmail,
+      { authorName: current.authorName, duty: current.primaryDuty, year },
+      { email: authorProfile.email, name: authorProfile.name }
+    );
+  } else {
+    // KIS 메신저: 인수자가 없으면 교무부장·인수인계 담당에게 인수자 지정 요청
+    notifyMessenger(getOrgRecipients(['handover']), {
+      title: `[인수인계 인수자 지정 필요] ${current.authorName} 선생님 인수인계서`,
+      body: '인수자가 지정되지 않은 인수인계서가 제출되었습니다. 인수자를 지정해 주세요.',
+      link: '/teacher/handover',
+      fromEmail: authorProfile.email,
+      fromName: authorProfile.name,
+      source: 'handover_submit',
+    }, authorProfile.email);
+  }
   return { status: newStatus, assignedSuccessor: successorName || successorEmail };
 }
 
@@ -1644,7 +1654,7 @@ export async function confirmAndForwardHandoversToVicePrincipal(
     notifyMessenger(getOrgRecipients(['vicePrincipal']), {
       title: `[인수인계 결재 요청] ${forwardableIds.length}건`,
       body: `${headName}이 인수인계서 ${forwardableIds.length}건의 결재를 요청했습니다.`,
-      link: '/teacher/handover',
+      link: '/teacher/handover?mainTab=duty&tab=vice_principal',
       fromEmail: headEmail,
       fromName: headName,
       source: 'handover_vp',
@@ -2222,6 +2232,11 @@ export async function routePendingHandoversToSuccessors(
         assignedAt: hDoc.assignedAt || nowIso,
         updatedAt: nowIso,
       });
+      // 새로 연결됐고 아직 인수 확인 전이면 인수자에게 즉시 인수 확인 팝업 (이미 같은 인수자에게 연결돼 있던 문서는 재발송하지 않음)
+      const newlyLinked = (hDoc.targetSuccessorEmail || '').trim().toLowerCase() !== resolved.email.trim().toLowerCase();
+      if (newlyLinked && nextStatus === 'ASSIGNED_TO_SUCCESSOR') {
+        notifyDutySuccessorAssigned(resolved.email, { authorName: hDoc.authorName, duty: hDoc.primaryDuty, year });
+      }
       routedDocs.push(`${hDoc.primaryDuty} (${hDoc.authorName} → ${resolved.name})`);
     }
   }
@@ -2245,10 +2260,18 @@ export async function getHandoverNotice(): Promise<HandoverNotice | null> {
  * 교무부장: 전 교원 대상 '학년 말 인수인계 작성 요청' 팝업 발송 트리거
  */
 export async function triggerHandoverNotice(
-  noticeData: { title?: string; message?: string; year?: number },
+  noticeData: { title?: string; message?: string; year?: number; recipientEmails?: string[] },
   senderProfile: UserProfile
-): Promise<void> {
+): Promise<{ messengerSent: number; skippedSubmitted: number; eligible: number }> {
   const db = getDb();
+  const year = noticeData.year || CURRENT_SCHOOL_YEAR;
+  // 교무부장 명렬표와 같은 기준으로 대상·제출 여부 판정 (학생·학부모·'담당' 등 비대상 계정 제외)
+  const rows = await getFacultyHandoverStatusList(year);
+  const eligibleEmails = rows.map((r) => r.email).filter(Boolean);
+  const pendingSet = new Set(rows.filter((r) => r.status !== 'SUBMITTED').map((r) => r.email));
+  const recipientEmails = Array.from(
+    new Set((noticeData.recipientEmails || []).map((e) => (e || '').trim().toLowerCase()).filter(Boolean))
+  );
   const payload: HandoverNotice = {
     active: true,
     year: noticeData.year || CURRENT_SCHOOL_YEAR,
@@ -2259,19 +2282,22 @@ export async function triggerHandoverNotice(
     requestedByEmail: senderProfile.email,
     requestedByName: senderProfile.name,
     requestedAt: new Date().toISOString(),
+    eligibleEmails,
+    ...(recipientEmails.length > 0 ? { recipientEmails } : {}),
   };
 
   await setDoc(doc(db, SETTINGS_COL, 'handover_notice'), payload);
 
-  // KIS 메신저로도 팝업 발송 (웹앱에 접속하지 않은 교원도 데스크탑에서 수신)
+  // KIS 메신저로도 팝업 발송 — 아직 제출하지 않은 대상 교원에게만 (이미 제출한 교원에게는 절대 보내지 않음)
+  const baseTargets = recipientEmails.length > 0 ? recipientEmails : eligibleEmails;
+  const targets = baseTargets.filter((e) => pendingSet.has(e));
+  const skippedSubmitted = baseTargets.length - targets.length;
   try {
-    const NON_STAFF = ['학부모', '학생', 'parent', 'student', '강사'];
-    const users = await getUsersDirectory();
-    const targets = users.filter((u) => u.email && !NON_STAFF.includes(u.role)).map((u) => u.email);
-    await sendMessengerPopup(targets, {
+    if (targets.length > 0) await sendMessengerPopup(targets, {
       title: payload.title,
       body: payload.message,
-      link: '/teacher/handover',
+      // 메신저에서는 포털을 거치지 않는 작성 전용 창으로 연다 (/handover-write)
+      link: '/handover-write',
       fromEmail: senderProfile.email,
       fromName: senderProfile.name,
       source: 'handover',
@@ -2279,6 +2305,61 @@ export async function triggerHandoverNotice(
   } catch (e) {
     console.error('[handover] 메신저 팝업 발송 실패:', e);
   }
+  return { messengerSent: targets.length, skippedSubmitted, eligible: eligibleEmails.length };
+}
+
+/** 인수 확인(서명) 대기 중인 차년도 인수자 목록 — 신규 부임 교사 등에게 인수 확인 알림을 보낼 때 사용 */
+export interface PendingSuccessorConfirmation {
+  email: string;
+  name: string;
+  count: number;
+  duties: string[];
+}
+export async function getPendingSuccessorConfirmations(
+  year: number = CURRENT_SCHOOL_YEAR
+): Promise<PendingSuccessorConfirmation[]> {
+  const docs = await getHandoversForVicePrincipal(year);
+  const map = new Map<string, PendingSuccessorConfirmation>();
+  docs.filter(d => isHandoverAwaitingSuccessorSignature(d)).forEach(d => {
+    const email = (d.targetSuccessorEmail || '').trim().toLowerCase();
+    const cur = map.get(email) || { email, name: d.targetSuccessorName || email, count: 0, duties: [] };
+    cur.count += 1;
+    if (d.primaryDuty && !cur.duties.includes(d.primaryDuty)) cur.duties.push(d.primaryDuty);
+    map.set(email, cur);
+  });
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
+/**
+ * 교무부장: 선택한 차년도 인수자에게 '인수인계서 인수 확인' 메신저 팝업 발송.
+ * 지금도 확인할 인계서가 남아 있는 인수자에게만 보낸다. (웹앱은 접속 시 인수 확인 팝업이 자동으로 뜸)
+ */
+export async function sendSuccessorConfirmReminder(
+  successorEmails: string[],
+  senderProfile: UserProfile,
+  year: number = CURRENT_SCHOOL_YEAR
+): Promise<{ sent: number; skipped: number }> {
+  const pending = await getPendingSuccessorConfirmations(year);
+  const byEmail = new Map(pending.map(p => [p.email, p]));
+  const wanted = Array.from(new Set(successorEmails.map(e => (e || '').trim().toLowerCase()).filter(Boolean)));
+  const targets = wanted.filter(e => byEmail.has(e));
+  for (const email of targets) {
+    const p = byEmail.get(email)!;
+    try {
+      await sendMessengerPopup([email], {
+        title: `[인수 확인 요청] ${year}학년도 업무 인수인계서 ${p.count}건`,
+        body: `${p.name} 선생님께 인계된 인수인계서를 확인하고 서명해 주세요.
+인수 업무: ${p.duties.join(', ') || '-'}`,
+        link: '/handover-write?type=receive',
+        fromEmail: senderProfile.email,
+        fromName: senderProfile.name,
+        source: 'handover_successor',
+      });
+    } catch (e) {
+      console.error('[handover] 인수 확인 메신저 팝업 발송 실패:', email, e);
+    }
+  }
+  return { sent: targets.length, skipped: wanted.length - targets.length };
 }
 
 /**

@@ -2007,7 +2007,7 @@ export default function AdminPage() {
   table.duty-table th, table.duty-table td { border: 1px solid #334155; padding: 3px 2px; text-align: center; height: 21px; }
   table.duty-table th { background-color: #f1f5f9; font-weight: 800; color: #0f172a; }
   /* 회차별 근무 색상 정의: 1회차(연보라), 2회차(연노랑), 3회차(연녹색), 4회차(연하늘) */
-  .cell-purple { background-color: #f3e8ff; }
+  .cell-purple { background-color: #d9ebf8; }
   .cell-yellow { background-color: #fef9c3; }
   .cell-green { background-color: #dcfce7; }
   .cell-blue { background-color: #e0f2fe; }
@@ -2526,14 +2526,14 @@ ${leaderRowsHtml}
   .page { max-width: 820px; margin: 0 auto; background: #ffffff; padding: 36px 45px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); box-sizing: border-box; }
   .double-title-container { border-top: 3px double #000; border-bottom: 3px double #000; padding: 8px 0; text-align: center; margin-bottom: 16px; }
   .double-title { font-size: 19px; font-weight: 900; }
-  .summary-box { display: flex; gap: 24px; background: #f8f4ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 10px 16px; margin-bottom: 14px; font-size: 12px; color: #4c1d95; font-weight: 700; }
+  .summary-box { display: flex; gap: 24px; background: #eef6fc; border: 1px solid #b6d8f1; border-radius: 8px; padding: 10px 16px; margin-bottom: 14px; font-size: 12px; color: #0b5a97; font-weight: 700; }
   table.s-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
   table.s-table th, table.s-table td { border: 1px solid #475569; padding: 6px 8px; text-align: center; }
-  table.s-table th { background-color: #ede9fe; font-weight: 800; color: #4c1d95; }
+  table.s-table th { background-color: #d9ebf8; font-weight: 800; color: #0b5a97; }
   table.s-table tr:nth-child(even) td { background-color: #faf9ff; }
   .total-row td { font-weight: 800; background-color: #f0fdf4 !important; color: #166534; }
   .print-btn-container { text-align: center; margin-bottom: 14px; }
-  .print-btn { background: #7c3aed; color: white; border: none; padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  .print-btn { background: #0e6eb8; color: white; border: none; padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; }
   @media print { body { background: white; padding: 0; } .page { box-shadow: none; padding: 10px; } .print-btn-container { display: none; } }`;
 
             // WeekDutyRow[] → 수불부 HTML 행 생성 함수
@@ -2660,7 +2660,7 @@ ${leaderRowsHtml}
 <title>${docAcademicYear}학년도 ${docSemesterName} 및 ${vacationLabel} 등교 지도(교문) 교사 수당 지급 집행 계획</title>
 <style>${commonStyle}
   .header-title { font-size: 21px; font-weight: 800; text-align: center; color: #0f172a; margin-bottom: 4px; }
-  .section-badge { display: inline-flex; align-items: center; background-color: #6d28d9; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 12px; border-radius: 20px; margin-top: 18px; margin-bottom: 8px; }
+  .section-badge { display: inline-flex; align-items: center; background-color: #0e6eb8; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 12px; border-radius: 20px; margin-top: 18px; margin-bottom: 8px; }
   p { font-size: 13px; line-height: 1.7; color: #334155; margin: 4px 0 4px 12px; }
 </style>
 </head>
@@ -2670,7 +2670,7 @@ ${leaderRowsHtml}
   </div>
   <div class="page">
     <div class="header-title">${docAcademicYear}학년도 ${docSemesterName} 및 ${vacationLabel} 등교 지도(교문) 교사 수당 지급 집행 계획</div>
-    <hr style="border-top:2px solid #7c3aed; margin: 10px 0 20px;">
+    <hr style="border-top:2px solid #0e6eb8; margin: 10px 0 20px;">
     <div class="section-badge">1. 목 적</div>
     <p>아침 정문 등교 지도 교사의 노고 격려 및 규정에 따른 활동 수당 지급 집행.</p>
     <div class="section-badge">2. 집행 내용</div>

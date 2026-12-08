@@ -26,6 +26,7 @@ import { getOrgStructure } from '@/lib/services/settingsService';
 import type { OrgStructure } from '@/lib/types';
 import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
 import { getTeacherSignaturesDirectory } from '@/lib/services/userService';
+import { notifyFixtureSuccessorAssigned } from '@/lib/services/handoverSuccessorNotify';
 
 export const FIXTURE_COLLECTION = 'handover_documents';
 export const FIXTURE_TEMPLATE_PREFIX = 'fixture_tpl_';
@@ -450,6 +451,21 @@ export async function submitFixtureDocument(id: string, successorEmail?: string)
     submittedAt: nowIso,
     updatedAt: nowIso
   });
+  // 인수자를 지정해 제출하면 인수자에게 즉시 인수 확인 팝업 (메신저 [인수 확인하기] → 작성 전용 창, 웹앱은 실시간 감지)
+  if (nextStatus === 'SUBMITTED_WAITING_SUCCESSOR') {
+    getDoc(docRef)
+      .then((s) => {
+        const d = s.data() as FixtureHandoverDocument | undefined;
+        if (!d || d.successorChecked) return;
+        const room = d.type === 'CLASSROOM' ? `${d.grade || '?'}학년 ${d.classNum || '?'}반` : d.roomName || '특별실';
+        return notifyFixtureSuccessorAssigned(d.successorEmail || successorEmail || '', {
+          authorName: d.authorName,
+          room,
+          year: d.year,
+        }, { email: d.authorEmail, name: d.authorName });
+      })
+      .catch((e) => console.error('[fixture-handover] 인수자 자동 알림 실패:', e));
+  }
 }
 
 /**

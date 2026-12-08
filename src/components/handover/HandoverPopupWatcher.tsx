@@ -21,6 +21,8 @@ import { usePopupSlot } from '@/lib/popupQueue';
 import { getUncheckedFixturesForSuccessor } from '@/lib/services/fixtureHandoverService';
 import { FixtureHandoverDocument } from '@/lib/types/fixtureHandover';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { getDb } from '@/lib/firebase';
 
 export function HandoverPopupWatcher() {
   const { user, profile, loading, isParent } = useAuth();
@@ -80,6 +82,10 @@ export function HandoverPopupWatcher() {
     // 2. [차선] 전 교원 인수인계 작성 요청 공지 팝업 확인
     const n = activeNotice ?? await getHandoverNotice();
     if (!n || !n.active) return false;
+    // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만
+    const myEmail = user.email.trim().toLowerCase();
+    if (n.recipientEmails?.length && !n.recipientEmails.includes(myEmail)) return false;
+    if (n.eligibleEmails?.length && !n.eligibleEmails.includes(myEmail)) return false;
 
     const year = n.year || CURRENT_SCHOOL_YEAR;
     const [myDocs, org] = await Promise.all([
@@ -135,6 +141,42 @@ export function HandoverPopupWatcher() {
       console.warn('[HandoverPopupWatcher] check error:', err);
     });
   }, [user, profile, loading, isParent, pathname]);
+
+  // 인수자 연결 실시간 감지: 접속 중에 내가 인수자로 연결된 인계서(업무·비품)가 새로 생기면 즉시 인수 확인 팝업.
+  // 이미 확인(successorChecked)한 문서는 대상에서 빠지므로 메신저·웹앱 어디서든 한 번 확인하면 다시 뜨지 않는다.
+  useEffect(() => {
+    if (loading || !user?.email || isParent || !profile) return;
+    if (pathname.includes('/print') || pathname === '/login' || pathname.startsWith('/teacher/handover')) return;
+    const me = user.email.trim().toLowerCase();
+    const db = getDb();
+    const seen = { duty: null as Set<string> | null, fixture: null as Set<string> | null };
+    const awaitingDuty = (d: any) =>
+      !d.isFixture && !d.successorChecked &&
+      ['SUBMITTED_WAITING_ACADEMIC_HEAD', 'SUBMITTED_WAITING_SUCCESSOR', 'ASSIGNED_TO_SUCCESSOR'].includes(d.status);
+    const awaitingFixture = (d: any) => d.isFixture && !d.successorChecked && d.status === 'SUBMITTED_WAITING_SUCCESSOR';
+    const watch = (field: string, key: 'duty' | 'fixture', pred: (d: any) => boolean) =>
+      onSnapshot(
+        query(collection(db, 'handover_documents'), where(field, '==', me)),
+        (snap) => {
+          const ids = new Set(snap.docs.filter((d) => pred(d.data())).map((d) => d.id));
+          const prev = seen[key];
+          seen[key] = ids;
+          if (!prev) return; // 첫 스냅샷은 접속 시 검사(checkPendingHandovers)가 처리
+          const hasNew = Array.from(ids).some((id) => !prev.has(id));
+          if (!hasNew) return;
+          if (key === 'duty') successorDismissedRef.current = false;
+          else fixtureDismissedRef.current = false;
+          checkPendingHandovers().catch(() => {});
+        },
+        () => {}
+      );
+    const unsubs = [
+      watch('targetSuccessorEmail', 'duty', awaitingDuty),
+      watch('successorEmail', 'fixture', awaitingFixture),
+    ];
+    return () => unsubs.forEach((u) => u());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.email, profile, loading, isParent, pathname]);
 
   // 안전점검 등 다른 자동 팝업과 겹치지 않도록 차례가 올 때만 표시
   const wantsPopup = Boolean(

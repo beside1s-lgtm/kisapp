@@ -348,7 +348,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
   .header-decor {
     height: 4px;
     width: 100%;
-    background: linear-gradient(to right, #4f46e5 70%, #06b6d4 30%);
+    background: linear-gradient(to right, #0e6eb8 70%, #06b6d4 30%);
     margin-bottom: 24px;
     border-radius: 2px;
   }
@@ -356,7 +356,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
     font-size: 15px;
     font-weight: 800;
     color: #1e1b4b;
-    border-bottom: 2px solid #4f46e5;
+    border-bottom: 2px solid #0e6eb8;
     padding-bottom: 4px;
     margin: 22px 0 10px 0;
   }
@@ -386,7 +386,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
     margin-bottom: 20px;
   }
   .print-btn {
-    background: #4f46e5;
+    background: #0e6eb8;
     color: white;
     border: none;
     padding: 10px 22px;
@@ -398,7 +398,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
     transition: all 0.2s;
   }
   .print-btn:hover {
-    background: #4338ca;
+    background: #0b5a97;
   }
   @media print {
     @page { size: A4 portrait; margin: 12mm 15mm; }
@@ -514,14 +514,14 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
 
           return `
             <div style="margin-bottom: 24px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background-color: #ffffff;">
-              <div style="font-size: 15px; font-weight: 800; color: #4338ca; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 15px; font-weight: 800; color: #0b5a97; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                 <span>■ ${grade}학년 세부 운영 계획</span>
                 <span style="font-size: 12px; color: #64748b; font-weight: normal;">작성 교사: ${sub.submitterName || key.split('@')[0]}</span>
               </div>
               
               ${sub.linkUrl ? `
-                <div style="margin-bottom: 10px; font-size: 12px; background-color: #f5f3ff; border: 1px solid #ddd6fe; padding: 8px 12px; border-radius: 6px;">
-                  <strong>발표 / 캔바(Canva) 자료:</strong> <a href="${sub.linkUrl}" target="_blank" style="color: #6366f1; text-decoration: underline; font-weight: bold;">${sub.linkTitle || sub.linkUrl}</a>
+                <div style="margin-bottom: 10px; font-size: 12px; background-color: #eef6fc; border: 1px solid #b6d8f1; padding: 8px 12px; border-radius: 6px;">
+                  <strong>발표 / 캔바(Canva) 자료:</strong> <a href="${sub.linkUrl}" target="_blank" style="color: #0e6eb8; text-decoration: underline; font-weight: bold;">${sub.linkTitle || sub.linkUrl}</a>
                 </div>
               ` : ''}
 
@@ -578,7 +578,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
   .header-decor {
     height: 4px;
     width: 100%;
-    background: linear-gradient(to right, #6366f1 70%, #ec4899 30%);
+    background: linear-gradient(to right, #0e6eb8 70%, #ec4899 30%);
     margin-bottom: 24px;
     border-radius: 2px;
   }
@@ -603,7 +603,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
     margin-bottom: 20px;
   }
   .print-btn {
-    background: #6366f1;
+    background: #0e6eb8;
     color: white;
     border: none;
     padding: 10px 22px;
@@ -615,7 +615,7 @@ ${matchedEvent?.totalBudget ? `<p style="line-height: 1.8; margin-bottom: 8px; m
     transition: all 0.2s;
   }
   .print-btn:hover {
-    background: #4f46e5;
+    background: #0e6eb8;
   }
   @media print {
     @page { size: A4 portrait; margin: 12mm 15mm; }

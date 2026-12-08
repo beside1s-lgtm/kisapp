@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { exportToExcel, exportToExcelBuffer, getQuizResultsBySchool, getQuizAssignments, deleteRecordsByDateAndItem, getSchoolByName } from '@/lib/services/peService';
 import { createZipBlob } from '@/lib/utils/zip';
 import type { Student, MeasurementItem, MeasurementRecord, QuizResult, QuizAssignment, SportsClub, MeasurementPeriod } from '@/lib/pe/types';
-import { getPapsGrade, calculatePapsScore, getCustomItemGrade } from '@/lib/pe/paps';
+import { getPapsGrade, calculatePapsScore, getCustomItemGrade, getLevelEvaluationLabel } from '@/lib/pe/paps';
 import { calculateRanks } from '@/lib/services/peService';
 import {
   Card,
@@ -817,11 +817,16 @@ export default function RecordBrowser({
       const rankInfo = latestRecord ? itemRanks.find((r: any) => r.studentId === student.id && r.value === latestRecord.value) : null;
       
       let recordGrade: number | null = null;
+      let recordGradeLabel: string | null = null;
       if (latestRecord) {
         if (itemInfo.isPaps) {
           recordGrade = getPapsGrade(itemInfo.name, student, latestRecord.value);
+          recordGradeLabel = recordGrade ? `${recordGrade}등급` : null;
         } else {
           recordGrade = getCustomItemGrade(itemInfo, latestRecord.value);
+          recordGradeLabel = itemInfo.recordType === 'level'
+            ? getLevelEvaluationLabel(latestRecord.value)
+            : (recordGrade ? `${recordGrade}등급` : null);
         }
       }
 
@@ -831,7 +836,8 @@ export default function RecordBrowser({
         value: latestRecord?.value,
         height: latestRecord?.height,
         weight: latestRecord?.weight,
-        recordGrade, 
+        recordGrade,
+        recordGradeLabel,
         rank: rankInfo ? rankInfo.rank : null,
         totalRanked: itemRanks.length,
         quizTitle: null,
@@ -863,7 +869,7 @@ export default function RecordBrowser({
           ? `${(student as any).value}${selectedItemInfo?.unit || ''}`
           : '-';
       }
-      else if (colKey === 'recordGrade') rawVal = (student as any).recordGrade ? `${(student as any).recordGrade}등급` : '-';
+      else if (colKey === 'recordGrade') rawVal = (student as any).recordGradeLabel || ((student as any).recordGrade ? `${(student as any).recordGrade}등급` : '-');
       else if (colKey === 'rank') {
         rawVal = (student as any).rank ? `${(student as any).rank}/${(student as any).totalRanked}` : '-';
       }
@@ -914,7 +920,7 @@ export default function RecordBrowser({
             ? `${(student as any).value}${selectedItemInfo?.unit || ''}`
             : '-';
         }
-        else if (colKey === 'recordGrade') rawVal = (student as any).recordGrade ? `${(student as any).recordGrade}등급` : '-';
+        else if (colKey === 'recordGrade') rawVal = (student as any).recordGradeLabel || ((student as any).recordGrade ? `${(student as any).recordGrade}등급` : '-');
         else if (colKey === 'rank') {
           rawVal = (student as any).rank ? `${(student as any).rank}/${(student as any).totalRanked}` : '-';
         }
@@ -1035,7 +1041,7 @@ export default function RecordBrowser({
 
     return filteredStudents.map(student => {
       const studentRecords = allRecords.filter(r => r.studentId === student.id);
-      const itemResults: Record<string, { valueText: string; grade: number | null; numericValue: number | null }> = {};
+      const itemResults: Record<string, { valueText: string; grade: number | null; gradeLabel: string | null; numericValue: number | null }> = {};
       let qualifiedCount = 0;
 
       selectedItems.forEach(itemKey => {
@@ -1082,15 +1088,20 @@ export default function RecordBrowser({
           if (grade !== null && grade <= thresholdGrade) {
             qualifiedCount++;
           }
+          const gradeLabel = matchedItem.recordType === 'level'
+            ? getLevelEvaluationLabel(matchedRecord.value)
+            : (grade !== null ? `${grade}등급` : null);
           itemResults[itemKey] = {
             valueText: `${matchedRecord.value}${matchedItem.unit || ''}`,
             grade,
+            gradeLabel,
             numericValue: parseFloat(String(matchedRecord.value)) || 0,
           };
         } else {
           itemResults[itemKey] = {
             valueText: '-',
             grade: null,
+            gradeLabel: null,
             numericValue: null,
           };
         }
@@ -1232,7 +1243,7 @@ export default function RecordBrowser({
           const label = getMultiItemLabel(itemKey);
           const res = s.itemResults[itemKey];
           row[`${label}_기록`] = res?.valueText || '-';
-          row[`${label}_등급`] = res?.grade ? `${res.grade}등급` : '-';
+          row[`${label}_등급`] = res?.gradeLabel || (res?.grade ? `${res.grade}등급` : '-');
         });
         row[countLabel] = `${s.qualifiedCount}개`;
         return row;
@@ -1317,7 +1328,7 @@ export default function RecordBrowser({
 
       const recordLabel = itemInfo?.name === '체질량지수(BMI)' ? 'BMI' : '기록';
       row[recordLabel] = (s as any).value !== undefined ? `${(s as any).value}${itemInfo?.unit || ''}` : '-';
-      row['등급'] = (s as any).recordGrade ? `${(s as any).recordGrade}등급` : '-';
+      row['등급'] = (s as any).recordGradeLabel || ((s as any).recordGrade ? `${(s as any).recordGrade}등급` : '-');
       row['순위'] = (s as any).rank ? `${(s as any).rank}등` : '-';
       
       return row;
@@ -1657,8 +1668,12 @@ export default function RecordBrowser({
                   <ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-60" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-[270px] sm:w-[300px] p-2 space-y-2">
-                <div className="flex items-center justify-between gap-1 pb-1.5 border-b">
+              <PopoverContent
+                align="start"
+                collisionPadding={12}
+                className="w-[270px] sm:w-[300px] p-2 flex flex-col gap-2 max-h-[min(380px,var(--radix-popover-content-available-height))] overflow-hidden"
+              >
+                <div className="flex items-center justify-between gap-1 pb-1.5 border-b shrink-0">
                   <Button
                     type="button"
                     variant="secondary"
@@ -1680,7 +1695,7 @@ export default function RecordBrowser({
                   </Button>
                 </div>
 
-                <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
                   {/* PAPS 4대 체력 영역 (다중 선택) */}
                   <div className="space-y-1">
                     <div className="text-[10px] sm:text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-sm">
@@ -1980,7 +1995,7 @@ export default function RecordBrowser({
                                         isQualified && "bg-emerald-600 hover:bg-emerald-600 text-white"
                                       )}
                                     >
-                                      {res.grade}등급
+                                      {res.gradeLabel || `${res.grade}등급`}
                                     </Badge>
                                   ) : null}
                                   <span className="text-slate-500 text-[10px] sm:text-[11px]">{res.valueText}</span>
@@ -2230,7 +2245,25 @@ export default function RecordBrowser({
                                 {(s as any).value !== undefined && (s as any).value !== null ? getDisplayCellValue(`${(s as any).value}${allItems.find(i => i.name === selectedItem)?.unit || ''}`, true) : '-'}
                               </TableCell>
                               <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">
-                                {(s as any).recordGrade ? `${(s as any).recordGrade}등급` : '-'}
+                                {(s as any).recordGradeLabel ? (
+                                  selectedItemInfo?.recordType === 'level' ? (
+                                    <Badge
+                                      variant="outline"
+                                      className={cn(
+                                        "text-[10px] px-1.5 py-0 font-bold",
+                                        (s as any).recordGradeLabel === '잘함'
+                                          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                          : (s as any).recordGradeLabel === '보통'
+                                          ? "bg-sky-100 text-sky-800 border-sky-300"
+                                          : "bg-amber-100 text-amber-900 border-amber-300"
+                                      )}
+                                    >
+                                      {(s as any).recordGradeLabel}
+                                    </Badge>
+                                  ) : (
+                                    (s as any).recordGradeLabel
+                                  )
+                                ) : '-'}
                               </TableCell>
                               <TableCell className="p-0.5 text-center text-[11px] sm:text-xs truncate">
                                 {(s as any).rank ? `${(s as any).rank}/${(s as any).totalRanked}` : '-'}

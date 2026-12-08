@@ -298,7 +298,7 @@
   content: "";
   left: 0; right: 0; top: 0; bottom: 0;
   background: rgba(99, 102, 241, 0.25) !important;
-  outline: 2px solid #4f46e5 !important;
+  outline: 2px solid #0e6eb8 !important;
   pointer-events: none;
 }
 .ProseMirror.resize-cursor {

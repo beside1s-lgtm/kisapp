@@ -1404,8 +1404,8 @@ export default function TeacherPage() {
 
     .meta-badge {
       display: inline-block;
-      background: #e0e7ff;
-      color: #3730a3;
+      background: #d9ebf8;
+      color: #0b5a97;
       padding: 2px 8px;
       border-radius: 4px;
       font-weight: 700;

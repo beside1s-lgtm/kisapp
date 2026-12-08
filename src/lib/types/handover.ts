@@ -165,6 +165,12 @@ export interface HandoverNotice {
   requestedByEmail: string;
   requestedByName: string;
   requestedAt: string;
+  /** 발송 시점의 인수인계 대상 교원 전체 (명렬표 기준, '담당' 등 비대상 계정 제외) — 이 목록 밖의 계정에는 팝업을 띄우지 않는다 */
+  eligibleEmails?: string[];
+  /** 수신자 직접 선택: 값이 있으면 이 계정들에게만 웹·메신저 팝업을 띄운다 */
+  recipientEmails?: string[];
+  /** 교무부장이 정한 제출 기한 (YYYY-MM-DD) — 마감 하루 전부터 웹·메신저 팝업 깜빡임 경고 */
+  deadline?: string;
 }
 
 export interface HandoverPoolItem {

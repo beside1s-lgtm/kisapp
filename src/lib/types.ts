@@ -729,6 +729,8 @@ export interface DepartmentTask {
   /** 요청자가 제출 현황을 확인하고 [업무 완료]/[업무 마감] 처리한 시각 → '요청 업무 > 완료' 목록으로 이동 (재개 시 null) */
   requesterConfirmedAt?: string | null;
   requesterConfirmedBy?: string | null;
+  /** 완료한 업무를 자기 목록에서 숨긴 사람 이메일(소문자) 목록 — 데이터는 그대로, 본인 화면에서만 숨김 */
+  hiddenBy?: string[];
   addToHandover?: boolean;
   handoverCategory?: string;
   driveTargetFolderId?: string;

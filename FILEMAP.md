@@ -162,7 +162,8 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `TeamResultModal.tsx` : 팀 나누기 결과 팝업 모달 (각 팀별 이름, 색상 팔레트, 팀원 목록 및 자리배치도 실시간 색상 연동 확인)
   * `TeamListModal.tsx` : 팀별 상세 명단 확인 및 팀 이름/색상 수정 모달
   * `StudentDetailModal.tsx` : 좌석 우클릭 시 화면 중앙 대형 학생 정보 카드 및 수업·학급 관리 톱니바퀴 모달 (대형 프로필/아바타, 번호/성명/성별/팀 배지, 칭찬 게이지, 관리 4대 탭: 내 PC 사진 파일 직접 등록 및 용량 자동 최적화/16종 캐릭터 아바타 등록/복원, 과제 제출 토글/통계, 칭찬 점수/사유 가산, 상담·관찰 일지 등록/열람/삭제)
-  * `PraiseModal.tsx` : 좌석 클릭 시 학생 칭찬 포인트 부여/차감(+1, +2, +3, +5, -1), 칭찬 등급 직관적 아이콘(새싹/줄기/꽃봉오리/열매/나무/황금숲) 표출, 칭찬 사유 태그 및 좌석 고정/이동/비우기 관리 모달
+  * `PraiseModal.tsx` : 좌석 클릭 시 학생 칭찬 포인트 부여/차감(+1, +2, +3, +5, -1), 칭찬 등급 직관적 아이콘(새싹/줄기/꽃봉오리/열매/나무/황금숲) 표출, 칭찬 사유 태그 및 좌석 고정/이동/비우기 관리 모달 (자리배치도에서는 상단에 오늘 출결 드롭다운 표시)
+  * `SeatingAttendanceSelect.tsx` : 학생 관리 팝업 상단 오늘 출결(출석/결석/조퇴/개별하교) 드롭다운 — saveHomeroomAttendanceAndSync로 담임 출석부·스쿨버스 notBoarding·방과후 출석부 동시 반영
   * `PraiseGaugeBar.tsx` : 학급 전체/분단별/모둠별 3대 뷰 전환 칭찬 온도계 프로그레스 바, 다주기(오늘/이번주/월간/학기/연간) 목표 드롭다운 선택 및 목표 점수 설정 팝오버, 실시간 집계 게이지 & 1등 왕관 배지 바
   * `PraiseGrowthSettingModal.tsx` : 칭찬 시스템 관리 통합 모달 (칭찬 성장 체계/티어 가이드 탭 & 포인트 통장 및 보상 관리 탭 2분할 제공)
   * **`reward/` 서브 모듈 (포인트 통장 및 보상 관리)**:
@@ -246,7 +247,8 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `submit-department-task-dialog.tsx` : 업무 제출 다이얼로그 (확인형 / 취합 표형 / 행사 학년별 세부계획형 / 일반 업무형 분기, 업무 위임)
 * `GeneralTaskSubmitSection.tsx` : 일반 업무(파일 제출·의견 작성) 단순 제출 화면 (파일 1개·웹 링크·의견, 필수 항목 인라인 오류)
 * `EditDepartmentTaskDialog.tsx` : 요청한 업무 수정 창 (제목·요청 내용·마감일, 미제출 대상자에게 메신저 변경 알림 `department_task_update`)
-* `AssignedTaskRow.tsx` : 나의 업무 대시보드 할당 업무 행 (나에게 할당된 업무 / 완료한 업무 탭 공용, `isTaskDoneForMe` 받는 쪽 완료 판정 — 반복 업무 제외, `isRequesterDone` 요청자 확인 완료/마감 판정)
+* `AssignedTaskRow.tsx` : 나의 업무 대시보드 할당 업무 행 (나에게 할당된 업무 / 완료한 업무 탭 공용, `isTaskDoneForMe` 받는 쪽 완료 판정 — 반복 업무 제외, `isRequesterDone` 요청자 확인 완료/마감 판정, `isTaskHiddenFor`·`TaskHideButton` 완료 업무 내 목록 숨기기/다시 표시)
+* `DoneTasksControls.tsx` : 완료 업무 목록 정리 도구 ([완료 업무 모두 숨기기] / [숨긴 업무 N건 보기] 토글, 완료한 업무·요청 업무 완료 공용)
 * `create-weekly-proposal-dialog.tsx` : 주간 교육계획안 제출 모달
 * `create-weekly-schedule-dialog.tsx` : 주간 주요일정 등록 모달
 
@@ -260,7 +262,10 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
 * `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
 * `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
+* `src/app/handover-write/page.tsx` : KIS 메신저 전용 인수인계 작성 창 (포털 레이아웃 없음, 기본=업무·비품 인수인계서 탭 선택 작성(`?tab=fixture`) / `type=receive` 업무 인수 확인 / `type=fixture-receive` 비품 인수 확인, /messenger-auth 자동 로그인 경유)
+* **`src/components/handover/messenger-write/`** : 메신저 작성 창 화면 (`HandoverWriteTabs` 업무/비품 탭 + 제출 여부 배지, `WriteWindowStatus` 공용 상태 화면, `DutyHandoverWriteView`, `DutyReceiveWriteView`, `FixtureHandoverWriteView`, `FixtureReceiveWriteView` — 웹앱 작성기·인수 확인 모달 재사용)
 * `src/app/(app)/teacher/handover/page.tsx` : 학년 말 인수인계 통합 메인 페이지 (업무 인수인계 vs 비품 인수인계 2대 메인 모드 탭, 교무부장/관리자 전용 상단 인수인계 제어 토글 `[열림(잠그기)] / [잠김(열기)]`, 전역 마감 배너 및 잠금 상태 하위 전파)
+* `src/components/handover/admin/HandoverNoticeSendDialog.tsx` : 교무부장 학년 말 인수인계 알림 팝업 발송 창 (업무·비품 인수인계 탭 공용, 업무+비품 인계서 통합 작성 요청 / 통합 인수 확인 요청) ([작성 요청]/[인수 확인 요청] 종류 선택, 수신자 대상 전체 또는 직접 선택, 이미 제출·확인한 사람 제외 — 웹앱·KIS 메신저 동시 발송)
 * **`src/components/handover/fixture/` (학급・특별실 비품 인수인계 모듈)**:
   * `FixtureHandoverMainTab.tsx` : 비품 인수인계 종합 대시보드 및 서브탭 (잠금 상태 연동, 제출 완료 전용 뷰/회수 액션 전환, 내 작성/수정, 수신 비품 목록, 교무부장 총괄 확인, 교감 최종 결재, 전체 목록)
   * `FixtureHandoverEditor.tsx` : 비품 인계서 작성/수정 에디터 (시스템 설정 [시설 및 학급] 실시간 연동, 특별실 검색 및 정식 시설 칩 선택기, 윈도우 비밀번호 가로 행 입력, 교원 전용 후임 인수자 자동완성 검색, 잠금 시 비활성화)
@@ -292,8 +297,11 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `userService.ts` : 교직원 사용자 프로필 및 권한 동기화
 * `safetyService.ts` : 학교 시설 및 학급 점검 대장, 월별 안전점검표, 교사 이메일 자동 매칭 보강
 * `fixtureHandoverService.ts` : 학급・특별실 비품 인수인계 CRUD, 문서 회수(recallFixtureDocument), 품목 지속 템플릿 학습, 전자서명/직인도장 자동 날인, 교감 최종 입회 및 Google Drive 완결 PDF 자동 아카이빙 연동, A4 인쇄 HTML 생성
+* `fixtureHandoverNoticeService.ts` : 업무·비품 인수인계서 통합 작성 요청(triggerCombinedHandoverNotice: handover_notice·fixture_handover_notice 동시 활성, 미제출 대상만 메신저 1건)·비품 인수 확인 요청 메신저 팝업
+* `handoverSuccessorNotify.ts` : 인수자 연결 즉시 인수자에게 인수 확인 메신저 팝업 자동 발송 (업무 제출·[인수자 연결]·비품 제출 시)
+* `src/lib/handover/handoverDeadline.ts` : 학년 말 인수인계서 제출 기한 D-n 판정 (D-1부터 임박 → 웹 배지·메신저 팝업 깜빡임, 메신저 app.js handoverDeadlineInfo 와 동일 기준)
 * `handoverLockService.ts` : 학년 말 인수인계 전역 잠금/해제(Firestore `settings/handover_lock_{year}` SSOT) 관리, 교감 최종 결재 완료 시 자동 잠금 및 교무부장(관리자) 재오픈 토글 제어 서비스
-* `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동
+* `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동, 작성 요청 팝업(triggerHandoverNotice: 미제출 대상만·수신자 지정)·인수 확인 요청 메신저 팝업(sendSuccessorConfirmReminder)
 * `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `homeroomClassService.ts` : 담임 학급 배정 및 학생 목록 서비스

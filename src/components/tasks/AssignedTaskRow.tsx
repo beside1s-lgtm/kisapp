@@ -4,7 +4,7 @@ import React from 'react';
 import type { DepartmentTask } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CalendarCheck, FileUp, Repeat, CheckCircle2 } from 'lucide-react';
+import { CalendarCheck, FileUp, Repeat, CheckCircle2, EyeOff, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isDepartmentTaskUnreadFor } from '@/lib/services/departmentTaskService';
 import { buildAssignedTaskGoogleCalendarUrl } from '@/lib/services/calendarExportService';
@@ -19,6 +19,13 @@ interface AssignedTaskRowProps {
   myEmail: string;
   variant?: 'assigned' | 'completed';
   onOpen: (task: DepartmentTask) => void;
+  /** 완료 목록 전용: 내 목록에서 숨기기 / 다시 표시 */
+  onToggleHidden?: (task: DepartmentTask) => void;
+}
+
+/** 이 업무를 내 목록에서 숨겼는지 */
+export function isTaskHiddenFor(task: DepartmentTask, myEmail: string): boolean {
+  return (task.hiddenBy || []).some(e => (e || '').toLowerCase() === myEmail);
 }
 
 /** 내가 이 업무를 제출(확인 완료 포함)했는지 */
@@ -51,7 +58,8 @@ function formatSubmittedAt(iso?: string): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export function AssignedTaskRow({ task, myEmail, variant = 'assigned', onOpen }: AssignedTaskRowProps) {
+export function AssignedTaskRow({ task, myEmail, variant = 'assigned', onOpen, onToggleHidden }: AssignedTaskRowProps) {
+  const hidden = isTaskHiddenFor(task, myEmail);
   const sub = task.submissions?.[myEmail];
   const isSubmitted = !!sub;
   const isUnread = variant === 'assigned' && isDepartmentTaskUnreadFor(task, myEmail);
@@ -107,6 +115,9 @@ export function AssignedTaskRow({ task, myEmail, variant = 'assigned', onOpen }:
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {isCompletedView && onToggleHidden && (
+          <TaskHideButton hidden={hidden} onClick={() => onToggleHidden(task)} />
+        )}
         {!isCompletedView && task.deadline && (
           <a
             href={buildAssignedTaskGoogleCalendarUrl(task)}
@@ -135,5 +146,20 @@ export function AssignedTaskRow({ task, myEmail, variant = 'assigned', onOpen }:
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 완료 업무 숨기기/다시 표시 버튼 (나의 업무 할당·요청 완료 목록 공용) */
+export function TaskHideButton({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className="h-6 px-1.5 text-[10px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg flex items-center gap-1 shrink-0 whitespace-nowrap"
+      title={hidden ? '내 목록에 다시 표시합니다' : '내 목록에서만 숨깁니다 (데이터와 다른 사람 화면은 그대로)'}
+    >
+      {hidden ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}
+      <span>{hidden ? '다시 표시' : '숨기기'}</span>
+    </button>
   );
 }

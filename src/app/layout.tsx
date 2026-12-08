@@ -48,12 +48,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
-      { url: '/icons/icon.svg', type: 'image/svg+xml' }
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/icons/icon-192x192.png?v=3', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png?v=3', sizes: '512x512', type: 'image/png' },
+      { url: '/icons/icon.svg?v=3', type: 'image/svg+xml' }
     ],
     apple: [
-      { url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }
+      { url: '/icons/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }
     ]
   }
 };
