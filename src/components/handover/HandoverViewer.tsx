@@ -4,6 +4,7 @@ import { formatServicePeriod } from '@/lib/handover/returningTeacher';
 import React, { useEffect, useState } from 'react';
 import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
 import { HandoverDocument, HandoverStatus } from '@/lib/types/handover';
+import { describeReceiverCheckDone } from '@/lib/handover/handoverReceivers';
 import { UserProfile } from '@/lib/types';
 import {
   approveBySuccessor,
@@ -81,7 +82,7 @@ export function HandoverViewer({
       await approveBySuccessor(document.id, signature, comment, currentUserProfile);
       toast({
         title: '인수 확인·서명 완료',
-        description: '인수자 서명이 완료되어 교무부장 확인 대기로 전달되었습니다.',
+        description: describeReceiverCheckDone(document),
       });
       onUpdated?.();
     } catch (err: any) {

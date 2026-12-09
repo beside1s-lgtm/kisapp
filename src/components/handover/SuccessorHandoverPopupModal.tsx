@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { HandoverDocument } from '@/lib/types/handover';
+import { describeReceiverCheckDone } from '@/lib/handover/handoverReceivers';
 import { UserProfile } from '@/lib/types';
 import {
   markHandoverSuccessorChecked,
@@ -89,7 +90,7 @@ export function SuccessorHandoverPopupModal({
 
       toast({
         title: '인수 확인·서명 완료',
-        description: `[${currentDoc.primaryDuty}] 인수인계서에 인수자 서명이 완료되어 교무부장 확인 대기로 전달되었습니다.`,
+        description: `[${currentDoc.primaryDuty}] ${describeReceiverCheckDone(currentDoc)}`,
       });
 
       if (onDocChecked) {

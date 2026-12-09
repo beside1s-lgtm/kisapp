@@ -25,6 +25,15 @@ import { UserProfile, OrgStructure, GoogleDriveConfig, ApprovalDoc, DepartmentTa
 import { getUsersDirectory, getTeacherSignaturesDirectory } from '@/lib/services/userService';
 import { sendMessengerPopup, notifyMessenger, getOrgRecipients } from '@/lib/services/messengerService';
 import { notifyDutySuccessorAssigned } from '@/lib/services/handoverSuccessorNotify';
+import {
+  getHandoverReceiverEmails,
+  hasReceiverChecked,
+  areAllReceiversChecked,
+  projectHandoverForReceiver,
+  resolveReceiversFromRoster,
+  joinReceiverNames,
+  type HandoverReceiver,
+} from '@/lib/handover/handoverReceivers';
 import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
 import { formatServicePeriod } from '@/lib/handover/returningTeacher';
 import {
@@ -777,23 +786,32 @@ export async function getHandoversForSuccessor(
   successorEmail: string,
   year: number = CURRENT_SCHOOL_YEAR
 ): Promise<HandoverDocument[]> {
-  const db = getDb();
   const normalizedEmail = (successorEmail || '').trim().toLowerCase();
-  const q = query(
-    collection(db, HANDOVER_DOCS_COL),
-    where('targetSuccessorEmail', '==', normalizedEmail)
-  );
-  const snap = await getDocs(q);
-  const docs: HandoverDocument[] = [];
-  snap.forEach(d => {
-    const data = d.data() as HandoverDocument;
-    if ((data as any).isFixture) return;
-    if (!year || data.year === year) {
-      // 대기 중이거나 인수 승인 또는 완료된 문서
-      docs.push({ ...data, id: d.id });
-    }
-  });
+  // 대기 중이거나 인수 승인 또는 완료된 문서 (인수자가 여럿인 문서는 '내 확인 여부' 기준으로 맞춰 반환)
+  const docs = (await fetchHandoversForReceiver(normalizedEmail, year)).map(d => projectHandoverForReceiver(d, normalizedEmail));
   return docs.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+}
+
+/** 내가 인수자인 업무 인계서 (분장표로 연결된 targetSuccessorEmails + 예전 단일 targetSuccessorEmail) */
+async function fetchHandoversForReceiver(email: string, year?: number): Promise<HandoverDocument[]> {
+  if (!email) return [];
+  const db = getDb();
+  const [single, multi] = await Promise.all([
+    getDocs(query(collection(db, HANDOVER_DOCS_COL), where('targetSuccessorEmail', '==', email))),
+    getDocs(query(collection(db, HANDOVER_DOCS_COL), where('targetSuccessorEmails', 'array-contains', email))),
+  ]);
+  const byId = new Map<string, HandoverDocument>();
+  [single, multi].forEach(snap =>
+    snap.forEach(d => {
+      const data = d.data() as HandoverDocument;
+      if ((data as any).isFixture) return;
+      if (year && data.year !== year) return;
+      // 분장표 재연결로 인수자에서 빠진 경우 제외
+      if (!getHandoverReceiverEmails(data).includes(email)) return;
+      byId.set(d.id, { ...data, id: d.id });
+    })
+  );
+  return Array.from(byId.values());
 }
 
 /**
@@ -861,14 +879,18 @@ export function isHandoverInAcademicHeadQueue(status?: HandoverStatus | string |
  * 이 상태의 문서는 교무부장이 교감 결재로 상신할 수 없다. (인수자 서명 → 교무부장 → 교감 순서 보장)
  */
 export function isHandoverAwaitingSuccessorSignature(
-  docItem?: Pick<HandoverDocument, 'status' | 'targetSuccessorEmail' | 'successorChecked'> | null
+  docItem?: Pick<HandoverDocument, 'status' | 'targetSuccessorEmail' | 'targetSuccessorEmails' | 'successorChecks' | 'successorChecked'> | null,
+  /** 지정하면 이 인수자 1명이 아직 확인 전인지, 생략하면 인수자 중 누구라도 확인 전인지 */
+  receiverEmail?: string
 ): boolean {
-  if (!docItem) return false;
-  return (
-    Boolean((docItem.targetSuccessorEmail || '').trim()) &&
-    !docItem.successorChecked &&
-    isHandoverInAcademicHeadQueue(docItem.status)
-  );
+  if (!docItem || !isHandoverInAcademicHeadQueue(docItem.status)) return false;
+  const receivers = getHandoverReceiverEmails(docItem);
+  if (receivers.length === 0) return false;
+  if (receiverEmail) {
+    const me = receiverEmail.trim().toLowerCase();
+    return receivers.includes(me) && !hasReceiverChecked(docItem, me);
+  }
+  return !areAllReceiversChecked(docItem);
 }
 
 /**
@@ -1520,10 +1542,6 @@ export async function submitHandoverDocument(
   const current = snap.data() as HandoverDocument;
   const nowIso = new Date().toISOString();
 
-  // 차년도 조직도 부서 관리(후임 설정) 및 교원 업무 배정표에서 인수자 정보 탐색
-  let successorEmail = current.targetSuccessorEmail || '';
-  let successorName = current.targetSuccessorName || '';
-
   const { getOrgStructure } = await import('@/lib/services/settingsService');
   const org = await getOrgStructure().catch(() => null);
 
@@ -1531,25 +1549,9 @@ export async function submitHandoverDocument(
   const authorDepartment =
     (current.authorDepartment || '').trim() || resolveFacultyDepartment(authorProfile, org);
 
-  if (!successorEmail) {
-    const [assignments, allFaculty] = await Promise.all([
-      getTeacherAssignments(year).catch(() => []),
-      getUsersDirectory().catch(() => []),
-    ]);
-
-    const resolved = await resolveSuccessorForHandover(
-      authorProfile.email,
-      current.primaryDuty,
-      org,
-      assignments,
-      allFaculty
-    );
-
-    if (resolved && resolved.email) {
-      successorEmail = resolved.email;
-      successorName = resolved.name;
-    }
-  }
+  // 인수자: 교무부장의 차년도 업무분장표에서 이 인계서의 업무(대표·부가)를 넘겨받는 담당자 전원
+  const receivers = await resolveRosterReceiversForDoc(current, year);
+  const successorEmail = receivers[0]?.email || '';
 
   // 인계자 날인: 프로필에 등록된 서명(도장) 이미지를 우선 사용하고, 없으면 성명 직인으로 대체
   const authorSignature = await resolveRegisteredSignature(authorProfile.email, authorProfile.name || current.authorName);
@@ -1561,8 +1563,9 @@ export async function submitHandoverDocument(
     status: newStatus,
     submittedAt: nowIso,
     updatedAt: nowIso,
-    targetSuccessorEmail: successorEmail,
-    targetSuccessorName: successorName,
+    ...buildReceiverFields(receivers),
+    // (재)제출 시 이전 인수자별 확인 기록도 무효화
+    successorChecks: {},
     rejectionReason: '',
     revisionRequestReason: '',
     authorDepartment,
@@ -1580,24 +1583,26 @@ export async function submitHandoverDocument(
 
   await updateDoc(docRef, updateData);
   if (successorEmail) {
-    // 인수자 연결 즉시 인수자에게 인수 확인 팝업 (메신저 [인수 확인하기] → 작성 전용 창, 웹앱은 실시간 감지)
-    notifyDutySuccessorAssigned(
-      successorEmail,
-      { authorName: current.authorName, duty: current.primaryDuty, year },
-      { email: authorProfile.email, name: authorProfile.name }
+    // 인수자 연결 즉시 인수자 전원에게 인수 확인 팝업 (메신저 [인수 확인하기] → 작성 전용 창, 웹앱은 실시간 감지)
+    receivers.forEach(r =>
+      notifyDutySuccessorAssigned(
+        r.email,
+        { authorName: current.authorName, duty: current.primaryDuty, year },
+        { email: authorProfile.email, name: authorProfile.name }
+      )
     );
   } else {
-    // KIS 메신저: 인수자가 없으면 교무부장·인수인계 담당에게 인수자 지정 요청
+    // KIS 메신저: 분장표에 이 업무를 넘겨받을 담당자가 없으면 교무부장·인수인계 담당에게 분장표 지정 요청
     notifyMessenger(getOrgRecipients(['handover']), {
       title: `[인수인계 인수자 지정 필요] ${current.authorName} 선생님 인수인계서`,
-      body: '인수자가 지정되지 않은 인수인계서가 제출되었습니다. 인수자를 지정해 주세요.',
+      body: `차년도 업무분장표에 '${current.primaryDuty}' 업무를 넘겨받을 담당자가 없습니다. 교무부장 총괄 관리 > 차년도 업무분장표에서 지정해 주세요.`,
       link: '/teacher/handover',
       fromEmail: authorProfile.email,
       fromName: authorProfile.name,
       source: 'handover_submit',
     }, authorProfile.email);
   }
-  return { status: newStatus, assignedSuccessor: successorName || successorEmail };
+  return { status: newStatus, assignedSuccessor: joinReceiverNames(receivers) || successorEmail };
 }
 
 /**
@@ -1682,19 +1687,16 @@ export async function approveBySuccessor(
   assertSuccessorCanSign(snap.data() as HandoverDocument, successorProfile.email);
   if (!signature) throw new Error('인수자 서명이 필요합니다.');
 
-  await updateDoc(docRef, {
-    status: 'SUBMITTED_WAITING_ACADEMIC_HEAD',
-    successorSignature: signature,
-    successorComment: comment || '인수 확인 및 이상 없음',
-    successorChecked: true,
-    successorCheckedAt: nowIso,
-    successorReviewedAt: nowIso,
-    targetSuccessorEmail: successorProfile.email.trim().toLowerCase(),
-    targetSuccessorName: successorProfile.name,
-    updatedAt: nowIso,
-  });
-  // KIS 메신저: 교무부장에게 확인 요청
   const signedDoc = snap.data() as HandoverDocument;
+  const { allChecked } = await recordReceiverCheck(docRef, signedDoc, successorProfile.email, {
+    name: successorProfile.name || successorProfile.email,
+    checkedAt: nowIso,
+    signature,
+    comment: comment || '인수 확인 및 이상 없음',
+  });
+  // 인수자가 여럿이면 전원 확인했을 때만 교무부장에게 확인 요청
+  if (!allChecked) return;
+  // KIS 메신저: 교무부장에게 확인 요청
   notifyMessenger(getOrgRecipients(['handover']), {
     title: `[인수인계 확인 요청] ${signedDoc.authorName} → ${successorProfile.name}`,
     body: '인수자 서명이 완료되었습니다. 확인 후 교감 결재로 올려 주세요.',
@@ -2125,27 +2127,60 @@ export async function markHandoverSuccessorChecked(
   }
 
   const nowIso = new Date().toISOString();
-  await updateDoc(docRef, {
-    status: 'SUBMITTED_WAITING_ACADEMIC_HEAD',
-    successorChecked: true,
-    successorCheckedAt: nowIso,
-    successorReviewedAt: nowIso,
-    successorSignature,
-    successorComment: current.successorComment || '인수 확인 및 이상 없음',
-    updatedAt: nowIso,
+  await recordReceiverCheck(docRef, current, successorEmail, {
+    name: nameKey || successorEmail,
+    checkedAt: nowIso,
+    signature: successorSignature,
+    comment: '인수 확인 및 이상 없음',
   });
+}
+
+/**
+ * 인수자 1명의 확인·서명을 기록한다. 인수자 전원이 확인하면 교무부장 확인 대기로 넘긴다.
+ * 대표 서명 필드(successorSignature 등)는 마지막 확인자 기준으로 채워 기존 화면·인쇄와 호환한다.
+ */
+async function recordReceiverCheck(
+  docRef: ReturnType<typeof doc>,
+  current: HandoverDocument,
+  email: string,
+  check: { name: string; checkedAt: string; signature: string; comment: string }
+): Promise<{ allChecked: boolean }> {
+  const me = (email || '').trim().toLowerCase();
+  const receivers = getHandoverReceiverEmails(current);
+  const checks = { ...(current.successorChecks || {}) };
+  // 예전 단일 인수자 문서에 이미 확인 기록이 있으면 맵으로 옮긴다
+  if (!current.successorChecks && current.successorChecked && receivers[0]) {
+    checks[receivers[0]] = {
+      name: current.targetSuccessorName || receivers[0],
+      checkedAt: current.successorCheckedAt || check.checkedAt,
+      signature: current.successorSignature || '',
+      comment: current.successorComment || '',
+    };
+  }
+  checks[me] = { name: check.name, checkedAt: check.checkedAt, signature: check.signature || '', comment: check.comment || '' };
+  const allChecked = receivers.length > 0 && receivers.every(e => Boolean(checks[e]));
+  await updateDoc(docRef, {
+    successorChecks: checks,
+    successorSignature: check.signature || '',
+    successorComment: check.comment || '인수 확인 및 이상 없음',
+    successorReviewedAt: check.checkedAt,
+    ...(allChecked
+      ? { status: 'SUBMITTED_WAITING_ACADEMIC_HEAD', successorChecked: true, successorCheckedAt: check.checkedAt }
+      : { successorChecked: false }),
+    updatedAt: check.checkedAt,
+  });
+  return { allChecked };
 }
 
 /**
  * 인수자 확인·서명 가능 여부 검증: 본인이 지정 인수자이고, 아직 서명 전이며, 교무부장 상신 전 단계여야 한다.
  */
 function assertSuccessorCanSign(current: HandoverDocument, signerEmail: string): void {
-  const target = (current.targetSuccessorEmail || '').trim().toLowerCase();
   const signer = (signerEmail || '').trim().toLowerCase();
-  if (!target || target !== signer) {
+  if (!signer || !getHandoverReceiverEmails(current).includes(signer)) {
     throw new Error('이 인수인계서의 지정 인수자만 확인·서명할 수 있습니다.');
   }
-  if (current.successorChecked) {
+  if (hasReceiverChecked(current, signer)) {
     throw new Error('이미 인수 확인·서명이 완료된 인수인계서입니다.');
   }
   if (!isHandoverInAcademicHeadQueue(current.status)) {
@@ -2160,39 +2195,44 @@ export async function getUncheckedHandoversForSuccessor(
   successorEmail: string,
   year: number = CURRENT_SCHOOL_YEAR
 ): Promise<HandoverDocument[]> {
-  const db = getDb();
   const normalizedEmail = (successorEmail || '').trim().toLowerCase();
-  const q = query(
-    collection(db, HANDOVER_DOCS_COL),
-    where('targetSuccessorEmail', '==', normalizedEmail)
-  );
-  const snap = await getDocs(q);
-  const docs: HandoverDocument[] = [];
-  snap.forEach(d => {
-    const data = d.data() as HandoverDocument;
-    if ((data as any).isFixture) return;
-    if (!year || data.year === year) {
-      if (isHandoverAwaitingSuccessorSignature(data)) {
-        docs.push({ ...data, id: d.id });
-      }
-    }
-  });
+  const docs = (await fetchHandoversForReceiver(normalizedEmail, year))
+    .filter(d => isHandoverAwaitingSuccessorSignature(d, normalizedEmail))
+    .map(d => projectHandoverForReceiver(d, normalizedEmail));
   return docs.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
+/** 차년도 업무분장표 기준 이 인계서를 받을 사람 (분장표가 없거나 맞는 자리가 없으면 빈 배열) */
+async function resolveRosterReceiversForDoc(
+  d: Pick<HandoverDocument, 'primaryDuty' | 'subDuties'>,
+  year: number
+): Promise<HandoverReceiver[]> {
+  const { getNextYearRoster } = await import('@/lib/services/handoverRosterService');
+  const roster = await getNextYearRoster(year).catch(() => null);
+  return resolveReceiversFromRoster([d.primaryDuty, ...(d.subDuties || [])], roster?.roles);
+}
+
+/** 인수자 목록 → 인계서 저장 필드 (인수자 1명이면 예전 형식과 같음) */
+function buildReceiverFields(receivers: HandoverReceiver[]): Partial<HandoverDocument> {
+  return {
+    targetSuccessorEmail: receivers[0]?.email || '',
+    targetSuccessorName: joinReceiverNames(receivers),
+    targetSuccessorEmails: receivers.map(r => r.email),
+    targetRoleNames: Array.from(new Set(receivers.flatMap(r => r.roleName.split(', ')).filter(Boolean))),
+  };
+}
+
 /**
- * 신규 학년도 배정표 및 조직도 부서 관리(후임 설정)에 따라 대기 중인 인계서에 차년도 인수자 정보를 일괄 매핑 실행
+ * 차년도 업무분장표에 따라 대기 중인 인계서(교무부장 상신 전)의 인수자를 다시 연결한다.
+ * - 분장표가 바뀌어 인수자가 달라진 인계서만 갱신하고, 계속 인수자로 남은 사람의 확인·서명 기록은 유지한다.
+ * - 새로 연결된 인수자에게만 인수 확인 팝업을 보낸다. 교감 결재로 넘어간 인계서는 건드리지 않는다.
  */
 export async function routePendingHandoversToSuccessors(
   year: number = CURRENT_SCHOOL_YEAR
 ): Promise<{ routedCount: number; routedDocs: string[] }> {
   const db = getDb();
-  const { getOrgStructure } = await import('@/lib/services/settingsService');
-  const [assignments, org, allFaculty] = await Promise.all([
-    getTeacherAssignments(year).catch(() => []),
-    getOrgStructure().catch(() => null),
-    getUsersDirectory().catch(() => []),
-  ]);
+  const { getNextYearRoster } = await import('@/lib/services/handoverRosterService');
+  const roster = await getNextYearRoster(year).catch(() => null);
 
   const q = query(
     collection(db, HANDOVER_DOCS_COL),
@@ -2200,7 +2240,7 @@ export async function routePendingHandoversToSuccessors(
     where('status', 'in', [
       'SUBMITTED_WAITING_ACADEMIC_HEAD',
       'SUBMITTED_WAITING_SUCCESSOR',
-      'READY_FOR_VP_APPROVAL',
+      'ASSIGNED_TO_SUCCESSOR',
     ])
   );
   const snap = await getDocs(q);
@@ -2211,34 +2251,45 @@ export async function routePendingHandoversToSuccessors(
     const hDoc = docSnap.data() as HandoverDocument;
     if ((hDoc as any).isFixture) continue;
 
-    const resolved = await resolveSuccessorForHandover(
-      hDoc.authorEmail,
-      hDoc.primaryDuty,
-      org,
-      assignments,
-      allFaculty
-    );
+    const receivers = resolveReceiversFromRoster([hDoc.primaryDuty, ...(hDoc.subDuties || [])], roster?.roles);
+    const before = getHandoverReceiverEmails(hDoc);
+    const after = receivers.map(r => r.email);
+    const same = before.length === after.length && before.every(e => after.includes(e));
+    if (same) continue;
 
-    if (resolved && resolved.email) {
-      // 교무부장 상신 전이고 인수자 서명 전인 문서는 인수자 확인·서명 단계로 보낸다.
-      const nextStatus: HandoverStatus =
-        hDoc.status !== 'READY_FOR_VP_APPROVAL' && !hDoc.successorChecked
-          ? 'ASSIGNED_TO_SUCCESSOR'
-          : hDoc.status;
-      await updateDoc(docSnap.ref, {
-        targetSuccessorEmail: resolved.email,
-        targetSuccessorName: resolved.name,
-        status: nextStatus,
-        assignedAt: hDoc.assignedAt || nowIso,
-        updatedAt: nowIso,
-      });
-      // 새로 연결됐고 아직 인수 확인 전이면 인수자에게 즉시 인수 확인 팝업 (이미 같은 인수자에게 연결돼 있던 문서는 재발송하지 않음)
-      const newlyLinked = (hDoc.targetSuccessorEmail || '').trim().toLowerCase() !== resolved.email.trim().toLowerCase();
-      if (newlyLinked && nextStatus === 'ASSIGNED_TO_SUCCESSOR') {
-        notifyDutySuccessorAssigned(resolved.email, { authorName: hDoc.authorName, duty: hDoc.primaryDuty, year });
+    // 계속 인수자로 남은 사람의 확인 기록만 유지 (예전 단일 인수자 확인 기록 포함)
+    const keptChecks: NonNullable<HandoverDocument['successorChecks']> = {};
+    after.forEach(e => {
+      if (hDoc.successorChecks?.[e]) keptChecks[e] = hDoc.successorChecks[e];
+      else if (!hDoc.successorChecks && hDoc.successorChecked && before[0] === e) {
+        keptChecks[e] = {
+          name: hDoc.targetSuccessorName || e,
+          checkedAt: hDoc.successorCheckedAt || nowIso,
+          signature: hDoc.successorSignature || '',
+          comment: hDoc.successorComment || '',
+        };
       }
-      routedDocs.push(`${hDoc.primaryDuty} (${hDoc.authorName} → ${resolved.name})`);
-    }
+    });
+    const allChecked = after.length > 0 && after.every(e => Boolean(keptChecks[e]));
+    const nextStatus: HandoverStatus =
+      after.length === 0 ? 'SUBMITTED_WAITING_SUCCESSOR' : allChecked ? 'SUBMITTED_WAITING_ACADEMIC_HEAD' : 'ASSIGNED_TO_SUCCESSOR';
+
+    await updateDoc(docSnap.ref, {
+      ...buildReceiverFields(receivers),
+      successorChecks: keptChecks,
+      successorChecked: allChecked,
+      ...(allChecked ? {} : { successorCheckedAt: '', successorSignature: '' }),
+      status: nextStatus,
+      ...(after.length > 0 ? { assignedAt: hDoc.assignedAt || nowIso } : {}),
+      updatedAt: nowIso,
+    });
+    // 새로 연결된 인수자에게만 인수 확인 팝업
+    receivers
+      .filter(r => !before.includes(r.email) && !keptChecks[r.email])
+      .forEach(r => notifyDutySuccessorAssigned(r.email, { authorName: hDoc.authorName, duty: hDoc.primaryDuty, year }));
+    routedDocs.push(
+      `${hDoc.primaryDuty} (${hDoc.authorName} → ${receivers.length ? joinReceiverNames(receivers) : '인수자 미정'})`
+    );
   }
 
   return { routedCount: routedDocs.length, routedDocs };
@@ -2321,11 +2372,16 @@ export async function getPendingSuccessorConfirmations(
   const docs = await getHandoversForVicePrincipal(year);
   const map = new Map<string, PendingSuccessorConfirmation>();
   docs.filter(d => isHandoverAwaitingSuccessorSignature(d)).forEach(d => {
-    const email = (d.targetSuccessorEmail || '').trim().toLowerCase();
-    const cur = map.get(email) || { email, name: d.targetSuccessorName || email, count: 0, duties: [] };
-    cur.count += 1;
-    if (d.primaryDuty && !cur.duties.includes(d.primaryDuty)) cur.duties.push(d.primaryDuty);
-    map.set(email, cur);
+    // 인수자가 여럿이면 아직 확인하지 않은 인수자마다 집계
+    const receivers = getHandoverReceiverEmails(d);
+    const names = (d.targetSuccessorName || '').split(',').map(n => n.trim());
+    receivers.forEach((email, idx) => {
+      if (hasReceiverChecked(d, email)) return;
+      const cur = map.get(email) || { email, name: names[idx] || email, count: 0, duties: [] };
+      cur.count += 1;
+      if (d.primaryDuty && !cur.duties.includes(d.primaryDuty)) cur.duties.push(d.primaryDuty);
+      map.set(email, cur);
+    });
   });
   return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
@@ -2453,7 +2509,14 @@ export function generateHandoverA4Html(doc: HandoverDocument): string {
 
   const approvalRows = [
     { role: '인계자', name: doc.authorName, sign: authorSign, date: doc.submittedAt },
-    { role: '인수자', name: doc.targetSuccessorName || '', sign: successorSign, date: doc.successorCheckedAt || doc.successorReviewedAt },
+    // 인수자가 여럿(업무 분할)이면 인수자마다 결재칸을 따로 둔다
+    ...(getHandoverReceiverEmails(doc).length > 1
+      ? getHandoverReceiverEmails(doc).map((email, idx) => {
+          const c = doc.successorChecks?.[email];
+          const name = c?.name || (doc.targetSuccessorName || '').split(',').map(n => n.trim())[idx] || email;
+          return { role: '인수자', name, sign: c?.signature ? signImg(c.signature, '인수자 서명') : '', date: c?.checkedAt };
+        })
+      : [{ role: '인수자', name: doc.targetSuccessorName || '', sign: successorSign, date: doc.successorCheckedAt || doc.successorReviewedAt }]),
     { role: '교무부장', name: doc.academicHeadName || '', sign: headSign, date: doc.academicHeadReviewedAt },
     { role: '교감', name: doc.vicePrincipalName || '', sign: vpSign, date: isVpApproved ? doc.vicePrincipalReviewedAt : '' },
   ];

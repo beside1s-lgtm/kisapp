@@ -8,6 +8,7 @@ import {
   getHandoverNotice,
   getHandoversByAuthor,
   getUncheckedHandoversForSuccessor,
+  isHandoverAwaitingSuccessorSignature,
   resolveTeacherAssignedDutiesList,
   isSameHandoverDuty,
   isHandoverEditableByAuthor,
@@ -149,14 +150,13 @@ export function HandoverPopupWatcher() {
     if (pathname.includes('/print') || pathname === '/login' || pathname.startsWith('/teacher/handover')) return;
     const me = user.email.trim().toLowerCase();
     const db = getDb();
-    const seen = { duty: null as Set<string> | null, fixture: null as Set<string> | null };
-    const awaitingDuty = (d: any) =>
-      !d.isFixture && !d.successorChecked &&
-      ['SUBMITTED_WAITING_ACADEMIC_HEAD', 'SUBMITTED_WAITING_SUCCESSOR', 'ASSIGNED_TO_SUCCESSOR'].includes(d.status);
+    const seen = { duty: null as Set<string> | null, dutyMulti: null as Set<string> | null, fixture: null as Set<string> | null };
+    // 업무 인계서: 인수자가 여럿(분장표 업무 분할)이어도 '내가' 아직 확인하지 않은 문서만
+    const awaitingDuty = (d: any) => !d.isFixture && isHandoverAwaitingSuccessorSignature(d, me);
     const awaitingFixture = (d: any) => d.isFixture && !d.successorChecked && d.status === 'SUBMITTED_WAITING_SUCCESSOR';
-    const watch = (field: string, key: 'duty' | 'fixture', pred: (d: any) => boolean) =>
+    const watch = (field: string, key: 'duty' | 'dutyMulti' | 'fixture', pred: (d: any) => boolean, op: '==' | 'array-contains' = '==') =>
       onSnapshot(
-        query(collection(db, 'handover_documents'), where(field, '==', me)),
+        query(collection(db, 'handover_documents'), where(field, op, me)),
         (snap) => {
           const ids = new Set(snap.docs.filter((d) => pred(d.data())).map((d) => d.id));
           const prev = seen[key];
@@ -164,7 +164,7 @@ export function HandoverPopupWatcher() {
           if (!prev) return; // 첫 스냅샷은 접속 시 검사(checkPendingHandovers)가 처리
           const hasNew = Array.from(ids).some((id) => !prev.has(id));
           if (!hasNew) return;
-          if (key === 'duty') successorDismissedRef.current = false;
+          if (key !== 'fixture') successorDismissedRef.current = false;
           else fixtureDismissedRef.current = false;
           checkPendingHandovers().catch(() => {});
         },
@@ -172,6 +172,7 @@ export function HandoverPopupWatcher() {
       );
     const unsubs = [
       watch('targetSuccessorEmail', 'duty', awaitingDuty),
+      watch('targetSuccessorEmails', 'dutyMulti', awaitingDuty, 'array-contains'),
       watch('successorEmail', 'fixture', awaitingFixture),
     ];
     return () => unsubs.forEach((u) => u());

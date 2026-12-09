@@ -10,7 +10,6 @@ import { UserProfile, OrgStructure } from '@/lib/types';
 import {
   getHandoversForVicePrincipal,
   getTeacherAssignments,
-  saveTeacherAssignmentsBulk,
   routePendingHandoversToSuccessors,
   buildFacultyHandoverStatusList,
   filterValidHandoverFaculty,
@@ -27,6 +26,7 @@ import {
 } from '@/lib/services/handoverService';
 import { AcademicHeadStagingCard } from './AcademicHeadStagingCard';
 import { HandoverNoticeSendDialog } from './admin/HandoverNoticeSendDialog';
+import { NextYearDutyRosterEditor } from './next-year-roster/NextYearDutyRosterEditor';
 import {
   HandoverFeedbackDialog,
   HandoverFeedbackMode,
@@ -95,6 +95,7 @@ export function HandoverAdminView({
   const [facultyStatusList, setFacultyStatusList] = useState<FacultyHandoverStatusRow[]>([]);
   const [assignments, setAssignments] = useState<TeacherAssignment[]>([]);
   const [allFaculty, setAllFaculty] = useState<UserProfile[]>([]);
+  const [loadedOrg, setLoadedOrg] = useState<Partial<OrgStructure> | null>(null);
   const [loading, setLoading] = useState(true);
 
   // 상단 탭: 제출 현황 명렬표 vs 업무 분장/인수자 배정표
@@ -103,7 +104,6 @@ export function HandoverAdminView({
   // 팝업 발송 모달 상태
   const [isNoticeDialogOpen, setIsNoticeDialogOpen] = useState(false);
   const [isRouting, setIsRouting] = useState(false);
-  const [isSavingAssignments, setIsSavingAssignments] = useState(false);
 
   // 명렬표 필터 및 검색
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'SUBMITTED' | 'UNSUBMITTED' | 'CHECKED' | 'UNCHECKED' | 'REJECTED'>('ALL');
@@ -139,6 +139,7 @@ export function HandoverAdminView({
       ]);
 
       const effectiveOrg = (org || fetchedOrg) as Partial<OrgStructure>;
+      setLoadedOrg(effectiveOrg);
       setDocuments(docs);
 
       // 교원 정밀 필터링: 학생, 학부모, 교장, 교감 완전 배제 및 소속 부서가 있는 교사/강사만 선별
@@ -202,8 +203,11 @@ export function HandoverAdminView({
     try {
       const result = await routePendingHandoversToSuccessors(year);
       toast({
-        title: '자동 라우팅 완료',
-        description: `총 ${result.routedCount}건의 대기 인계서가 새 인수자에게 성공적으로 배정되었습니다.`,
+        title: '분장표 기준 인수자 연결 완료',
+        description:
+          result.routedCount > 0
+            ? `제출된 인계서 ${result.routedCount}건의 인수자를 차년도 업무분장표에 맞게 연결했습니다.`
+            : '인수자가 바뀐 인계서가 없습니다. (차년도 업무분장표 기준)',
       });
       await reloadAndNotify();
     } catch (err) {
@@ -214,29 +218,6 @@ export function HandoverAdminView({
     }
   };
 
-  // 교원 업무 매핑 일괄 저장
-  const handleSaveAssignments = async () => {
-    setIsSavingAssignments(true);
-    try {
-      await saveTeacherAssignmentsBulk(assignments);
-      toast({
-        title: '업무 배정표 저장 완료',
-        description: '전체 교원 담당 업무 및 인수자 매핑이 안전하게 저장되었습니다.',
-      });
-    } catch (err) {
-      console.error('save assignments error:', err);
-      toast({ variant: 'destructive', description: '업무 배정표 저장 중 오류가 발생했습니다.' });
-    } finally {
-      setIsSavingAssignments(false);
-    }
-  };
-
-  // 특정 교원 assignment 수정
-  const updateAssignment = (email: string, patch: Partial<TeacherAssignment>) => {
-    setAssignments(prev =>
-      prev.map(a => (a.teacherEmail.toLowerCase() === email.toLowerCase() ? { ...a, ...patch } : a))
-    );
-  };
 
   // 반려 모달 열기
   const openRejectModal = (row: FacultyHandoverStatusRow) => {
@@ -367,17 +348,6 @@ export function HandoverAdminView({
     });
   }, [facultyStatusList, statusFilter, searchQuery]);
 
-  // 배정표 필터링
-  const filteredAssignments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return assignments;
-    return assignments.filter(a => (
-      a.teacherName.toLowerCase().includes(q) ||
-      a.teacherEmail.toLowerCase().includes(q) ||
-      (a.primaryDuty || '').toLowerCase().includes(q) ||
-      (a.department || '').toLowerCase().includes(q)
-    ));
-  }, [assignments, searchQuery]);
 
   return (
     <div className="space-y-6">
@@ -477,7 +447,7 @@ export function HandoverAdminView({
             size="sm"
             onClick={handleAutoRoute}
             disabled={isRouting}
-            title="새 인수자 일괄 자동 라우팅 실행"
+            title="차년도 업무분장표 기준으로 제출된 인계서의 인수자를 다시 연결"
             className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#1f5e94] hover:bg-[#184974] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
           >
             {isRouting ? (
@@ -515,7 +485,7 @@ export function HandoverAdminView({
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>교원 업무 분장 및 차년도 인수자(후임) 배정 ({assignments.length}명)</span>
+          <span>{year + 1}학년도 업무분장표 (인수자 배정)</span>
         </button>
       </div>
 
@@ -842,94 +812,17 @@ export function HandoverAdminView({
         </div>
       )}
 
-      {/* 2. 전체 교원 업무 배정 및 차년도 인수자 매핑 테이블 (서브탭 분리 및 datalist 초경량화) */}
+      {/* 2. 차년도 업무분장표: 차년도 업무마다 담당자 1명 + 넘겨받을 올해 업무 → 인계서 인수자 자동 연결 */}
       {adminSubTab === 'assignments' && (
-        <Card className="border border-slate-200 rounded-2xl shadow-2xs bg-white">
-          <CardHeader className="p-4 pb-2 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#0E6EB8]" />
-                교원 업무 분장 및 차년도 인수자(후임) 매핑 ({assignments.length}명)
-              </CardTitle>
-              <p className="text-[11px] text-slate-500">
-                각 교원의 주 업무 및 차년도 인수자를 지정하면, 대기 중인 인계서가 해당 인수자에게 자동 라우팅됩니다.
-              </p>
-            </div>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSaveAssignments}
-              disabled={isSavingAssignments}
-              className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 shrink-0"
-            >
-              {isSavingAssignments ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-              <span>배정표 저장</span>
-            </Button>
-          </CardHeader>
-          <CardContent className="p-4">
-            <div className="overflow-x-auto max-h-[440px] overflow-y-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="sticky top-0 bg-slate-100 z-10 border-b border-slate-200">
-                  <tr className="text-[11px] text-slate-600">
-                    <th className="p-2.5 font-bold w-28">교원 성명</th>
-                    <th className="p-2.5 font-bold w-36">이메일</th>
-                    <th className="p-2.5 font-bold w-48">주 업무 (Primary Duty)</th>
-                    <th className="p-2.5 font-bold">부 업무 (Sub Duties, 쉼표 구분)</th>
-                    <th className="p-2.5 font-bold w-48">차년도 인수자 (후임자)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredAssignments.map(a => (
-                    <tr key={a.teacherEmail} className="hover:bg-slate-50">
-                      <td className="p-2 font-bold text-slate-900">{a.teacherName}</td>
-                      <td className="p-2 text-slate-400 text-[11px] truncate max-w-[140px]">{a.teacherEmail}</td>
-                      <td className="p-2">
-                        <Input
-                          value={a.primaryDuty || ''}
-                          onChange={e => updateAssignment(a.teacherEmail, { primaryDuty: e.target.value })}
-                          placeholder="예: 학생 안전지도 총괄"
-                          className="h-7 text-xs bg-white border-slate-300 font-semibold"
-                        />
-                      </td>
-                      <td className="p-2">
-                        <Input
-                          value={(a.subDuties || []).join(', ')}
-                          onChange={e =>
-                            updateAssignment(a.teacherEmail, {
-                              subDuties: e.target.value.split(',').map(s => s.trim()).filter(Boolean),
-                            })
-                          }
-                          placeholder="예: 안전점검, 순찰"
-                          className="h-7 text-xs bg-white border-slate-300"
-                        />
-                      </td>
-                      <td className="p-2">
-                        {/* 초경량 Datalist 연동 자동완성 Input (수만 개의 DOM Option 제거로 렌더링 0ms 완료) */}
-                        <Input
-                          list="faculty-successor-datalist"
-                          value={a.successorEmail ? `${a.successorName || a.successorEmail} (${a.successorEmail})` : ''}
-                          onChange={e => {
-                            const val = e.target.value;
-                            const match = val.match(/\(([^)]+)\)/);
-                            const email = match ? match[1].trim().toLowerCase() : val.trim().toLowerCase();
-                            const selected = allFaculty.find(f => f.email.toLowerCase() === email);
-                            updateAssignment(a.teacherEmail, {
-                              successorEmail: email,
-                              successorName: selected?.name || val.replace(/\s*\([^)]+\)/, '').trim(),
-                            });
-                          }}
-                          placeholder="인수자 검색/입력..."
-                          className="h-7 text-xs bg-white border-slate-300"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+        <NextYearDutyRosterEditor
+          year={year}
+          org={loadedOrg}
+          faculty={allFaculty}
+          documents={documents}
+          currentUserProfile={currentUserProfile}
+          isLocked={isLocked}
+          onSaved={reloadAndNotify}
+        />
       )}
 
       {/* 3. 학년 말 인수인계 알림 팝업 발송 모달 (업무·비품 통합 — 비품 탭 [팝업 발송]과 같은 창) */}

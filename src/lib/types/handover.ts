@@ -84,6 +84,39 @@ export interface HandoverReturningInfo {
   serviceYears: HandoverServiceYearRow[]; // 학년도별 재직 현황
 }
 
+/** 인수자 1명의 확인·서명 기록 */
+export interface HandoverSuccessorCheck {
+  name: string;
+  checkedAt: string;
+  signature?: string;
+  comment?: string;
+}
+
+/**
+ * 차년도 업무분장표의 한 자리(업무).
+ * 담당자 1명에게 올해 업무 여러 개(sourceDuties)를 넘겨받게 한다. 올해 업무 하나를 여러 자리에 넣으면 각 담당자가 같은 인계서를 받는다.
+ */
+export interface NextYearDutyRole {
+  id: string;
+  /** 차년도 업무명 (예: 안전교육 담당) */
+  name: string;
+  dept?: string;
+  assigneeEmail: string;
+  assigneeName: string;
+  /** 넘겨받을 올해 업무명 (인계서의 대표·부가 업무명과 비교) */
+  sourceDuties: string[];
+}
+
+/** 차년도 업무분장표 (settings/handover_next_year_roster_{인계 학년도}) */
+export interface NextYearDutyRoster {
+  /** 인계 학년도 (2026 인계서 → 2027 담당자) */
+  year: number;
+  roles: NextYearDutyRole[];
+  updatedAt?: string;
+  updatedByEmail?: string;
+  updatedByName?: string;
+}
+
 export interface HandoverDocument {
   id: string;
   year: number; // 학년도 (예: 2026)
@@ -95,8 +128,16 @@ export interface HandoverDocument {
   primaryDuty: string; // 인계 대상 주 업무명
   subDuties: string[]; // 인계 대상 부 업무 목록
   folderUrl?: string; // 전년도 업무 드라이브/스토리지 폴더 링크
-  targetSuccessorEmail?: string; // 인수자 이메일
-  targetSuccessorName?: string; // 인수자 성명
+  targetSuccessorEmail?: string; // 인수자 이메일 (인수자가 여럿이면 첫 번째)
+  targetSuccessorName?: string; // 인수자 성명 (인수자가 여럿이면 쉼표로 묶은 표시용 이름)
+  /** 차년도 업무분장표로 연결된 인수자 전원 (업무가 쪼개지면 2명 이상) — array-contains 조회용 */
+  targetSuccessorEmails?: string[];
+  /** 인수자별 확인·서명 기록 (키: 인수자 이메일 소문자). 전원 확인 시 successorChecked = true */
+  successorChecks?: { [email: string]: HandoverSuccessorCheck };
+  /** 인계서를 받게 된 차년도 업무(분장표 자리) 이름 */
+  targetRoleNames?: string[];
+  /** [화면 표시용 · 저장 안 함] 인수자 시점 투영 시, 아직 서명하지 않은 다른 인수자 이름 */
+  pendingOtherReceiverNames?: string[];
   status: HandoverStatus;
   items: HandoverItem[]; // 시기별/업무별 정리된 인계 항목 목록
   dismissedSystemTaskKeys?: string[]; // 사용자가 타임라인에서 제외한 시스템 고정 업무 키 목록

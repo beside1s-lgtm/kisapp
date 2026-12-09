@@ -10,6 +10,7 @@ import { HandoverAdminView } from '@/components/handover/HandoverAdminView';
 import { VicePrincipalHandoverTab } from '@/components/handover/VicePrincipalHandoverTab';
 import { FixtureHandoverMainTab } from '@/components/handover/fixture/FixtureHandoverMainTab';
 import { HandoverDocument, HandoverStatus } from '@/lib/types/handover';
+import { describeReceiverCheckDone } from '@/lib/handover/handoverReceivers';
 import {
   getHandoversByAuthor,
   getHandoversForSuccessor,
@@ -115,7 +116,7 @@ function HandoverPageContent() {
       await markHandoverSuccessorChecked(docItem.id, user.email, profile?.name);
       toast({
         title: '인수 확인·서명 완료',
-        description: `[${docItem.primaryDuty}] 인수자 서명이 완료되어 교무부장 확인 대기로 전달되었습니다.`,
+        description: `[${docItem.primaryDuty}] ${describeReceiverCheckDone(docItem)}`,
       });
       await loadAllData();
     } catch (err: any) {
@@ -836,11 +837,19 @@ function HandoverPageContent() {
                         </Badge>
                       ) : null}
 
-                      {doc.successorChecked && isHandoverInAcademicHeadQueue(doc.status) && (
+                      {doc.successorChecked && (doc.pendingOtherReceiverNames?.length ? (
+                        <Badge
+                          variant="outline"
+                          className="bg-amber-50 text-amber-900 text-[10px] border-amber-300 font-bold whitespace-nowrap"
+                          title={`아직 서명하지 않은 인수자: ${doc.pendingOtherReceiverNames.join(', ')}`}
+                        >
+                          다른 인수자 서명 대기 ({doc.pendingOtherReceiverNames.join(', ')})
+                        </Badge>
+                      ) : isHandoverInAcademicHeadQueue(doc.status) && (
                         <Badge variant="outline" className="bg-sky-50 text-sky-800 text-[10px] border-sky-300 font-bold">
                           교무부장 확인 대기
                         </Badge>
-                      )}
+                      ))}
                       {doc.status === 'READY_FOR_VP_APPROVAL' && (
                         <Badge variant="outline" className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold">
                           교감 결재 대기

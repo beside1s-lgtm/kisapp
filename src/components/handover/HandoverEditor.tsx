@@ -326,6 +326,24 @@ export function HandoverEditor({
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemPeriod, setNewItemPeriod] = useState(PERIOD_OPTIONS[0]);
   const [newItemCategory, setNewItemCategory] = useState(CATEGORY_OPTIONS[0]);
+  // 수동 추가 항목의 기본 업무 분류 = 대표 업무가 배정된 부서 (조직도 업무 직책의 부서 → 없으면 본인 소속 부서)
+  const dutyDeptCategory = useMemo(() => {
+    const duty = (selectedDuties[0] || '').trim();
+    const role = duty
+      ? (loadedOrg?.customDutyRoles || []).find(r => r.roleName?.trim() === duty && r.deptName)
+      : undefined;
+    const dept = (role?.deptName || teacherDeptName || '').trim();
+    if (!dept) return '';
+    const short = dept.replace(/부$/, '');
+    return CATEGORY_OPTIONS.find(c => c === dept || c === short) || dept;
+  }, [selectedDuties, loadedOrg?.customDutyRoles, teacherDeptName]);
+  const categoryOptions = useMemo(
+    () => (dutyDeptCategory && !CATEGORY_OPTIONS.includes(dutyDeptCategory) ? [dutyDeptCategory, ...CATEGORY_OPTIONS] : CATEGORY_OPTIONS),
+    [dutyDeptCategory]
+  );
+  useEffect(() => {
+    if (dutyDeptCategory) setNewItemCategory(dutyDeptCategory);
+  }, [dutyDeptCategory]);
   const [newItemDate, setNewItemDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [newItemSummary, setNewItemSummary] = useState('');
   const [newItemFolderUrl, setNewItemFolderUrl] = useState('');
@@ -955,7 +973,7 @@ export function HandoverEditor({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORY_OPTIONS.map(c => (
+                  {categoryOptions.map(c => (
                     <SelectItem key={c} value={c} className="text-xs">{c}</SelectItem>
                   ))}
                 </SelectContent>
