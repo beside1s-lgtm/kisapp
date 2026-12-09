@@ -8,7 +8,16 @@ cd messenger
 npm install
 npm start          # 개발 실행
 npm run dist       # dist/ 에 Windows 설치 파일(NSIS) 생성
+npm run release    # 버전 +1 → 빌드 → Firebase Storage 업로드 (자동 업데이트 배포)
 ```
+
+## 자동 업데이트
+- 설치된 메신저는 시작 15초 후와 4시간마다 `https://app.cjwave.kr/api/messenger/update/latest.yml`을 확인한다.
+- 새 버전이 있으면 백그라운드로 받은 뒤 [지금 다시 시작 / 나중에]를 묻는다. 나중에를 고르면 종료할 때 설치된다.
+- 트레이 메뉴에 현재 버전과 [업데이트 확인]이 있다.
+- 배포: `npm run release` (패치), `npm run release -- minor`, `npm run release -- 0.3.0`, 재업로드만 `npm run release -- --upload-only`.
+  루트 `.env`의 `FIREBASE_CLIENT_EMAIL`/`FIREBASE_PRIVATE_KEY`로 `messenger-updates/`에 올린다 (latest.yml은 마지막).
+- 웹앱의 `/api/messenger/update/[file]` 라우트가 배포되어 있어야 동작한다.
 웹앱 주소는 로그인 화면 하단 [웹앱 주소 설정]에서 바꿀 수 있다 (기본 `http://localhost:9002`).
 
 ## 로그인 흐름

@@ -6,6 +6,7 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, shell, screen, nativeImage, dia
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const { initUpdater, checkForUpdates, getUpdateStatus } = require('./updater');
 
 app.setAppUserModelId('net.kshcm.kis-messenger');
 
@@ -69,6 +70,9 @@ function refreshTrayMenu() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
       { label: '열기', click: () => showMain() },
+      { type: 'separator' },
+      { label: `버전 v${app.getVersion()}${getUpdateStatus() ? ` · ${getUpdateStatus()}` : ''}`, enabled: false },
+      { label: '업데이트 확인', click: () => checkForUpdates() },
       { type: 'separator' },
       {
         label: '윈도 시작 시 자동 실행',
@@ -278,6 +282,11 @@ app.whenReady().then(() => {
   }
   createMainWindow();
   createTray();
+  initUpdater({
+    beforeQuit: () => { quitting = true; },
+    getWindow: () => (mainWin && mainWin.isVisible() ? mainWin : null),
+    onStatus: () => refreshTrayMenu(),
+  });
   // 자동 실행(--hidden)이면 창을 숨긴 채 트레이로 시작. 로그인이 필요하면 렌더러가 창을 띄운다.
   if (process.argv.includes('--hidden')) mainWin.hide();
 });

@@ -1,13 +1,14 @@
 {
   "name": "kis-messenger",
   "productName": "KIS 메신저",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "KIS 교직원 메신저 (웹앱 조직도 연동, 팝업 수신)",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -16,8 +17,31 @@
   "build": {
     "appId": "net.kshcm.kis-messenger",
     "productName": "KIS 메신저",
-    "files": ["main.js", "preload.js", "renderer/**/*", "assets/**/*"],
-    "win": { "target": "nsis", "icon": "assets/icon.ico" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true }
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://app.cjwave.kr/api/messenger/update"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "KIS-Messenger-Setup-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

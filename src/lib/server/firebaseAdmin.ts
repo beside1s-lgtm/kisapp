@@ -1,6 +1,7 @@
 import { getApps, initializeApp, cert, applicationDefault, type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth, type Auth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 
 /**
  * 서버 전용 Firebase Admin SDK 초기화
@@ -34,4 +35,11 @@ export function getAdminDb(): Firestore {
 
 export function getAdminAuth(): Auth {
   return getAuth(getAdminApp());
+}
+
+/** 메인 프로젝트 기본 Storage 버킷 (메신저 업데이트 파일 등 서버 전용 파일 접근) */
+export const MAIN_STORAGE_BUCKET = 'studio-9153973571-7837c.appspot.com';
+
+export function getAdminBucket() {
+  return getStorage(getAdminApp()).bucket(MAIN_STORAGE_BUCKET);
 }

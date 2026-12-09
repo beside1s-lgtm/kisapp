@@ -907,9 +907,15 @@ $('orgTree').addEventListener('change', (e) => {
   }
   renderOrg();
 });
+// 이름 더블클릭 → 바로 쪽지 보내기 (1:1 대화는 우클릭 메뉴)
 $('orgTree').addEventListener('dblclick', (e) => {
+  if (e.button !== 0) return;
   const p = e.target.closest('.person');
-  if (p) openDm(p.querySelector('.pchk').dataset.email);
+  if (!p || e.target.classList.contains('pchk')) return;
+  const email = p.querySelector('.pchk')?.dataset.email;
+  if (!email) return;
+  window.getSelection()?.removeAllRanges();
+  composeNote([email]);
 });
 
 // 우클릭 메뉴: 그룹 제목 → 그룹 전체, 이름 → 그 사람에게 바로 쪽지/대화방
