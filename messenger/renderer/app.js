@@ -143,8 +143,18 @@ const HANDOVER_SUCCESSOR_QUEUE = ['SUBMITTED_WAITING_ACADEMIC_HEAD', 'SUBMITTED_
 let successorPopupShownThisSession = false;
 async function getMyUncheckedSuccessorHandovers() {
   if (!S.me) return [];
-  const ds = await getDocs(query(collection(db, 'handover_documents'), where('targetSuccessorEmail', '==', S.me.email)));
-  const list = ds.docs.map((d) => d.data()).filter((d) => !d.isFixture && !d.successorChecked && HANDOVER_SUCCESSOR_QUEUE.includes(d.status));
+  const me = lc(S.me.email);
+  // 분장표로 연결된 인수자 목록(targetSuccessorEmails) + 예전 단일 인수자(targetSuccessorEmail)
+  const [single, multi] = await Promise.all([
+    getDocs(query(collection(db, 'handover_documents'), where('targetSuccessorEmail', '==', me))),
+    getDocs(query(collection(db, 'handover_documents'), where('targetSuccessorEmails', 'array-contains', me))),
+  ]);
+  const byId = new Map();
+  [single, multi].forEach((snap) => snap.docs.forEach((d) => byId.set(d.id, d.data())));
+  const receiversOf = (d) => (Array.isArray(d.targetSuccessorEmails) && d.targetSuccessorEmails.length ? d.targetSuccessorEmails.map(lc) : [lc(d.targetSuccessorEmail)].filter(Boolean));
+  // 인수자가 여럿이면 '내' 확인 기록(successorChecks)만 본다 — 웹앱 isHandoverAwaitingSuccessorSignature(doc, me) 와 같은 기준
+  const checkedByMe = (d) => (d.successorChecks ? Boolean(d.successorChecks[me]) : Boolean(d.successorChecked));
+  const list = [...byId.values()].filter((d) => !d.isFixture && HANDOVER_SUCCESSOR_QUEUE.includes(d.status) && receiversOf(d).includes(me) && !checkedByMe(d));
   if (!list.length) return [];
   const year = list[0].year;
   const lock = await getDoc(doc(db, 'settings', `handover_lock_${year}`)).catch(() => null);

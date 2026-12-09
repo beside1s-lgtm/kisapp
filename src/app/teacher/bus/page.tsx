@@ -1285,7 +1285,7 @@ export default function TeacherPage() {
       if (student) {
         const sName = `${student.grade.toUpperCase()}${student.class} ${getStudentName(student, i18n.language)}`;
         studentDisplay = `
-          <span class="student-name">${isLeader ? '👑 ' : ''}${sName}</span>
+          <span class="student-name">${isLeader ? '[차장] ' : ''}${sName}</span>
           ${isNotBoarding ? '<span class="status-badge">오늘안탐</span>' : ''}
         `;
       }
@@ -1559,7 +1559,7 @@ export default function TeacherPage() {
   </div>
   <div class="print-container">
     <div class="header">
-      <div class="header-title">🚌 ${busNameText} 좌석 배치표</div>
+      <div class="header-title">${busNameText} 좌석 배치표</div>
       <div class="header-meta">
         <span>운행일자: ${todayFormatted}</span>
         <span class="meta-badge">${dayText} ${routeTypeText}</span>

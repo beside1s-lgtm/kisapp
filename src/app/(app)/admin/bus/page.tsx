@@ -45,7 +45,35 @@ import { cn, normalizeString, getStudentName } from '@/lib/kisbus/utils';
 import { getOrgStructure, onAfterschoolCoursesUpdate, onAfterschoolEnrollmentsUpdate, onTeacherApplySettingsUpdate } from '@/lib/services/settingsService';
 import { onMasterStudentsUpdate } from '@/lib/services/masterStudentService';
 import type { MasterStudent } from '@/lib/types/masterStudent';
-import { getUsersDirectory } from '@/lib/services/userService';
+import { getUsersDirectory, getTeacherSignaturesDirectory } from '@/lib/services/userService';
+import { getTeacherStampSignature, isActualSignature } from '@/lib/safety/stampHelper';
+
+/** 등록 서명 이미지를 근무 내역서용 소형 PNG(최대 180×60)로 축소한다. 실패 시 원본 반환. */
+async function shrinkSignatureImage(src: string): Promise<string> {
+    if (typeof window === 'undefined') return src;
+    try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('signature load failed'));
+            img.src = src;
+        });
+        const scale = Math.min(1, 180 / (img.naturalWidth || 180), 60 / (img.naturalHeight || 60));
+        const w = Math.max(1, Math.round((img.naturalWidth || 240) * scale));
+        const h = Math.max(1, Math.round((img.naturalHeight || 80) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return src;
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL('image/png');
+        return out.length < src.length ? out : src;
+    } catch {
+        return src;
+    }
+}
 import type { OrgStructure, UserProfile } from '@/lib/types';
 
 import { BusRegistrationTab } from './components/bus-registration-tab';
@@ -74,6 +102,7 @@ const sortDestinations = (destinations: Destination[]): Destination[] => {
 };
 
 import { AfterSchoolManagementTab } from './components/after-school-management-tab';
+import { DEFAULT_GATE_DUTY_ALLOWANCE_VND, resolveGateDutyAllowance, resolveLedgerAutoSignature } from './components/morning-gate-duty-tab';
 
 const AdminPageContent: React.FC<{
     buses: Bus[];
@@ -1015,6 +1044,7 @@ export default function AdminPage() {
     const [selectedBusDocType, setSelectedBusDocType] = useState<number | null>(null);
     const [docAcademicYear, setDocAcademicYear] = useState('2026');
     const [docSemesterName, setDocSemesterName] = useState('1학기');
+    const [gateDutyAllowance, setGateDutyAllowance] = useState<number>(DEFAULT_GATE_DUTY_ALLOWANCE_VND);
 
     const [isLeaderModalOpen, setIsLeaderModalOpen] = useState(false);
     const [editableLeaders, setEditableLeaders] = useState<Array<{ id: string; busNo: string; grade: string; class: string; name: string; gender: string; hours: string }>>([]);
@@ -1027,7 +1057,8 @@ export default function AdminPage() {
             if (cfg?.academicCalendar) {
                 const realtimeSem = getRealtimeSemesterInfo(new Date(), cfg.academicCalendar);
                 setDocAcademicYear(realtimeSem.yearStr);
-                setDocSemesterName(realtimeSem.name);
+                // 학사일정 학기명이 '2026학년도 2학기'처럼 학년도를 포함하면 제목에 학년도가 중복되므로 접두어 제거
+                setDocSemesterName((realtimeSem.name || '').replace(/^\s*\d{4}\s*학년도\s*/, '').trim() || realtimeSem.name);
             }
         });
         return () => unsub();
@@ -1038,6 +1069,7 @@ export default function AdminPage() {
         const unsubDuty = onSnapshot(doc(db(), 'config', 'morningGateDutyMulti'), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
+                setGateDutyAllowance(resolveGateDutyAllowance(data));
                 const activeSemId = data?.activeSemesterId;
                 if (activeSemId && data?.semesters?.[activeSemId]) {
                     const semInfo = data.semesters[activeSemId];
@@ -1834,7 +1866,7 @@ export default function AdminPage() {
         </tr>
         <tr>
           <td style="font-weight:700;">수 당</td>
-          <td>140,000vnd (40분, 1회)</td>
+          <td>${gateDutyAllowance.toLocaleString('ko-KR')}vnd (40분, 1회)</td>
           <td>없음</td>
         </tr>
         <tr>
@@ -2477,8 +2509,8 @@ ${leaderRowsHtml}
 `<p style="line-height: 1.8; margin-bottom: 8px; font-weight: normal; margin-left: 20px;">라. &nbsp;예산 과목: 스쿨버스 운영비 - 교원 학생 지도 수당</p>` +
 `<div style="margin-top: 24px; line-height: 1.8; font-weight: normal;">` +
 `<p style="margin-bottom: 4px; margin-left: 0px;">붙임 &nbsp;&nbsp;1. &nbsp;${year}학년도 ${sem} 및 ${vacationLabel} 등교 지도(교문) 교사 수당 지급 집행 계획 1부.</p>` +
-`<p style="margin-bottom: 4px; margin-left: 56px;">2. &nbsp;${year}학년도 ${sem} 등교 지도 교사 일자별 근무 수불부 1부.</p>` +
-`<p style="margin-bottom: 4px; margin-left: 56px;">3. &nbsp;${year}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 수불부 1부. &nbsp;&nbsp;끝.</p>` +
+`<p style="margin-bottom: 4px; margin-left: 56px;">2. &nbsp;${year}학년도 ${sem} 등교 지도 교사 일자별 근무 내역서 1부.</p>` +
+`<p style="margin-bottom: 4px; margin-left: 56px;">3. &nbsp;${year}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 내역서 1부. &nbsp;&nbsp;끝.</p>` +
 `</div>`;
             },
             // typeId 3: attachments are generated dynamically in handleCreateBusDocDraft (no static generator)
@@ -2507,7 +2539,7 @@ ${leaderRowsHtml}
             return;
         }
 
-        // ─── typeId 3: 등교지도 수당 지급 기안 — 실제 배정표 기반 수불부 생성 ────────
+        // ─── typeId 3: 등교지도 수당 지급 기안 — 실제 배정표 기반 근무 내역서 생성 ────────
         if (typeId === 3) {
             setIsBusDocModalOpen(false);
             toast({ title: '등교 지도 배정표 조회 중...', description: 'Firestore에서 실제 교사 배정표를 불러옵니다.' });
@@ -2536,7 +2568,16 @@ ${leaderRowsHtml}
   .print-btn { background: #0e6eb8; color: white; border: none; padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; }
   @media print { body { background: white; padding: 0; } .page { box-shadow: none; padding: 10px; } .print-btn-container { display: none; } }`;
 
-            // WeekDutyRow[] → 수불부 HTML 행 생성 함수
+            // 등교지도 수당 단가 (회당, VND) — 배정표 로드 시 Firestore 최신값으로 갱신
+            let dutyAllowance = gateDutyAllowance;
+            let ledgerAutoSignature = true;
+            let allowanceStr = dutyAllowance.toLocaleString('ko-KR');
+
+            // 서명란 자동 날인: 교사별 등록 서명을 CSS 클래스로 1회만 정의해 첨부 HTML 용량을 최소화
+            let sigClassByName: Record<string, string> = {};
+            let sigCssByClass: Record<string, string> = {};
+
+            // WeekDutyRow[] → 근무 내역서 HTML 행 생성 함수
             const buildLedgerRowsHtml = (rows: any[]): { html: string; totalCount: number } => {
                 const dayKeys = ['월', '화', '수', '목', '금'];
                 let rowsHtml = '';
@@ -2556,8 +2597,8 @@ ${leaderRowsHtml}
                             <td>(${dayKey})</td>
                             <td>${slot.teacherName} 교사</td>
                             <td>07:40~08:20</td>
-                            <td>140,000 VND</td>
-                            <td></td>
+                            <td>${allowanceStr} VND</td>
+                            <td class="sig-cell">${sigClassByName[slot.teacherName.trim()] ? `<span class="sig ${sigClassByName[slot.teacherName.trim()]}" role="img" aria-label="${slot.teacherName} 서명"></span>` : ''}</td>
                         </tr>`;
                         totalCount++;
                         rowIndex++;
@@ -2566,16 +2607,22 @@ ${leaderRowsHtml}
                 return { html: rowsHtml, totalCount };
             };
 
-            // 수불부 HTML 빌더
+            // 근무 내역서 HTML 빌더
             const buildLedgerHtml = (titleLabel: string, rows: any[], semName: string) => {
                 const { html: rowsHtml, totalCount } = buildLedgerRowsHtml(rows);
-                const totalAmt = (totalCount * 140000).toLocaleString('ko-KR');
+                // 이 근무 내역서에 실제 등장하는 교사의 서명만 정의 (근무 0회 근무 내역서는 서명 데이터 미포함)
+                const usedClasses = Array.from(new Set((rowsHtml.match(/class="sig (sig-\d+)"/g) || []).map(m => m.replace(/^class="sig /, '').replace(/"$/, ''))));
+                const sigCss = usedClasses.map(c => sigCssByClass[c] || '').join(' ');
+                const totalAmt = (totalCount * dutyAllowance).toLocaleString('ko-KR');
                 return `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>${titleLabel}</title>
-<style>${commonStyle}</style>
+<style>${commonStyle}
+  td.sig-cell { padding: 2px 6px; height: 30px; }
+  .sig { display: inline-block; width: 84px; height: 28px; vertical-align: middle; background-repeat: no-repeat; background-position: center; background-size: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+${sigCss}</style>
 </head>
 <body>
   <div class="print-btn-container">
@@ -2583,12 +2630,12 @@ ${leaderRowsHtml}
   </div>
   <div class="page">
     <div class="double-title-container">
-      <div class="double-title">≪ ${docAcademicYear}학년도 ${semName} ≫ 등교 지도 교사 일자별 근무 수불부</div>
+      <div class="double-title">≪ ${docAcademicYear}학년도 ${semName} ≫ 등교 지도 교사 일자별 근무 내역서</div>
     </div>
     <div class="summary-box">
-      <span>⏰ 근무 시간: 07:40~08:20 (40분)</span>
-      <span>👩‍🏫 총 근무 횟수: ${totalCount}회</span>
-      <span>💰 총 지급 금액: ${totalAmt} VND</span>
+      <span>· 근무 시간: 07:40~08:20 (40분)</span>
+      <span>· 총 근무 횟수: ${totalCount}회</span>
+      <span>· 총 지급 예정 금액: ${totalAmt} VND</span>
     </div>
     <table class="s-table">
       <thead>
@@ -2598,7 +2645,7 @@ ${leaderRowsHtml}
           <th style="width:7%">요일</th>
           <th style="width:20%">담당 교사</th>
           <th style="width:15%">근무 시간</th>
-          <th style="width:17%">지급 금액</th>
+          <th style="width:17%">지급 예정 금액</th>
           <th>서 명</th>
         </tr>
       </thead>
@@ -2625,6 +2672,9 @@ ${leaderRowsHtml}
                 const dutySnap = await getDoc(doc(db(), 'config', 'morningGateDutyMulti'));
                 if (dutySnap.exists()) {
                     const dutyData = dutySnap.data() as any;
+                    dutyAllowance = resolveGateDutyAllowance(dutyData);
+                    ledgerAutoSignature = resolveLedgerAutoSignature(dutyData);
+                    allowanceStr = dutyAllowance.toLocaleString('ko-KR');
                     semRows = dutyData?.schedules?.[semId] || [];
                     vacRows = dutyData?.schedules?.[vacId] || [];
 
@@ -2646,6 +2696,30 @@ ${leaderRowsHtml}
             } catch (err) {
                 console.error('Failed to load duty schedule from Firestore:', err);
                 toast({ variant: 'destructive', title: '배정표 로드 오류', description: '등교 지도 배정표를 불러오는 중 오류가 발생했습니다.' });
+            }
+
+            // 근무 내역서 서명란: 프로필 등록 서명(없으면 성명 직인)을 교사별로 축소·1회 정의
+            // [등교지도 설정]에서 자동 넣기를 해제하면 서명란을 비워 직접 서명용으로 출력
+            if (ledgerAutoSignature) try {
+                const sigMap = await getTeacherSignaturesDirectory();
+                const names = new Set<string>();
+                for (const week of [...semRows, ...vacRows]) {
+                    for (const dayKey of ['월', '화', '수', '목', '금']) {
+                        const slot = week?.days?.[dayKey];
+                        if (slot && !slot.isHoliday && slot.teacherName) names.add(String(slot.teacherName).trim());
+                    }
+                }
+                let idx = 0;
+                for (const name of names) {
+                    const registered = sigMap[name];
+                    const raw = getTeacherStampSignature(name, registered);
+                    const img = isActualSignature(raw) ? await shrinkSignatureImage(raw) : raw;
+                    const cls = `sig-${idx++}`;
+                    sigClassByName[name] = cls;
+                    sigCssByClass[cls] = `.${cls} { background-image: url("${img.replace(/"/g, '%22')}"); }`;
+                }
+            } catch (err) {
+                console.warn('근무 내역서 서명 조회 경고:', err);
             }
 
             // 집행 계획서 HTML
@@ -2676,19 +2750,19 @@ ${leaderRowsHtml}
     <div class="section-badge">2. 집행 내용</div>
     <p>가. 근무 시간: 매주 월요일~금요일 07:40~08:20 (40분간)</p>
     <p>나. 근무 기간: <strong>${opPeriodStr}</strong></p>
-    <p>다. 지급 단가: 1회 등교 지도당 140,000VND</p>
+    <p>다. 지급 단가: 1회 등교 지도당 ${allowanceStr}VND</p>
     <p>라. 지급 대상: 배정표에 따라 실제 등교 지도를 수행한 교사</p>
   </div>
 </body>
 </html>`;
 
             const semLedgerHtml = buildLedgerHtml(
-                `${docAcademicYear}학년도 ${docSemesterName} 등교 지도 교사 일자별 근무 수불부`,
+                `${docAcademicYear}학년도 ${docSemesterName} 등교 지도 교사 일자별 근무 내역서`,
                 semRows,
                 docSemesterName
             );
             const vacLedgerHtml = buildLedgerHtml(
-                `${docAcademicYear}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 수불부`,
+                `${docAcademicYear}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 내역서`,
                 vacRows,
                 vacationLabel
             );
@@ -2703,12 +2777,12 @@ ${leaderRowsHtml}
                     data: 'data:text/html;charset=utf-8,' + encodeURIComponent(stipendPlanHtml)
                 },
                 {
-                    name: `붙임 2. ${docAcademicYear}학년도 ${docSemesterName} 등교 지도 교사 일자별 근무 수불부.html`,
+                    name: `붙임 2. ${docAcademicYear}학년도 ${docSemesterName} 등교 지도 교사 일자별 근무 내역서.html`,
                     size: semLedgerHtml.length * 2,
                     data: 'data:text/html;charset=utf-8,' + encodeURIComponent(semLedgerHtml)
                 },
                 {
-                    name: `붙임 3. ${docAcademicYear}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 수불부.html`,
+                    name: `붙임 3. ${docAcademicYear}학년도 ${vacationLabel} 등교 지도 교사 일자별 근무 내역서.html`,
                     size: vacLedgerHtml.length * 2,
                     data: 'data:text/html;charset=utf-8,' + encodeURIComponent(vacLedgerHtml)
                 }
@@ -2717,7 +2791,7 @@ ${leaderRowsHtml}
             sessionStorage.setItem('pending_doc_draft', JSON.stringify({ templateKey: 'bus_doc_3', templateName: docType3.category, title, content, attachments }));
             setIsBusDocModalOpen(false);
             router.push('/new?busTemplate=true&templateKey=bus_doc_3');
-            toast({ title: '등교지도 수당 기안 생성', description: `[${title}] 양식으로 기안 작성이 구동됩니다. (붙임 3개 — 계획서 + ${docSemesterName} 수불부 + ${vacationLabel} 수불부)` });
+            toast({ title: '등교지도 수당 기안 생성', description: `[${title}] 양식으로 기안 작성이 구동됩니다. (붙임 3개 — 계획서 + ${docSemesterName} 근무 내역서 + ${vacationLabel} 근무 내역서)` });
             return;
         }
 

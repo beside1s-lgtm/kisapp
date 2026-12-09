@@ -10,12 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getKisbusDb as db } from '@/lib/kisbus/firebase';
 import type { Teacher } from '@/lib/kisbus/types';
 import { cn } from '@/lib/kisbus/utils';
-import { Calendar, Download, Printer, RefreshCw, Settings, UserCheck, Plus, Trash2, ArrowUp, ArrowDown, Info, Link as LinkIcon, Sun, School, Edit3, Search, X } from 'lucide-react';
+import { Calendar, Download, Printer, RefreshCw, Settings, UserCheck, Plus, Trash2, ArrowUp, ArrowDown, Info, Link as LinkIcon, Sun, School, Edit3, Search, X, Loader2 } from 'lucide-react';
 import { getDocConfig } from '@/lib/services/settingsService';
 import * as xlsx from 'xlsx';
 
@@ -76,6 +77,22 @@ export interface MultiSemesterMorningGateDutyConfig {
     endTimeStr: string;
     studentIssueContact: string;
     healthIssueContact: string;
+    allowancePerSessionVnd?: number; // 등교지도 수당 (회당, VND) — 미설정 시 DEFAULT_GATE_DUTY_ALLOWANCE_VND
+    ledgerAutoSignature?: boolean; // 근무 내역서 서명란에 등록 서명 자동 날인 (미설정 시 true)
+}
+
+/** 근무 내역서 서명 자동 날인 여부 (미설정 시 true) */
+export function resolveLedgerAutoSignature(data?: { ledgerAutoSignature?: unknown } | null): boolean {
+    return data?.ledgerAutoSignature !== false;
+}
+
+/** 등교지도 수당 기본 단가 (회당, VND) */
+export const DEFAULT_GATE_DUTY_ALLOWANCE_VND = 180000;
+
+/** config/morningGateDutyMulti 문서에서 유효한 수당 단가를 읽는다 (누락·비정상 값은 기본값). */
+export function resolveGateDutyAllowance(data?: { allowancePerSessionVnd?: unknown } | null): number {
+    const v = Number(data?.allowancePerSessionVnd);
+    return Number.isFinite(v) && v > 0 ? Math.round(v) : DEFAULT_GATE_DUTY_ALLOWANCE_VND;
 }
 
 function sanitizeForFirestore<T>(obj: T): T {
@@ -147,6 +164,11 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
     const [isSequenceDialogOpen, setIsSequenceDialogOpen] = useState(false);
     const [isHolidayDialogOpen, setIsHolidayDialogOpen] = useState(false);
     const [isSemesterConfigOpen, setIsSemesterConfigOpen] = useState(false);
+    const [editAllowanceInput, setEditAllowanceInput] = useState(String(DEFAULT_GATE_DUTY_ALLOWANCE_VND));
+    const [allowanceError, setAllowanceError] = useState('');
+    const [editAutoSignature, setEditAutoSignature] = useState(true);
+    const [isSavingSemesterConfig, setIsSavingSemesterConfig] = useState(false);
+    const allowanceInputRef = useRef<HTMLInputElement>(null);
     const [isEditSlotDialogOpen, setIsEditSlotDialogOpen] = useState(false);
     const [selectedSlot, setSelectedSlot] = useState<{ weekIndex: number; dayKey: '월' | '화' | '수' | '목' | '금'; slot: DayDutySlot } | null>(null);
 
@@ -256,7 +278,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             mergedSemesters, 
                             docData.teacherSequence || DEFAULT_TEACHER_SEQUENCE, 
                             effectiveHolidays, 
-                            holidayNameMap
+                            holidayNameMap,
+                            resolveGateDutyAllowance(docData),
+                            resolveLedgerAutoSignature(docData)
                         );
                     } else {
                         setConfig(prev => ({
@@ -445,7 +469,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
         semestersMap = DEFAULT_SEMESTERS,
         seq = DEFAULT_TEACHER_SEQUENCE,
         hols = DEFAULT_HOLIDAYS,
-        holidayNameMap: Record<string, string> = {}
+        holidayNameMap: Record<string, string> = {},
+        allowance: number = DEFAULT_GATE_DUTY_ALLOWANCE_VND,
+        autoSignature: boolean = true
     ) => {
         const newSchedules: Record<string, WeekDutyRow[]> = {};
         
@@ -468,7 +494,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
             startTimeStr: '07:40',
             endTimeStr: '08:20',
             studentIssueContact: '강지욱 [☎ 0784207093]',
-            healthIssueContact: '양선정 [☎ 0902421953]'
+            healthIssueContact: '양선정 [☎ 0902421953]',
+            allowancePerSessionVnd: allowance,
+            ledgerAutoSignature: autoSignature
         };
 
         setConfig(newConfig);
@@ -483,7 +511,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
     const saveAndGenerateActiveSemester = async (
         updatedSemesters = config.semesters, 
         updatedSeq = config.teacherSequence, 
-        updatedHols?: string[]
+        updatedHols?: string[],
+        updatedAllowance?: number,
+        updatedAutoSignature?: boolean
     ) => {
         let effectiveHolidays = updatedHols || config.holidays;
         let holidayNameMap: Record<string, string> = {};
@@ -524,7 +554,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
             semesters: updatedSemesters,
             teacherSequence: updatedSeq,
             holidays: effectiveHolidays,
-            schedules: newSchedules
+            schedules: newSchedules,
+            allowancePerSessionVnd: updatedAllowance ?? resolveGateDutyAllowance(config),
+            ledgerAutoSignature: updatedAutoSignature ?? resolveLedgerAutoSignature(config)
         };
 
         setConfig(newConfig);
@@ -594,17 +626,38 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
         const currentSem = config.semesters[config.activeSemesterId];
         if (currentSem) {
             setEditSemesterInfo({ ...currentSem });
+            setEditAllowanceInput(String(resolveGateDutyAllowance(config)));
+            setEditAutoSignature(resolveLedgerAutoSignature(config));
+            setAllowanceError('');
             setIsSemesterConfigOpen(true);
         }
     };
 
     const handleSaveSemesterConfig = async () => {
+        const digits = editAllowanceInput.replace(/[^0-9]/g, '');
+        const allowance = digits ? Number(digits) : NaN;
+        if (!digits) {
+            setAllowanceError('등교지도 수당(회당 금액)을 입력하세요. 예: 180000');
+            allowanceInputRef.current?.focus();
+            return;
+        }
+        if (!Number.isFinite(allowance) || allowance < 1000 || allowance > 100000000) {
+            setAllowanceError('1,000 ~ 100,000,000 VND 사이의 숫자로 입력하세요.');
+            allowanceInputRef.current?.focus();
+            return;
+        }
+        setAllowanceError('');
         const newSemesters = {
             ...config.semesters,
             [editSemesterInfo.id]: { ...editSemesterInfo }
         };
-        setIsSemesterConfigOpen(false);
-        await saveAndGenerateActiveSemester(newSemesters);
+        setIsSavingSemesterConfig(true);
+        try {
+            await saveAndGenerateActiveSemester(newSemesters, config.teacherSequence, undefined, allowance, editAutoSignature);
+            setIsSemesterConfigOpen(false);
+        } finally {
+            setIsSavingSemesterConfig(false);
+        }
     };
 
     // Open Edit Slot Dialog
@@ -823,7 +876,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         className="h-9 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border-slate-700 rounded-xl"
                     >
                         <Edit3 className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
-                        학기/방학 설정 및 방식 변경
+                        등교지도 설정
                     </Button>
                 </div>
             </div>
@@ -1032,6 +1085,60 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             </p>
                         </div>
 
+                        {/* 등교지도 수당 단가 (회당, VND) — 기안 근무 내역서·집행계획 금액에 사용 */}
+                        <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5">
+                            <Label htmlFor="gate-duty-allowance" className="font-bold text-emerald-950 text-xs">
+                                등교지도 수당 (회당, VND)
+                                <span className="text-destructive ml-0.5" aria-hidden="true">*</span>
+                                <span className="sr-only">(필수)</span>
+                            </Label>
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    id="gate-duty-allowance"
+                                    ref={allowanceInputRef}
+                                    inputMode="numeric"
+                                    required
+                                    aria-required="true"
+                                    aria-invalid={!!allowanceError}
+                                    aria-describedby="gate-duty-allowance-help gate-duty-allowance-error"
+                                    value={editAllowanceInput ? Number(editAllowanceInput.replace(/[^0-9]/g, '') || 0).toLocaleString('ko-KR') : ''}
+                                    onChange={e => {
+                                        setEditAllowanceInput(e.target.value.replace(/[^0-9]/g, ''));
+                                        if (allowanceError) setAllowanceError('');
+                                    }}
+                                    className={cn('flex-1 min-w-0 bg-white text-xs font-bold font-mono text-right', allowanceError && 'border-destructive focus-visible:ring-destructive')}
+                                />
+                                <span className="shrink-0 text-xs font-bold text-emerald-900">VND</span>
+                            </div>
+                            {allowanceError ? (
+                                <p id="gate-duty-allowance-error" role="alert" className="text-[11px] font-bold text-destructive">{allowanceError}</p>
+                            ) : (
+                                <p id="gate-duty-allowance-help" className="text-[10px] text-emerald-800">
+                                    ※ 등교지도 수당 지급 기안의 집행 계획·일자별 근무 내역서·차량 지도 계획의 수당 금액에 적용됩니다. (전 학기 공통)
+                                </p>
+                            )}
+                        </div>
+
+                        {/* 근무 내역서 서명란 자동 날인 여부 */}
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <div className="flex items-start gap-2.5 min-h-[44px]">
+                                <Checkbox
+                                    id="ledger-auto-signature"
+                                    checked={editAutoSignature}
+                                    onCheckedChange={checked => setEditAutoSignature(checked === true)}
+                                    className="mt-0.5 shrink-0"
+                                />
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="ledger-auto-signature" className="font-bold text-slate-800 text-xs cursor-pointer">
+                                        근무 내역서 서명란에 등록 서명 자동 넣기
+                                    </Label>
+                                    <p className="text-[10px] text-slate-500 leading-relaxed">
+                                        체크 해제 시 서명란을 비워 두어 출력 후 교사가 직접 서명할 수 있습니다. (행정실 직접 서명 근거 자료 요청 시)
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
                         {/* Vacation Duty Specific Settings */}
                         {editSemesterInfo.type === 'vacation' ? (
                             <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 space-y-3">
@@ -1096,9 +1203,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" size="sm" onClick={() => setIsSemesterConfigOpen(false)}>취소</Button>
-                        <Button size="sm" onClick={handleSaveSemesterConfig} className="bg-indigo-600 text-white font-bold">
-                            설정 저장 및 배정표 생성
+                        <Button variant="outline" size="sm" onClick={() => setIsSemesterConfigOpen(false)} disabled={isSavingSemesterConfig}>취소</Button>
+                        <Button size="sm" onClick={handleSaveSemesterConfig} disabled={isSavingSemesterConfig} className="bg-indigo-600 text-white font-bold">
+                            {isSavingSemesterConfig && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
+                            {isSavingSemesterConfig ? '저장 중...' : '설정 저장 및 배정표 생성'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
