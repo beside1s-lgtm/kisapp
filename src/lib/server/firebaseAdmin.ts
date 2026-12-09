@@ -38,7 +38,7 @@ export function getAdminAuth(): Auth {
 }
 
 /** 메인 프로젝트 기본 Storage 버킷 (메신저 업데이트 파일 등 서버 전용 파일 접근) */
-export const MAIN_STORAGE_BUCKET = 'studio-9153973571-7837c.appspot.com';
+export const MAIN_STORAGE_BUCKET = 'studio-9153973571-7837c.firebasestorage.app';
 
 export function getAdminBucket() {
   return getStorage(getAdminApp()).bucket(MAIN_STORAGE_BUCKET);

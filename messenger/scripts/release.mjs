@@ -16,7 +16,7 @@ import { getStorage } from 'firebase-admin/storage';
 const MESSENGER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT_DIR = path.resolve(MESSENGER_DIR, '..');
 const PROJECT_ID = 'studio-9153973571-7837c';
-const BUCKET = 'studio-9153973571-7837c.appspot.com';
+const BUCKET = 'studio-9153973571-7837c.firebasestorage.app';
 const PREFIX = 'messenger-updates/';
 const UPDATE_URL = 'https://app.cjwave.kr/api/messenger/update/latest.yml';
 
