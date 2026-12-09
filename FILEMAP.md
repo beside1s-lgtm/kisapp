@@ -65,6 +65,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `src/app/(app)/circular/page.tsx` : 공람 문서함
 * **관리자 기능**
   * `src/app/(app)/admin/students/page.tsx` : 마스터 학생 계정 관리 및 엑셀 일괄 등록
+  * `src/app/(app)/admin/year-transition/page.tsx` : 학년도 전환 준비 (차년도 학급·담임·학생 진급·반편성·조직도 초안, 업무분장표·시설 매핑 연결, 점검표, [학년도 전환] 실행·되돌리기 — 준비 중에는 현재 학년도 데이터 읽기 전용)
   * `src/app/(app)/admin/bus/page.tsx` : 스쿨버스 노선, 배정, 운행 관리 대시보드
   * `src/app/(app)/admin/bus/components/` : 스쿨버스 관리자 세부 모달 및 컴포넌트
   * `src/app/(app)/admin/afterschool/page.tsx` : 방과후 강좌 관리 및 수강 현황
@@ -274,6 +275,15 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `FixtureHandoverEditor.tsx` : 비품 인계서 작성/수정 에디터 (시스템 설정 [시설 및 학급] 실시간 연동, 특별실 검색 및 정식 시설 칩 선택기, 윈도우 비밀번호 가로 행 입력, 교원 전용 후임 인수자 자동완성 검색, 잠금 시 비활성화)
   * `FixtureHandoverViewer.tsx` : 비품 인계서 상세 뷰어 (A4 인쇄 미리보기, 인계자 제출 회수 기능, 3단계 인계・인수・입회 전자 서명 날인 현황 카드, 잠금 시 회수/수정 차단)
 
+### 차-2. 학년도 전환 준비 (`src/components/year-transition/`)
+* `YearTransitionHeader.tsx` : 상단 요약(현재→차년도, 점검 결과 배지) 및 [학년도 전환] 버튼 (관리자·시스템 설정 담당자만)
+* `TransitionChecklist.tsx` : 전환 전 점검표 (오류/확인/완료/준비 중, 항목 클릭 시 해당 탭 이동)
+* `HomeroomDraftTab.tsx` : 차년도 학년별 학급 수·학급 담임·학년부장 초안 (올해 조직도 불러오기, 담임 중복 경고, 학급별 배정 학생 수)
+* `LinksTab.tsx` : [업무분장표·시설] 탭 — 인수인계 차년도 업무분장표·설정 시설 차년도 매핑 읽기 전용 요약 (떠나는 교원·미지정·담임 초안 불일치 표시)
+* **`org-draft/`** : 차년도 조직도 초안 (`OrgDraftTab` 시작(올해 조직도 복사)·섹션 전환·업무분장표 반영·저장 조율, `LeadershipSection` 교장·교감·행정실장·교무부장, `DepartmentsSection` 부서·부장·부원, `DutiesSection` 기본 업무·업무 직책 담당, `SubjectsSection` 교과전담·학년별 교과, `EmailChips` 교원 다중 지정 칩)
+* **`run/`** : 학년도 전환 실행·되돌리기 (`TransitionRunDialog` 실행 차단 사유·요약·확인 문구 입력·단계별 진행, `RestoreDialog` 보관본으로 되돌리기, `TransitionStatusBanner` 중단·완료·되돌림 상태 안내 띠)
+* **`student-placement/`** : 학생 진급·반편성 초안 (`StudentPlacementTab` 필터·일괄 배정·번호 자동 매기기 조율, `PlacementToolbar` 1줄 필터/번호/엑셀/템플릿/저장 툴바, `PlacementTable` 학년·반·번호 인라인 편집 표, `placementExcel` 8열 진급 서식 내려받기·신학반 명부 템플릿 내려받기·업로드 양식 판별, `RosterImportDialog` 신학반 명부 업로드 미리보기 — 가·나·다반 → 차년도 반 번호 맞추기·전출예정·못 찾은 학생 확인)
+
 ### 카. 방과후학교 관리 (`src/components/afterschool/teacher/`)
 * `AdminPanel.tsx` : 방과후학교 관리자 메인 패널 (강좌 현황, 강좌 일괄 개설, 수강생 관리, 교실 관리, 강사 관리, 전자결재 일괄 기안 6대 탭 오케스트레이션)
 * `TeacherManagementTab.tsx` : 방과후학교 강사 관리 탭 (강사별 배정 강좌, 예상 및 실제 수업시수, 보결·대강 내역, 실시간 총 강사수당 산출 및 5개 시트 엑셀 다운로드)
@@ -303,6 +313,12 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `fixtureHandoverNoticeService.ts` : 업무·비품 인수인계서 통합 작성 요청(triggerCombinedHandoverNotice: handover_notice·fixture_handover_notice 동시 활성, 미제출 대상만 메신저 1건)·비품 인수 확인 요청 메신저 팝업
 * `handoverSuccessorNotify.ts` : 인수자 연결 즉시 인수자에게 인수 확인 메신저 팝업 자동 발송 (업무 제출·[인수자 연결]·비품 제출 시)
 * `src/lib/handover/handoverDeadline.ts` : 학년 말 인수인계서 제출 기한 D-n 판정 (D-1부터 임박 → 웹 배지·메신저 팝업 깜빡임, 메신저 app.js handoverDeadlineInfo 와 동일 기준)
+* `yearTransitionService.ts` : 학년도 전환 준비 초안 저장소 (`settings/year_transition_{차년도}` 학급 수·담임·학년부장, `settings/year_transition_{차년도}_placements` 학생 진급·반편성, `settings/year_transition_{차년도}_org` 조직도 초안, 업무분장표·시설 차년도 매핑 읽기) — 현재 학년도 데이터는 쓰지 않음
+* `yearTransitionRunService.ts` : [학년도 전환] 실행·되돌리기 — 보관(`settings/year_transition_{차년도}_snapshot`, `_snapshot_students`) → 조직도 → 시설 → 학생 진급 → 시스템 학년도·학사일정·방과후 학년도 순서, 실행 기록 `settings/year_transition_{차년도}_run` (실패 시 이어서 실행, 동시 실행 차단)
+* `src/lib/year-transition/` : 학년도 전환 순수 로직 (`transitionPlan.ts` 최종 조직도·학생 진급 목록·시설 변경 계산, `types.ts` 초안 모델, `placement.ts` 기본 진급안·번호 자동 매기기·엑셀 반영, `rosterExcel.ts` 신학반 명부(반별 시트) 파싱·이전학적+이름 매칭·템플릿 시트 생성, `checklist.ts` 학급·학생 점검표, `orgDraft.ts` 조직도 초안 시작·업무분장표 반영·배정 교원 목록, `orgChecklist.ts` 조직도·업무분장표·시설 점검표)
+* `src/hooks/use-year-transition.ts` : 학년도 전환 준비 화면 데이터 조율 훅 (현재 학년도·조직도·교직원·학생 명단·초안 구독/저장)
+* `src/hooks/use-year-transition-org.ts` : 학년도 전환 준비 조직도 초안 구독·저장 및 업무분장표·시설 매핑 로드 훅
+* `src/hooks/use-year-transition-run.ts` : 학년도 전환 실행·되돌리기 상태 구독 및 실행 훅
 * `handoverLockService.ts` : 학년 말 인수인계 전역 잠금/해제(Firestore `settings/handover_lock_{year}` SSOT) 관리, 교감 최종 결재 완료 시 자동 잠금 및 교무부장(관리자) 재오픈 토글 제어 서비스
 * `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동, 작성 요청 팝업(triggerHandoverNotice: 미제출 대상만·수신자 지정)·인수 확인 요청 메신저 팝업(sendSuccessorConfirmReminder)
 * `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)

@@ -32,17 +32,8 @@ import {
   Trash2,
   UserCheck,
   X,
-  AlertTriangle,
   GitPullRequest,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -240,9 +231,8 @@ export function OrgSettingsTab({
     [customFeatureRequests]
   );
 
-  // ─── 부서 관리: 후임 설정 모드 및 일괄 교체 상태 ───
-  const [successorMode, setSuccessorMode] = useState(false);
-  const [successorConfirmModalOpen, setSuccessorConfirmModalOpen] = useState(false);
+  // ─── 부서 관리: 귀임 교원 지정 모드 (부장·부원 카드에 [귀임] 체크 노출) ───
+  const [returningMode, setReturningMode] = useState(false);
 
   // ─── 부서 관리: Google Drive 동기화 범위 선택 상태 ('__ALL__' = 전체 부서, 그 외 = 특정 부서명) ───
   const [driveSyncScope, setDriveSyncScope] = useState<string>('__ALL__');
@@ -260,24 +250,6 @@ export function OrgSettingsTab({
     return org.departments.find(d => d.id === selectedDeptId) || org.departments[0];
   }, [org.departments, selectedDeptId]);
 
-  // 후임 설정 모드 토글 핸들러
-  const handleToggleSuccessorMode = (nextChecked: boolean) => {
-    if (nextChecked) {
-      setSuccessorMode(true);
-    } else {
-      // 해제 시, 현재 부서에 후임자가 지정되어 있으면 확인 팝업 오픈
-      const hasSuccessor = Boolean(
-        activeDept?.successorHeadEmail ||
-        (activeDept?.memberSuccessors && Object.keys(activeDept.memberSuccessors).length > 0)
-      );
-      if (hasSuccessor) {
-        setSuccessorConfirmModalOpen(true);
-      } else {
-        setSuccessorMode(false);
-      }
-    }
-  };
-
   // 귀임 교원(올해 학교를 떠나는 교원) 지정/해제 — 인계서 작성 시 한국 주소·원소속·재직기간 기재 항목이 추가됨
   const isReturningEmail = (email?: string | null) => {
     const key = (email || '').trim().toLowerCase();
@@ -292,7 +264,7 @@ export function OrgSettingsTab({
     });
   };
   const renderReturningCheckbox = (email?: string | null, idSuffix?: string) => {
-    if (!successorMode || !email) return null;
+    if (!returningMode || !email) return null;
     const checked = isReturningEmail(email);
     const id = `returning-${idSuffix || email}`;
     return (
@@ -313,67 +285,6 @@ export function OrgSettingsTab({
         귀임
       </label>
     );
-  };
-
-  // 부장 후임자 지정
-  const updateDeptSuccessorHead = (deptId: string, successorEmail: string) => {
-    setOrg(prev => ({
-      ...prev,
-      departments: (prev.departments || []).map(d =>
-        d.id === deptId ? { ...d, successorHeadEmail: successorEmail || null } : d
-      ),
-    }));
-  };
-
-  // 소속 부원 후임자 지정
-  const updateDeptMemberSuccessor = (deptId: string, currentEmail: string, successorEmail: string) => {
-    setOrg(prev => ({
-      ...prev,
-      departments: (prev.departments || []).map(d => {
-        if (d.id !== deptId) return d;
-        const currentMap = { ...(d.memberSuccessors || {}) };
-        if (!successorEmail) {
-          delete currentMap[currentEmail];
-        } else {
-          currentMap[currentEmail] = successorEmail;
-        }
-        return { ...d, memberSuccessors: currentMap };
-      }),
-    }));
-  };
-
-  // 후임자로 일괄 교체 실행
-  const handleConfirmApplySuccessors = () => {
-    if (!activeDept) return;
-    setOrg(prev => ({
-      ...prev,
-      departments: (prev.departments || []).map(d => {
-        if (d.id !== activeDept.id) return d;
-        const newHead = d.successorHeadEmail ? d.successorHeadEmail : d.headEmail;
-        const newMembers = d.memberEmails.map(m => {
-          return d.memberSuccessors?.[m] || m;
-        });
-        return {
-          ...d,
-          headEmail: newHead,
-          memberEmails: Array.from(new Set(newMembers)),
-          successorHeadEmail: null,
-          memberSuccessors: {},
-        };
-      }),
-    }));
-    setSuccessorMode(false);
-    setSuccessorConfirmModalOpen(false);
-    toast({
-      title: '후임자로 교체 완료',
-      description: `${activeDept.name}의 부장 교사 및 부원이 지정된 후임자로 교체되었습니다. 하단 조직도 저장을 눌러 최종 반영하세요.`,
-    });
-  };
-
-  // 교체하지 않고 그냥 해제
-  const handleCancelApplySuccessors = () => {
-    setSuccessorMode(false);
-    setSuccessorConfirmModalOpen(false);
   };
 
   return (
@@ -1680,19 +1591,23 @@ export function OrgSettingsTab({
                   </Badge>
                 )}
 
-                {/* 후임 설정 체크박스 */}
+                {/* 귀임 교원 지정 체크박스 */}
                 {activeDept && (
                   <div className="flex items-center gap-1.5 ml-1.5 sm:ml-2 border-l border-indigo-200/80 pl-2 shrink-0">
                     <input
                       type="checkbox"
-                      id="successor-mode-check"
-                      checked={successorMode}
-                      onChange={(e) => handleToggleSuccessorMode(e.target.checked)}
+                      id="returning-mode-check"
+                      checked={returningMode}
+                      onChange={(e) => setReturningMode(e.target.checked)}
                       className="w-3.5 h-3.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                     />
-                    <label htmlFor="successor-mode-check" className="text-xs font-bold text-indigo-950 cursor-pointer flex items-center gap-1 select-none">
-                      <span>후임 설정</span>
-                      {successorMode && (
+                    <label
+                      htmlFor="returning-mode-check"
+                      title="올해 학교를 떠나는 귀임 교원을 부장·부원 카드에서 체크합니다. 귀임 교원은 인계서에 한국 주소·원소속·재직기간 입력 칸이 추가되고, 학년도 전환 점검표에서 차년도 배정 여부를 확인합니다."
+                      className="text-xs font-bold text-indigo-950 cursor-pointer flex items-center gap-1 select-none"
+                    >
+                      <span>귀임 교원 지정</span>
+                      {returningMode && (
                         <span className="text-[9px] text-amber-800 bg-amber-100 font-black px-1 py-0.2 rounded border border-amber-300 animate-pulse">
                           ON
                         </span>
@@ -2121,29 +2036,6 @@ export function OrgSettingsTab({
                             </div>
                           )}
 
-                          {/* 후임 설정 모드 활성화 시 부장 후임자 지정 슬롯 */}
-                          {successorMode && (
-                            <div className="mt-2 p-2 bg-amber-50/80 border border-amber-200 rounded-lg space-y-1">
-                              <div className="flex items-center justify-between">
-                                <Label className="text-[11px] font-extrabold text-amber-950 flex items-center gap-1">
-                                  <span>부장 후임자 지정</span>
-                                </Label>
-                                {dept.successorHeadEmail && (
-                                  <Badge className="bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0">후임 지정됨</Badge>
-                                )}
-                              </div>
-                              <SearchableUserSelect
-                                users={facultyUsers}
-                                value={dept.successorHeadEmail || ''}
-                                onSelect={(val) => updateDeptSuccessorHead(dept.id, val)}
-                                placeholder="부장 후임자 선택..."
-                                allowUnassign={true}
-                                unassignLabel="후임자 지정 해제"
-                                triggerClassName="h-7 text-xs bg-white font-medium border-amber-300 w-full"
-                                panelWidthClass="w-64"
-                              />
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -2263,33 +2155,6 @@ export function OrgSettingsTab({
                                       </div>
                                     </div>
 
-                                    {/* 후임 설정 모드 활성화 시 각 부원 후임자 지정 슬롯 */}
-                                    {successorMode && (
-                                      <div className="pt-1 mt-0.5 border-t border-amber-200/80 flex items-center justify-between gap-1 bg-amber-50/60 p-1 rounded">
-                                        <div className="flex items-center gap-1 min-w-0">
-                                          <span className="text-[10px] font-bold text-amber-900 shrink-0">후임자:</span>
-                                          {dept.memberSuccessors?.[cleanEmail] ? (
-                                            <span className="text-[10px] font-extrabold text-indigo-700 truncate">
-                                              {users.find(usr => usr.email?.toLowerCase().trim() === dept.memberSuccessors?.[cleanEmail]?.toLowerCase().trim())?.name || dept.memberSuccessors[cleanEmail]}
-                                            </span>
-                                          ) : (
-                                            <span className="text-[10px] text-slate-400 font-medium">미지정</span>
-                                          )}
-                                        </div>
-                                        <div className="w-28 shrink-0">
-                                          <SearchableUserSelect
-                                            users={facultyUsers}
-                                            value={dept.memberSuccessors?.[cleanEmail] || ''}
-                                            placeholder="+ 후임자..."
-                                            allowUnassign={true}
-                                            unassignLabel="지정 해제"
-                                            triggerClassName="h-5.5 text-[10px] bg-white border-amber-300 px-1"
-                                            panelWidthClass="w-52"
-                                            onSelect={(val) => updateDeptMemberSuccessor(dept.id, cleanEmail, val)}
-                                          />
-                                        </div>
-                                      </div>
-                                    )}
                                   </div>
                                 );
                               })}
@@ -2360,71 +2225,6 @@ export function OrgSettingsTab({
         adminName={currentProfile?.name || currentProfile?.email || '시스템 담당자'}
       />
 
-      {/* 후임자 일괄 교체 확인 다이얼로그 */}
-      <Dialog open={successorConfirmModalOpen} onOpenChange={setSuccessorConfirmModalOpen}>
-        <DialogContent className="max-w-md p-5 bg-white border border-amber-200 rounded-2xl shadow-xl">
-          <DialogHeader className="space-y-1.5 pb-2 border-b">
-            <div className="flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <Badge className="bg-amber-600 text-white font-bold text-xs">후임 교체 확인</Badge>
-            </div>
-            <DialogTitle className="text-base font-bold text-slate-900">
-              후임자로 교체하시겠습니까?
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              {activeDept?.name}에 지정된 후임자로 현재 등록된 부장 교사 및 소속 부원을 일괄 교체합니다.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="py-2 space-y-2 text-xs">
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 max-h-48 overflow-y-auto">
-              {activeDept?.successorHeadEmail && (
-                <div className="flex items-center justify-between text-indigo-950 font-bold border-b border-slate-200 pb-1">
-                  <span>부장 교체:</span>
-                  <span className="truncate max-w-[220px]">
-                    {facultyUsers.find(u => u.email.toLowerCase() === activeDept.headEmail?.toLowerCase())?.name || activeDept.headEmail}
-                    {' → '}
-                    <span className="text-indigo-600 font-extrabold">{facultyUsers.find(u => u.email.toLowerCase() === activeDept.successorHeadEmail?.toLowerCase())?.name || activeDept.successorHeadEmail}</span>
-                  </span>
-                </div>
-              )}
-              {Object.entries(activeDept?.memberSuccessors || {}).map(([cur, succ]) => (
-                <div key={cur} className="flex items-center justify-between text-slate-700">
-                  <span>부원 교체:</span>
-                  <span className="truncate max-w-[220px]">
-                    {facultyUsers.find(u => u.email.toLowerCase() === cur.toLowerCase())?.name || cur}
-                    {' → '}
-                    <span className="font-bold text-emerald-700">{facultyUsers.find(u => u.email.toLowerCase() === succ.toLowerCase())?.name || succ}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="text-[11px] text-amber-700 font-medium">
-              ※ &apos;예&apos;를 누르면 지정된 후임자로 교체가 완료되고 후임 설정이 해제됩니다. 조직도 저장을 눌러 최종 반영하세요.
-            </p>
-          </div>
-
-          <DialogFooter className="pt-2 border-t flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCancelApplySuccessors}
-              className="h-8 text-xs"
-            >
-              그냥 해제 (교체 안 함)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleConfirmApplySuccessors}
-              className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              예 (후임자로 교체)
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </TabsContent>
   );
 }

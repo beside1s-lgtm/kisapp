@@ -435,6 +435,7 @@ export default function AppSidebar() {
       '/teacher/safety',
       '/volunteer',
       '/admin/students',
+      '/admin/year-transition',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
     if (isSpecificApprovalSubPath) {
@@ -542,6 +543,7 @@ export default function AppSidebar() {
     '/teacher/safety',
     '/volunteer',
     '/admin/students',
+    '/admin/year-transition',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
   const isParentsActive = pathname?.startsWith('/parents');
@@ -703,6 +705,9 @@ export default function AppSidebar() {
                   )}
                   {canAccessStudentAdmin && (
                     <NavItem href="/admin/students" label="통합 학생 계정 관리" icon={<Users size={16} />} isSubItem />
+                  )}
+                  {canAccessStudentAdmin && (
+                    <NavItem href="/admin/year-transition" label="학년도 전환 준비" icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}
                   {myCustomDuties.map((cd) => {
                     const ws = customWorkspacesMap[cd.workspaceId];

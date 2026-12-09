@@ -51,9 +51,11 @@ const DialogContent = React.forwardRef<
     container?: HTMLElement | null;
   }
 >(({ className, children, hideCloseButton, showCloseButton, container, ...props }, ref) => {
-  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  // 창 본문 요소를 state로 보관: Portal 안의 본문은 DialogContent보다 늦게 붙으므로,
+  // 붙는 순간 다시 그려서 아래 판단이 반드시 실행되게 한다 (ref만 쓰면 판단이 건너뛰어져 X가 남음)
+  const [contentNode, setContentNode] = React.useState<HTMLDivElement | null>(null)
   const setRefs = React.useCallback((node: HTMLDivElement | null) => {
-    contentRef.current = node
+    setContentNode(node)
     if (typeof ref === 'function') ref(node)
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
   }, [ref])
@@ -61,14 +63,13 @@ const DialogContent = React.forwardRef<
   const [ownClose, setOwnClose] = React.useState(false)
   useIsoLayoutEffect(() => {
     if (hideCloseButton || showCloseButton) return
-    const node = contentRef.current
-    if (!node) return
-    const check = () => setOwnClose(hasOwnCloseButton(node))
+    if (!contentNode) return
+    const check = () => setOwnClose(hasOwnCloseButton(contentNode))
     check()
     const mo = new MutationObserver(check)
-    mo.observe(node, { childList: true, subtree: true, characterData: true })
+    mo.observe(contentNode, { childList: true, subtree: true, characterData: true })
     return () => mo.disconnect()
-  })
+  }, [contentNode, hideCloseButton, showCloseButton])
   const showX = showCloseButton || (!hideCloseButton && !ownClose)
   // 브라우저 전체화면(Fullscreen API) 활성화 시 모달이 전체화면 뒤로 가려지는 문제 원천 차단
   const [mountNode, setMountNode] = React.useState<HTMLElement | undefined>(() => {

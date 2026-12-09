@@ -1,7 +1,8 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { Download, GraduationCap, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRightLeft, Download, GraduationCap, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -65,6 +66,19 @@ export function PromoteStudentsDialog({
             새 학년도 개학 시 전교생의 학년/반 정보를 일괄 업로드하거나 1학년씩 일괄 진급합니다.
           </DialogDescription>
         </DialogHeader>
+
+        {/* 학년도 전환은 전용 화면에서 (담임·조직도·학사일정과 함께 바꾸고 되돌릴 수 있음) */}
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-slate-800 space-y-2 break-keep">
+          <p>
+            <b className="text-primary">새 학년도 진급·반편성은 [학년도 전환 준비]에서 하세요.</b> 반편성 초안을 미리 만들어 점검하고, 담임·조직도·학사일정과 함께 한 번에 바꾸며 문제가 있으면 되돌릴 수 있습니다.
+          </p>
+          <p className="text-slate-600">이 창은 학년도 중 학적 정정처럼 일부 학생만 바로 고칠 때 사용하세요. 여기서 바꾼 내용은 되돌리기 기능이 없습니다.</p>
+          <Button asChild size="sm" className="h-10 gap-1.5 font-bold">
+            <Link href="/admin/year-transition">
+              <ArrowRightLeft className="w-4 h-4" /> 학년도 전환 준비로 이동
+            </Link>
+          </Button>
+        </div>
 
         <Tabs defaultValue="excel" className="w-full py-2">
           <TabsList className="grid grid-cols-2 w-full">

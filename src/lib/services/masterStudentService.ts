@@ -1585,12 +1585,28 @@ function getPromotionArchiveSchoolYear(now = new Date()): number {
   return now.getMonth() + 1 >= 6 ? y : y - 1;
 }
 
-export const batchPromoteStudents = async (advancements: { studentEmail: string; newGrade: string; newClassNum: string; newStudentNum: string }[]): Promise<number> => {
+/** batchPromoteStudents 선택 옵션 (생략 시 기존 동작 그대로) */
+export type BatchPromoteOptions = {
+  /** 학적 이력에 보관할 진급 전 학년도 (생략 시 실행 날짜로 계산) */
+  archiveYear?: number;
+  /** 학적 이력 보관을 건너뜀 (학년도 전환 복원처럼 되돌릴 때) */
+  skipArchive?: boolean;
+  /** 이 학생들의 학적 이력에서 해당 학년도 기록을 지움 (전환 복원 시, 전환 때 새로 보관한 기록만) */
+  dropArchiveFor?: { year: number; emails: Set<string> };
+  /** 진행률 알림: phase 'students' = 학생별 갱신 준비, 'parents' = 학부모 자녀 정보 반영 */
+  onProgress?: (phase: 'students' | 'parents', done: number, total: number) => void;
+};
+
+export const batchPromoteStudents = async (
+  advancements: { studentEmail: string; newGrade: string; newClassNum: string; newStudentNum: string }[],
+  options: BatchPromoteOptions = {},
+): Promise<number> => {
   const batch = createChunkedWriter(getDb());
   const kisbusDb = getKisbusDb();
   const kisbusBatch = createChunkedWriter(kisbusDb);
   let count = 0;
-  const previousAcademicYear = getPromotionArchiveSchoolYear(); // 진급 전 학년도 (예: 2026학년도)
+  const previousAcademicYear = options.archiveYear || getPromotionArchiveSchoolYear(); // 진급 전 학년도 (예: 2026학년도)
+  let progressIdx = 0;
 
   // 스쿨버스 전체 학생 사전 로드
   let busStudents: { id: string; ref: any; data: any }[] = [];
@@ -1605,6 +1621,7 @@ export const batchPromoteStudents = async (advancements: { studentEmail: string;
   const promoted: { id: string; before: any; after: any }[] = [];
 
   for (const item of advancements) {
+    options.onProgress?.('students', ++progressIdx, advancements.length);
     if (!item.studentEmail) continue;
     const cleanEmail = item.studentEmail.trim().toLowerCase();
 
@@ -1617,7 +1634,10 @@ export const batchPromoteStudents = async (advancements: { studentEmail: string;
       // 진급 전 기존 학학년도의 학년/반/번호 아카이브 스냅샷 보존
       const alreadyArchived = existingHistory.some((h: any) => h.academicYear === previousAcademicYear);
       let updatedHistory = existingHistory;
-      if (!alreadyArchived && data.grade) {
+      if (options.dropArchiveFor && options.dropArchiveFor.emails.has(cleanEmail)) {
+        updatedHistory = existingHistory.filter((h: any) => h.academicYear !== options.dropArchiveFor!.year);
+      }
+      if (!options.skipArchive && !alreadyArchived && data.grade) {
         updatedHistory = [
           ...existingHistory,
           {
@@ -1680,7 +1700,9 @@ export const batchPromoteStudents = async (advancements: { studentEmail: string;
   invalidateMasterStudentIndex();
   // 학부모 계정의 자녀 학년·반·번호 반영 + 변경 이력
   // (지난 학년도 방과후 수강 기록은 당시 학년·반으로 남긴다)
+  let parentIdx = 0;
   for (const p of promoted) {
+    options.onProgress?.('parents', ++parentIdx, promoted.length);
     const changes = diffRegistryFields(p.before, { grade: p.after.grade, classNum: p.after.classNum, studentNum: p.after.studentNum });
     if (!changes.length) continue;
     await recordStudentChange(p.id, changes, { source: 'promotion' });
