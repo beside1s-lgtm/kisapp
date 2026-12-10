@@ -1406,7 +1406,7 @@ function renderMsgs() {
       ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName, m.senderEmail)}
       <div class="col">
         ${mine || cont ? '' : `<div class="who">${esc(m.senderName)}</div>`}
-        <div class="line">${m.file ? chatFileHtml(m.file, roomMsgs.indexOf(m)) : `<div class="bubble">${esc(m.text)}</div>`}
+        <div class="line">${m.file ? (m.file.thumb ? chatImageHtml(m.file, roomMsgs.indexOf(m)) : chatFileHtml(m.file, roomMsgs.indexOf(m))) : `<div class="bubble">${esc(m.text)}</div>`}
           <div class="meta">${unread ? `<span class="unread">${unread}</span>` : ''}<span>${hm}</span></div></div>
       </div></div>`;
   }).join('');
@@ -1472,11 +1472,56 @@ function chatFileHtml(f, i) {
       <span class="file-sub">${fmtSize(f.size || 0)} · ${expired ? '보관 기간 만료' : '30일 보관'}</span></span>
     ${expired ? '' : `<button type="button" class="small file-dl" data-chatdl="${i}">저장</button>`}</div>`;
 }
-$('msgList').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-chatdl]');
-  if (!b || b.disabled) return;
+// 사진: 보낼 때 만든 미리보기(JPEG, 긴 변 최대 720px)를 메시지에 함께 저장해 내려받지 않고 바로 보여 준다
+const THUMB_MAX = 720;
+const THUMB_LIMIT = 300 * 1024; // Firestore 문서 1MB 한도 안에서 넉넉히
+async function makeThumb(file) {
+  if (!/^image\/(png|jpe?g|gif|webp|bmp)$/i.test(file.type || '')) return null;
+  try {
+    const bmp = await createImageBitmap(file);
+    for (const [max, q] of [[THUMB_MAX, 0.82], [480, 0.7], [320, 0.6]]) {
+      const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; // 투명 PNG가 검게 보이지 않도록
+      g.fillRect(0, 0, w, h);
+      g.drawImage(bmp, 0, 0, w, h);
+      const url = c.toDataURL('image/jpeg', q);
+      if (url.length <= THUMB_LIMIT) return { thumb: url, w, h };
+    }
+  } catch { /* 읽을 수 없는 이미지(HEIC 등)는 일반 파일 카드로 */ }
+  return null;
+}
+function chatImageHtml(f, i) {
+  const ratio = f.w && f.h ? `aspect-ratio:${f.w}/${f.h};` : '';
+  return `<div class="bubble img-bubble"><img src="${esc(f.thumb)}" alt="${esc(f.name)}" title="${esc(f.name)} · 클릭하면 크게 봅니다" data-imgview="${i}" style="${ratio}" draggable="false" /></div>`;
+}
+function openImageViewer(i) {
+  const m = roomMsgs[i];
+  const f = m?.file;
+  if (!f?.thumb) return;
+  const expired = f.expiresAt && new Date(f.expiresAt) < new Date();
+  const ov = document.createElement('div');
+  ov.className = 'img-viewer';
+  ov.innerHTML = `<img src="${esc(f.thumb)}" alt="${esc(f.name)}" />
+    <div class="iv-bar"><span class="iv-name">${esc(f.name)}</span><span class="iv-sub">${esc(m.senderName || '')} · ${fmtSize(f.size || 0)}${expired ? ' · 원본 보관 기간 만료' : ''}</span>
+      ${expired ? '' : `<button type="button" class="small" data-chatdl="${i}">원본 저장</button>`}<button type="button" class="small" data-ivclose>닫기</button></div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', (e) => {
+    if (e.target === ov || e.target.closest('[data-ivclose]')) return close();
+    const b = e.target.closest('[data-chatdl]');
+    if (b) downloadChatFile(b);
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+}
+async function downloadChatFile(b) {
   const f = roomMsgs[Number(b.dataset.chatdl)]?.file;
-  if (!f) return;
+  if (!f || b.disabled) return;
+  const label = b.textContent;
   b.disabled = true;
   b.textContent = '받는 중…';
   try {
@@ -1485,8 +1530,14 @@ $('msgList').addEventListener('click', async (e) => {
     if (!r?.success && !r?.canceled) alert(r?.error || '다운로드 실패');
   } finally {
     b.disabled = false;
-    b.textContent = '저장';
+    b.textContent = label;
   }
+}
+$('msgList').addEventListener('click', async (e) => {
+  const iv = e.target.closest('[data-imgview]');
+  if (iv) return openImageViewer(Number(iv.dataset.imgview));
+  const b = e.target.closest('[data-chatdl]');
+  if (b) downloadChatFile(b);
 });
 let chatUploading = false;
 async function sendChatFiles(files) {
@@ -1503,8 +1554,9 @@ async function sendChatFiles(files) {
   try {
     for (let i = 0; i < files.length; i++) {
       $('msgInput').placeholder = `파일 올리는 중 (${i + 1}/${files.length}) · ${files[i].name}`;
-      const file = await uploadAttachment(files[i]);
-      const text = `📎 ${file.name}`;
+      const [file, img] = await Promise.all([uploadAttachment(files[i]), makeThumb(files[i])]);
+      if (img) Object.assign(file, img);
+      const text = `${img ? '📷' : '📎'} ${file.name}`;
       await addDoc(collection(db, 'messenger_rooms', r.id, 'messages'), { senderEmail: S.me.email, senderName: S.me.name, text, file, createdAt: serverTimestamp() });
       await updateDoc(doc(db, 'messenger_rooms', r.id), {
         lastMessage: { text: text.slice(0, 100), senderEmail: S.me.email, senderName: S.me.name, at: Timestamp.now() },

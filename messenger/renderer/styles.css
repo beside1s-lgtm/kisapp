@@ -384,6 +384,13 @@ input.invalid { border-color: var(--danger) !important; box-shadow: inset 0 -2px
 .file-sub { font-size: 11px; color: var(--muted); }
 .file-bubble.expired { opacity: .6; }
 .file-bubble .file-dl { flex-shrink: 0; }
+.msg .bubble.img-bubble, .msg.mine .bubble.img-bubble { padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--sh-2); line-height: 0; }
+.img-bubble img { display: block; max-width: 240px; max-height: 280px; width: auto; height: auto; object-fit: cover; cursor: zoom-in; background: var(--pressed); }
+.img-viewer { position: fixed; inset: 0; z-index: 20; background: rgba(15,23,42,.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; animation: fade .12s; }
+.img-viewer > img { max-width: 100%; max-height: calc(100% - 70px); object-fit: contain; border-radius: var(--r-l); box-shadow: var(--sh-28); background: #fff; }
+.iv-bar { display: flex; align-items: center; gap: 8px; max-width: 100%; background: var(--panel); border-radius: var(--r-xl); padding: 6px 6px 6px 14px; box-shadow: var(--sh-8); }
+.iv-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 
 /* ── 모달 ─────────────────────────────── */
 .modal { position: fixed; inset: 0; background: rgba(15,23,42,.38); display: flex; align-items: center; justify-content: center; z-index: 10; animation: fade .12s; }
