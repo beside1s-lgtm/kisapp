@@ -20,6 +20,31 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }
     console.error('[messenger/token] 오류:', err);
-    return NextResponse.json({ success: false, error: '메신저 토큰 발급 중 오류가 발생했습니다.' }, { status: 500 });
+    const code = String((err as any)?.code || (err as any)?.errorInfo?.code || 'unknown');
+    const detail = String((err as any)?.message || '').slice(0, 300);
+    return NextResponse.json(
+      {
+        success: false,
+        error: `메신저 토큰 발급 중 오류가 발생했습니다. (${code})${describeTokenError(code, detail)}`,
+        code,
+        detail,
+      },
+      { status: 500 },
+    );
   }
+}
+
+/** 운영(App Hosting, ADC) 환경에서 자주 나는 커스텀 토큰 발급 실패 원인 안내 */
+function describeTokenError(code: string, detail: string): string {
+  const text = `${code} ${detail}`;
+  if (/SERVICE_DISABLED|iamcredentials|has not been used|is disabled/i.test(text)) {
+    return ' - IAM Service Account Credentials API가 꺼져 있습니다. 시스템 관리자에게 문의하세요.';
+  }
+  if (/signBlob|Permission .*denied|PERMISSION_DENIED|insufficient-permission/i.test(text)) {
+    return ' - 서버 실행 계정에 토큰 서명 권한(서비스 계정 토큰 생성자)이 없습니다. 시스템 관리자에게 문의하세요.';
+  }
+  if (/user-not-found/i.test(text)) {
+    return ' - 로그인 계정을 Firebase 인증에서 찾을 수 없습니다.';
+  }
+  return '';
 }
