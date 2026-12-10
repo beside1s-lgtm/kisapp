@@ -36,6 +36,7 @@ import {
   Sparkles,
   ArrowRightLeft,
   CalendarRange,
+  ClipboardCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -253,6 +254,12 @@ export default function AppSidebar() {
     if (!user?.email || isParent) return false;
     const { canAccess } = checkHomeroomAccessPermission(user.email, profile, orgStructure);
     return canAccess;
+  }, [user?.email, isParent, profile, orgStructure]);
+
+  // 학생출결/전출 업무: 학생출결·학적 담당자 또는 시스템 설정 담당자 (담임 단독은 제외)
+  const canAccessStudentRecords = useMemo(() => {
+    if (!user?.email || isParent) return false;
+    return checkHomeroomAccessPermission(user.email, profile, orgStructure).canAccessAllClasses;
   }, [user?.email, isParent, profile, orgStructure]);
 
   // 통합 학생 계정 관리 바로가기 표출 조건: isAdmin 또는 systemManagers 등록자 전용
@@ -537,6 +544,7 @@ export default function AppSidebar() {
 
   const isEducationActive = [
     '/teacher/homeroom',
+    '/teacher/student-records',
     '/teacher/graduation',
     '/teacher/afterschool',
     '/teacher/bus',
@@ -680,6 +688,9 @@ export default function AppSidebar() {
                 >
                   {canAccessHomeroom && (
                     <NavItem href="/teacher/homeroom" label="담임 업무 (출결/체험 대리)" icon={<Users2 size={16} />} isSubItem />
+                  )}
+                  {canAccessStudentRecords && (
+                    <NavItem href="/teacher/student-records" label="학생출결/전출" icon={<ClipboardCheck size={16} />} isSubItem />
                   )}
                   {canAccessGraduation && (
                     <NavItem href="/teacher/graduation" label="졸업 업무" icon={<GraduationCap size={16} />} isSubItem />

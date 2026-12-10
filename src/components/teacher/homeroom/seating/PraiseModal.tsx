@@ -112,6 +112,11 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                   masterId={student?.id}
                   studentName={(student?.nameKo || student?.name || targetSlot.studentName || '').trim()}
                   userEmail={userEmail}
+                  onTransferred={() => {
+                    // 전출 학생은 학급 명단에서 빠지므로 좌석도 비우고 팝업을 닫는다
+                    onClearSeat(targetSlot.id);
+                    onOpenChange(false);
+                  }}
                 />
               )}
               <Badge variant="outline" className="text-xs font-mono text-slate-500">

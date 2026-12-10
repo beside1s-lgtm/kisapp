@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { linkMasterStudentSiblings, unlinkMasterStudentSibling } from '@/lib/services/masterStudentService';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { TransferPendingBanner } from './TransferPendingBanner';
 
 /**
  * 학생 1인 4-in-1 통합 프로필 상세 모달 (학학년도 아카이브 누적 조회 지원).
@@ -99,6 +100,8 @@ export function StudentDetailDialog({
               </Button>
             </div>
           </div>
+
+          <TransferPendingBanner student={selectedStudent} />
 
           {/* 학학년도 선택 셀렉터 바 - 누적 이력 아카이브 뷰어 */}
           <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white p-3 rounded-xl mt-3 space-y-1.5 shadow-sm">

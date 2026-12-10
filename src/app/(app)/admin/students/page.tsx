@@ -170,6 +170,22 @@ export default function AdminMasterStudentsPage() {
     return () => unsubTrash();
   }, []);
 
+  // ?student={master_students 문서 ID} 로 들어오면 해당 학생 상세를 바로 연다 (메신저 '전출 처리 요청' 바로가기)
+  const openedFromQueryRef = useRef(false);
+  useEffect(() => {
+    if (openedFromQueryRef.current || students.length === 0 || typeof window === 'undefined') return;
+    const target = new URLSearchParams(window.location.search).get('student');
+    if (!target) {
+      openedFromQueryRef.current = true;
+      return;
+    }
+    const found = students.find(s => s.id === target || s.studentId === target);
+    if (!found) return;
+    openedFromQueryRef.current = true;
+    setSelectedStudent(found);
+    setIsDetailDialogOpen(true);
+  }, [students]);
+
   // 열려있는 학생 프로필(selectedStudent)이 있는 경우, 최신 students 데이터로 실시간 자동 동기화
   useEffect(() => {
     if (!selectedStudent || !isDetailDialogOpen) return;
@@ -1320,7 +1336,12 @@ export default function AdminMasterStudentsPage() {
                               )}
                             </Avatar>
                             <div className="flex flex-col items-start leading-tight">
-                              <span className="font-extrabold text-slate-900 group-hover:underline">{student.name}</span>
+                              <span className="font-extrabold text-slate-900 group-hover:underline flex items-center gap-1">
+                                {student.name}
+                                {student.status === 'transferred' && (
+                                  <Badge className="text-[10px] bg-rose-100 text-rose-800 border border-rose-300 px-1 py-0 whitespace-nowrap">전출 요청</Badge>
+                                )}
+                              </span>
                               <Badge variant="outline" className="text-[9.5px] bg-indigo-50 border-indigo-200 text-indigo-700 font-normal px-1 py-0 mt-0.5">
                                 통합 프로필
                               </Badge>
