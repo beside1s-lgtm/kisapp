@@ -3,7 +3,8 @@
 import { createContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
-import { auth, googleProvider } from '@/lib/firebase';
+import { auth, db, googleProvider } from '@/lib/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ShieldAlert, KeyRound } from 'lucide-react';
@@ -339,6 +340,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             const fetchedProfile = await fetchProfile(firebaseUser);
             if (fetchedProfile) {
+              // 구글 프로필 사진 주소를 users 문서에 동기화 (KIS 메신저 조직도·대화 아바타에서 사용)
+              // 바뀐 경우에만 저장하며, 실패해도 로그인 흐름에는 영향을 주지 않는다.
+              const photoURL = firebaseUser.photoURL || '';
+              if (photoURL && (fetchedProfile as { photoURL?: string }).photoURL !== photoURL) {
+                setDoc(doc(db, 'users', firebaseUser.email.trim().toLowerCase()), { photoURL }, { merge: true }).catch(() => {});
+              }
               const isStudentOrParent = isStudentPattern(firebaseUser.email);
               const isTeacher = !isStudentOrParent && Boolean(
                 fetchedProfile.isFaculty || 
