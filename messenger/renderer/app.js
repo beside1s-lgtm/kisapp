@@ -8,6 +8,7 @@
 //   messenger_surveys/{id}           : 설문·의견 수합 (+ responses/{email})
 import { firebaseConfig, kisbusConfig, DEFAULT_APP_URL, FIREBASE_VER } from './config.js';
 import { SC_ICON_MAP, UI_ICONS, svgIcon } from './icons.js';
+import { openGroupForm } from './org-groups.js';
 
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}`;
 const { initializeApp } = await import(`${CDN}/firebase-app.js`);
@@ -59,7 +60,12 @@ function fmtTime(t) {
 }
 // 이름 기반 아바타 색상 (같은 이름은 항상 같은 색)
 const avHue = (name) => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const avatarHtml = (name) => `<span class="avatar" style="--h:${avHue(name)}">${esc(String(name || '').slice(-2))}</span>`;
+// 구글 프로필 사진(users.photoURL — 웹앱 로그인 시 저장)이 있으면 사진, 없거나 불러오지 못하면 이름 이니셜
+const avatarHtml = (name, email, photo) => {
+  const url = photo || (email ? S.staff.get(lc(email))?.photoURL : '') || '';
+  const img = /^https:\/\//.test(url) ? `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()" />` : '';
+  return `<span class="avatar" style="--h:${avHue(name)}">${esc(String(name || '').slice(-2))}${img}</span>`;
+};
 $('btnLogout').innerHTML = svgIcon(UI_ICONS['log-out'], 17);
 const appUrl = () => localStorage.getItem('kis_app_url') || DEFAULT_APP_URL;
 
@@ -98,6 +104,7 @@ onAuthStateChanged(auth, async (user) => {
   }
   S.me = { email, name: p.name || email, role: p.role || '', dept: p.dept || '', isAdmin: !!p.isAdmin };
   $('meName').textContent = S.me.name;
+  $('meAv').outerHTML = avatarHtml(S.me.name, email, p.photoURL).replace('class="avatar"', 'class="avatar me-av" id="meAv"');
   $('meRole').textContent = S.me.role;
   $('btnNotice').classList.toggle('hidden', !canNotice());
   $('login').classList.add('hidden');
@@ -816,6 +823,14 @@ function buildGroups() {
   const rest = [...S.staff.values()].filter((p) => !used.has(p.email)).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
   add('etc', '기타 교직원', rest.map((p) => ({ email: p.email, tag: p.role })));
 
+  // 내 그룹 (개인 조직도): 학교 조직도 앞에 둔다. 교직원 명단(users)이나 학교 조직도 어디에도 없는 사람(퇴직 등)은 표시하지 않는다
+  // (일반강사처럼 users 계정 없이 조직도 부서에만 등록된 사람도 유지)
+  const mine = (S.prefs.custom || []).map((c) => ({
+    id: c.id, title: c.title, custom: true,
+    members: (c.emails || []).map(lc).filter((e) => S.staff.has(e) || used.has(e)).map((e) => ({ email: e, tag: staffSub(e) })),
+  }));
+  groups.unshift(...mine);
+
   // 저장된 순서 적용 (저장 이후 새로 생긴 그룹은 기본 위치대로 뒤에)
   const order = S.prefs.order || [];
   const rank = (g) => { const i = order.indexOf(g.id); return i < 0 ? order.length + groups.indexOf(g) : i; };
@@ -827,42 +842,102 @@ function gradeLabel(g) {
 }
 
 // 개인 조직도 설정
-S.prefs = { order: [], closed: [] };
+// messenger_prefs/{email}: order(그룹 순서) · closed(접힌 그룹) · hidden(숨긴 그룹) · custom(내 그룹 [{id,title,emails}])
+// 계정별로 Firestore에 저장되므로 다른 PC에서 로그인해도 그대로 유지된다.
+const emptyPrefs = () => ({ order: [], closed: [], hidden: [], custom: [] });
+S.prefs = emptyPrefs();
 const prefsRef = () => doc(db, 'messenger_prefs', S.me.email);
+const arr = (v) => (Array.isArray(v) ? v : []);
 async function loadPrefs() {
   try {
     const s = await getDoc(prefsRef());
-    S.prefs = s.exists() ? { order: s.data().order || [], closed: s.data().closed || [] } : { order: [], closed: [] };
-  } catch { S.prefs = { order: [], closed: [] }; }
+    const d = s.exists() ? s.data() : {};
+    S.prefs = {
+      order: arr(d.order), closed: arr(d.closed), hidden: arr(d.hidden),
+      custom: arr(d.custom).filter((c) => c && c.id && c.title).map((c) => ({ id: String(c.id), title: String(c.title), emails: arr(c.emails).map(lc) })),
+    };
+  } catch { S.prefs = emptyPrefs(); }
 }
 function savePrefs() {
-  setDoc(prefsRef(), { order: S.prefs.order, closed: S.prefs.closed, updatedAt: serverTimestamp() }).catch((e) => console.warn('조직도 설정 저장 실패:', e));
+  const { order, closed, hidden, custom } = S.prefs;
+  setDoc(prefsRef(), { order, closed, hidden, custom, updatedAt: serverTimestamp() }).catch((e) => {
+    console.warn('조직도 설정 저장 실패:', e);
+    alert('내 조직도 설정을 저장하지 못했습니다. 네트워크 연결을 확인해 주세요.\n' + (e.message || e));
+  });
+}
+const staffSub = (e) => { const p = S.staff.get(lc(e)) || {}; return [p.dept, p.role].filter(Boolean).join(' · '); };
+// 내 그룹 만들기/수정 (org-groups.js 대화상자) → 저장 후 then() 호출
+function editMyGroup(group, initialEmails = [], then) {
+  // 고를 수 있는 사람: 교직원 명단 + 조직도 그룹에만 있는 사람(일반강사 등)
+  const all = buildGroups();
+  const emails = new Set([...S.staff.keys(), ...all.flatMap((g) => g.members.map((m) => m.email))]);
+  emails.delete(S.me.email);
+  const people = [...emails].map((e) => ({ email: e, name: nameOf(e), sub: staffSub(e) || all.flatMap((g) => g.members).find((m) => m.email === e)?.tag || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const groups = all.map((g) => ({ id: g.id, title: g.title, custom: !!g.custom, emails: g.members.map((m) => m.email) }));
+  openGroupForm({ modal, closeModal, esc, avatarHtml, people, groups }, group, initialEmails.filter((e) => e !== S.me.email), ({ title, emails }) => {
+    if (group?.id) {
+      S.prefs.custom = S.prefs.custom.map((c) => (c.id === group.id ? { ...c, title, emails } : c));
+    } else {
+      const id = 'my:' + Date.now().toString(36);
+      S.prefs.custom = [...S.prefs.custom, { id, title, emails }];
+      // 새 그룹은 맨 위에
+      const ids = buildGroups().map((g) => g.id).filter((x) => x !== id);
+      S.prefs.order = [id, ...ids];
+    }
+    savePrefs();
+    renderOrg();
+    then?.();
+  }, then);
+}
+function deleteMyGroup(id) {
+  const g = S.prefs.custom.find((c) => c.id === id);
+  if (!g || !confirm(`'${g.title}' 그룹을 삭제할까요?\n내 메신저 조직도에서만 사라지며, 학교 조직도와 다른 사람에게는 영향이 없습니다.`)) return false;
+  S.prefs.custom = S.prefs.custom.filter((c) => c.id !== id);
+  for (const k of ['order', 'closed', 'hidden']) S.prefs[k] = S.prefs[k].filter((x) => x !== id);
+  savePrefs();
+  renderOrg();
+  return true;
+}
+function setGroupHidden(id, hide) {
+  const set = new Set(S.prefs.hidden);
+  hide ? set.add(id) : set.delete(id);
+  S.prefs.hidden = [...set];
+  savePrefs();
+  renderOrg();
 }
 
 function renderOrg() {
   const q = $('orgSearch').value.trim().toLowerCase();
   const closedSet = new Set(S.prefs.closed);
-  const html = buildGroups().map((g) => {
+  const hiddenSet = new Set(S.prefs.hidden);
+  const all = buildGroups();
+  const html = all.map((g) => {
+    // 숨긴 그룹은 평소엔 감추고, 검색할 때는 그 그룹 사람도 찾을 수 있게 포함
+    if (hiddenSet.has(g.id) && !q) return '';
     const ms = g.members.filter((m) => !q || g.title.toLowerCase().includes(q) || nameOf(m.email).toLowerCase().includes(q) || (m.tag || '').toLowerCase().includes(q));
     if (!ms.length) return '';
     const allSel = ms.every((m) => S.selected.has(m.email));
     const closed = closedSet.has(g.id) && !q;
-    return `<div class="grp ${closed ? 'closed' : ''}" data-g="${esc(g.id)}" data-title="${esc(g.title)}">
+    return `<div class="grp ${closed ? 'closed' : ''} ${g.custom ? 'mine' : ''}" data-g="${esc(g.id)}" data-title="${esc(g.title)}" ${g.custom ? 'data-custom="1"' : ''}>
       <div class="grp-head"><span class="caret">${closed ? '▸' : '▾'}</span>
         <input type="checkbox" class="gchk" ${allSel ? 'checked' : ''} data-emails="${esc(ms.map((m) => m.email).join(','))}" />
-        ${esc(g.title)} <span class="cnt">${ms.length}</span></div>
+        ${g.custom ? '<span class="mine-star" title="내 그룹">★</span>' : ''}${esc(g.title)} <span class="cnt">${ms.length}</span></div>
       <div class="grp-body">${ms.map((m) => `
         <label class="person ${m.email === S.me.email ? 'me' : ''}">
           <input type="checkbox" class="pchk" data-email="${esc(m.email)}" ${S.selected.has(m.email) ? 'checked' : ''} />
-          ${avatarHtml(nameOf(m.email))}
+          ${avatarHtml(nameOf(m.email), m.email)}
           <span class="name">${esc(nameOf(m.email))}</span><span class="tag">${esc(m.tag || '')}</span>
         </label>`).join('')}</div></div>`;
   }).join('');
-  $('orgTree').innerHTML = html || '<div class="empty">표시할 교직원이 없습니다.</div>';
+  const nHidden = all.filter((g) => hiddenSet.has(g.id)).length;
+  $('orgTree').innerHTML = (html || '<div class="empty">표시할 교직원이 없습니다.</div>') +
+    (nHidden && !q ? `<button class="hidden-note" id="hiddenNote" type="button">숨긴 그룹 ${nHidden}개 · 편집에서 다시 표시</button>` : '');
   updateSelBar();
 }
 $('orgSearch').oninput = renderOrg;
 $('orgTree').addEventListener('click', (e) => {
+  if (e.target.id === 'hiddenNote') return $('btnOrgEdit').onclick();
   const head = e.target.closest('.grp-head');
   if (head && !e.target.classList.contains('gchk')) {
     const id = head.parentElement.dataset.g;
@@ -874,23 +949,38 @@ $('orgTree').addEventListener('click', (e) => {
   }
 });
 
-// 조직도 편집: 그룹 순서(↑↓) + 기본 펼침 여부
+// 조직도 편집: 그룹 순서(↑↓) · 기본 펼침 · 표시/숨김 · 내 그룹 만들기/수정/삭제
 $('btnOrgEdit').onclick = () => {
-  let list = buildGroups().map((g) => ({ id: g.id, title: g.title, open: !S.prefs.closed.includes(g.id) }));
+  const toList = () => buildGroups().map((g) => ({
+    id: g.id, title: g.title, custom: !!g.custom, count: g.members.length,
+    open: !S.prefs.closed.includes(g.id), shown: !S.prefs.hidden.includes(g.id),
+  }));
+  let list = toList();
   const body = modal('내 조직도 편집', `
-    <div class="muted small">자주 쓰는 그룹을 위로 올리고, 평소 접어 둘 그룹은 '펼침'을 해제하세요. 이 PC뿐 아니라 다른 PC에서도 같은 설정이 적용됩니다.</div>
+    <div class="muted small">이 설정은 내 메신저에만 적용되며 학교 조직도는 바뀌지 않습니다. 다른 PC에서 로그인해도 그대로 유지됩니다.</div>
+    <div class="row"><button id="oeNew" class="small">★ 내 그룹 만들기</button><span style="flex:1"></span>
+      <span class="muted small">표시 · 펼침 · 순서</span></div>
     <div id="oeList"></div>
-    <div class="row"><button id="oeReset" class="ghost small">기본값으로</button><span style="flex:1"></span><button id="oeSave" class="primary">저장</button></div>`);
+    <div class="row"><button id="oeReset" class="ghost small" title="순서·펼침·숨김을 처음 상태로 (내 그룹은 유지)">기본값으로</button><span style="flex:1"></span><button id="oeSave" class="primary">저장</button></div>`);
   const draw = () => {
     body.querySelector('#oeList').innerHTML = list.map((g, i) => `
-      <div class="oe-row" data-i="${i}">
-        <span class="oe-title">${esc(g.title)}</span>
-        <label class="small"><input type="checkbox" data-open ${g.open ? 'checked' : ''} style="width:auto" /> 펼침</label>
-        <button class="small" data-mv="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button class="small" data-mv="1" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>
+      <div class="oe-row ${g.shown ? '' : 'off'}" data-i="${i}">
+        <span class="oe-title">${g.custom ? '<span class="mine-star">★</span>' : ''}${esc(g.title)} <span class="muted small">${g.count}</span></span>
+        ${g.custom ? `<button class="ghost small" data-edit title="그룹 이름·구성원 수정">수정</button><button class="ghost small oe-del" data-del title="내 그룹 삭제">삭제</button>` : ''}
+        <label class="small" title="조직도에 이 그룹 표시"><input type="checkbox" data-shown ${g.shown ? 'checked' : ''} /> 표시</label>
+        <label class="small" title="조직도를 열 때 펼쳐 둠"><input type="checkbox" data-open ${g.open ? 'checked' : ''} ${g.shown ? '' : 'disabled'} /> 펼침</label>
+        <button class="small" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button>
+        <button class="small" data-mv="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>
         <button class="small" data-top ${i === 0 ? 'disabled' : ''}>맨 위</button>
       </div>`).join('');
   };
+  // 편집 중인 상태를 설정에 반영 (내 그룹 만들기·수정으로 대화상자를 오갈 때 변경이 사라지지 않도록)
+  const commit = () => {
+    S.prefs.order = list.map((g) => g.id);
+    S.prefs.closed = list.filter((g) => !g.open).map((g) => g.id);
+    S.prefs.hidden = list.filter((g) => !g.shown).map((g) => g.id);
+  };
+  const reopen = () => $('btnOrgEdit').onclick();
   draw();
   body.querySelector('#oeList').addEventListener('click', (e) => {
     const i = Number(e.target.closest('.oe-row')?.dataset.i);
@@ -902,19 +992,28 @@ $('btnOrgEdit').onclick = () => {
     } else if (e.target.hasAttribute('data-top')) {
       list.unshift(list.splice(i, 1)[0]);
       draw();
+    } else if (e.target.hasAttribute('data-edit')) {
+      commit();
+      const c = S.prefs.custom.find((x) => x.id === list[i].id);
+      if (c) editMyGroup(c, [], reopen);
+    } else if (e.target.hasAttribute('data-del')) {
+      commit();
+      if (deleteMyGroup(list[i].id)) { list = toList(); draw(); }
     }
   });
   body.querySelector('#oeList').addEventListener('change', (e) => {
     const i = Number(e.target.closest('.oe-row')?.dataset.i);
     if (e.target.hasAttribute('data-open')) list[i].open = e.target.checked;
+    if (e.target.hasAttribute('data-shown')) { list[i].shown = e.target.checked; draw(); }
   });
+  body.querySelector('#oeNew').onclick = () => { commit(); editMyGroup(null, selectedOthers(), reopen); };
   body.querySelector('#oeReset').onclick = () => {
-    S.prefs = { order: [], closed: [] };
-    list = buildGroups().map((g) => ({ id: g.id, title: g.title, open: true }));
+    S.prefs = { ...emptyPrefs(), custom: S.prefs.custom };
+    list = toList();
     draw();
   };
   body.querySelector('#oeSave').onclick = () => {
-    S.prefs = { order: list.map((g) => g.id), closed: list.filter((g) => !g.open).map((g) => g.id) };
+    commit();
     savePrefs();
     closeModal();
     renderOrg();
@@ -966,6 +1065,18 @@ $('orgTree').addEventListener('contextmenu', (e) => {
     [person ? '💬 1:1 대화' : '💬 대화방 만들기', () => (person ? openDm(emails[0]) : createRoomDialog(emails))],
     ['📋 설문 · 의견 수합', () => composeSurvey(emails)],
   ];
+  // 그룹 제목: 내 그룹 관리 · 숨기기
+  if (head && !person) {
+    const gEl = head.parentElement;
+    const gid = gEl.dataset.g;
+    if (gEl.dataset.custom) {
+      const c = S.prefs.custom.find((x) => x.id === gid);
+      items.push(['✏️ 내 그룹 수정', () => c && editMyGroup(c)], ['🗑️ 내 그룹 삭제', () => deleteMyGroup(gid)]);
+    } else {
+      items.push(['★ 이 명단으로 내 그룹 만들기', () => editMyGroup(null, emails)]);
+    }
+    items.push(['🙈 이 그룹 숨기기', () => setGroupHidden(gid, true)]);
+  }
   ctxMenu.innerHTML = `<div class="ctx-title">${esc(label)}</div>` + items.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('');
   ctxMenu.querySelectorAll('button').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); hideCtx(); items[Number(b.dataset.i)][1](); }));
   ctxMenu.classList.remove('hidden');
@@ -981,6 +1092,7 @@ function updateSelBar() {
 }
 const selectedOthers = () => [...S.selected].filter((e) => e !== S.me.email);
 $('btnClearSel').onclick = () => { S.selected.clear(); renderOrg(); };
+$('btnMyGroup').onclick = () => editMyGroup(null, selectedOthers());
 $('btnNote').onclick = () => composeNote(selectedOthers());
 $('btnRoom').onclick = () => createRoomDialog(selectedOthers());
 $('btnSurvey').onclick = () => composeSurvey(selectedOthers());
@@ -1175,16 +1287,44 @@ function isRoomUnread(r) {
   const lm = r.lastMessage;
   return lm && lm.senderEmail !== S.me.email && (toDate(lm.at)?.getTime() || 0) > lastReadMs(r, S.me.email);
 }
+// 대화 목록용 시각: 오늘 → 오전 9:12 / 어제 / 올해 → 12/8 / 그 외 → 2025.12.8
+function fmtListTime(t) {
+  const d = toDate(t);
+  if (!d) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return '어제';
+  return d.getFullYear() === now.getFullYear() ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+}
+// 단체방 아바타: 다른 참여자 2명을 겹쳐 표시
+function roomAvatar(r) {
+  const others = (r.memberEmails || []).filter((e) => e !== S.me.email);
+  if (r.type === 'dm') return avatarHtml(roomName(r), others[0]);
+  if (others.length < 2) return avatarHtml(others[0] ? nameOf(others[0]) : roomName(r), others[0]);
+  return `<span class="avatar-stack">${avatarHtml(nameOf(others[0]), others[0])}${avatarHtml(nameOf(others[1]), others[1])}</span>`;
+}
 function renderRooms() {
   $('bRooms').textContent = S.rooms.filter(isRoomUnread).length || '';
-  $('roomList').innerHTML = S.rooms.map((r) => `
-    <div class="item ${isRoomUnread(r) ? 'unread' : ''}" data-id="${r.id}">
-      ${r.type === 'dm' ? avatarHtml(roomName(r)) : `<span class="avatar group">${(r.memberEmails || []).length}</span>`}
-      <div class="body"><div class="title">${esc(roomName(r))}</div>
-      <div class="sub">${esc(r.lastMessage ? `${r.lastMessage.senderName}: ${r.lastMessage.text}` : '')}</div></div>
-      <div class="time">${fmtTime(r.lastMessage?.at)}</div></div>`).join('') ||
-    '<div class="empty">대화방이 없습니다.<br/>조직도에서 선택 후 [대화방]을 누르거나 이름을 더블클릭하세요.</div>';
+  const q = ($('roomSearch').value || '').trim().toLowerCase();
+  const list = q ? S.rooms.filter((r) => [roomName(r), ...(r.memberEmails || []).map(nameOf)].join(' ').toLowerCase().includes(q)) : S.rooms;
+  $('roomList').innerHTML = list.map((r) => {
+    const lm = r.lastMessage;
+    const unread = isRoomUnread(r);
+    const cnt = (r.memberEmails || []).length;
+    const who = !lm ? '' : lm.senderEmail === S.me.email ? '나: ' : r.type === 'dm' ? '' : `${lm.senderName}: `;
+    return `<div class="item room-item ${unread ? 'unread' : ''}" data-id="${r.id}">
+      ${roomAvatar(r)}
+      <div class="body">
+        <div class="title-row"><span class="title">${esc(roomName(r))}</span>${r.type === 'dm' ? '' : `<span class="cnt">${cnt}</span>`}</div>
+        <div class="sub">${lm ? esc(who + String(lm.text || '').replace(/\s+/g, ' ')) : '<span class="muted">아직 대화가 없습니다</span>'}</div>
+      </div>
+      <div class="side"><span class="time">${fmtListTime(lm?.at)}</span>${unread ? '<span class="new-dot" title="안 읽은 메시지"></span>' : ''}</div>
+    </div>`;
+  }).join('') ||
+    (q ? '<div class="empty">검색 결과가 없습니다.</div>' : '<div class="empty">대화방이 없습니다.<br/>조직도에서 선택 후 [대화방]을 누르거나 이름을 더블클릭하세요.</div>');
 }
+$('roomSearch').oninput = renderRooms;
 $('roomList').onclick = (e) => {
   const el = e.target.closest('.item');
   if (el) openRoom(el.dataset.id);
@@ -1263,7 +1403,7 @@ function renderMsgs() {
     const unread = others.filter((e) => e !== m.senderEmail && lastReadMs(r, e) < t).length;
     const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     return sep + `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}">
-      ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName)}
+      ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName, m.senderEmail)}
       <div class="col">
         ${mine || cont ? '' : `<div class="who">${esc(m.senderName)}</div>`}
         <div class="line"><div class="bubble">${esc(m.text)}</div>

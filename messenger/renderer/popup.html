@@ -5,18 +5,27 @@
   <style>
     html, body { margin: 0; height: 100%; font-family: 'Pretendard', 'Segoe UI Variable Text', 'Segoe UI', 'Malgun Gothic', sans-serif; font-size: 13px; line-height: 1.45; color: #222; overflow: hidden; background: transparent; -webkit-font-smoothing: antialiased; }
     .box { height: 100%; box-sizing: border-box; border: 1px solid #D5D9DF; border-radius: 10px; background: #fff; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-    .box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #2471B2; }
-    .head { color: #4B5563; padding: 8px 8px 2px 16px; display: flex; justify-content: space-between; align-items: center; -webkit-app-region: drag; flex-shrink: 0; font-size: 11.5px; font-weight: 600; }
-    .head > span { display: flex; align-items: center; gap: 6px; }
-    .head img { width: 16px; height: 16px; border-radius: 4px; }
-    .head button { -webkit-app-region: no-drag; background: none; border: none; color: #6B7280; cursor: pointer; font-size: 13px; width: 26px; height: 26px; border-radius: 6px; }
+    .box { --c: #2471B2; }
+    .box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); z-index: 1; }
+    .head { color: #4B5563; padding: 10px 8px 4px 16px; display: flex; gap: 8px; align-items: center; -webkit-app-region: drag; flex-shrink: 0; font-size: 11.5px; font-weight: 600; }
+    .kind-ic { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+    .kind-ic svg { width: 14px; height: 14px; }
+    #kind { color: var(--c); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app { color: #9AA1AB; font-weight: 500; white-space: nowrap; }
+    .app::before { content: '·'; margin: 0 5px 0 1px; }
+    #time { margin-left: auto; color: #9AA1AB; font-weight: 500; white-space: nowrap; }
+    .head button { -webkit-app-region: no-drag; background: none; border: none; color: #6B7280; cursor: pointer; width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .head button svg { width: 15px; height: 15px; }
     .head button:hover { background: #F1F4F8; color: #222; }
-    .content { flex: 1; padding: 4px 16px 8px; overflow: hidden; cursor: pointer; min-height: 0; }
+    .content { flex: 1; padding: 2px 16px 10px 48px; overflow: hidden; cursor: pointer; min-height: 0; }
+    .content:hover .title { color: var(--c); }
+    .timer { position: absolute; left: 4px; right: 0; bottom: 0; height: 2px; background: var(--c); opacity: .45; transform: scaleX(1); transform-origin: left; z-index: 1; }
+    .expanded .content { padding-left: 16px; }
     .expanded .content { overflow-y: auto; cursor: default; }
-    .title { font-weight: 700; font-size: 14px; letter-spacing: -.3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title { transition: color .12s; font-weight: 700; font-size: 14px; letter-spacing: -.3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .expanded .title { white-space: normal; }
     .from { color: #6B7280; font-size: 11.5px; margin-bottom: 6px; }
-    .body { white-space: pre-wrap; color: #374151; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .body { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; color: #374151; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .expanded .body { display: block; }
     .foot { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 12px 10px 16px; background: #F8F9FB; border-top: 1px solid #EEF0F3; flex-shrink: 0; }
     button.b { font: inherit; font-weight: 600; padding: 4px 12px; min-height: 28px; border: 1px solid #D5D9DF; background: #fff; border-radius: 6px; cursor: pointer; transition: background .12s, border-color .12s; }
@@ -39,6 +48,7 @@
     .filebox { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .filebox .meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #err { color: #B01E23; }
+    .hidden { display: none !important; }
     /* 마감 지난 미제출 업무: 빨강·흰색 깜빡임 (1초 주기 — 광과민 기준 초당 3회 미만) */
     @keyframes kisAlarm {
       0%, 49% { background: #ffffff; color: #111827; }
@@ -48,6 +58,9 @@
     .urgent .head { background: #b91c1c; color: #fff; padding-bottom: 6px; }
     .urgent .head button { color: #fff; }
     .urgent::before { background: #dc2626; }
+    .urgent .kind-ic { background: #fff; color: #b91c1c; }
+    .urgent #kind, .urgent .app, .urgent #time { color: #fff; }
+    .urgent .content { padding-left: 16px; }
     .urgent .content, .urgent .foot { animation: kisAlarm 1s steps(1, end) infinite; }
     .urgent .from, .urgent .meta { color: inherit; opacity: .85; }
     /* 바로 처리로 펼쳐 입력하는 동안에는 깜빡임을 멈추고 붉은 테두리만 유지 */
@@ -57,7 +70,7 @@
 </head>
 <body>
   <div class="box" id="box">
-    <div class="head"><span><img src="../assets/tray.png" alt="" /><span id="kind"></span></span><button id="x" title="닫기">✕</button></div>
+    <div class="head"><span class="kind-ic" id="kindIc"></span><span id="kind"></span><span class="app">KIS 메신저</span><span id="time"></span><button id="x" title="닫기" aria-label="닫기"></button></div>
     <div class="content" id="content">
       <div class="title" id="title"></div>
       <div class="from" id="from"></div>
@@ -65,8 +78,10 @@
       <div id="formArea"></div>
     </div>
     <div class="foot" id="foot"></div>
+    <div class="timer hidden" id="timer"></div>
   </div>
-  <script>
+  <script type="module">
+    import { UI_ICONS, svgIcon } from './icons.js';
     const item = JSON.parse(new URLSearchParams(location.search).get('data') || '{}');
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,16 +89,60 @@
     const TASK_BTN = { acknowledgment: '확인했습니다', simple_check: '완료 체크', text_response: '의견 제출', file_submission: '파일 제출' };
     const MAX_FILE_MB = 25;
 
-    $('kind').textContent = item.kindLabel || KIND[item.type] || '알림';
+    // 종류별 아이콘·색 (kindLabel 앞의 ⏰/🚨 이모지는 아이콘으로 대체)
+    const KIND_STYLE = {
+      note: ['mail', '#2471B2'], notice: ['megaphone', '#B01E23'], popup: ['bell', '#15803D'],
+      survey: ['clipboard-list', '#6D28D9'], collect: ['clipboard-list', '#6D28D9'], chat: ['message-circle', '#2471B2'],
+    };
+    let label = item.kindLabel || KIND[item.type] || '알림';
+    let [icon, color] = KIND_STYLE[item.type] || ['bell', '#2471B2'];
+    if (/^⏰/.test(label)) [icon, color] = ['clock', '#C49832'];
+    if (/^🚨/.test(label) || item.urgent) [icon, color] = ['siren', '#B01E23'];
+    label = label.replace(/^(⏰|🚨|📢)\s*/u, '');
+    $('box').style.setProperty('--c', color);
+    $('kindIc').innerHTML = svgIcon(UI_ICONS[icon], 14);
+    $('x').innerHTML = svgIcon(UI_ICONS.x, 15);
+    $('kind').textContent = label;
     if (item.urgent) $('box').classList.add('urgent');
     $('title').textContent = item.title || '';
     const at = item.at ? new Date(item.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
-    $('from').textContent = [item.fromName, at].filter(Boolean).join(' · ');
+    $('time').textContent = at;
+    $('from').textContent = item.fromName || '';
     $('body').textContent = item.body || '';
     $('x').onclick = () => window.kis.closePopup();
 
     const canQuick = !!(item.survey || (item.task && !item.task.submitted));
-    let autoClose = null;
+    // 자동 닫힘: 남은 시간을 하단 막대로 표시, 마우스를 올리면 멈춤
+    let autoClose = null, remain = 0, startedAt = 0;
+    const timer = $('timer');
+    function startAutoClose(ms) {
+      remain = ms;
+      timer.classList.remove('hidden');
+      resumeAutoClose();
+      $('box').addEventListener('mouseenter', pauseAutoClose);
+      $('box').addEventListener('mouseleave', resumeAutoClose);
+    }
+    function resumeAutoClose() {
+      if (!remain) return;
+      startedAt = Date.now();
+      timer.style.transition = `transform ${remain}ms linear`;
+      void timer.offsetWidth; // 현재 위치를 확정한 뒤 남은 시간만큼 이어서 줄어들게
+      timer.style.transform = 'scaleX(0)';
+      autoClose = setTimeout(() => window.kis.closePopup(), remain);
+    }
+    function pauseAutoClose() {
+      if (!autoClose) return;
+      clearTimeout(autoClose); autoClose = null;
+      remain = Math.max(1000, remain - (Date.now() - startedAt));
+      // matrix(...)→scaleX(0)은 보간되지 않아 막대가 바로 사라지므로 scaleX(값)으로 고정
+      const m = getComputedStyle(timer).transform.match(/matrix\(([^,]+)/);
+      timer.style.transition = 'none';
+      timer.style.transform = `scaleX(${m ? parseFloat(m[1]) : 1})`;
+    }
+    function stopAutoClose() {
+      clearTimeout(autoClose); autoClose = null; remain = 0;
+      timer.classList.add('hidden');
+    }
 
     function footer(btns) {
       $('foot').innerHTML = '';
@@ -105,7 +164,7 @@
     }
 
     function expand() {
-      clearTimeout(autoClose);
+      stopAutoClose();
       $('content').onclick = null;
       $('box').classList.add('expanded');
       if (item.survey) renderSurveyForm();
@@ -189,7 +248,7 @@
 
     collapsedView();
     // 공지·웹앱 알림·설문은 닫을 때까지 유지, 나머지는 15초 후 자동으로 닫힘 (알림함에는 남음)
-    if (!['notice', 'popup', 'survey', 'collect'].includes(item.type)) autoClose = setTimeout(() => window.kis.closePopup(), 15000);
+    if (!['notice', 'popup', 'survey', 'collect'].includes(item.type)) startAutoClose(15000);
   </script>
 </body>
 </html>

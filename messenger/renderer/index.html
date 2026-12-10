@@ -25,6 +25,7 @@
   <!-- 메인 -->
   <section id="main" class="screen hidden">
     <header class="top">
+      <span class="avatar me-av" id="meAv"></span>
       <div class="me"><span id="meName"></span><span id="meRole" class="muted"></span></div>
       <div class="shortcuts" id="shortcuts"></div>
       <button id="btnLogout" class="ghost small" title="로그아웃" aria-label="로그아웃">로그아웃</button>
@@ -49,6 +50,7 @@
           <button id="btnNote" class="primary small">쪽지</button>
           <button id="btnRoom" class="small">대화방</button>
           <button id="btnSurvey" class="small">설문/수합</button>
+          <button id="btnMyGroup" class="small" title="선택한 사람으로 내 그룹 만들기" aria-label="선택한 사람으로 내 그룹 만들기">★</button>
           <button id="btnClearSel" class="ghost small">해제</button>
         </div>
       </footer>
@@ -56,6 +58,7 @@
 
     <!-- 대화방 목록 / 대화방 -->
     <div class="tab hidden" id="tab-rooms">
+      <div class="toolbar"><input id="roomSearch" type="search" placeholder="대화방·참여자 검색" /></div>
       <div id="roomList" class="scroll"></div>
       <div id="roomView" class="room hidden">
         <div class="room-head">
