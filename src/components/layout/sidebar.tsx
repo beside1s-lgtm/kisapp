@@ -34,7 +34,8 @@ import {
   Settings2,
   Pin,
   Sparkles,
-  ArrowRightLeft
+  ArrowRightLeft,
+  CalendarRange,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -423,6 +424,7 @@ export default function AppSidebar() {
       '/teacher/substitution',
       '/teacher/disease',
       '/teacher/handover',
+      '/admin/year-transition',
       '/teacher/registry',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
@@ -435,7 +437,6 @@ export default function AppSidebar() {
       '/teacher/safety',
       '/volunteer',
       '/admin/students',
-      '/admin/year-transition',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
     if (isSpecificApprovalSubPath) {
@@ -530,6 +531,7 @@ export default function AppSidebar() {
     '/teacher/substitution',
     '/teacher/disease',
     '/teacher/handover',
+    '/admin/year-transition',
     '/teacher/registry',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
@@ -543,7 +545,6 @@ export default function AppSidebar() {
     '/teacher/safety',
     '/volunteer',
     '/admin/students',
-    '/admin/year-transition',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
 
   const isParentsActive = pathname?.startsWith('/parents');
@@ -660,6 +661,9 @@ export default function AppSidebar() {
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label="학년 말 인수인계" icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}
+                  {canAccessStudentAdmin && (
+                    <NavItem href="/admin/year-transition" label="학년도 전환 준비" icon={<CalendarRange size={16} />} isSubItem />
+                  )}
                   <NavItem href="/teacher/registry" label="교원 서비스 조회" icon={<ListFilter size={16} />} isSubItem />
                 </DropdownSection>
 
@@ -705,9 +709,6 @@ export default function AppSidebar() {
                   )}
                   {canAccessStudentAdmin && (
                     <NavItem href="/admin/students" label="통합 학생 계정 관리" icon={<Users size={16} />} isSubItem />
-                  )}
-                  {canAccessStudentAdmin && (
-                    <NavItem href="/admin/year-transition" label="학년도 전환 준비" icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}
                   {myCustomDuties.map((cd) => {
                     const ws = customWorkspacesMap[cd.workspaceId];
