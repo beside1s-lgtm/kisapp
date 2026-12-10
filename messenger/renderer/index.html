@@ -27,13 +27,13 @@
     <header class="top">
       <div class="me"><span id="meName"></span><span id="meRole" class="muted"></span></div>
       <div class="shortcuts" id="shortcuts"></div>
-      <button id="btnLogout" class="ghost small" title="로그아웃">로그아웃</button>
+      <button id="btnLogout" class="ghost small" title="로그아웃" aria-label="로그아웃">로그아웃</button>
     </header>
     <nav class="tabs">
-      <button data-tab="org" class="active">조직도</button>
-      <button data-tab="rooms">대화<span class="badge" id="bRooms"></span></button>
-      <button data-tab="inbox">알림함<span class="badge" id="bInbox"></span></button>
-      <button data-tab="work">업무<span class="badge" id="bWork"></span></button>
+      <button data-tab="org" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.4 0 4 1.4 4.5 4"/></svg>조직도</button>
+      <button data-tab="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>대화<span class="badge" id="bRooms"></span></button>
+      <button data-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>알림함<span class="badge" id="bInbox"></span></button>
+      <button data-tab="work"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 3v3h6V3"/><path d="m8.5 13 2.3 2.3L15.5 11"/></svg>업무<span class="badge" id="bWork"></span></button>
     </nav>
 
     <!-- 조직도 -->
@@ -61,13 +61,13 @@
         <div class="room-head">
           <button id="btnRoomBack" class="ghost small">←</button>
           <div><b id="roomTitle"></b><div id="roomMembers" class="muted small"></div></div>
-          <button id="btnRoomLeave" class="ghost small">나가기</button>
+          <button id="btnRoomLeave" class="ghost small" title="대화방에서 나갑니다">나가기</button>
           <button id="btnRoomDelete" class="ghost small hidden" style="color: var(--danger)" title="모든 참여자에게서 대화방과 대화 내용을 삭제합니다">방 없애기</button>
         </div>
         <div id="msgList" class="scroll msgs"></div>
         <form id="msgForm" class="msg-form">
-          <textarea id="msgInput" rows="2" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
-          <button class="primary">전송</button>
+          <textarea id="msgInput" rows="1" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+          <button class="primary" title="전송 (Enter)" aria-label="전송"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-6 16-2.5-6.5z"/><path d="M11.5 13.5 20 4"/></svg></button>
         </form>
       </div>
     </div>

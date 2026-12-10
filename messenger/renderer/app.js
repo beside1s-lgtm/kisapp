@@ -7,6 +7,7 @@
 //   messenger_notes/{id}             : 보낸 쪽지/공지 원본 (수신 확인 집계)
 //   messenger_surveys/{id}           : 설문·의견 수합 (+ responses/{email})
 import { firebaseConfig, kisbusConfig, DEFAULT_APP_URL, FIREBASE_VER } from './config.js';
+import { SC_ICON_MAP, UI_ICONS, svgIcon } from './icons.js';
 
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}`;
 const { initializeApp } = await import(`${CDN}/firebase-app.js`);
@@ -56,6 +57,10 @@ function fmtTime(t) {
   const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === now.toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
+// 이름 기반 아바타 색상 (같은 이름은 항상 같은 색)
+const avHue = (name) => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const avatarHtml = (name) => `<span class="avatar" style="--h:${avHue(name)}">${esc(String(name || '').slice(-2))}</span>`;
+$('btnLogout').innerHTML = svgIcon(UI_ICONS['log-out'], 17);
 const appUrl = () => localStorage.getItem('kis_app_url') || DEFAULT_APP_URL;
 
 // ── 로그인 ─────────────────────────────────────────────
@@ -526,8 +531,14 @@ function canManageShortcuts() {
 }
 function renderShortcuts() {
   const list = S.shortcuts.filter((s) => s.type === 'drive' || s.type === 'app' || s.url);
-  $('shortcuts').innerHTML = list.map((s, i) => `<button data-sc="${i}" title="${esc(s.label)}">${s.icon === 'kis' ? '<img class="sc-logo" src="../assets/logo.png" alt="KIS" />' : esc(s.icon || '🔗')}</button>`).join('') +
-    (S.me && canManageShortcuts() ? '<button class="gear" id="scEdit" title="바로가기 편집">⚙</button>' : '');
+  // 저장값(이모지)을 Lucide SVG 아이콘 타일로 표시 (매핑이 없는 값은 이모지 그대로)
+  const scIcon = (ic) => {
+    if (ic === 'kis') return '<img class="sc-logo" src="../assets/logo.png" alt="KIS" />';
+    const m = SC_ICON_MAP[ic || '🔗'];
+    return m ? `<span class="sc-ic" style="--c:${m.color}">${svgIcon(m.body, 17)}</span>` : esc(ic);
+  };
+  $('shortcuts').innerHTML = list.map((s, i) => `<button data-sc="${i}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${scIcon(s.icon)}</button>`).join('') +
+    (S.me && canManageShortcuts() ? `<button class="gear" id="scEdit" title="바로가기 편집" aria-label="바로가기 편집">${svgIcon(UI_ICONS.settings, 17)}</button>` : '');
   $('shortcuts').querySelectorAll('[data-sc]').forEach((b) => (b.onclick = () => openShortcut(list[Number(b.dataset.sc)])));
   $('scEdit')?.addEventListener('click', editShortcuts);
 }
@@ -843,7 +854,7 @@ function renderOrg() {
       <div class="grp-body">${ms.map((m) => `
         <label class="person ${m.email === S.me.email ? 'me' : ''}">
           <input type="checkbox" class="pchk" data-email="${esc(m.email)}" ${S.selected.has(m.email) ? 'checked' : ''} />
-          <span class="avatar">${esc(nameOf(m.email).slice(-2))}</span>
+          ${avatarHtml(nameOf(m.email))}
           <span class="name">${esc(nameOf(m.email))}</span><span class="tag">${esc(m.tag || '')}</span>
         </label>`).join('')}</div></div>`;
   }).join('');
@@ -918,8 +929,10 @@ $('orgTree').addEventListener('change', (e) => {
   renderOrg();
 });
 // 이름 더블클릭 → 바로 쪽지 보내기 (1:1 대화는 우클릭 메뉴)
-$('orgTree').addEventListener('dblclick', (e) => {
-  if (e.button !== 0) return;
+// 첫 클릭의 체크박스 change → renderOrg()가 목록을 다시 그려 두 클릭의 대상 요소가 달라지므로
+// 브라우저 'dblclick'은 발생하지 않는다. 대신 click 이벤트의 연속 클릭 횟수(e.detail)로 판별한다.
+$('orgTree').addEventListener('click', (e) => {
+  if (e.button !== 0 || e.detail !== 2) return;
   const p = e.target.closest('.person');
   if (!p || e.target.classList.contains('pchk')) return;
   const email = p.querySelector('.pchk')?.dataset.email;
@@ -1166,7 +1179,7 @@ function renderRooms() {
   $('bRooms').textContent = S.rooms.filter(isRoomUnread).length || '';
   $('roomList').innerHTML = S.rooms.map((r) => `
     <div class="item ${isRoomUnread(r) ? 'unread' : ''}" data-id="${r.id}">
-      <span class="avatar">${r.type === 'dm' ? esc(roomName(r).slice(-2)) : (r.memberEmails || []).length}</span>
+      ${r.type === 'dm' ? avatarHtml(roomName(r)) : `<span class="avatar group">${(r.memberEmails || []).length}</span>`}
       <div class="body"><div class="title">${esc(roomName(r))}</div>
       <div class="sub">${esc(r.lastMessage ? `${r.lastMessage.senderName}: ${r.lastMessage.text}` : '')}</div></div>
       <div class="time">${fmtTime(r.lastMessage?.at)}</div></div>`).join('') ||
@@ -1235,15 +1248,27 @@ function renderMsgs() {
   const others = (r.memberEmails || []);
   const box = $('msgList');
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  // 같은 사람이 5분 안에 연달아 보낸 메시지는 한 묶음으로 (이름·아바타는 첫 메시지에만)
+  let prev = null, prevDay = '';
   box.innerHTML = roomMsgs.map((m) => {
-    if (m.system) return `<div class="msg system">${esc(m.text)}</div>`;
+    const d = toDate(m.createdAt) || new Date();
+    const t = d.getTime();
+    const day = d.toDateString();
+    const sep = day !== prevDay ? `<div class="day-sep">${d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })}</div>` : '';
+    prevDay = day;
+    if (m.system) { prev = null; return sep + `<div class="msg system">${esc(m.text)}</div>`; }
     const mine = m.senderEmail === S.me.email;
-    const t = toDate(m.createdAt)?.getTime() || Date.now();
+    const cont = !sep && prev && prev.senderEmail === m.senderEmail && t - prev.t < 5 * 60 * 1000;
+    prev = { senderEmail: m.senderEmail, t };
     const unread = others.filter((e) => e !== m.senderEmail && lastReadMs(r, e) < t).length;
-    return `<div class="msg ${mine ? 'mine' : ''}">
-      ${mine ? '' : `<div class="who">${esc(m.senderName)}</div>`}
-      <div class="bubble">${esc(m.text)}</div>
-      <div class="meta">${unread ? `<b style="color:#d97706">${unread}</b> ` : ''}${fmtTime(m.createdAt)}</div></div>`;
+    const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    return sep + `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}">
+      ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName)}
+      <div class="col">
+        ${mine || cont ? '' : `<div class="who">${esc(m.senderName)}</div>`}
+        <div class="line"><div class="bubble">${esc(m.text)}</div>
+          <div class="meta">${unread ? `<span class="unread">${unread}</span>` : ''}<span>${hm}</span></div></div>
+      </div></div>`;
   }).join('');
   if (atBottom) box.scrollTop = box.scrollHeight;
 }
@@ -1293,12 +1318,16 @@ $('btnRoomDelete').onclick = async () => {
 $('msgInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('msgForm').requestSubmit(); }
 });
+// 입력창 자동 높이 (1줄 → 최대 120px)
+const growInput = () => { const t = $('msgInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };
+$('msgInput').addEventListener('input', growInput);
 $('msgForm').onsubmit = async (e) => {
   e.preventDefault();
   const text = $('msgInput').value.trim();
   const r = curRoom();
   if (!text || !r) return;
   $('msgInput').value = '';
+  growInput();
   await addDoc(collection(db, 'messenger_rooms', r.id, 'messages'), { senderEmail: S.me.email, senderName: S.me.name, text, createdAt: serverTimestamp() });
   await updateDoc(doc(db, 'messenger_rooms', r.id), {
     lastMessage: { text: text.slice(0, 100), senderEmail: S.me.email, senderName: S.me.name, at: Timestamp.now() },

@@ -108,6 +108,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `src/app/api/drive/archive-handover/route.ts` : 학년 말 인수인계(업무 및 비품) 교감 최종 결재 완료 시 Google Drive 인수인계 폴더에 A4 완결 PDF 자동 아카이빙
 * `src/app/api/messenger/update/[file]/route.ts` : KIS 메신저 자동 업데이트 서버 (electron-updater generic provider, Storage `messenger-updates/`의 latest.yml 직접 응답 / 설치 파일·blockmap은 다운로드 URL 리디렉트)
 * `messenger/updater.js` : 메신저 자동 업데이트 (시작 15초 후·4시간마다 확인, 백그라운드 다운로드 후 재시작 안내, 트레이 [업데이트 확인])
+* `messenger/renderer/icons.js` : 메신저 아이콘 (Lucide SVG 데이터, ISC — 상단 바로가기 저장값(이모지)→SVG 아이콘·색상 매핑, 설정·로그아웃 아이콘)
 * `messenger/scripts/release.mjs` : 메신저 릴리스 (`npm run release` — 버전 올리기 → NSIS 빌드 → Firebase Storage 업로드, latest.yml 마지막 업로드)
 
 ---
