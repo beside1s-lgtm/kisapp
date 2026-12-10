@@ -2,7 +2,7 @@
   "mcpServers": {
     "firebase": {
       "command": "cmd",
-      "args": ["/c", "npx", "-y", "firebase-tools@latest", "mcp", "--dir", "C:/myapp/kisapp"]
+      "args": ["/c", "firebase", "mcp", "--dir", "C:/myapp/kisapp"]
     },
     "context7": {
       "command": "cmd",
