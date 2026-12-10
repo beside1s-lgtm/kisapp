@@ -53,7 +53,7 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
     setWorking(true);
     try {
       if (kind === 'cancel') {
-        const res = await cancelStudentTransfer(student.id || '', userEmail);
+        const res = await cancelStudentTransfer(student.studentId || student.id || '', userEmail);
         toast(
           res.success
             ? { title: '전출 되돌리기 완료', description: `${student.name} 학생이 학급 명단에 다시 나타납니다.` }

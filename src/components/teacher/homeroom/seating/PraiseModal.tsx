@@ -109,7 +109,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                 <SeatingAttendanceSelect
                   classKey={classKey}
                   studentId={student?.studentId || student?.id || targetSlot.studentId}
-                  masterId={student?.id}
+                  masterId={student?.studentId || student?.id}
                   studentName={(student?.nameKo || student?.name || targetSlot.studentName || '').trim()}
                   userEmail={userEmail}
                   onTransferred={() => {

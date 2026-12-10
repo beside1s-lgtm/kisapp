@@ -36,7 +36,8 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
 
-  if (!isTransferPending(student) || !student.id) return null;
+  const masterDocId = student.studentId || student.id;
+  if (!isTransferPending(student) || !masterDocId) return null;
 
   const t = student as MasterStudent & TransferFields;
   const requestedAt = t.transferRequestedAt?.toDate?.();
@@ -47,7 +48,7 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
     if (working) return;
     setWorking(true);
     try {
-      const res = await cancelStudentTransfer(student.id!, user?.email || undefined);
+      const res = await cancelStudentTransfer(masterDocId, user?.email || undefined);
       if (res.success) {
         toast({ title: '전출 되돌리기 완료', description: `${student.name} 학생이 학급 명단에 다시 나타납니다.` });
         setConfirmOpen(false);
