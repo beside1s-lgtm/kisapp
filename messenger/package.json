@@ -1,7 +1,7 @@
 {
   "name": "kis-messenger",
   "productName": "KIS 메신저",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "KIS 교직원 메신저 (웹앱 조직도 연동, 팝업 수신)",
   "main": "main.js",
   "private": true,
