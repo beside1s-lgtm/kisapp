@@ -370,6 +370,20 @@ input.invalid { border-color: var(--danger) !important; box-shadow: inset 0 -2px
 .msg-form textarea { border: none; padding: 6px 0; resize: none; min-height: 34px; max-height: 120px; box-shadow: none !important; background: transparent; }
 .msg-form button.primary { width: 34px; min-height: 34px; height: 34px; padding: 0; border-radius: var(--r-l); font-size: 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .msg-form button.primary svg { width: 17px; height: 17px; }
+.msg-form .attach-btn { width: 32px; min-height: 32px; height: 32px; padding: 0; margin-left: -6px; border-radius: var(--r-l); color: var(--text-2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.msg-form .attach-btn svg { width: 18px; height: 18px; }
+.msg-form .attach-btn.busy svg { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.room { position: relative; }
+.room.drop::after { content: '여기에 놓으면 파일을 보냅니다'; position: absolute; inset: 8px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--primary); border-radius: var(--r-xl); background: color-mix(in srgb, var(--primary) 8%, var(--panel)); color: var(--primary); font-weight: 700; pointer-events: none; z-index: 5; }
+.msg .bubble.file-bubble { display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 280px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.msg.mine .bubble.file-bubble { background: var(--panel); color: var(--text); box-shadow: var(--sh-2); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.file-ic { width: 36px; height: 40px; flex-shrink: 0; border-radius: 6px; background: var(--primary-weak); color: var(--primary); font-size: 10px; font-weight: 800; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; letter-spacing: .02em; }
+.file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-sub { font-size: 11px; color: var(--muted); }
+.file-bubble.expired { opacity: .6; }
+.file-bubble .file-dl { flex-shrink: 0; }
 
 /* ── 모달 ─────────────────────────────── */
 .modal { position: fixed; inset: 0; background: rgba(15,23,42,.38); display: flex; align-items: center; justify-content: center; z-index: 10; animation: fade .12s; }

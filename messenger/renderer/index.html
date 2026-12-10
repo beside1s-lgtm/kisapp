@@ -69,6 +69,8 @@
         </div>
         <div id="msgList" class="scroll msgs"></div>
         <form id="msgForm" class="msg-form">
+          <button type="button" id="btnAttach" class="ghost attach-btn" title="파일 보내기 (파일당 25MB 이하 · 30일 보관)" aria-label="파일 보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
+          <input type="file" id="msgFile" multiple hidden />
           <textarea id="msgInput" rows="1" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
           <button class="primary" title="전송 (Enter)" aria-label="전송"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-6 16-2.5-6.5z"/><path d="M11.5 13.5 20 4"/></svg></button>
         </form>

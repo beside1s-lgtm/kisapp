@@ -1406,7 +1406,7 @@ function renderMsgs() {
       ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName, m.senderEmail)}
       <div class="col">
         ${mine || cont ? '' : `<div class="who">${esc(m.senderName)}</div>`}
-        <div class="line"><div class="bubble">${esc(m.text)}</div>
+        <div class="line">${m.file ? chatFileHtml(m.file, roomMsgs.indexOf(m)) : `<div class="bubble">${esc(m.text)}</div>`}
           <div class="meta">${unread ? `<span class="unread">${unread}</span>` : ''}<span>${hm}</span></div></div>
       </div></div>`;
   }).join('');
@@ -1461,6 +1461,82 @@ $('msgInput').addEventListener('keydown', (e) => {
 // 입력창 자동 높이 (1줄 → 최대 120px)
 const growInput = () => { const t = $('msgInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };
 $('msgInput').addEventListener('input', growInput);
+// 대화방 파일: 쪽지 첨부와 같은 저장소(웹앱 API → Google Drive 'KIS 메신저 파일', 파일당 25MB, 30일 보관)
+// 파일 1개 = 메시지 1개. text에도 '📎 파일명'을 넣어 구버전 메신저에서도 내용이 보이게 한다.
+function chatFileHtml(f, i) {
+  const expired = f.expiresAt && new Date(f.expiresAt) < new Date();
+  const ext = (String(f.name).match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'file').toUpperCase();
+  return `<div class="bubble file-bubble${expired ? ' expired' : ''}">
+    <span class="file-ic">${esc(ext)}</span>
+    <span class="file-info"><span class="file-name" title="${esc(f.name)}">${esc(f.name)}</span>
+      <span class="file-sub">${fmtSize(f.size || 0)} · ${expired ? '보관 기간 만료' : '30일 보관'}</span></span>
+    ${expired ? '' : `<button type="button" class="small file-dl" data-chatdl="${i}">저장</button>`}</div>`;
+}
+$('msgList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-chatdl]');
+  if (!b || b.disabled) return;
+  const f = roomMsgs[Number(b.dataset.chatdl)]?.file;
+  if (!f) return;
+  b.disabled = true;
+  b.textContent = '받는 중…';
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const r = await window.kis.downloadFile({ appUrl: appUrl(), idToken, id: f.id, name: f.name });
+    if (!r?.success && !r?.canceled) alert(r?.error || '다운로드 실패');
+  } finally {
+    b.disabled = false;
+    b.textContent = '저장';
+  }
+});
+let chatUploading = false;
+async function sendChatFiles(files) {
+  const r = curRoom();
+  files = [...files];
+  if (!r || !files.length || chatUploading) return;
+  const big = files.find((f) => f.size > MAX_FILE);
+  if (big) return alert(`${big.name}: 파일당 25MB 이하만 보낼 수 있습니다.\n큰 파일은 구글 드라이브 공유 링크로 보내 주세요.`);
+  chatUploading = true;
+  const btn = $('btnAttach');
+  btn.disabled = true;
+  btn.classList.add('busy');
+  const ph = $('msgInput').placeholder;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      $('msgInput').placeholder = `파일 올리는 중 (${i + 1}/${files.length}) · ${files[i].name}`;
+      const file = await uploadAttachment(files[i]);
+      const text = `📎 ${file.name}`;
+      await addDoc(collection(db, 'messenger_rooms', r.id, 'messages'), { senderEmail: S.me.email, senderName: S.me.name, text, file, createdAt: serverTimestamp() });
+      await updateDoc(doc(db, 'messenger_rooms', r.id), {
+        lastMessage: { text: text.slice(0, 100), senderEmail: S.me.email, senderName: S.me.name, at: Timestamp.now() },
+        updatedAt: serverTimestamp(),
+        [`lastRead.${enc(S.me.email)}`]: Timestamp.now(),
+      });
+    }
+  } catch (err) {
+    alert('파일을 보내지 못했습니다: ' + (err?.message || err));
+  } finally {
+    chatUploading = false;
+    btn.disabled = false;
+    btn.classList.remove('busy');
+    $('msgInput').placeholder = ph;
+  }
+}
+$('btnAttach').onclick = () => $('msgFile').click();
+$('msgFile').onchange = (e) => { sendChatFiles(e.target.files); e.target.value = ''; };
+// 끌어다 놓기·붙여넣기로도 보낼 수 있다
+const roomView = $('roomView');
+roomView.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); roomView.classList.add('drop'); } });
+roomView.addEventListener('dragleave', (e) => { if (!roomView.contains(e.relatedTarget)) roomView.classList.remove('drop'); });
+roomView.addEventListener('drop', (e) => {
+  roomView.classList.remove('drop');
+  if (!e.dataTransfer?.files?.length) return;
+  e.preventDefault();
+  sendChatFiles(e.dataTransfer.files);
+});
+$('msgInput').addEventListener('paste', (e) => {
+  const files = e.clipboardData?.files;
+  if (files?.length) { e.preventDefault(); sendChatFiles(files); }
+});
 $('msgForm').onsubmit = async (e) => {
   e.preventDefault();
   const text = $('msgInput').value.trim();
