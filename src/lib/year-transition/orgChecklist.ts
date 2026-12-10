@@ -5,6 +5,7 @@ import type { OrgStructure } from '@/lib/types';
 import type { ChecklistItem, FacilityLite, OrgDraftDoc, RosterRoleLite, YearTransitionDraft } from './types';
 import { BUILTIN_DUTY_FIELDS } from './types';
 import { listDraftAssignments, normalizeRoleName } from './orgDraft';
+import { effectiveSubjectGroups, planFacilityTeachers } from './facilityPlan';
 
 const MAX = 8;
 const lc = (e?: string | null) => (e || '').trim().toLowerCase();
@@ -194,47 +195,36 @@ export function buildOrgChecklist(input: OrgChecklistInput): ChecklistItem[] {
     items.push({ id: 'facility', group: GROUP_LINK, label: '시설·학급 차년도 담당', level: 'pending', detail: '불러오는 중', tab: 'links' });
   } else {
     const active = facilities.filter((f) => f.isActive);
-    const noNext = active.filter((f) => !f.nextYearTeacherEmail && !f.nextYearTeacherName);
+    const plan = planFacilityTeachers({
+      facilities: active,
+      homeroom,
+      currentGroups: currentOrg?.subjectTeacherGroups || [],
+      nextGroups: effectiveSubjectGroups(homeroom, orgDraft, currentOrg),
+      leaving: new Set((currentOrg?.returningTeacherEmails || []).map(lc).filter(Boolean)),
+    });
+    // 올해 담당이 있었는데 차년도 담당이 정해지지 않은 곳 (직접 '담당 없음'으로 정한 곳은 제외)
+    const missing = active.filter((f) => {
+      const p = plan.get(f.id);
+      if (!p || p.source === 'manual') return false;
+      return p.source === 'none' && (!!f.teacherEmail || !!f.teacherName || f.category === 'classroom');
+    });
     items.push({
       id: 'facility',
       group: GROUP_LINK,
       label: '시설·학급 차년도 담당',
-      level: active.length === 0 ? 'pending' : noNext.length ? 'warn' : 'ok',
+      level: active.length === 0 ? 'pending' : missing.length ? 'warn' : 'ok',
       detail:
         active.length === 0
           ? '등록된 시설이 없습니다.'
-          : noNext.length
-            ? `${active.length}곳 중 차년도 담당 미지정 ${noNext.length}곳 (설정 > 조직도 > 시설 및 학급)`
-            : `${active.length}곳 모두 차년도 담당 지정`,
-      samples: noNext.slice(0, MAX).map((f) => f.fullName),
+          : missing.length
+            ? `${active.length}곳 중 차년도 담당 미정 ${missing.length}곳 ([학급·담임] 탭의 담임·교과전담·특별실 담당)`
+            : `${active.length}곳 차년도 담당 확인 (담임·교과전담 초안 기준)`,
+      samples: missing.slice(0, MAX).map((f) => {
+        const note = plan.get(f.id)?.note;
+        return note ? `${f.fullName} (${note})` : f.fullName;
+      }),
       tab: 'links',
     });
-
-    // 차년도 학급(교실) 담당이 담임 초안과 다른 경우
-    const diff: string[] = [];
-    active
-      .filter((f) => f.category === 'classroom' && f.nextYearTeacherEmail)
-      .forEach((f) => {
-        // 차년도 학년·반이 비어 있으면 올해와 같은 학급으로 본다
-        const g = f.nextYearGrade || f.grade;
-        const c = f.nextYearClassNum || f.classNum;
-        if (!g || !c) return;
-        const hr = lc(homeroom.homerooms?.[`${g}-${c}`]);
-        if (hr && hr !== f.nextYearTeacherEmail) {
-          diff.push(`${g}학년 ${c}반: 시설 ${nameOf(f.nextYearTeacherEmail!)} / 담임 ${nameOf(hr)}`);
-        }
-      });
-    if (diff.length) {
-      items.push({
-        id: 'facilityHomeroomDiff',
-        group: GROUP_LINK,
-        label: '시설(교실) 차년도 담당과 담임 초안이 다름',
-        level: 'warn',
-        detail: `${diff.length}개 학급 — 전환 시 담임 초안 기준으로 맞춥니다.`,
-        samples: diff.slice(0, MAX),
-        tab: 'links',
-      });
-    }
   }
 
   return items;

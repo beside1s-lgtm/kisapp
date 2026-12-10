@@ -3,6 +3,7 @@ import { getDb } from '@/lib/firebase';
 import type { OrgStructure } from '@/lib/types';
 import type {
   FacilityLite,
+  HomeroomEditable,
   OrgDraftDoc,
   PlacementDraft,
   RosterRoleLite,
@@ -37,6 +38,8 @@ function normalizeDraft(data: any, sourceYear: number, targetYear: number): Year
     classCounts: data?.classCounts || {},
     homerooms: data?.homerooms || {},
     gradeHeads: data?.gradeHeads || {},
+    subjectGroups: Array.isArray(data?.subjectGroups) ? data.subjectGroups : undefined,
+    facilityTeachers: data?.facilityTeachers || {},
   };
 }
 
@@ -60,7 +63,7 @@ export function onTransitionDraftUpdate(
 export async function saveHomeroomDraft(
   sourceYear: number,
   targetYear: number,
-  payload: Pick<YearTransitionDraft, 'classCounts' | 'homerooms' | 'gradeHeads'>,
+  payload: HomeroomEditable,
   updatedBy: string,
 ) {
   const classCounts: { [g: string]: number } = {};
@@ -76,6 +79,21 @@ export async function saveHomeroomDraft(
   Object.entries(payload.gradeHeads || {}).forEach(([g, em]) => {
     if (lc(em)) gradeHeads[g] = lc(em);
   });
+  // 교과전담: 이름 없는 그룹은 빼고 교사 이메일 정리 (undefined 이면 저장 안 함 → 조직도 초안 값 사용)
+  const extra: { [k: string]: any } = {};
+  if (Array.isArray(payload.subjectGroups)) {
+    extra.subjectGroups = payload.subjectGroups
+      .map((g) => ({
+        id: String(g.id || `subj_${Math.random().toString(36).slice(2, 8)}`),
+        categoryName: String(g.categoryName || '').trim(),
+        teacherEmails: Array.from(new Set((g.teacherEmails || []).map(lc).filter(Boolean))),
+      }))
+      .filter((g) => g.categoryName);
+  }
+  const facilityTeachers: { [id: string]: string } = {};
+  Object.entries(payload.facilityTeachers || {}).forEach(([id, em]) => {
+    if (id && typeof em === 'string') facilityTeachers[id] = lc(em);
+  });
   await setDoc(
     doc(getDb(), 'settings', draftDocId(targetYear)),
     {
@@ -85,10 +103,17 @@ export async function saveHomeroomDraft(
       classCounts,
       homerooms,
       gradeHeads,
+      ...extra,
+      facilityTeachers,
       updatedAt: new Date().toISOString(),
       updatedBy: lc(updatedBy),
     },
-    { mergeFields: ['sourceYear', 'targetYear', 'status', 'classCounts', 'homerooms', 'gradeHeads', 'updatedAt', 'updatedBy'] },
+    {
+      mergeFields: [
+        'sourceYear', 'targetYear', 'status', 'classCounts', 'homerooms', 'gradeHeads', 'facilityTeachers', 'updatedAt', 'updatedBy',
+        ...(extra.subjectGroups ? ['subjectGroups'] : []),
+      ],
+    },
   );
 }
 
@@ -228,5 +253,10 @@ export function draftSeedFromOrg(org: Partial<OrgStructure> | null | undefined) 
   Object.entries(org?.gradeHeads || {}).forEach(([g, em]) => {
     if (lc(em)) gradeHeads[g] = lc(em);
   });
-  return { homerooms, classCounts, gradeHeads };
+  const subjectGroups = (org?.subjectTeacherGroups || []).map((g) => ({
+    id: g.id,
+    categoryName: g.categoryName,
+    teacherEmails: (g.teacherEmails || []).map(lc).filter(Boolean),
+  }));
+  return { homerooms, classCounts, gradeHeads, subjectGroups, facilityTeachers: {} as { [id: string]: string } };
 }

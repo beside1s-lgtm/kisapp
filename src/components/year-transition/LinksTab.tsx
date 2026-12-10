@@ -5,12 +5,16 @@ import Link from 'next/link';
 import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { FacilityLite, RosterRoleLite, YearTransitionDraft } from '@/lib/year-transition/types';
+import type { FacilityLite, OrgDraftDoc, RosterRoleLite, YearTransitionDraft } from '@/lib/year-transition/types';
+import type { OrgStructure } from '@/lib/types';
+import { FACILITY_SOURCE_LABEL, effectiveSubjectGroups, planFacilityTeachers } from '@/lib/year-transition/facilityPlan';
 
 type Props = {
   roster: { exists: boolean; roles: RosterRoleLite[]; updatedAt?: string } | null;
   facilities: FacilityLite[] | null;
   homeroom: YearTransitionDraft;
+  currentOrg: Partial<OrgStructure> | null;
+  orgDraft: OrgDraftDoc | null;
   leaving: Set<string>;
   nameOf: (email: string) => string;
   onReload: () => void;
@@ -19,13 +23,26 @@ type Props = {
 const lc = (e?: string | null) => (e || '').trim().toLowerCase();
 
 /** 기존 차년도 준비 기능 연결 (읽기 전용): 인수인계 업무분장표, 설정 시설·학급 차년도 매핑 */
-export function LinksTab({ roster, facilities, homeroom, leaving, nameOf, onReload }: Props) {
+export function LinksTab({ roster, facilities, homeroom, currentOrg, orgDraft, leaving, nameOf, onReload }: Props) {
   const [onlyMissing, setOnlyMissing] = useState(false);
+
+  // 차년도 담당 = 담임 초안(교실)·교과전담 초안(특별실)·직접 지정 기준 계산값
+  const plan = useMemo(
+    () =>
+      planFacilityTeachers({
+        facilities: (facilities || []).filter((f) => f.isActive),
+        homeroom,
+        currentGroups: currentOrg?.subjectTeacherGroups || [],
+        nextGroups: effectiveSubjectGroups(homeroom, orgDraft, currentOrg),
+        leaving,
+      }),
+    [facilities, homeroom, currentOrg, orgDraft, leaving],
+  );
 
   const facilityRows = useMemo(() => {
     const list = (facilities || []).filter((f) => f.isActive);
-    return onlyMissing ? list.filter((f) => !f.nextYearTeacherEmail && !f.nextYearTeacherName) : list;
-  }, [facilities, onlyMissing]);
+    return onlyMissing ? list.filter((f) => plan.get(f.id)?.source === 'none') : list;
+  }, [facilities, onlyMissing, plan]);
 
   const teacherCell = (email?: string, name?: string) => {
     if (!email && !name) return <span className="text-rose-700 font-bold">미지정</span>;
@@ -94,7 +111,7 @@ export function LinksTab({ roster, facilities, homeroom, leaving, nameOf, onRelo
               <input type="checkbox" className="w-4 h-4" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
               미지정만
             </label>
-            <span className="text-xs text-slate-600 whitespace-nowrap">수정: 설정 &gt; 조직도 &gt; 시설 및 학급</span>
+            <span className="text-xs text-slate-600 whitespace-nowrap">담당 수정: [학급·담임] 탭 · 이름·위치: 설정 &gt; 조직도 &gt; 시설 및 학급</span>
           </div>
         </div>
         {!facilities ? (
@@ -110,25 +127,29 @@ export function LinksTab({ roster, facilities, homeroom, leaving, nameOf, onRelo
                   <th className="px-3 py-1.5 text-left whitespace-nowrap">올해 담당</th>
                   <th className="px-3 py-1.5 text-left whitespace-nowrap text-primary">차년도 시설</th>
                   <th className="px-3 py-1.5 text-left whitespace-nowrap text-primary">차년도 담당</th>
-                  <th className="px-3 py-1.5 text-left whitespace-nowrap">담임 초안</th>
+                  <th className="px-3 py-1.5 text-left whitespace-nowrap">근거</th>
                 </tr>
               </thead>
               <tbody>
                 {facilityRows.map((f) => {
-                  // 차년도 학년·반이 비어 있으면 올해와 같은 학급으로 본다
-                  const ng = f.nextYearGrade || f.grade;
-                  const nc = f.nextYearClassNum || f.classNum;
-                  const key = f.category === 'classroom' && ng && nc ? `${ng}-${nc}` : '';
-                  const hr = key ? lc(homeroom.homerooms?.[key]) : '';
-                  const differs = !!hr && !!f.nextYearTeacherEmail && hr !== f.nextYearTeacherEmail;
+                  const p = plan.get(f.id);
+                  const kept = p?.source === 'keep';
                   return (
                     <tr key={f.id} className="border-t">
                       <td className="px-3 py-1.5 font-bold whitespace-nowrap">{f.fullName}</td>
                       <td className="px-3 py-1.5 text-slate-700">{f.teacherEmail || f.teacherName ? teacherCell(f.teacherEmail, f.teacherName) : '-'}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap">{f.nextYearName || <span className="text-slate-500">(같음)</span>}</td>
-                      <td className="px-3 py-1.5">{teacherCell(f.nextYearTeacherEmail, f.nextYearTeacherName)}</td>
-                      <td className={cn('px-3 py-1.5 whitespace-nowrap', differs ? 'text-amber-800 font-bold' : 'text-slate-600')}>
-                        {key ? (hr ? `${nameOf(hr)}${differs ? ' (다름)' : ''}` : '미배정') : '-'}
+                      <td className="px-3 py-1.5">
+                        {p?.source === 'manual' && !p.email ? (
+                          <span className="text-slate-600 whitespace-nowrap">담당 없음</span>
+                        ) : p?.source === 'none' && !f.teacherEmail && !f.teacherName && f.category !== 'classroom' ? (
+                          <span className="text-slate-500">-</span>
+                        ) : (
+                          teacherCell(p?.email, p?.name)
+                        )}
+                      </td>
+                      <td className={cn('px-3 py-1.5 text-xs whitespace-nowrap', kept ? 'text-slate-500' : 'text-slate-700')}>
+                        {[p ? FACILITY_SOURCE_LABEL[p.source] : '', p?.note].filter(Boolean).join(' · ') || '-'}
                       </td>
                     </tr>
                   );

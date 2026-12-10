@@ -92,7 +92,7 @@ export default function YearTransitionPage() {
     return [
       `학생 ${t.rows.length}명: 진급·재학 ${staying}명 · 졸업 ${grad}명 · 전출 ${out}명`,
       `조직도: ${o.orgDraft ? '저장된 조직도 초안' : '조직도 초안 없음 → 올해 조직도(담임 제외) 유지'} + 학급·담임 초안`,
-      '시설: 차년도 매핑 반영, 교실 담당은 담임 초안 기준',
+      '시설: 차년도 매핑 반영, 교실 담당은 담임 초안·특별실 담당은 교과전담 초안 기준 (직접 지정 우선)',
       `시스템 학년도 ${t.targetYear}학년도로 변경 (학사일정은 1년 옮긴 초안, 방과후 학년도도 변경)`,
       '확인 필요 항목은 실행을 막지 않습니다. 점검표를 한 번 더 확인하세요.',
     ];
@@ -195,6 +195,9 @@ export default function YearTransitionPage() {
           <HomeroomDraftTab
             draft={t.draft}
             org={t.org}
+            orgDraft={o.orgDraft}
+            facilities={o.facilities}
+            leaving={leaving}
             faculty={t.faculty}
             rows={t.rows}
             userEmail={t.userEmail}
@@ -231,6 +234,8 @@ export default function YearTransitionPage() {
             roster={o.roster}
             facilities={o.facilities}
             homeroom={t.draft}
+            currentOrg={t.org}
+            orgDraft={o.orgDraft}
             leaving={leaving}
             nameOf={t.nameOf}
             onReload={o.reloadLinks}

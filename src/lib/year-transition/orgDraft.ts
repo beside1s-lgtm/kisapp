@@ -113,7 +113,12 @@ export function applyRosterToOrg(org: Org, roles: RosterRoleLite[]): RosterApply
 export type AssignmentPlace = { email: string; place: string };
 
 /** 초안 조직도 + 담임 초안에서 교원이 배정된 자리 목록 */
-export function listDraftAssignments(org: Org | null, homeroom: Pick<YearTransitionDraft, 'classCounts' | 'homerooms' | 'gradeHeads'> | null): AssignmentPlace[] {
+export function listDraftAssignments(
+  org: Org | null,
+  homeroom: Pick<YearTransitionDraft, 'classCounts' | 'homerooms' | 'gradeHeads' | 'subjectGroups'> | null,
+): AssignmentPlace[] {
+  // 교과전담은 [학급·담임] 초안에 있으면 그 값을 쓴다
+  const subjectGroups = Array.isArray(homeroom?.subjectGroups) ? homeroom!.subjectGroups! : org?.subjectTeacherGroups || [];
   const out: AssignmentPlace[] = [];
   const add = (email: string | null | undefined, place: string) => {
     if (lc(email)) out.push({ email: lc(email), place });
@@ -130,9 +135,9 @@ export function listDraftAssignments(org: Org | null, homeroom: Pick<YearTransit
     BUILTIN_DUTY_FIELDS.forEach((b) => ((org as any)[b.key] as string[] | undefined || []).forEach((m) => add(m, b.label)));
     add(org.volunteerManager, '봉사활동');
     (org.customDutyRoles || []).forEach((c) => (c.teacherEmails || []).forEach((m) => add(m, c.roleName)));
-    (org.subjectTeacherGroups || []).forEach((g) => (g.teacherEmails || []).forEach((m) => add(m, g.categoryName)));
     Object.entries(org.gradeSubjects || {}).forEach(([g, list]) => (list || []).forEach((m) => add(m, `${g}학년 교과`)));
   }
+  subjectGroups.forEach((g) => (g.teacherEmails || []).forEach((m) => add(m, g.categoryName)));
   if (homeroom) {
     Object.entries(homeroom.homerooms || {}).forEach(([k, em]) => {
       const [g, c] = k.split('-');

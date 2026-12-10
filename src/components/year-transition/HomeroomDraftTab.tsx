@@ -10,14 +10,21 @@ import { cn } from '@/lib/utils';
 import { draftSeedFromOrg, saveHomeroomDraft } from '@/lib/services/yearTransitionService';
 import { classHeadcounts } from '@/lib/year-transition/checklist';
 import { SCHOOL_GRADES } from '@/lib/year-transition/types';
-import type { PlacementRow, YearTransitionDraft } from '@/lib/year-transition/types';
-import type { OrgStructure, UserProfile } from '@/lib/types';
+import type { FacilityLite, HomeroomEditable, OrgDraftDoc, PlacementRow, YearTransitionDraft } from '@/lib/year-transition/types';
+import type { OrgStructure, SubjectTeacherGroup, UserProfile } from '@/lib/types';
+import { effectiveSubjectGroups, planFacilityTeachers } from '@/lib/year-transition/facilityPlan';
+import { SubjectGroupsSection } from './homeroom-draft/SubjectGroupsSection';
+import { RoomTeachersSection } from './homeroom-draft/RoomTeachersSection';
 
-type Editable = Pick<YearTransitionDraft, 'classCounts' | 'homerooms' | 'gradeHeads'>;
+type Editable = HomeroomEditable;
 
 type Props = {
   draft: YearTransitionDraft;
   org: Partial<OrgStructure> | null;
+  /** 교과전담 기본값 (초안에 교과전담이 없을 때 조직도 초안 값을 보여 줌) */
+  orgDraft: OrgDraftDoc | null;
+  facilities: FacilityLite[] | null;
+  leaving: Set<string>;
   faculty: UserProfile[];
   rows: PlacementRow[];
   userEmail: string;
@@ -29,10 +36,12 @@ const pick = (d: YearTransitionDraft): Editable => ({
   classCounts: { ...(d.classCounts || {}) },
   homerooms: { ...(d.homerooms || {}) },
   gradeHeads: { ...(d.gradeHeads || {}) },
+  subjectGroups: Array.isArray(d.subjectGroups) ? d.subjectGroups.map((g) => ({ ...g, teacherEmails: [...(g.teacherEmails || [])] })) : undefined,
+  facilityTeachers: { ...(d.facilityTeachers || {}) },
 });
 
 /** 차년도 학년별 학급 수·담임·학년부장 초안 */
-export function HomeroomDraftTab({ draft, org, faculty, rows, userEmail, onDirtyChange }: Props) {
+export function HomeroomDraftTab({ draft, org, orgDraft, facilities, leaving, faculty, rows, userEmail, onDirtyChange }: Props) {
   const { toast } = useToast();
   const [form, setForm] = useState<Editable>(() => pick(draft));
   const [dirty, setDirty] = useState(false);
@@ -63,11 +72,38 @@ export function HomeroomDraftTab({ draft, org, faculty, rows, userEmail, onDirty
     return m;
   }, [form]);
 
+  const options = useMemo(() => faculty.map((u) => ({ name: u.name || u.email, email: u.email })), [faculty]);
+  const subjectGroups = useMemo(() => effectiveSubjectGroups(form, orgDraft, org), [form, orgDraft, org]);
+  const setSubjectGroups = (groups: SubjectTeacherGroup[]) => update((prev) => ({ ...prev, subjectGroups: groups }));
+  const homeroomEmails = useMemo(() => new Set(teacherUseCount.keys()), [teacherUseCount]);
+
+  // 특별실 차년도 담당 (담임·교과전담 초안이 바뀌면 바로 다시 계산)
+  const activeFacilities = useMemo(() => (facilities || []).filter((f) => f.isActive), [facilities]);
+  const facilityPlan = useMemo(
+    () =>
+      planFacilityTeachers({
+        facilities: activeFacilities,
+        homeroom: form,
+        currentGroups: org?.subjectTeacherGroups || [],
+        nextGroups: subjectGroups,
+        leaving,
+      }),
+    [activeFacilities, form, org, subjectGroups, leaving],
+  );
+  const rooms = useMemo(() => activeFacilities.filter((f) => f.category !== 'classroom'), [activeFacilities]);
+  const assignRoom = (id: string, email: string | null) =>
+    update((prev) => {
+      const next = { ...(prev.facilityTeachers || {}) };
+      if (email === null) delete next[id];
+      else next[id] = email;
+      return { ...prev, facilityTeachers: next };
+    });
+
   const nameOf = (email?: string) => faculty.find((u) => lc(u.email) === lc(email))?.name || email || '';
 
   const handleSeedFromOrg = () => {
     const hasAny = Object.keys(form.homerooms).length > 0 || Object.keys(form.classCounts).length > 0;
-    if (hasAny && !confirm('지금 입력한 차년도 학급 수·담임·학년부장을 올해 조직도 값으로 덮어씁니다. 계속할까요?')) return;
+    if (hasAny && !confirm('지금 입력한 차년도 학급 수·담임·학년부장·교과전담을 올해 조직도 값으로 덮어씁니다. (특별실 직접 지정은 지워집니다) 계속할까요?')) return;
     const seed = draftSeedFromOrg(org);
     update(() => seed);
     toast({ title: '올해 조직도를 불러왔습니다.', description: '차년도에 맞게 고친 뒤 [저장]을 눌러 주세요.' });
@@ -95,7 +131,7 @@ export function HomeroomDraftTab({ draft, org, faculty, rows, userEmail, onDirty
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-600 break-keep">
-          학년별 학급 수를 정하고 학급마다 차년도 담임을 지정하세요. 학생 수는 [학생 진급·반편성] 초안 기준입니다.
+          학년별 학급 수·담임과 교과전담을 지정하세요. 교실·특별실 차년도 담당은 여기 값으로 자동 배정됩니다. 학생 수는 [학생 진급·반편성] 초안 기준입니다.
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           <Button variant="outline" size="sm" className="h-9 gap-1 text-xs font-bold" onClick={handleSeedFromOrg}>
@@ -187,6 +223,18 @@ export function HomeroomDraftTab({ draft, org, faculty, rows, userEmail, onDirty
           </section>
         );
       })}
+
+      <SubjectGroupsSection
+        groups={subjectGroups}
+        faculty={options}
+        nameOf={(em) => nameOf(em)}
+        leaving={leaving}
+        homeroomEmails={homeroomEmails}
+        onChange={setSubjectGroups}
+      />
+      {facilities && (
+        <RoomTeachersSection rooms={rooms} plan={facilityPlan} faculty={options} nameOf={(em) => nameOf(em)} leaving={leaving} onAssign={assignRoom} />
+      )}
     </div>
   );
 }

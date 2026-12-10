@@ -7,6 +7,7 @@ import { invalidateSchoolFacilitiesCache } from '@/lib/services/safetyService';
 import { getFacilitiesLite, getPlacementDraft } from '@/lib/services/yearTransitionService';
 import { cleanForFirestore } from '@/lib/year-transition/orgDraft';
 import { buildAdvancements, buildFacilityPatches, buildFinalOrg } from '@/lib/year-transition/transitionPlan';
+import { effectiveSubjectGroups } from '@/lib/year-transition/facilityPlan';
 import { RUN_STEPS } from '@/lib/year-transition/types';
 import type {
   OrgDraftDoc,
@@ -192,8 +193,14 @@ async function stepOrg(input: RunInput): Promise<string> {
 }
 
 async function stepFacilities(input: RunInput): Promise<string> {
-  const facilities = await getFacilitiesLite();
-  const patches = buildFacilityPatches(facilities, input.homeroom, input.nameOf);
+  // 조직도 단계가 먼저 끝나 orgStructure 는 이미 차년도 값일 수 있으므로, 올해 교과전담·떠나는 교원은 보관본에서 읽는다
+  const [facilities, snap] = await Promise.all([getFacilitiesLite(), getDoc(settingsRef(snapDocId(input.targetYear)))]);
+  const prevOrg = ((snap.data() as any)?.org || {}) as any;
+  const patches = buildFacilityPatches(facilities, input.homeroom, input.nameOf, {
+    currentGroups: prevOrg.subjectTeacherGroups || [],
+    nextGroups: effectiveSubjectGroups(input.homeroom, input.orgDraft, prevOrg),
+    leaving: new Set(((prevOrg.returningTeacherEmails || []) as string[]).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)),
+  });
   if (patches.length === 0) return '바꿀 시설 없음';
   const db = getDb();
   for (let i = 0; i < patches.length; i += 400) {

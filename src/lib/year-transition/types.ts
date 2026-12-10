@@ -42,9 +42,19 @@ export type YearTransitionDraft = {
   homerooms: { [gradeClass: string]: string };
   /** 차년도 학년부장 ("1" -> email) */
   gradeHeads: { [grade: string]: string };
+  /**
+   * 차년도 교과전담 (없으면 조직도 초안 → 올해 조직도의 교과전담을 그대로 씀).
+   * 전환 시 조직도 subjectTeacherGroups 로 들어간다.
+   */
+  subjectGroups?: import('@/lib/types').SubjectTeacherGroup[];
+  /** 시설별 차년도 담당 직접 지정 (시설 id -> email, '' = 지정 안 함). 자동 계산보다 우선 */
+  facilityTeachers?: { [facilityId: string]: string };
   updatedAt?: string;
   updatedBy?: string;
 };
+
+/** [학급·담임] 탭에서 편집·저장하는 값 */
+export type HomeroomEditable = Pick<YearTransitionDraft, 'classCounts' | 'homerooms' | 'gradeHeads' | 'subjectGroups' | 'facilityTeachers'>;
 
 export type PlacementDraft = {
   targetYear: number;
