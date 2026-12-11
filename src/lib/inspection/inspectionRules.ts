@@ -32,7 +32,7 @@ export function emptyVendor(deliveryDate = ''): InspectionVendor {
 }
 
 export function emptyItem(): InspectionItem {
-  return { id: newId(), name: '', model: '', unit: '개', contractQty: 1, inspectedQty: 1, amount: 0 };
+  return { id: newId(), name: '', model: '', unit: '개', contractQty: 1, inspectedQty: 1, unitPrice: 0, amount: 0 };
 }
 
 export function emptyPayment(holder = '', amount = 0): InspectionPayment {
@@ -58,6 +58,53 @@ export function parseQty(raw: string): number {
   const cleaned = String(raw ?? '').replace(/[^0-9.]/g, '');
   const v = Number(cleaned);
   return Number.isFinite(v) && v >= 0 ? v : 0;
+}
+
+/** 세율 입력 "8", "5.5%" → 8, 5.5 (0~100) */
+export function parseRate(raw: string): number {
+  const cleaned = String(raw ?? '').replace(/[^0-9.]/g, '');
+  const v = Number(cleaned);
+  return Number.isFinite(v) && v >= 0 ? Math.min(v, 100) : 0;
+}
+
+/** 품목 금액 = 단가 × 계약 수량 (동 단위 반올림) */
+export function itemAmount(unitPrice: number | undefined, qty: number | undefined): number {
+  const v = (Number(unitPrice) || 0) * (Number(qty) || 0);
+  return Number.isFinite(v) ? Math.round(v) : 0;
+}
+
+/** 화면에 보일 단가 — 예전 문서(단가 없음)는 금액 ÷ 수량으로 보여 준다 */
+export function displayUnitPrice(item: Pick<InspectionItem, 'unitPrice' | 'amount' | 'contractQty'>): number {
+  if (item.unitPrice !== undefined && item.unitPrice !== null) return Number(item.unitPrice) || 0;
+  const q = Number(item.contractQty) || 0;
+  return q > 0 ? Math.round((Number(item.amount) || 0) / q) : 0;
+}
+
+/** 공급가액(품목 합계) · 세금 · 최종 금액 */
+export function computeInvoice(data: Pick<InspectionData, 'items' | 'taxEnabled' | 'taxRate'>) {
+  const supply = computeTotals(data.items || []).amount;
+  const rate = data.taxEnabled ? Number(data.taxRate) || 0 : 0;
+  const tax = rate > 0 ? Math.round((supply * rate) / 100) : 0;
+  return { supply, taxEnabled: !!data.taxEnabled && rate > 0, rate, tax, grand: supply + tax };
+}
+
+/** 8 → "8", 5.5 → "5.5" */
+export function formatRate(rate: number | undefined): string {
+  const v = Number(rate) || 0;
+  return String(Math.round(v * 100) / 100);
+}
+
+/**
+ * 영수증 사용액 자동 맞춤 — 사용액 합계는 항상 검수 최종 금액(세금 포함)과 같아야 한다.
+ * 결제 1건: 최종 금액 그대로. 여러 건: 마지막 결제 = 최종 금액 − 앞 결제들 합.
+ */
+export function syncPaymentAmounts(payments: InspectionPayment[], grand: number): InspectionPayment[] {
+  if (payments.length === 0) return payments;
+  const others = payments.slice(0, -1).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const lastAmount = Math.max(0, grand - others);
+  const last = payments[payments.length - 1];
+  if (last.amount === lastAmount) return payments;
+  return [...payments.slice(0, -1), { ...last, amount: lastAmount }];
 }
 
 export function requiresPhoto(item: Pick<InspectionItem, 'amount'>): boolean {
@@ -143,19 +190,31 @@ export function validateInspection(
   data.items.forEach((it) => {
     if (!it.name.trim()) errors[`item-${it.id}-name`] = '품명을 입력해 주세요.';
     if (!(Number(it.contractQty) > 0)) errors[`item-${it.id}-qty`] = '계약 수량을 입력해 주세요.';
-    if (!(Number(it.amount) > 0)) errors[`item-${it.id}-amount`] = '금액을 입력해 주세요.';
+    if (!(Number(it.amount) > 0)) errors[`item-${it.id}-price`] = '단가를 입력해 주세요.';
     if (requiresPhoto(it) && !data.photos.some((p) => p.itemId === it.id)) {
       errors[`item-${it.id}-photo`] = '200만동 이상 품목은 검수 사진이 필요합니다.';
     }
   });
 
+  if (data.taxEnabled && !(Number(data.taxRate) > 0)) errors.taxRate = '적용 세율(%)을 입력해 주세요.';
+
   if (data.receiptMode === 'photo' && data.receiptPhotos.length === 0) {
     errors.receiptPhotos = '영수증 사진을 올리거나 [빈칸]을 선택해 주세요.';
   }
-  data.payments.forEach((p) => {
+  const grand = computeInvoice(data).grand;
+  const paySum = data.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  data.payments.forEach((p, i) => {
+    const isLast = i === data.payments.length - 1;
     if (!p.holder.trim()) errors[`payment-${p.id}-holder`] = '명의자(입금자)를 입력해 주세요.';
-    if (!(Number(p.amount) > 0)) errors[`payment-${p.id}-amount`] = '사용액을 입력해 주세요.';
+    if (!(Number(p.amount) > 0)) {
+      errors[`payment-${p.id}-amount`] =
+        isLast && data.payments.length > 1 ? '앞 결제 사용액 합이 최종 금액보다 크거나 같습니다.' : '사용액을 입력해 주세요.';
+    }
   });
+  if (data.payments.length > 0 && paySum !== grand && !Object.keys(errors).some((k) => k.startsWith('payment-'))) {
+    const last = data.payments[data.payments.length - 1];
+    errors[`payment-${last.id}-amount`] = `사용액 합계가 최종 금액(${formatVnd(grand)}동)과 다릅니다.`;
+  }
 
   if (!ctx.hasWitness) errors.witness = '조직도에 교감이 지정되어 있지 않습니다. 시스템 설정 담당자에게 문의해 주세요.';
   if (!ctx.hasSignature) errors.signature = '내 서명이 등록되어 있지 않습니다. 서명을 먼저 등록해 주세요.';

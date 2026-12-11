@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { ArrowRight, Eye, Loader2, PenLine, Send } from 'lucide-react';
+import { ArrowRight, Eye, Loader2, PenLine, Printer, Save, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/types';
 import type { InspectionData } from '@/lib/types/inspection';
 import {
-  computeTotals,
+  computeInvoice,
   emptyItem,
   emptyPayment,
   emptyVendor,
@@ -20,8 +20,18 @@ import {
   validateInspection,
   type InspectionErrors,
   PHOTO_LIMIT_HINT,
+  syncPaymentAmounts,
 } from '@/lib/inspection/inspectionRules';
-import { submitInspection, uploadInspectionImage } from '@/lib/services/inspectionService';
+import { deleteInspectionDraft, saveInspectionDraft } from '@/lib/inspection/inspectionDrafts';
+import { printInspection } from '@/lib/inspection/inspectionPrint';
+import {
+  getInspectionPayees,
+  samePayee,
+  saveInspectionPayees,
+  submitInspection,
+  uploadInspectionImage,
+  type InspectionPayee,
+} from '@/lib/services/inspectionService';
 import { InspectionBasicSection } from './InspectionBasicSection';
 import { InspectionItemsSection } from './InspectionItemsSection';
 import { InspectionReceiptSection } from './InspectionReceiptSection';
@@ -60,40 +70,79 @@ export function InspectionForm({
   profile,
   witness,
   initialData,
+  draftId: initialDraftId = null,
   defaultHolder,
   onSubmitted,
+  onDraftsChanged,
 }: {
   profile: UserProfile;
   witness: { email: string; name: string } | null;
   /** 반려·복사 재작성 시 불러온 내용 */
   initialData: InspectionData | null;
+  /** 내 검수조서에서 [이어 쓰기]로 연 임시 저장본 id (저장 시 덮어쓰기, 상신 시 삭제) */
+  draftId?: string | null;
   defaultHolder: string;
   onSubmitted: () => void;
+  onDraftsChanged: () => void;
 }) {
   const { toast } = useToast();
   const [data, setData] = useState<InspectionData>(() => initialData || createEmptyInspection(defaultHolder, witness));
   const [errors, setErrors] = useState<InspectionErrors>({});
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
-  const [paymentTouched, setPaymentTouched] = useState(!!initialData);
   const [submitting, setSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(initialDraftId);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+
+  // 자주 쓰는 입금자 (users/{email}.inspectionPayees)
+  const myEmail = (profile.email || '').toLowerCase();
+  const [payees, setPayees] = useState<InspectionPayee[]>([]);
+  useEffect(() => {
+    getInspectionPayees(myEmail).then(setPayees).catch(() => setPayees([]));
+  }, [myEmail]);
+
+  const togglePayee = async (payee: InspectionPayee, save: boolean) => {
+    const prev = payees;
+    const next = save ? [payee, ...prev.filter((x) => !samePayee(x, payee))] : prev.filter((x) => !samePayee(x, payee));
+    setPayees(next);
+    try {
+      await saveInspectionPayees(myEmail, next);
+      toast({ title: save ? '자주 쓰는 입금자에 저장했습니다.' : '자주 쓰는 입금자에서 뺐습니다.' });
+    } catch {
+      setPayees(prev);
+      toast({ variant: 'destructive', title: '입금자 목록을 저장하지 못했습니다.', description: '잠시 후 다시 시도해 주세요.' });
+    }
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      const id = saveInspectionDraft(profile.uid, data, draftId);
+      setDraftId(id);
+      setDraftSavedAt(new Date().toISOString());
+      onDraftsChanged();
+      toast({ title: '임시 저장했습니다.', description: '[내 검수조서] 탭에서 불러와 이어 쓸 수 있습니다.' });
+    } catch {
+      toast({ variant: 'destructive', title: '임시 저장 실패', description: '브라우저 저장 공간을 확인해 주세요.' });
+    }
+  };
 
   useEffect(() => {
     if (initialData) {
       setData(initialData);
-      setPaymentTouched(true);
       setErrors({});
     }
   }, [initialData]);
 
-  // 결제가 1건이고 직접 고치지 않았으면 사용액 = 검수 합계
-  const total = computeTotals(data.items).amount;
+  // 영수증 사용액 합계 = 검수 최종 금액(세금 포함) — 항상 자동으로 맞춘다
+  const grand = computeInvoice(data).grand;
   useEffect(() => {
-    if (paymentTouched) return;
-    setData((d) => (d.payments.length === 1 && d.payments[0].amount !== total ? { ...d, payments: [{ ...d.payments[0], amount: total }] } : d));
-  }, [total, paymentTouched]);
+    setData((d) => {
+      const synced = syncPaymentAmounts(d.payments, grand);
+      return synced === d.payments ? d : { ...d, payments: synced };
+    });
+  }, [grand, data.payments]);
 
   const patch = (p: Partial<InspectionData>) => setData((d) => ({ ...d, ...p }));
 
@@ -169,7 +218,10 @@ export function InspectionForm({
       if (!res.success) throw new Error(res.error || '상신하지 못했습니다.');
       toast({ title: '상신 완료', description: `교감(${witness.name}) 선생님께 결재를 요청했습니다.` });
       setData(createEmptyInspection(defaultHolder, witness));
-      setPaymentTouched(false);
+      if (draftId) deleteInspectionDraft(profile.uid, draftId);
+      setDraftId(null);
+      setDraftSavedAt(null);
+      onDraftsChanged();
       setValidateLive(false);
       setErrors({});
       onSubmitted();
@@ -213,7 +265,8 @@ export function InspectionForm({
               defaultHolder={defaultHolder}
               onChange={patch}
               onAddReceipts={(files) => uploadFiles(files, 'receipt')}
-              onPaymentAmountEdited={() => setPaymentTouched(true)}
+              payees={payees}
+              onTogglePayee={togglePayee}
             />
           </div>
         </CardContent>
@@ -242,7 +295,13 @@ export function InspectionForm({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+        {draftSavedAt && (
+          <span className="text-center text-xs text-slate-500 sm:mr-1">{format(new Date(draftSavedAt), 'HH:mm')} 임시 저장됨</span>
+        )}
+        <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={handleSaveDraft} disabled={busy}>
+          <Save className="h-4 w-4" /> 임시 저장
+        </Button>
         <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={() => setPreviewOpen(true)} disabled={busy}>
           <Eye className="h-4 w-4" /> 미리보기
         </Button>
@@ -259,7 +318,18 @@ export function InspectionForm({
           </DialogHeader>
           <p className="text-xs text-slate-600">교감 결재가 끝나면 입회자 서명이 들어가고, 목록에서 [출력] 한 번으로 모두 인쇄됩니다.</p>
           <InspectionSheets input={previewInput} />
-          <DialogFooter>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              className="h-10 gap-1.5 font-bold"
+              onClick={() => {
+                if (!printInspection(previewInput)) {
+                  toast({ variant: 'destructive', title: '인쇄 창을 열지 못했습니다.', description: '브라우저의 팝업 차단을 해제해 주세요.' });
+                }
+              }}
+            >
+              <Printer className="h-4 w-4" /> 출력
+            </Button>
             <Button type="button" variant="outline" className="h-10" onClick={() => setPreviewOpen(false)}>
               닫기
             </Button>

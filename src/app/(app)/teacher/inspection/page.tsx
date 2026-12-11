@@ -8,7 +8,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { ApprovalDoc } from '@/lib/types';
 import type { InspectionData } from '@/lib/types/inspection';
-import { getDocumentById } from '@/lib/services/documentService';
+import { deleteDocument, getDocumentById } from '@/lib/services/documentService';
+import { deleteInspectionDraft, listInspectionDrafts, type InspectionDraft } from '@/lib/inspection/inspectionDrafts';
 import { getInspectionWitness, subscribeMyInspectionDocs } from '@/lib/services/inspectionService';
 import { InspectionForm } from '@/components/teacher/inspection/InspectionForm';
 import { InspectionHistory } from '@/components/teacher/inspection/InspectionHistory';
@@ -28,6 +29,8 @@ function InspectionContent() {
   const [docsLoading, setDocsLoading] = useState(true);
   const [initialData, setInitialData] = useState<InspectionData | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<InspectionDraft[]>([]);
 
   const userEmail = (profile?.email || user?.email || '').toLowerCase();
 
@@ -50,11 +53,28 @@ function InspectionContent() {
     );
   }, [userEmail]);
 
-  const loadIntoForm = useCallback((data: InspectionData) => {
+  const uid = profile?.uid || '';
+  const refreshDrafts = useCallback(() => setDrafts(listInspectionDrafts(uid)), [uid]);
+  useEffect(() => {
+    refreshDrafts();
+  }, [refreshDrafts]);
+
+  const loadIntoForm = useCallback((data: InspectionData, fromDraftId: string | null = null) => {
     setInitialData(JSON.parse(JSON.stringify(data)));
+    setDraftId(fromDraftId);
     setFormKey((k) => k + 1);
     setTab('write');
   }, []);
+
+  const handleDeleteDoc = async (doc: ApprovalDoc) => {
+    const res = await deleteDocument(doc.id, userEmail, !!profile?.isAdmin);
+    if (res.success) {
+      toast({ title: '삭제했습니다.' });
+      return true;
+    }
+    toast({ variant: 'destructive', title: '삭제하지 못했습니다.', description: res.error });
+    return false;
+  };
 
   // 결재 상세 화면의 [수정 및 재기안]·[재기안(복사)] → ?cloneId= 로 내용 불러오기 (본인 문서만)
   useEffect(() => {
@@ -106,7 +126,7 @@ function InspectionContent() {
               검수조서 작성
             </TabsTrigger>
             <TabsTrigger value="list" className="h-9 font-bold">
-              내 검수조서{docs.length > 0 ? ` (${docs.length})` : ''}
+              내 검수조서{docs.length + drafts.length > 0 ? ` (${docs.length + drafts.length})` : ''}
               {pendingCount > 0 && (
                 <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[11px] leading-5 text-white">{pendingCount}</span>
               )}
@@ -119,9 +139,12 @@ function InspectionContent() {
               profile={profile}
               witness={witness}
               initialData={initialData}
+              draftId={draftId}
+              onDraftsChanged={refreshDrafts}
               defaultHolder={defaultHolder}
               onSubmitted={() => {
                 setInitialData(null);
+                setDraftId(null);
                 setTab('list');
               }}
             />
@@ -131,7 +154,20 @@ function InspectionContent() {
             <InspectionHistory
               docs={docs}
               loading={docsLoading}
-              onRewrite={(doc) => doc.inspectionData && loadIntoForm(doc.inspectionData)}
+              drafts={drafts}
+              onOpenDraft={(dr) => loadIntoForm(dr.data, dr.id)}
+              onDeleteDraft={(dr) => {
+                deleteInspectionDraft(uid, dr.id);
+                if (dr.id === draftId) setDraftId(null);
+                refreshDrafts();
+                toast({ title: '임시 저장본을 삭제했습니다.' });
+              }}
+              onReuse={(doc) => {
+                if (!doc.inspectionData) return;
+                loadIntoForm(doc.inspectionData);
+                toast({ title: '내용을 불러왔습니다.', description: '고쳐서 새 검수조서로 상신하세요.' });
+              }}
+              onDeleteDoc={handleDeleteDoc}
             />
           </TabsContent>
         </Tabs>

@@ -13,6 +13,9 @@ import {
   photoGridLayout,
   receiptGridLayout,
   spacedName,
+  computeInvoice,
+  displayUnitPrice,
+  formatRate,
 } from './inspectionRules';
 
 export interface InspectionPrintInput {
@@ -101,13 +104,14 @@ function signRow(role: string, position: string, name: string, signature?: strin
 function inspectionReportPage(input: InspectionPrintInput): string {
   const { data } = input;
   const totals = computeTotals(data.items);
+  const inv = computeInvoice(data);
   const vendorNames = data.vendors.map((v) => v.name.trim()).filter(Boolean).join(', ');
   const deliveryDates = Array.from(new Set(data.vendors.map((v) => v.deliveryDate).filter(Boolean)))
     .sort()
     .map(formatKoreanDate)
     .join(', ');
 
-  const MIN_ROWS = 10;
+  const MIN_ROWS = 5;
   const itemRows = data.items
     .map(
       (it) => `<tr>
@@ -116,12 +120,19 @@ function inspectionReportPage(input: InspectionPrintInput): string {
       <td style="${TD}text-align:center;">${esc(it.unit)}</td>
       <td style="${TD}text-align:center;">${esc(formatVnd(it.contractQty))}</td>
       <td style="${TD}text-align:center;">${esc(formatVnd(it.inspectedQty))}</td>
+      <td style="${TD}text-align:right;">${esc(formatVnd(displayUnitPrice(it)))}</td>
       <td style="${TD}text-align:right;">${esc(formatVnd(it.amount))}</td>
     </tr>`
     )
     .join('');
-  const blankRows = Array.from({ length: Math.max(0, MIN_ROWS - data.items.length) })
-    .map(() => `<tr>${Array.from({ length: 6 }).map(() => `<td style="${TD}"></td>`).join('')}</tr>`)
+  // 품목 칸은 5줄 고정 — 남는 칸의 첫 줄에 '이하 여백', 나머지는 빈 줄 (검수조서가 1장을 넘지 않도록)
+  const blankCount = Math.max(0, MIN_ROWS - data.items.length);
+  const blankRows = Array.from({ length: blankCount })
+    .map((_, i) =>
+      i === 0
+        ? `<tr><td colspan="7" style="${TD}text-align:center;color:#000;letter-spacing:0.3em;">이하 여백</td></tr>`
+        : `<tr>${Array.from({ length: 7 }).map(() => `<td style="${TD}"></td>`).join('')}</tr>`
+    )
     .join('');
 
   return `<div class="insp-sheet">
@@ -134,10 +145,10 @@ function inspectionReportPage(input: InspectionPrintInput): string {
     </div>
     <div class="insp-subtitle">검수내역</div>
     <table style="${TABLE}">
-      <colgroup><col style="width:31%" /><col style="width:17%" /><col style="width:9%" /><col style="width:12%" /><col style="width:12%" /><col style="width:19%" /></colgroup>
+      <colgroup><col style="width:25%" /><col style="width:15%" /><col style="width:7%" /><col style="width:10%" /><col style="width:10%" /><col style="width:15%" /><col style="width:18%" /></colgroup>
       <thead><tr>
         <th style="${TH}">품 명</th><th style="${TH}">모델명</th><th style="${TH}">단위</th>
-        <th style="${TH}">계약 수량</th><th style="${TH}">검수 수량</th><th style="${TH}">금액</th>
+        <th style="${TH}">계약 수량</th><th style="${TH}">검수 수량</th><th style="${TH}">단가</th><th style="${TH}">금액</th>
       </tr></thead>
       <tbody>
         ${itemRows}${blankRows}
@@ -145,8 +156,20 @@ function inspectionReportPage(input: InspectionPrintInput): string {
           <td colspan="3" style="${TD}text-align:center;font-weight:700;letter-spacing:1em;text-indent:1em;">계</td>
           <td style="${TD}text-align:center;font-weight:700;">${esc(formatVnd(totals.contractQty))}</td>
           <td style="${TD}text-align:center;font-weight:700;">${esc(formatVnd(totals.inspectedQty))}</td>
+          <td style="${TD}"></td>
           <td style="${TD}text-align:right;font-weight:700;">${esc(formatVnd(totals.amount))}</td>
+        </tr>${
+          inv.taxEnabled
+            ? `<tr>
+          <td colspan="6" style="${TD}text-align:center;font-weight:700;">세금 (${esc(formatRate(inv.rate))}%)</td>
+          <td style="${TD}text-align:right;font-weight:700;">${esc(formatVnd(inv.tax))}</td>
         </tr>
+        <tr>
+          <td colspan="6" style="${TD}text-align:center;font-weight:700;">최종 금액 (세금 포함)</td>
+          <td style="${TD}text-align:right;font-weight:700;">${esc(formatVnd(inv.grand))}</td>
+        </tr>`
+            : ''
+        }
       </tbody>
     </table>
     <div class="insp-bottom">

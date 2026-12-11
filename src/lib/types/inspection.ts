@@ -20,7 +20,8 @@ export interface InspectionItem {
   unit?: string; // 단위
   contractQty: number; // 계약 수량
   inspectedQty: number; // 검수 수량
-  amount: number; // 금액 (VND, 정수)
+  unitPrice?: number; // 개당 단가 (VND) — 없으면 예전 문서(금액 직접 입력)
+  amount: number; // 금액 = 단가 × 계약 수량 (VND, 정수, 세전)
 }
 
 /** 업로드한 사진 (Firebase Storage 다운로드 URL) */
@@ -48,7 +49,9 @@ export interface InspectionData {
   inspectionDate: string; // 검수일 yyyy-MM-dd
   inspectorPosition: string; // 검수자 직책 (기본: 교사)
   items: InspectionItem[];
-  totalAmount: number;
+  taxEnabled?: boolean; // 세금 적용
+  taxRate?: number; // 적용 세율(%) 예: 8
+  totalAmount: number; // 최종 금액 (세금 포함)
   photos: InspectionPhoto[]; // 검수 사진
   receiptMode: InspectionReceiptMode;
   receiptPhotos: InspectionPhoto[];

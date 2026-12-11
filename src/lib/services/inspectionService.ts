@@ -3,7 +3,7 @@
  * - 전자결재 approvals 컬렉션에 docType 'inspection' 문서로 상신한다 (결재선: 교감 1명, 입회자).
  * - 사진·영수증은 축소 압축 후 Firebase Storage(inspection/{uid}/)에 올리고 URL만 저장한다 (Firestore 1MB 한도 방지).
  */
-import { collection, onSnapshot, query, Timestamp, where } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, query, setDoc, Timestamp, where } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getDb, storage } from '@/lib/firebase';
 import { createDocument } from '@/lib/services/documentService';
@@ -11,7 +11,7 @@ import { getOrgStructure } from '@/lib/services/settingsService';
 import { getUserProfileByEmail } from '@/lib/services/userService';
 import type { ApprovalDoc, ApprovalDocPayload, UserProfile } from '@/lib/types';
 import type { InspectionData, InspectionPhoto } from '@/lib/types/inspection';
-import { computeTotals, formatVnd, MAX_PHOTO_MB, newId } from '@/lib/inspection/inspectionRules';
+import { computeInvoice, displayUnitPrice, formatRate, formatVnd, MAX_PHOTO_MB, newId } from '@/lib/inspection/inspectionRules';
 
 const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
@@ -74,6 +74,30 @@ export async function uploadInspectionImage(
   return { id, url, storagePath, ...(itemId ? { itemId } : {}) };
 }
 
+/** 자주 쓰는 입금자(카드종류 + 명의자·계좌) — users/{email}.inspectionPayees 에 보관해 어느 기기에서나 불러온다 */
+export interface InspectionPayee {
+  method: string;
+  holder: string;
+}
+
+const payeeKey = (p: InspectionPayee) => p.holder.trim().replace(/\s+/g, ' ').toLowerCase();
+export const samePayee = (a: InspectionPayee, b: InspectionPayee) => payeeKey(a) === payeeKey(b);
+
+export async function getInspectionPayees(email: string): Promise<InspectionPayee[]> {
+  if (!email) return [];
+  const snap = await getDoc(doc(collection(getDb(), 'users'), email.toLowerCase()));
+  const list = snap.exists() ? (snap.data() as any).inspectionPayees : null;
+  return Array.isArray(list)
+    ? list.filter((p: any) => p && typeof p.holder === 'string' && p.holder.trim()).map((p: any) => ({ method: String(p.method || ''), holder: p.holder }))
+    : [];
+}
+
+export async function saveInspectionPayees(email: string, payees: InspectionPayee[]): Promise<void> {
+  if (!email) return;
+  const clean = payees.map((p) => ({ method: p.method || '', holder: p.holder.trim() })).filter((p) => p.holder);
+  await setDoc(doc(collection(getDb(), 'users'), email.toLowerCase()), { inspectionPayees: clean }, { merge: true });
+}
+
 /** 입회자(교감) — 조직도에 지정된 1명 */
 export async function getInspectionWitness(): Promise<{ email: string; name: string } | null> {
   const org = await getOrgStructure().catch(() => null);
@@ -92,11 +116,14 @@ const escHtml = (v: unknown) =>
 
 /** 결재 목록·메신저 요약용 본문 (출력물은 inspectionData로 따로 그린다) */
 function buildContentHtml(data: InspectionData): string {
-  const total = computeTotals(data.items).amount;
+  const inv = computeInvoice(data);
   const rows = data.items
-    .map((it) => `<li>${escHtml(it.name)} (${escHtml(it.contractQty)}${escHtml(it.unit)}) ${formatVnd(it.amount)}동</li>`)
+    .map((it) => `<li>${escHtml(it.name)} (${escHtml(it.contractQty)}${escHtml(it.unit)} × ${formatVnd(displayUnitPrice(it))}동) ${formatVnd(it.amount)}동</li>`)
     .join('');
-  return `<p>사업명: ${escHtml(data.projectName)}</p><p>납품처: ${escHtml(data.vendors.map((v) => v.name).join(', '))}</p><p>검수일: ${escHtml(data.inspectionDate)}</p><ul>${rows}</ul><p>합계: ${formatVnd(total)}동</p>`;
+  const taxLine = inv.taxEnabled
+    ? `<p>공급가액: ${formatVnd(inv.supply)}동 · 세금(${formatRate(inv.rate)}%): ${formatVnd(inv.tax)}동</p>`
+    : '';
+  return `<p>사업명: ${escHtml(data.projectName)}</p><p>납품처: ${escHtml(data.vendors.map((v) => v.name).join(', '))}</p><p>검수일: ${escHtml(data.inspectionDate)}</p><ul>${rows}</ul>${taxLine}<p>${inv.taxEnabled ? '최종 금액' : '합계'}: ${formatVnd(inv.grand)}동</p>`;
 }
 
 export async function submitInspection(params: {
@@ -107,7 +134,9 @@ export async function submitInspection(params: {
   const { data, profile, witness } = params;
   const inspectionData: InspectionData = {
     ...data,
-    totalAmount: computeTotals(data.items).amount,
+    taxEnabled: !!data.taxEnabled,
+    taxRate: data.taxEnabled ? Number(data.taxRate) || 0 : 0,
+    totalAmount: computeInvoice(data).grand,
     witnessEmail: witness.email,
     witnessName: witness.name,
     witnessPosition: data.witnessPosition || '교감',

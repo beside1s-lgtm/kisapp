@@ -215,11 +215,11 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `StaffDiseaseForm.tsx` : 교직원 건강/질병 직접 신고서 작성 폼 (병명 선택, 기간, 소견서 사진 첨부)
   * `StaffDiseaseHistory.tsx` : 내가 신고한 질병 내역 리스트 및 출근완료(완치) 전환 테이블
 * **`src/components/teacher/inspection/` (물품 검수조서 — 검사검수)**:
-  * `InspectionForm.tsx` : 작성 폼 조율 (검증·첫 오류 포커스, 사진 업로드, 교감 결재 요청, 출력 미리보기, 서명 미등록 시 서명 등록)
+  * `InspectionForm.tsx` : 작성 폼 조율 (검증·첫 오류 포커스, 사진 업로드, 임시 저장, 영수증 사용액 자동 맞춤, 교감 결재 요청, 출력 미리보기·출력, 서명 미등록 시 서명 등록)
   * `InspectionBasicSection.tsx` : 사업명 · 납품처/납품일(여러 곳) · 검수일 · 내 직책
-  * `InspectionItemsSection.tsx` : 검수 내역 품목(품명·모델명·단위·계약/검수 수량·금액) + 품목별 검수 사진, 200만동 이상 '사진 필수'
-  * `InspectionReceiptSection.tsx` : 영수증 [사진 올리기]/[빈칸(직접 붙이기)] 선택, 카드종류·명의자(입금자)·사용액
-  * `InspectionHistory.tsx` : 내 검수조서 목록 (결재 상태, 결재 완료 건 [출력] 1회로 3장 인쇄, 반려·회수 건 [다시 작성])
+  * `InspectionItemsSection.tsx` : 검수 내역 품목(품명·모델명·단위·계약/검수 수량·단가, 금액 자동 계산) + 세금 적용·세율·최종 금액 + 품목별 검수 사진, 200만동 이상 '사진 필수'
+  * `InspectionReceiptSection.tsx` : 영수증 [사진 올리기]/[빈칸(직접 붙이기)] 선택, 카드종류·명의자(입금자)·사용액(마지막 결제는 최종 금액 나머지로 자동)
+  * `InspectionHistory.tsx` : 내 검수조서 목록 (임시 저장본 [이어 쓰기]·[삭제], 상신 문서 [재사용]·결재 완료 [출력]·반려/회수 [삭제])
   * `InspectionSheets.tsx` : 출력물 미리보기 (인쇄 팝업과 같은 HTML)
   * `InspectionFormView.tsx` : 결재 상세(document-view)용 검수조서 보기
   * `InspectionFieldBits.tsx` : 인라인 오류·사진 고르기 버튼·썸네일 공용 조각
@@ -366,6 +366,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `inspectionService.ts` : 물품 검수조서 — 사진 축소 후 Storage(`inspection/{uid}/`) 업로드, 입회자(조직도 교감) 조회, approvals `docType: 'inspection'` 상신(문서번호 `Kish-{학년도}-검수-{n}`), 내 검수조서 실시간 구독
 * `src/lib/types/inspection.ts` : 물품 검수조서 데이터 모델 (납품처·품목·검수사진·영수증·결제 내역)
 * `src/lib/inspection/inspectionRules.ts` : 검수조서 순수 규칙 (200만동 이상 사진 필수, 합계, 날짜·필수값 검증, 사진 격자 배치, 금액 형식)
+* `src/lib/inspection/inspectionDrafts.ts` : 검수조서 임시 저장본 목록 (기기 브라우저 localStorage, 사용자별) — 저장·목록·삭제, [내 검수조서]에서 이어 쓰기
 * `src/lib/inspection/inspectionPrint.ts` : 검수조서 출력물 HTML (1쪽 물품검수조서·2쪽 영수증 서식·3쪽 검수사진, 검수자·입회자 서명 날인, 독립 팝업 한 번에 인쇄)
 * `departmentTaskService.ts` : 부서 업무 및 결재 진행
 * `weeklyEducationPlanService.ts` : 주간 교육계획안 관리
