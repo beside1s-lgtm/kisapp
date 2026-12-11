@@ -430,6 +430,7 @@ export default function AppSidebar() {
       '/teacher/overtime',
       '/teacher/substitution',
       '/teacher/disease',
+      '/teacher/inspection',
       '/teacher/handover',
       '/admin/year-transition',
       '/teacher/registry',
@@ -537,6 +538,7 @@ export default function AppSidebar() {
     '/teacher/overtime',
     '/teacher/substitution',
     '/teacher/disease',
+    '/teacher/inspection',
     '/teacher/handover',
     '/admin/year-transition',
     '/teacher/registry',
@@ -595,6 +597,7 @@ export default function AppSidebar() {
       case 'Clock': return <Clock className={className} />;
       case 'UserPlus': return <UserPlus className={className} />;
       case 'Calendar': return <Calendar className={className} />;
+      case 'ClipboardCheck': return <ClipboardCheck className={className} />;
       default: return <Sparkles className={className} />;
     }
   };
@@ -666,6 +669,7 @@ export default function AppSidebar() {
                   <NavItem href="/teacher/overtime" label="초과근무" icon={<Clock size={16} />} isSubItem />
                   <NavItem href="/teacher/substitution" label="보결 관리" icon={<UserPlus size={16} />} isSubItem />
                   <NavItem href="/teacher/disease" label="건강/질병 신고" icon={<Activity size={16} />} isSubItem />
+                  <NavItem href="/teacher/inspection" label="검사검수" icon={<ClipboardCheck size={16} />} isSubItem />
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label="학년 말 인수인계" icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}

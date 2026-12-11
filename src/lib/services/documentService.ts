@@ -411,6 +411,7 @@ export async function getRegistryDocuments(
       const filtered = docs.filter(
         (d: ApprovalDoc) =>
           d.docType !== 'parent' &&
+          d.docType !== 'inspection' && // 물품 검수조서는 행정실 제출용 출력물 — 일반 문서등록대장 제외
           (includeFaceToFace || !d.isFaceToFace) &&
           !isVolunteerDoc(d)
       );
@@ -753,7 +754,8 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
       const isParentFieldTrip = payload.docType === 'parent' && payload.parentFormData?.type === 'field-trip';
       const isParentFieldTripReport = payload.docType === 'parent' && payload.parentFormData?.type === 'field-trip-report';
       const isVolunteer = payload.docType === 'volunteer';
-      
+      const isInspection = payload.docType === 'inspection';
+
       const now = new Date();
       // 학년도: 시스템 설정(학사 일정 관리)에서 적용한 학년도 — 바뀌면 문서 일련번호를 1번부터 다시 매김
       const schoolYear = systemAcademicYearOf(settingsSnap.exists() ? (settingsSnap.data() as any) : null, now);
@@ -765,7 +767,7 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
         if (savedYear !== schoolYear) {
           nextNum = 1;
           transaction.update(settingsRef, {
-            nextNumber: (isTeacherDuty || isTeacherAfterschool) ? 1 : 2,
+            nextNumber: (isTeacherDuty || isTeacherAfterschool || isInspection) ? 1 : 2,
             nextFamilyNumber: 1,
             nextTeacherDutyNumber: isTeacherDuty ? 2 : 1,
             nextAfterschoolNumber: isTeacherAfterschool ? 2 : 1,
@@ -773,6 +775,7 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
             nextFieldTripNumber: isParentFieldTrip ? 2 : 1,
             nextFieldTripReportNumber: isParentFieldTripReport ? 2 : 1,
             nextVolunteerNumber: isVolunteer ? 2 : 1,
+            nextInspectionNumber: isInspection ? 2 : 1,
             currentSchoolYear: schoolYear
           });
         } else {
@@ -794,6 +797,9 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
           } else if (isVolunteer) {
             nextNum = data.nextVolunteerNumber || 1;
             transaction.update(settingsRef, { nextVolunteerNumber: nextNum + 1 });
+          } else if (isInspection) {
+            nextNum = data.nextInspectionNumber || 1;
+            transaction.update(settingsRef, { nextInspectionNumber: nextNum + 1 });
           } else {
             nextNum = isFamily ? (data.nextFamilyNumber || 1) : (data.nextNumber || 1);
             transaction.update(settingsRef, isFamily ? { nextFamilyNumber: nextNum + 1 } : { nextNumber: nextNum + 1 });
@@ -801,7 +807,7 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
         }
       } else {
         const initialData = { 
-          nextNumber: (isTeacherDuty || isTeacherAfterschool) ? 1 : 2, 
+          nextNumber: (isTeacherDuty || isTeacherAfterschool || isInspection) ? 1 : 2, 
           nextFamilyNumber: 1, 
           nextTeacherDutyNumber: isTeacherDuty ? 2 : 1,
           nextAfterschoolNumber: isTeacherAfterschool ? 2 : 1,
@@ -809,6 +815,7 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
           nextFieldTripNumber: isParentFieldTrip ? 2 : 1, 
           nextFieldTripReportNumber: isParentFieldTripReport ? 2 : 1, 
           nextVolunteerNumber: isVolunteer ? 2 : 1,
+          nextInspectionNumber: isInspection ? 2 : 1,
           currentSchoolYear: schoolYear
         };
         transaction.set(settingsRef, initialData);
@@ -824,6 +831,7 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
       }
       if (isParentFieldTripReport) return `결과-${schoolYear}-${nextNum}`;
       if (isVolunteer) return `Kish-${schoolYear}-봉사-${nextNum}`;
+      if (isInspection) return `Kish-${schoolYear}-검수-${nextNum}`;
       return isFamily ? `Kish-${schoolYear}-가통-${nextNum}` : `Kish-${schoolYear}-초등-${nextNum}`;
     });
 
@@ -982,7 +990,8 @@ export async function archiveAndSyncCompletedApprovalDoc(
   const completedAtIso = toIsoStringSafe(finalData.completedAt) || new Date().toISOString();
 
   // 1. 일반/부서/대외 문서: 선택한 편철 저장 문서함으로 결재완료문서(PDF) 저장
-  if (!options?.skipDriveArchive && finalData.docType !== 'parent') {
+  // 물품 검수조서(inspection)는 일반 기안문 양식이 아니므로 결재완료문서 편철 저장에서 제외
+  if (!options?.skipDriveArchive && finalData.docType !== 'parent' && finalData.docType !== 'inspection') {
     try {
       const [driveConfig, fetchedDocConfig] = await Promise.all([
         getGoogleDriveConfig().catch(() => null),

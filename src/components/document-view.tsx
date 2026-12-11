@@ -40,6 +40,8 @@ import { TeacherDutyView } from './teacher-duty-view';
 import { TeacherOvertimeView } from './teacher-overtime-view';
 import { AfterschoolFormView } from './afterschool-form-view';
 import { VolunteerFormView } from './volunteer-form-view';
+import { InspectionFormView } from '@/components/teacher/inspection/InspectionFormView';
+import { inspectionPrintInputFromDoc, printInspection } from '@/lib/inspection/inspectionPrint';
 import { EvidenceAttachmentSection } from './document-view/EvidenceAttachmentSection';
 import { formatOfficialDocumentHtml } from '@/lib/documentFormatter';
 import { useRef } from 'react';
@@ -201,6 +203,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   const isApproved = initialDoc.status === 'approved';
   const isFamily = initialDoc.category === 'family';
   const isVolunteerDoc = initialDoc.docType === 'volunteer' || !!initialDoc.volunteerFormData || Boolean(initialDoc.parentFormData?.type?.includes('volunteer'));
+  const isInspectionDoc = initialDoc.docType === 'inspection';
 
   const approvalDate = initialDoc.completedAt 
     ? new Date(initialDoc.completedAt as string) 
@@ -496,7 +499,15 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   };
 
   const handleIsolatedPrint = () => {
-    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.parent-form-view-wrapper .a4-print-sheet'));
+    // 물품 검수조서: 검수조서·영수증·검수사진을 전용 서식으로 한 번에 출력
+    if (initialDoc.docType === 'inspection') {
+      const input = inspectionPrintInputFromDoc(initialDoc);
+      if (input && !printInspection(input)) {
+        toast({ variant: 'destructive', title: '팝업 차단됨', description: '브라우저 팝업 차단을 해제한 뒤 다시 출력해 주세요.' });
+      }
+      return;
+    }
+    const sheets =Array.from(document.querySelectorAll<HTMLElement>('.parent-form-view-wrapper .a4-print-sheet'));
     const fallbackEl = document.getElementById('a4-document-paper') || document.querySelector<HTMLElement>('.printable-area');
     const targets = sheets.length > 0 ? sheets : (fallbackEl ? [fallbackEl] : []);
 
@@ -617,6 +628,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                           ? `/teacher/duty?cloneId=${initialDoc.id}`
                           : initialDoc.docType === 'teacher-overtime'
                           ? `/teacher/overtime?cloneId=${initialDoc.id}`
+                          : initialDoc.docType === 'inspection'
+                          ? `/teacher/inspection?cloneId=${initialDoc.id}`
                           : initialDoc.docType === 'teacher-afterschool'
                           ? `/teacher/afterschool/new?cloneId=${initialDoc.id}`
                           : `/edit/${initialDoc.id}`
@@ -642,6 +655,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                           ? `/teacher/duty?cloneId=${initialDoc.id}`
                           : initialDoc.docType === 'teacher-overtime'
                           ? `/teacher/overtime?cloneId=${initialDoc.id}`
+                          : initialDoc.docType === 'inspection'
+                          ? `/teacher/inspection?cloneId=${initialDoc.id}`
                           : initialDoc.docType === 'teacher-afterschool'
                           ? `/teacher/afterschool/new?cloneId=${initialDoc.id}`
                           : `/new?cloneId=${initialDoc.id}`
@@ -652,7 +667,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                   </Button>
               )}
 
-              {isMyTurn && (
+              {isMyTurn && !isInspectionDoc && (
                   <Button asChild variant="outline" size="sm" className="h-8 text-xs shadow-sm bg-white hover:bg-gray-100 cursor-pointer font-bold">
                       <Link href={
                         initialDoc.docType === 'parent' 
@@ -734,7 +749,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                     <Printer className="h-3.5 w-3.5 text-slate-600" />
                     <span>프린트 (인쇄)</span>
                   </DropdownMenuItem>
-                  {!isVolunteerDoc && (
+                  {!isVolunteerDoc && !isInspectionDoc && (
                     <DropdownMenuItem onClick={handlePdfDownload} disabled={isPdfGenerating} className="text-xs font-semibold cursor-pointer gap-2">
                       <Download className="h-3.5 w-3.5 text-blue-600" />
                       <span>PDF 다운로드</span>
@@ -803,6 +818,10 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
         ) : initialDoc.docType === 'teacher-afterschool' ? (
             <div className={`w-full ${containerMaxWidth} mx-auto px-4`}>
                 <AfterschoolFormView doc={initialDoc} approverSignatures={approverSignatures} />
+            </div>
+        ) : initialDoc.docType === 'inspection' ? (
+            <div className="w-full max-w-[calc(210mm+2rem)] mx-auto px-4 print:hidden">
+                <InspectionFormView doc={initialDoc} />
             </div>
         ) : initialDoc.docType === 'volunteer' || initialDoc.volunteerFormData || initialDoc.parentFormData?.type?.includes('volunteer') ? (
             <div className={`w-full ${containerMaxWidth} mx-auto px-4 print:p-0 print:w-[210mm] print:mx-auto`}>

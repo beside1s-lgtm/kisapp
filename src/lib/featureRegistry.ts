@@ -24,6 +24,7 @@ import {
   Sparkles,
   ShieldAlert,
   ArrowRightLeft,
+  ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -289,6 +290,16 @@ export const ALL_FEATURES: FeatureItem[] = [
     keywords: ['감염병', '질병', '독감', '병결', '코로나', '보건실'],
   },
   {
+    id: 'teacher-inspection',
+    label: '검사검수',
+    href: '/teacher/inspection',
+    iconName: 'ClipboardCheck',
+    category: 'teacher',
+    categoryLabel: '교원 서비스',
+    description: '물품 검수조서 작성, 교감 입회 결재, 검수조서·영수증·검수사진 한 번에 출력',
+    keywords: ['검수', '검수조서', '물품', '영수증', '예산', '지출', '행정실', '품의'],
+  },
+  {
     id: 'teacher-handover',
     label: '학년 말 인수인계',
     href: '/teacher/handover',
@@ -374,6 +385,7 @@ const FEATURE_ICON_MAP: Record<string, LucideIcon> = {
   XCircle,
   ShieldAlert,
   ArrowRightLeft,
+  ClipboardCheck,
 };
 
 export function getFeatureIcon(iconName: string, className = 'w-3.5 h-3.5'): React.ReactElement {

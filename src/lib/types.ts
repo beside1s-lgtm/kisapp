@@ -529,7 +529,7 @@ export type AfterschoolCourseData = {
 export type ApprovalDocPayload = {
   title: string;
   content: string;
-  docType: 'internal' | 'external' | 'parent' | 'teacher-duty' | 'teacher-overtime' | 'teacher-afterschool' | 'volunteer';
+  docType: 'internal' | 'external' | 'parent' | 'teacher-duty' | 'teacher-overtime' | 'teacher-afterschool' | 'volunteer' | 'inspection';
   category?: 'draft' | 'family' | 'general'; 
   // [수정] 실제 사용되는 값인 한글로 타입 변경 ('public' | 'private' -> '공개' | '비공개')
   publishStatus: '공개' | '비공개' | '부분공개'; 
@@ -538,6 +538,7 @@ export type ApprovalDocPayload = {
   teacherDutyData?: TeacherDutyData;
   teacherOvertimeData?: TeacherOvertimeData;
   afterschoolCourseData?: AfterschoolCourseData;
+  inspectionData?: import('./types/inspection').InspectionData; // 물품 검수조서 (docType 'inspection')
   approvers: Approver[];
   attachments?: Attachment[];
   circulars?: Circular[];

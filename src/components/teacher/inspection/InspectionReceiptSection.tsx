@@ -1,0 +1,185 @@
+'use client';
+
+import React from 'react';
+import { ImagePlus, Plus, Square, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { InspectionData, InspectionPayment, InspectionReceiptMode } from '@/lib/types/inspection';
+import {
+  emptyPayment,
+  formatVnd,
+  MAX_RECEIPT_PHOTOS,
+  parseAmount,
+  PAYMENT_METHODS,
+  type InspectionErrors,
+} from '@/lib/inspection/inspectionRules';
+import { cn } from '@/lib/utils';
+import { errorClass, FieldError, PhotoPickButton, PhotoThumb } from './InspectionFieldBits';
+
+const MODES: { value: InspectionReceiptMode; label: string; icon: React.ReactNode }[] = [
+  { value: 'photo', label: '사진 올리기', icon: <ImagePlus className="h-4 w-4" /> },
+  { value: 'blank', label: '빈칸 (직접 붙이기)', icon: <Square className="h-4 w-4" /> },
+];
+
+/** 3. 영수증 (사진 / 빈칸) + 카드종류·명의자·사용액 */
+export function InspectionReceiptSection({
+  data,
+  errors,
+  uploading,
+  defaultHolder,
+  onChange,
+  onAddReceipts,
+  onPaymentAmountEdited,
+}: {
+  data: InspectionData;
+  errors: InspectionErrors;
+  uploading: boolean;
+  defaultHolder: string;
+  onChange: (patch: Partial<InspectionData>) => void;
+  onAddReceipts: (files: File[]) => void;
+  onPaymentAmountEdited: () => void;
+}) {
+  const updatePayment = (id: string, patch: Partial<InspectionPayment>) =>
+    onChange({ payments: data.payments.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+
+  return (
+    <section className="space-y-4">
+      <div role="radiogroup" aria-label="영수증 첨부 방식" className="grid grid-cols-2 gap-2 sm:max-w-md">
+        {MODES.map((m) => {
+          const active = data.receiptMode === m.value;
+          return (
+            <button
+              key={m.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange({ receiptMode: m.value })}
+              className={cn(
+                'flex h-11 items-center justify-center gap-1.5 rounded-lg border text-sm font-bold transition-colors',
+                active ? 'border-primary bg-primary text-primary-foreground' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              )}
+            >
+              {m.icon}
+              <span className="truncate">{m.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {data.receiptMode === 'photo' ? (
+        <div>
+          <div className="flex flex-wrap items-start gap-3">
+            {data.receiptPhotos.map((p) => (
+              <PhotoThumb
+                key={p.id}
+                url={p.url}
+                onRemove={() => onChange({ receiptPhotos: data.receiptPhotos.filter((x) => x.id !== p.id) })}
+              />
+            ))}
+            {data.receiptPhotos.length < MAX_RECEIPT_PHOTOS && (
+              <PhotoPickButton
+                id="insp-receiptPhotos"
+                label="영수증 사진"
+                busy={uploading}
+                invalid={!!errors.receiptPhotos}
+                onFiles={onAddReceipts}
+                className="h-24"
+              />
+            )}
+          </div>
+          <FieldError message={errors.receiptPhotos} />
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600">출력 후 빈칸에 영수증을 붙이세요.</p>
+      )}
+
+      <div className="space-y-2">
+        {data.payments.map((p, idx) => {
+          const holderErr = errors[`payment-${p.id}-holder`];
+          const amountErr = errors[`payment-${p.id}-amount`];
+          return (
+            <div key={p.id}>
+              <div className="grid grid-cols-6 gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_9rem_2.5rem]">
+                <div className="col-span-3 sm:col-span-1 sm:order-1">
+                  <Label className="text-xs font-bold text-slate-600">카드종류</Label>
+                  <Select value={p.method} onValueChange={(v) => updatePayment(p.id, { method: v })}>
+                    <SelectTrigger aria-label="카드종류" className="mt-1 h-10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAYMENT_METHODS.map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {m}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-3 sm:col-span-1 sm:order-3">
+                  <Label htmlFor={`insp-payment-${p.id}-amount`} className="text-xs font-bold text-slate-600">
+                    사용액(동) *
+                  </Label>
+                  <Input
+                    id={`insp-payment-${p.id}-amount`}
+                    inputMode="numeric"
+                    value={p.amount ? formatVnd(p.amount) : ''}
+                    onChange={(e) => {
+                      onPaymentAmountEdited();
+                      updatePayment(p.id, { amount: parseAmount(e.target.value) });
+                    }}
+                    aria-invalid={!!amountErr || undefined}
+                    className={`mt-1 h-10 text-right tabular-nums ${errorClass(!!amountErr)}`}
+                  />
+                </div>
+                <div className="col-span-5 sm:col-span-1 sm:order-2">
+                  <Label htmlFor={`insp-payment-${p.id}-holder`} className="text-xs font-bold text-slate-600">
+                    카드 명의자(입금자) *
+                  </Label>
+                  <Input
+                    id={`insp-payment-${p.id}-holder`}
+                    value={p.holder}
+                    onChange={(e) => updatePayment(p.id, { holder: e.target.value })}
+                    aria-invalid={!!holderErr || undefined}
+                    className={`mt-1 h-10 ${errorClass(!!holderErr)}`}
+                  />
+                </div>
+                <div className="col-span-1 flex items-end justify-end sm:order-4">
+                  {data.payments.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${idx + 1}번 결제 삭제`}
+                      className="h-10 w-10 text-slate-500"
+                      onClick={() => {
+                        onPaymentAmountEdited();
+                        onChange({ payments: data.payments.filter((x) => x.id !== p.id) });
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <FieldError message={holderErr || amountErr} />
+            </div>
+          );
+        })}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 gap-1 text-primary font-semibold"
+          onClick={() => {
+            onPaymentAmountEdited();
+            onChange({ payments: [...data.payments, emptyPayment(defaultHolder, 0)] });
+          }}
+        >
+          <Plus className="h-4 w-4" /> 결제 추가
+        </Button>
+      </div>
+    </section>
+  );
+}
