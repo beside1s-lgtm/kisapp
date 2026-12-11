@@ -19,7 +19,16 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { MasterStudent } from '@/lib/types/masterStudent';
-import { cancelStudentTransfer, confirmStudentTransfer } from '@/lib/services/studentTransferService';
+import {
+  cancelStudentTransfer,
+  confirmStudentTransfer,
+  formatTransferDday,
+  getTransferDday,
+  isRemovedFromRoster,
+  setTransferConfirmedDate,
+  TRANSFER_TYPE_LABEL,
+} from '@/lib/services/studentTransferService';
+import { TransferConfirmedDateCell } from './TransferConfirmedDateCell';
 
 /** master_students 문서의 전출 표시 필드 */
 export type TransferStudent = MasterStudent & {
@@ -40,7 +49,22 @@ interface Props {
   canOpenStudentAdmin?: boolean;
 }
 
-/** 담임이 '전출'로 표시한 학생 목록: [전학 처리] 확정 또는 [되돌리기] */
+const TYPE_BADGE: Record<string, string> = {
+  transfer: 'bg-sky-100 text-sky-800 border-sky-300',
+  exemption: 'bg-amber-100 text-amber-900 border-amber-300',
+  other: 'bg-slate-100 text-slate-700 border-slate-300',
+};
+
+/** D-day 배지 색: 지남(회색) · 3일 이내(빨강, 인계 마감) · 7일 이내(주황) · 그 외(파랑) */
+function ddayClass(dday: number | null): string {
+  if (dday === null) return 'bg-slate-100 text-slate-600 border-slate-300';
+  if (dday < 0) return 'bg-slate-200 text-slate-700 border-slate-300';
+  if (dday <= 3) return 'bg-rose-100 text-rose-800 border-rose-300';
+  if (dday <= 7) return 'bg-amber-100 text-amber-900 border-amber-300';
+  return 'bg-sky-100 text-sky-800 border-sky-300';
+}
+
+/** 담임이 '전출'을 신청한 학생 목록: 확정일 기입, [전학 처리] 확정 또는 [되돌리기] */
 export function TransferRequestsTable({ students, highlightId, userEmail, canOpenStudentAdmin }: Props) {
   const { toast } = useToast();
   const [pending, setPending] = useState<PendingAction>(null);
@@ -89,19 +113,27 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <Table className="min-w-[760px]">
+        <Table className="min-w-[1180px]">
           <TableHeader className="bg-slate-100">
             <TableRow>
               <TableHead className="whitespace-nowrap">학년·반·번호</TableHead>
               <TableHead className="whitespace-nowrap">이름</TableHead>
-              <TableHead className="whitespace-nowrap">요청한 선생님</TableHead>
-              <TableHead className="whitespace-nowrap">요청 일시</TableHead>
+              <TableHead className="whitespace-nowrap">유형</TableHead>
+              <TableHead className="whitespace-nowrap">예정일</TableHead>
+              <TableHead className="whitespace-nowrap">확정일</TableHead>
+              <TableHead className="whitespace-nowrap">가는 학교 · 신청 부수</TableHead>
+              <TableHead className="whitespace-nowrap">신청한 선생님</TableHead>
               <TableHead className="whitespace-nowrap text-right">처리</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {students.map((s) => {
               const at = s.transferRequestedAt?.toDate?.();
+              const legacy = s.transferPending !== true; // 예전 방식(즉시 명단 제외) 표시
+              const dday = legacy ? null : getTransferDday(s);
+              const removed = isRemovedFromRoster(s);
+              const typeKey = s.transferType || 'transfer';
+              const copies = s.transferCopies;
               const isHighlight = !!highlightId && (s.id === highlightId || s.studentId === highlightId);
               return (
                 <TableRow key={s.id || s.studentId} className={cn(isHighlight && 'bg-amber-50 ring-2 ring-inset ring-amber-300')}>
@@ -110,10 +142,61 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <span className="font-bold text-slate-900">{s.name}</span>
-                    <Badge className="ml-1.5 text-[10px] bg-rose-100 text-rose-800 border border-rose-300 px-1 py-0 whitespace-nowrap">전출 요청</Badge>
+                    <Badge
+                      className={cn(
+                        'ml-1.5 text-[10px] border px-1 py-0 whitespace-nowrap',
+                        removed ? 'bg-slate-200 text-slate-700 border-slate-300' : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                      )}
+                    >
+                      {removed ? '명단 제외됨' : '명단 유지 중'}
+                    </Badge>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-slate-700">{s.transferRequestedByName || s.transferRequestedBy || '-'}</TableCell>
-                  <TableCell className="whitespace-nowrap text-slate-600 text-xs">{at ? at.toLocaleString('ko-KR') : '-'}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {legacy ? (
+                      <span className="text-xs text-slate-400">-</span>
+                    ) : (
+                      <Badge className={cn('text-[11px] border px-1.5 py-0 whitespace-nowrap', TYPE_BADGE[typeKey])}>
+                        {TRANSFER_TYPE_LABEL[typeKey]}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {legacy ? (
+                      <span className="text-xs text-slate-400">미입력</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="text-xs text-slate-700 tabular-nums">{s.transferPlannedDate || '-'}</span>
+                        {dday !== null && (
+                          <Badge className={cn('text-[10px] border px-1 py-0 whitespace-nowrap', ddayClass(dday))} title="확정일이 있으면 확정일 기준">
+                            {formatTransferDday(dday)}
+                          </Badge>
+                        )}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {legacy ? (
+                      <span className="text-xs text-slate-400">-</span>
+                    ) : (
+                      <TransferConfirmedDateCell
+                        value={s.transferConfirmedDate || ''}
+                        studentName={s.name}
+                        onSave={(date) => setTransferConfirmedDate(s.studentId || s.id || '', date, userEmail)}
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs text-slate-700 max-w-[220px]">
+                    <p className="truncate" title={s.transferDestination || ''}>{s.transferDestination || '-'}</p>
+                    {copies && (
+                      <p className="text-[11px] text-slate-500 whitespace-nowrap">
+                        생기부 {copies.schoolRecord ?? 0} · 건기부 {copies.healthRecord ?? 0} · 재학 {copies.enrollmentCert ?? 0}부
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-slate-700 text-xs">
+                    <p>{s.transferRequestedByName || s.transferRequestedBy || '-'}</p>
+                    <p className="text-[11px] text-slate-500">{at ? at.toLocaleString('ko-KR') : ''}</p>
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     <div className="inline-flex items-center gap-1.5">
                       {canOpenStudentAdmin && (
@@ -159,6 +242,14 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
             <AlertDialogDescription asChild>
               {pending?.kind === 'confirm' ? (
                 <div className="space-y-1 text-sm text-slate-600 break-keep">
+                  {(() => {
+                    const d = pending.student.transferPending === true ? getTransferDday(pending.student) : null;
+                    return d !== null && d > 0 ? (
+                      <p className="rounded-md border border-rose-300 bg-rose-50 px-2 py-1.5 text-xs font-bold text-[#B01E23]">
+                        아직 전출일 전입니다 ({formatTransferDday(d)}). 지금 처리하면 담임 출석부에서도 바로 빠집니다.
+                      </p>
+                    ) : null;
+                  })()}
                   <p>다음을 한 번에 처리하며 되돌릴 수 없습니다.</p>
                   <ul className="list-disc pl-5 text-xs space-y-0.5">
                     <li>배정된 스쿨버스 좌석 해제 (빈자리로 반환)</li>
@@ -168,7 +259,7 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
                 </div>
               ) : (
                 <p className="text-sm text-slate-600 break-keep">
-                  전출 표시를 지우고 학급 명단에 다시 나타나게 합니다. 요청한 담임에게 알림이 갑니다.
+                  전출 신청을 지우고 학급 명단에 남게 합니다. 신청한 담임에게 알림이 갑니다.
                 </p>
               )}
             </AlertDialogDescription>

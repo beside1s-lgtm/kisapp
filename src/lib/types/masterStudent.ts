@@ -26,6 +26,15 @@ export type MasterStudent = {
   kisbusNo?: string | null;    // 승차권 번호
   photoUrl?: string | null;    // 학생 사진 URL (가로세로 2cm 최적화 Base64 또는 이미지 URL)
   status?: string;             // 재학 상태 (예: enrolled, active)
+
+  // [전출 신청] 담임 전출 신청 정보 (studentTransferService). 예정일까지는 학급 명단에 남는다.
+  transferPending?: boolean;
+  transferType?: 'transfer' | 'exemption' | 'other';  // 전출 / 면제 / 기타
+  transferPlannedDate?: string | null;    // 전출 예정일 (yyyy-MM-dd, 담임 입력)
+  transferConfirmedDate?: string | null;  // 전출 확정일 (yyyy-MM-dd, 학적 담당자 입력)
+  transferDestination?: string | null;    // 가는 학교(국가)
+  transferReason?: string | null;
+  transferCopies?: { schoolRecord?: number; healthRecord?: number; enrollmentCert?: number } | null;
   siblingGroupId?: string | null; // 형제·자매 그룹 식별자 (가족 묶음)
 
   // [학적 이력 아카이브] 과거 학학년도별 학년/반/번호 아카이브 기록

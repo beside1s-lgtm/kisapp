@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { onOrgStructureUpdate } from '@/lib/services/settingsService';
 import { checkHomeroomAccessPermission } from '@/lib/services/permissionService';
 import { onMasterStudentsUpdate } from '@/lib/services/masterStudentService';
-import { isTransferPending } from '@/lib/services/studentTransferService';
+import { getTransferEffectiveDate, isTransferPending } from '@/lib/services/studentTransferService';
 import { AttendanceShortcutCards } from '@/components/student-records/AttendanceShortcutCards';
 import { TransferRequestsTable, type TransferStudent } from '@/components/student-records/TransferRequestsTable';
 import type { OrgStructure } from '@/lib/types';
@@ -18,7 +18,7 @@ const num = (v: unknown) => parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10)
 
 /**
  * 학생출결/전출 업무 (학생출결 및 학적 담당자·시스템 설정 담당자 전용)
- * - 담임이 자리배치도에서 '전출'로 표시한 학생을 [전학 처리]로 확정하거나 [되돌리기]
+ * - 담임이 자리배치도에서 '전출'을 신청한 학생: 확정일 기입, [전학 처리]로 확정하거나 [되돌리기]
  * - 출결 관련 기존 화면 바로가기
  * - ?student={master_students 문서 ID} 로 들어오면 해당 행을 강조 (메신저 '전출 처리 요청' 바로가기)
  */
@@ -54,9 +54,15 @@ export default function StudentRecordsPage() {
 
   const transferStudents = useMemo(
     () =>
-      (allStudents.filter(isTransferPending) as TransferStudent[]).sort(
-        (a, b) => num(a.grade) - num(b.grade) || num(a.classNum) - num(b.classNum) || num(a.studentNum) - num(b.studentNum)
-      ),
+      // 전출일(확정일 우선)이 가까운 순, 날짜 없는 예전 방식 표시는 뒤로
+      (allStudents.filter(isTransferPending) as TransferStudent[]).sort((a, b) => {
+        const da = getTransferEffectiveDate(a) || '9999-99-99';
+        const db = getTransferEffectiveDate(b) || '9999-99-99';
+        return (
+          da.localeCompare(db) ||
+          num(a.grade) - num(b.grade) || num(a.classNum) - num(b.classNum) || num(a.studentNum) - num(b.studentNum)
+        );
+      }),
     [allStudents]
   );
 
@@ -95,11 +101,11 @@ export default function StudentRecordsPage() {
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="text-sm font-bold text-slate-700 flex items-center gap-1.5">
                 <UserMinus className="w-4 h-4 text-rose-600" />
-                전출 요청
+                전출 신청
                 <Badge className="bg-destructive text-destructive-foreground text-[11px] px-1.5 py-0">{transferStudents.length}</Badge>
               </h2>
               <p className="text-xs text-slate-500 break-keep">
-                담임이 자리배치도에서 &lsquo;전출&rsquo;로 표시한 학생입니다. 학급 명단에서는 이미 빠져 있습니다.
+                담임이 자리배치도에서 &lsquo;전출&rsquo;을 신청한 학생입니다. 확정일(없으면 예정일)까지 학급 명단에 남고 다음 날부터 빠집니다. 원서·생기부·건기부는 확정일 3일 전까지 인계받으세요.
               </p>
             </div>
             <TransferRequestsTable

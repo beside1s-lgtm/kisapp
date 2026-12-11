@@ -1,5 +1,6 @@
 'use client';
 
+import { isTransferPending } from '@/lib/services/studentTransferService';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MainLayout } from '@/components/layout/main-layout';
 import {
@@ -1338,7 +1339,7 @@ export default function AdminMasterStudentsPage() {
                             <div className="flex flex-col items-start leading-tight">
                               <span className="font-extrabold text-slate-900 group-hover:underline flex items-center gap-1">
                                 {student.name}
-                                {student.status === 'transferred' && (
+                                {isTransferPending(student) && (
                                   <Badge className="text-[10px] bg-rose-100 text-rose-800 border border-rose-300 px-1 py-0 whitespace-nowrap">전출 요청</Badge>
                                 )}
                               </span>

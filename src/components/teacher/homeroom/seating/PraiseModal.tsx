@@ -112,9 +112,9 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                   masterId={student?.studentId || student?.id}
                   studentName={(student?.nameKo || student?.name || targetSlot.studentName || '').trim()}
                   userEmail={userEmail}
+                  student={student}
                   onTransferred={() => {
-                    // 전출 학생은 학급 명단에서 빠지므로 좌석도 비우고 팝업을 닫는다
-                    onClearSeat(targetSlot.id);
+                    // 전출 신청 학생은 예정일까지 학급 명단에 남으므로 좌석은 그대로 두고 팝업만 닫는다
                     onOpenChange(false);
                   }}
                 />

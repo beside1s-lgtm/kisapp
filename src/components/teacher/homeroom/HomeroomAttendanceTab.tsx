@@ -12,6 +12,22 @@ import { cn } from '@/lib/utils';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { HomeroomAttendanceStatus } from '@/lib/services/homeroomAttendanceSync';
 import type { DayOfWeek } from '@/lib/kisbus/types';
+import { formatTransferDday, getTransferDday, TRANSFER_TYPE_LABEL } from '@/lib/services/studentTransferService';
+
+/** 전출 신청 학생 배지 (예정일까지 명단에 남는 동안 표시) */
+function TransferDdayBadge({ student }: { student: MasterStudent }) {
+  if (student.transferPending !== true) return null;
+  const dday = formatTransferDday(getTransferDday(student));
+  return (
+    <Badge
+      variant="outline"
+      className="bg-rose-50 text-rose-800 border-rose-300 text-[9px] px-1 py-0 h-4 font-bold shrink-0 whitespace-nowrap"
+      title={`전출 예정일 ${student.transferPlannedDate || '-'}${student.transferConfirmedDate ? ` · 확정일 ${student.transferConfirmedDate}` : ''}`}
+    >
+      {TRANSFER_TYPE_LABEL[student.transferType || 'transfer']} {dday}
+    </Badge>
+  );
+}
 
 /**
  * "학생 정보 확인(출석부)" 탭의 본문(모바일 카드 뷰 + 데스크톱 테이블 뷰).
@@ -92,6 +108,7 @@ export function HomeroomAttendanceTab({
                         <span className="text-[10px] text-slate-400 font-normal">
                           {student.gender === 'Female' ? '여' : '남'}
                         </span>
+                        <TransferDdayBadge student={student} />
                         {isAuto && (
                           <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 text-[9px] px-1 py-0 h-4 font-bold shrink-0">
                             {att?.source === 'auto_field_trip' ? '체험' : '결석'}
@@ -221,7 +238,10 @@ export function HomeroomAttendanceTab({
                             )}
                           </Avatar>
                           <div className="flex flex-col items-start leading-tight">
-                            <span className="font-extrabold text-slate-900">{student.name}</span>
+                            <span className="font-extrabold text-slate-900 flex items-center gap-1">
+                              {student.name}
+                              <TransferDdayBadge student={student} />
+                            </span>
                             <span className="text-[10px] text-slate-400 font-normal">
                               {student.gender === 'Female' ? '여' : '남'}
                             </span>

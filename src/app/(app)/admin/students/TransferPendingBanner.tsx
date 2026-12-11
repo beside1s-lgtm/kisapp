@@ -63,9 +63,13 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
   return (
     <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3">
       <div className="text-xs text-rose-900 break-keep">
-        <p className="font-bold text-sm">전출 요청됨 · 학급 명단에서 빠진 상태</p>
+        <p className="font-bold text-sm">
+          {student.transferPending === true
+            ? `전출 신청됨 · 예정일 ${student.transferPlannedDate || '-'}${student.transferConfirmedDate ? ` · 확정일 ${student.transferConfirmedDate}` : ''}`
+            : '전출 요청됨 · 학급 명단에서 빠진 상태'}
+        </p>
         <p className="mt-0.5">
-          {who} 선생님 요청{t.transferGradeClass ? ` (${t.transferGradeClass}반)` : ''}
+          {who} 선생님 신청{t.transferGradeClass ? ` (${t.transferGradeClass}반)` : ''}
           {requestedAt ? ` · ${requestedAt.toLocaleString('ko-KR')}` : ''}. 전학이 맞으면 [전학 처리], 잘못 표시됐으면 [전출 되돌리기]를 누르세요.
         </p>
       </div>
@@ -83,7 +87,7 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base">{student.name} 학생의 전출을 되돌릴까요?</AlertDialogTitle>
             <AlertDialogDescription className="break-keep">
-              전출 표시를 지우고 학급 명단에 다시 나타나게 합니다. 요청한 담임과 학적 담당자에게 알림이 갑니다. 자리배치도 좌석은 담임이 다시 지정해야 합니다.
+              전출 신청을 지우고 학급 명단에 남게 합니다. 신청한 담임과 학적 담당자에게 알림이 갑니다. 이미 명단에서 빠졌던 경우 자리배치도 좌석은 담임이 다시 지정해야 합니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

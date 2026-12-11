@@ -171,7 +171,8 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
   * `TeamListModal.tsx` : 팀별 상세 명단 확인 및 팀 이름/색상 수정 모달
   * `StudentDetailModal.tsx` : 좌석 우클릭 시 화면 중앙 대형 학생 정보 카드 및 수업·학급 관리 톱니바퀴 모달 (대형 프로필/아바타, 번호/성명/성별/팀 배지, 칭찬 게이지, 관리 4대 탭: 내 PC 사진 파일 직접 등록 및 용량 자동 최적화/16종 캐릭터 아바타 등록/복원, 과제 제출 토글/통계, 칭찬 점수/사유 가산, 상담·관찰 일지 등록/열람/삭제)
   * `PraiseModal.tsx` : 좌석 클릭 시 학생 칭찬 포인트 부여/차감(+1, +2, +3, +5, -1), 칭찬 등급 직관적 아이콘(새싹/줄기/꽃봉오리/열매/나무/황금숲) 표출, 칭찬 사유 태그 및 좌석 고정/이동/비우기 관리 모달 (자리배치도에서는 상단에 오늘 출결 드롭다운 표시)
-  * `SeatingAttendanceSelect.tsx` : 학생 관리 팝업 상단 오늘 출결(출석/결석/조퇴/개별하교) 드롭다운 — saveHomeroomAttendanceAndSync로 담임 출석부·스쿨버스 notBoarding·방과후 출석부 동시 반영, '전출' 항목(확인 팝업 → 학적 담당자 요청·학급 명단 제외, 토스트 [되돌리기])
+  * `SeatingAttendanceSelect.tsx` : 학생 관리 팝업 상단 오늘 출결(출석/결석/조퇴/개별하교) 드롭다운 — saveHomeroomAttendanceAndSync로 담임 출석부·스쿨버스 notBoarding·방과후 출석부 동시 반영, '전출 신청/수정/취소' 항목(TransferRequestDialog → 학적 담당자 요청, 예정일까지 명단 유지, 전출 D-day 배지)
+  * `TransferRequestDialog.tsx` : 담임 전출 신청 입력창 — 유형(전출/면제/기타)·전출 예정일·가는 학교·사유·학부모 신청 부수(생기부/건기부/재학증명서), 7일 이내 경고
   * `PraiseGaugeBar.tsx` : 학급 전체/분단별/모둠별 3대 뷰 전환 칭찬 온도계 프로그레스 바, 다주기(오늘/이번주/월간/학기/연간) 목표 드롭다운 선택 및 목표 점수 설정 팝오버, 실시간 집계 게이지 & 1등 왕관 배지 바
   * `PraiseGrowthSettingModal.tsx` : 칭찬 시스템 관리 통합 모달 (칭찬 성장 체계/티어 가이드 탭 & 포인트 통장 및 보상 관리 탭 2분할 제공)
   * **`reward/` 서브 모듈 (포인트 통장 및 보상 관리)**:
@@ -270,7 +271,8 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
 * `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
 * `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
-* `src/components/student-records/TransferRequestsTable.tsx` : 전출 요청 학생 표 — [전학 처리](purge) 확정·[되돌리기]
+* `src/components/student-records/TransferRequestsTable.tsx` : 전출 신청 학생 표 — 유형·예정일(D-day)·확정일·가는 학교·부수·명단 유지 여부, [전학 처리](purge) 확정·[되돌리기]
+* `src/components/student-records/TransferConfirmedDateCell.tsx` : 전출 표 '확정일' 칸 (날짜 입력 + [저장] → setTransferConfirmedDate)
 * `src/components/student-records/AttendanceShortcutCards.tsx` : 학생출결 업무 바로가기 카드 (전교 출석부·결석계 보관함·체험학습 문서함)
 * `src/app/handover-write/page.tsx` : KIS 메신저 전용 인수인계 작성 창 (포털 레이아웃 없음, 기본=업무·비품 인수인계서 탭 선택 작성(`?tab=fixture`) / `type=receive` 업무 인수 확인 / `type=fixture-receive` 비품 인수 확인, /messenger-auth 자동 로그인 경유)
 * **`src/components/handover/messenger-write/`** : 메신저 작성 창 화면 (`HandoverWriteTabs` 업무/비품 탭 + 제출 여부 배지, `WriteWindowStatus` 공용 상태 화면, `DutyHandoverWriteView`, `DutyReceiveWriteView`, `FixtureHandoverWriteView`, `FixtureReceiveWriteView` — 웹앱 작성기·인수 확인 모달 재사용)
@@ -333,7 +335,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동, 작성 요청 팝업(triggerHandoverNotice: 미제출 대상만·수신자 지정)·인수 확인 요청 메신저 팝업(sendSuccessorConfirmReminder)
 * `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
-* `studentTransferService.ts` : 담임 '전출' 요청(status='transferred' 표시·학적 담당자 메신저 팝업), 전출 되돌리기, 전학 처리 확정
+* `studentTransferService.ts` : 담임 '전출' 신청(transferPending·유형·예정일·부수 저장, 학적 담당자 메신저 팝업), 확정일 기입(setTransferConfirmedDate), isRemovedFromRoster(확정일/예정일 다음 날부터 명단 제외, 예전 status='transferred'는 즉시 제외), D-day 계산, 전출 되돌리기, 전학 처리 확정
 * `homeroomClassService.ts` : 담임 학급 배정 및 학생 목록 서비스
 * `homeroomAttendanceSync.ts` : 출석부와 학부모 신청서 실시간 연동
 * `documentService.ts` : 전자결재 기안, 승인, 반려, 회수 라이프사이클

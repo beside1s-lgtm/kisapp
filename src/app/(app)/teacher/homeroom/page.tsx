@@ -1,5 +1,6 @@
 'use client';
 
+import { isRemovedFromRoster, todayYmd } from '@/lib/services/studentTransferService';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
@@ -423,6 +424,7 @@ export default function TeacherHomeroomApplyPage() {
   // 선택된 반에 속한 학생 목록 (유치원 및 초등 학년 모두 안전 매칭)
   const classStudents = useMemo(() => {
     if (!selectedClassKey) return [];
+    const rosterToday = todayYmd();
     const parts = selectedClassKey.split(/[-_\s]/).filter(Boolean);
     const targetGrade = parts[0] || '';
     const targetClass = parts[1] || '';
@@ -431,7 +433,8 @@ export default function TeacherHomeroomApplyPage() {
     const targetCNum = parseInt(targetClass.replace(/[^0-9]/g, ''), 10);
 
     return allStudents.filter(s => {
-      if (s.status === 'graduated' || s.status === 'transferred') return false;
+      // 전출 신청 학생은 예정일(확정일)까지 명단에 남는다 (출석은 전출하는 날까지 입력)
+      if (s.status === 'graduated' || isRemovedFromRoster(s, rosterToday)) return false;
       const sGrade = String(s.grade || '').trim();
       const sClass = String(s.classNum || '').trim();
 

@@ -4,13 +4,97 @@ import type { OrgStructure } from '@/lib/types';
 import { getOrgRecipients, sendMessengerPopup } from '@/lib/services/messengerService';
 
 /**
- * 담임 자리배치도 → '전출' 요청.
+ * 담임 자리배치도 → '전출' 신청 (전출 및 면제 안내, 교무기획부).
  *
- * - master_students/{id}.status 를 'transferred' 로 표시해 학급 명단(담임 출석부·자리배치도)에서만 뺀다.
- * - 스쿨버스 좌석 해제·방과후 수강 취소·계정 파기는 하지 않는다.
- *   학적 담당자가 [학생 계정 관리]에서 [전학 처리](purgeMasterStudent)로 확정한다.
+ * - 담임이 유형(전출/면제/기타)·전출 예정일·가는 학교·서류 신청 부수를 입력한다.
+ * - 출석은 전출하는 날까지 입력해야 하므로, 학생은 예정일(확정일이 있으면 확정일)까지 학급 명단에 남는다.
+ *   그 다음 날부터 담임 출석부·자리배치도 명단에서 빠진다 (isRemovedFromRoster).
+ * - 학적 담당자가 확정일을 기입하고 [전학 처리](purgeMasterStudent)로 스쿨버스 좌석 해제·방과후 취소·계정 정리를 확정한다.
+ * - 예전 방식으로 status='transferred' 가 된 학생은 그대로 '즉시 명단 제외'로 취급한다 (하위 호환).
  * - 학적 담당자에게 KIS 메신저 팝업으로 처리 요청을 보낸다 (발송 실패는 본 처리에 영향 없음).
  */
+
+export type TransferType = 'transfer' | 'exemption' | 'other';
+
+export const TRANSFER_TYPE_LABEL: Record<TransferType, string> = {
+  transfer: '전출',
+  exemption: '면제',
+  other: '기타',
+};
+
+export const TRANSFER_TYPE_HINT: Record<TransferType, string> = {
+  transfer: '한국 귀국 또는 재외한국학교로 전학',
+  exemption: '베트남·해외·한국의 국제학교로 전학',
+  other: '그 밖의 사유',
+};
+
+export interface TransferCopies {
+  /** 생활기록부 학부모 신청 부수 */
+  schoolRecord: number;
+  /** 건강기록부 학부모 신청 부수 */
+  healthRecord: number;
+  /** 재학증명서 학부모 신청 부수 */
+  enrollmentCert: number;
+}
+
+/** 전출 신청 필드를 가진 학생 (master_students 문서) */
+export type TransferInfoLike = {
+  status?: string | null;
+  transferPending?: boolean | null;
+  transferPlannedDate?: string | null;
+  transferConfirmedDate?: string | null;
+};
+
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+const pad = (n: number) => String(n).padStart(2, '0');
+/** 로컬 기준 오늘 (yyyy-MM-dd) */
+export function todayYmd(d = new Date()): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** 전출 신청(또는 예전 방식 전출 표시)이 걸린 학생인지 */
+export function isTransferPending(student?: TransferInfoLike | null): boolean {
+  if (!student) return false;
+  return String(student.status || '') === 'transferred' || student.transferPending === true;
+}
+
+/** 명단에서 빠지는 기준일: 확정일 우선, 없으면 예정일 */
+export function getTransferEffectiveDate(student?: TransferInfoLike | null): string {
+  return String(student?.transferConfirmedDate || student?.transferPlannedDate || '');
+}
+
+/**
+ * 학급 명단(담임 출석부·자리배치도)에서 뺄 학생인지.
+ * - 예전 방식(status='transferred'): 즉시 제외
+ * - 전출 신청: 기준일 당일까지는 명단 유지, 다음 날부터 제외
+ */
+export function isRemovedFromRoster(student?: TransferInfoLike | null, today = todayYmd()): boolean {
+  if (!student) return false;
+  if (String(student.status || '') === 'transferred') return true;
+  if (student.transferPending !== true) return false;
+  const eff = getTransferEffectiveDate(student);
+  return !!eff && eff < today;
+}
+
+/** 기준일까지 남은 날 (오늘이 기준일이면 0, 지났으면 음수, 날짜 없으면 null) */
+export function getTransferDday(student?: TransferInfoLike | null, today = todayYmd()): number | null {
+  const eff = getTransferEffectiveDate(student);
+  if (!YMD.test(eff)) return null;
+  const toUtc = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((toUtc(eff) - toUtc(today)) / 86400000);
+}
+
+/** 'D-3' / 'D-day' / 'D+2' */
+export function formatTransferDday(dday: number | null): string {
+  if (dday === null) return '';
+  if (dday === 0) return 'D-day';
+  return dday > 0 ? `D-${dday}` : `D+${-dday}`;
+}
+
+const clampCopies = (n: unknown) => Math.max(0, Math.min(20, Math.floor(Number(n) || 0)));
 
 const lc = (e?: string | null) => String(e || '').trim().toLowerCase();
 
@@ -55,6 +139,13 @@ export interface StudentTransferRequestInput {
   /** 예: '3-2' */
   gradeClass: string;
   requesterEmail?: string;
+  type: TransferType;
+  /** 전출 예정일 (yyyy-MM-dd) */
+  plannedDate: string;
+  /** 가는 학교(국가) */
+  destination?: string;
+  reason?: string;
+  copies?: Partial<TransferCopies>;
 }
 
 export interface StudentTransferRequestResult {
@@ -64,59 +155,129 @@ export interface StudentTransferRequestResult {
   notified: number;
 }
 
+async function resolveManagersOrSystem(db: ReturnType<typeof getDb>): Promise<string[]> {
+  const orgSnap = await getDoc(doc(db, 'settings', 'orgStructure'));
+  const managers = resolveTransferManagers(orgSnap.exists() ? (orgSnap.data() as OrgStructure) : null);
+  return managers.length > 0 ? managers : getOrgRecipients(['system']);
+}
+
 export async function requestStudentTransfer(input: StudentTransferRequestInput): Promise<StudentTransferRequestResult> {
   const { masterId, studentName, gradeClass } = input;
   if (!masterId) return { success: false, error: '통합 학생 계정을 찾지 못했습니다.', notified: 0 };
+  if (!YMD.test(String(input.plannedDate || ''))) {
+    return { success: false, error: '전출 예정일을 입력해 주세요.', notified: 0 };
+  }
+  const type: TransferType = input.type in TRANSFER_TYPE_LABEL ? input.type : 'transfer';
+  const typeLabel = TRANSFER_TYPE_LABEL[type];
+  const destination = String(input.destination || '').trim();
+  const reason = String(input.reason || '').trim();
+  const copies: TransferCopies = {
+    schoolRecord: clampCopies(input.copies?.schoolRecord),
+    healthRecord: clampCopies(input.copies?.healthRecord),
+    enrollmentCert: clampCopies(input.copies?.enrollmentCert),
+  };
 
   const db = getDb();
   const requesterEmail = lc(input.requesterEmail || auth.currentUser?.email);
   const requesterName = auth.currentUser?.displayName || requesterEmail || '담임';
+  let isEdit = false;
 
   try {
     const ref = doc(db, 'master_students', masterId);
     const snap = await getDoc(ref);
     if (!snap.exists()) return { success: false, error: '통합 학생 계정을 찾지 못했습니다.', notified: 0 };
-    const prevStatus = String(snap.data().status || '');
+    isEdit = snap.data().transferPending === true;
+    // 수정일 때 학적 담당자가 기입한 확정일은 그대로 둔다.
+    // 재학 상태(status)는 바꾸지 않는다: 예정일까지 학급 명단에 남아 출석을 입력할 수 있어야 한다.
     await updateDoc(ref, {
-      status: 'transferred',
-      transferPrevStatus: prevStatus && prevStatus !== 'transferred' ? prevStatus : (snap.data().transferPrevStatus || 'enrolled'),
+      transferPending: true,
+      transferType: type,
+      transferPlannedDate: input.plannedDate,
+      transferDestination: destination || null,
+      transferReason: reason || null,
+      transferCopies: copies,
       transferRequestedAt: serverTimestamp(),
       transferRequestedBy: requesterEmail || null,
       transferRequestedByName: requesterName,
       transferGradeClass: gradeClass || null,
     });
   } catch (e: any) {
-    return { success: false, error: e?.message || '전출 표시 저장 중 오류가 발생했습니다.', notified: 0 };
+    return { success: false, error: e?.message || '전출 신청 저장 중 오류가 발생했습니다.', notified: 0 };
   }
 
-  // 학적 담당자에게 처리 요청 (실패해도 전출 표시는 유지)
+  // 학적 담당자에게 처리 요청 (실패해도 신청은 유지)
   let notified = 0;
   try {
-    const orgSnap = await getDoc(doc(db, 'settings', 'orgStructure'));
-    let recipients = resolveTransferManagers(orgSnap.exists() ? (orgSnap.data() as OrgStructure) : null);
-    if (recipients.length === 0) recipients = await getOrgRecipients(['system']);
+    const recipients = await resolveManagersOrSystem(db);
+    const classLabel = gradeClass ? `${gradeClass.replace('-', '학년 ')}반 ` : '';
+    const copyText = `생기부 ${copies.schoolRecord}부·건기부 ${copies.healthRecord}부·재학증명서 ${copies.enrollmentCert}부`;
     notified = await sendMessengerPopup(recipients, {
-      title: `전출 처리 요청: ${gradeClass ? `${gradeClass.replace('-', '학년 ')}반 ` : ''}${studentName}`,
-      body: `${requesterName} 선생님이 ${studentName} 학생을 전출로 표시했습니다. 학급 명단에서는 빠졌습니다. [학생출결/전출] 화면에서 [전학 처리]로 스쿨버스 좌석 해제·방과후 수강 취소·계정 정리를 확정해 주세요.`,
+      title: `${typeLabel} 신청${isEdit ? ' 변경' : ''}: ${classLabel}${studentName} (예정일 ${input.plannedDate})`,
+      body: `${requesterName} 선생님이 ${studentName} 학생의 ${typeLabel}을 신청했습니다.${destination ? ` 가는 학교: ${destination}.` : ''} 학부모 신청 부수: ${copyText}. 학생은 예정일까지 학급 명단에 남습니다. [학생출결/전출] 화면에서 확정일을 기입하고 [전학 처리]로 확정해 주세요.`,
       link: `/teacher/student-records?student=${encodeURIComponent(masterId)}`,
       fromEmail: requesterEmail || undefined,
       fromName: requesterName,
       source: 'student_transfer',
     });
   } catch (e) {
-    console.warn('[studentTransferService] 전출 요청 메신저 발송 실패 (전출 표시는 유지):', e);
+    console.warn('[studentTransferService] 전출 신청 메신저 발송 실패 (신청은 유지):', e);
   }
 
   return { success: true, notified };
 }
 
-/** 전출 요청이 걸린 학생인지 (master_students.status === 'transferred') */
-export function isTransferPending(student?: { status?: string | null } | null): boolean {
-  return String(student?.status || '') === 'transferred';
+/**
+ * 학적 담당자: 전출 확정일 기입·변경 (null이면 지움).
+ * 확정일 다음 날부터 학급 명단에서 빠지며, 신청한 담임에게 알린다 (발송 실패는 본 처리에 영향 없음).
+ */
+export async function setTransferConfirmedDate(
+  masterId: string,
+  confirmedDate: string | null,
+  byEmailInput?: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!masterId) return { success: false, error: '통합 학생 계정을 찾지 못했습니다.' };
+  if (confirmedDate && !YMD.test(confirmedDate)) {
+    return { success: false, error: '확정일 형식이 올바르지 않습니다.' };
+  }
+  const db = getDb();
+  const byEmail = lc(byEmailInput || auth.currentUser?.email);
+  const byName = auth.currentUser?.displayName || byEmail || '담당자';
+  let requester = '';
+  let studentName = '';
+  try {
+    const ref = doc(db, 'master_students', masterId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return { success: false, error: '학생 계정이 없습니다.' };
+    const data = snap.data();
+    if (data.transferPending !== true) return { success: false, error: '전출 신청된 학생이 아닙니다.' };
+    requester = lc(data.transferRequestedBy);
+    studentName = String(data.nameKo || data.name || '');
+    await updateDoc(ref, {
+      transferConfirmedDate: confirmedDate || null,
+      transferConfirmedBy: confirmedDate ? byEmail || null : null,
+      transferConfirmedAt: serverTimestamp(),
+    });
+  } catch (e: any) {
+    return { success: false, error: e?.message || '확정일 저장 중 오류가 발생했습니다.' };
+  }
+
+  if (requester && requester !== byEmail) {
+    sendMessengerPopup([requester], {
+      title: confirmedDate ? `전출 확정일 안내: ${studentName} (${confirmedDate})` : `전출 확정일 취소: ${studentName}`,
+      body: confirmedDate
+        ? `${byName} 선생님이 ${studentName} 학생의 전출 확정일을 ${confirmedDate}로 정했습니다. 출석은 확정일까지 입력하고, 원서·생활기록부·건강기록부는 확정일 3일 전까지 담당자에게 인계해 주세요.`
+        : `${byName} 선생님이 ${studentName} 학생의 전출 확정일을 지웠습니다. 예정일 기준으로 다시 관리됩니다.`,
+      link: '/teacher/homeroom',
+      fromEmail: byEmail || undefined,
+      fromName: byName,
+      source: 'student_transfer_date',
+    }).catch((e) => console.warn('[studentTransferService] 확정일 알림 발송 실패:', e));
+  }
+  return { success: true };
 }
 
 /**
- * 전출 되돌리기: 전출 표시를 지우고 이전 재학 상태로 돌려 학급 명단에 다시 나타나게 한다.
+ * 전출 되돌리기: 전출 신청(또는 예전 방식 전출 표시)을 지워 학급 명단에 계속 남게 한다.
  * 요청했던 담임에게는 메신저 팝업으로 알린다 (발송 실패는 본 처리에 영향 없음).
  * 이미 [전학 처리](purge)로 계정이 파기된 학생은 되돌릴 수 없다.
  */
@@ -138,12 +299,22 @@ export async function cancelStudentTransfer(
       return { success: false, error: '학생 계정이 없습니다. 이미 [전학 처리]로 정리되었을 수 있습니다.' };
     }
     const data = snap.data();
-    if (data.status !== 'transferred') return { success: false, error: '전출 표시된 학생이 아닙니다.' };
+    if (!isTransferPending(data)) return { success: false, error: '전출 신청된 학생이 아닙니다.' };
     requester = lc(data.transferRequestedBy);
     studentName = String(data.nameKo || data.name || '');
     await updateDoc(ref, {
-      status: data.transferPrevStatus || 'enrolled',
+      // 예전 방식(status='transferred')만 이전 재학 상태로 돌린다. 전출 신청은 status 를 바꾸지 않았다.
+      ...(data.status === 'transferred' ? { status: data.transferPrevStatus || 'enrolled' } : {}),
       transferPrevStatus: deleteField(),
+      transferPending: deleteField(),
+      transferType: deleteField(),
+      transferPlannedDate: deleteField(),
+      transferConfirmedDate: deleteField(),
+      transferConfirmedBy: deleteField(),
+      transferConfirmedAt: deleteField(),
+      transferDestination: deleteField(),
+      transferReason: deleteField(),
+      transferCopies: deleteField(),
       transferRequestedAt: deleteField(),
       transferRequestedBy: deleteField(),
       transferRequestedByName: deleteField(),
@@ -157,10 +328,8 @@ export async function cancelStudentTransfer(
 
   // 요청했던 담임과 학적 담당자에게 취소 알림 (되돌린 본인 제외, 실패해도 되돌리기는 유지)
   (async () => {
-    const orgSnap = await getDoc(doc(db, 'settings', 'orgStructure'));
-    let managers = resolveTransferManagers(orgSnap.exists() ? (orgSnap.data() as OrgStructure) : null);
-    if (managers.length === 0) managers = await getOrgRecipients(['system']);
-    const body = `${byName} 선생님이 ${studentName} 학생의 전출 표시를 되돌렸습니다. 학급 명단에 다시 나타나며, 전학 처리는 하지 않아도 됩니다.`;
+    const managers = await resolveManagersOrSystem(db);
+    const body = `${byName} 선생님이 ${studentName} 학생의 전출 신청을 취소했습니다. 학급 명단에 그대로 남으며, 전학 처리는 하지 않아도 됩니다.`;
     const send = (to: string[], link: string, extra = '') => {
       const list = to.filter((e) => e && e !== byEmail);
       return list.length === 0
@@ -175,7 +344,7 @@ export async function cancelStudentTransfer(
           });
     };
     await send(managers.filter((e) => e !== requester), `/teacher/student-records?student=${encodeURIComponent(masterId)}`);
-    if (requester) await send([requester], '/teacher/homeroom', ' 자리배치도의 좌석은 다시 지정해 주세요.');
+    if (requester) await send([requester], '/teacher/homeroom', ' 명단에서 이미 빠졌던 경우 자리배치도 좌석을 다시 지정해 주세요.');
   })().catch((e) => console.warn('[studentTransferService] 전출 취소 알림 발송 실패:', e));
 
   return { success: true };
