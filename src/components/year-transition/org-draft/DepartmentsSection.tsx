@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Eraser, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchableUserSelect } from '@/components/settings-modal';
@@ -58,6 +58,28 @@ export function DepartmentsSection({ org, faculty, nameOf, leaving, update }: Pr
     setNewName('');
   };
 
+  /** 부장·부원 비우기 (부서 이름은 남김). ids 생략 시 전체 부서 */
+  const clearPeople = (ids?: string[]) =>
+    update((prev) => {
+      const target = new Set(ids || (prev.departments || []).map((d) => d.id));
+      const dmd = { ...(prev.deptMemberDuties || {}) };
+      target.forEach((id) => delete dmd[id]);
+      return {
+        ...prev,
+        deptMemberDuties: dmd,
+        departments: (prev.departments || []).map((d) =>
+          target.has(d.id) ? { ...d, headEmail: null, headName: null, memberEmails: [] } : d,
+        ),
+      };
+    });
+
+  const peopleCount = depts.reduce((n, d) => n + (d.headEmail ? 1 : 0) + (d.memberEmails || []).length, 0);
+
+  const clearAll = () => {
+    if (!confirm(`부서 ${depts.length}개의 부장·부원을 모두 비웁니다. 부서 이름은 남습니다. ([저장]을 누르기 전까지는 초안에 반영되지 않습니다) 계속할까요?`)) return;
+    clearPeople();
+  };
+
   const removeDept = (d: Department) => {
     if (!confirm(`차년도 조직도 초안에서 '${d.name}' 부서를 삭제할까요? (올해 조직도에는 영향 없음)`)) return;
     update((prev) => {
@@ -79,6 +101,16 @@ export function DepartmentsSection({ org, faculty, nameOf, leaving, update }: Pr
         />
         <Button size="sm" variant="outline" className="h-9 gap-1 text-xs font-bold shrink-0" onClick={addDept} disabled={!newName.trim()}>
           <Plus className="w-3.5 h-3.5" /> 부서 추가
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-9 gap-1 text-xs font-bold shrink-0 ml-auto text-destructive border-destructive/40 hover:bg-destructive/5 hover:text-destructive"
+          onClick={clearAll}
+          disabled={peopleCount === 0}
+          title="모든 부서의 부장·부원을 비웁니다 (부서 이름은 유지)"
+        >
+          <Eraser className="w-3.5 h-3.5" /> 전체 비우기
         </Button>
       </div>
       {depts.length === 0 && <p className="text-xs text-slate-500 py-4 text-center">부서가 없습니다.</p>}
@@ -109,7 +141,18 @@ export function DepartmentsSection({ org, faculty, nameOf, leaving, update }: Pr
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 ml-auto text-slate-500 hover:text-destructive"
+              className="h-9 gap-1 px-2 ml-auto text-xs font-bold text-slate-600 hover:text-destructive"
+              onClick={() => clearPeople([d.id])}
+              disabled={!d.headEmail && (d.memberEmails || []).length === 0}
+              title={`${d.name}의 부장·부원 비우기`}
+              aria-label={`${d.name} 부장·부원 비우기`}
+            >
+              <Eraser className="w-4 h-4" /> 비우기
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-slate-500 hover:text-destructive"
               onClick={() => removeDept(d)}
               aria-label={`${d.name} 부서 삭제`}
             >
