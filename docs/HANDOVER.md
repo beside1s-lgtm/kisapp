@@ -1,0 +1,102 @@
+# 작업 인수인계 (최종 갱신 2026-12-10 저녁)
+
+## 0. 다음 작업일에 먼저 할 일
+1. **메신저 수동 설치(마지막 1회):** 업데이트 기능이 없는 0.1.0을 쓰는 교직원 PC에는 최신 설치 파일(`KIS-Messenger-Setup-0.1.2.exe`)을 한 번 설치합니다. 그 뒤로는 자동 업데이트됩니다(아래 2-2).
+2. ~~메신저 연결 오류 재확인~~ → 12-09 해결 확인(아래 3). `route.ts` 에러 표시 개선분은 12-10 배포 완료.
+2-1. **스마트 앱 컨트롤 차단:** 서명 없는 설치 파일은 스마트 앱 컨트롤이 켜진 PC(주로 Win11 새로 설치)에서 설치가 차단됩니다. 노트북은 SAC를 끄고 설치했습니다. 막히는 교직원 PC가 많으면 Microsoft Store(MSIX, 개발자 등록 무료, 스토어가 서명) 배포를 검토합니다.
+3. **자동 업데이트 실동작 확인:** 운영 `latest.yml`이 이제 `version: 0.1.2`를 응답합니다(12-10 확인). 0.1.1이 설치된 PC를 켜서 15초 뒤 업데이트 안내가 뜨고 0.1.2로 바뀌는지 확인합니다. 아직 실제 업데이트 과정은 검증하지 못했습니다.
+4. **학년도 전환 준비 실사용 준비:** 교원 서비스 > 학년도 전환 준비에서 [학급·담임] 초안(담임·교과전담)을 저장하면 시설 차년도 담당이 채워집니다(아래 2-4). 2026학년 신학반 명부는 2027 진급용이 아니므로, 실제 2027 명부가 나오면 [학생 진급·반편성]에서 업로드해 확인합니다.
+5. **전출 기능 후속(아래 2-5):** 12-10 운영 테스트 때 보낸 전출 요청·되돌리기 메신저 팝업이 학적 담당자에게 도착했는지 확인합니다. 전학 처리 이력 보관, 기능 검색에 메뉴 추가가 필요한지 정합니다.
+
+---
+
+## 1. 2026-12-08 배포 내용
+- 커밋 `620a025`를 main에 푸시했습니다(`d929a0d..620a025`, 이전 미푸시 커밋 `48864cd` 포함). App Hosting이 소스에서 자동으로 빌드합니다.
+- 배포 전 `npx tsc --noEmit`은 오류 없이 통과했습니다.
+- 주요 내용
+  - 인수인계: 메신저용 작성 화면(`/handover-write`), 관리자 뷰 분리(`components/handover/admin/`), 마감 계산(`lib/handover/handoverDeadline.ts`), 후임자 알림(`handoverSuccessorNotify.ts`), 비품 인수인계 공지(`fixtureHandoverNoticeService.ts`)
+  - 업무: 완료 탭 제어(`DoneTasksControls.tsx`), 제출 현황 다이얼로그
+  - 담임 좌석표: 출결 선택(`SeatingAttendanceSelect.tsx`), 칭찬 모달
+  - 체육·버스·결재함·기안 폼 화면 개선
+
+## 2. 2026-12-09 작업 내용
+
+### 2-1. 메신저: 이름 더블클릭으로 쪽지 보내기
+- 조직도에서 이름을 마우스 왼쪽 버튼으로 더블클릭하면 쪽지 보내기 창이 열립니다. 이전에는 1:1 대화가 열렸습니다.
+- 1:1 대화는 우클릭 메뉴에서 열 수 있습니다. 체크박스를 더블클릭하면 아무 동작도 하지 않습니다.
+- 파일: `messenger/renderer/app.js` (`orgTree` dblclick 핸들러)
+
+### 2-2. 메신저 자동 업데이트 (electron-updater)
+- **구조**
+  - 메신저 쪽 `messenger/updater.js`: 시작 15초 후와 4시간마다 확인합니다. 새 버전은 백그라운드로 받은 뒤 [지금 다시 시작 / 나중에]를 묻고, [나중에]를 고르면 종료할 때 설치합니다. 트레이에 버전 표시와 [업데이트 확인]이 있습니다.
+  - 업데이트 주소(`messenger/package.json`의 `build.publish`): `https://app.cjwave.kr/api/messenger/update` (generic provider)
+  - 웹앱 쪽 `src/app/api/messenger/update/[file]/route.ts`: `latest.yml`은 직접 응답하고, `.exe`와 `.blockmap`은 Storage 다운로드 URL로 리디렉트합니다(Range 요청 지원). 허용하는 파일명은 정해진 형식만입니다.
+  - 파일 저장소: Firebase Storage `gs://studio-9153973571-7837c.firebasestorage.app/messenger-updates/`
+  - **버킷 이름 주의:** `appspot.com`이 아니라 `firebasestorage.app`입니다. `src/lib/server/firebaseAdmin.ts`의 `MAIN_STORAGE_BUCKET`, `getAdminBucket()`에 있습니다.
+  - 설치 파일 이름: `KIS-Messenger-Setup-<버전>.exe` (영문, 공백 없음)
+- **배포 방법** (`messenger` 폴더에서)
+  - `npm run release`: 패치 버전 +1, 빌드, Storage 업로드(`latest.yml`은 마지막에)
+  - `npm run release -- minor` 또는 `npm run release -- 0.3.0`
+  - 빌드 없이 다시 올리기: `npm run release -- --upload-only`
+  - 자격 증명은 루트 `.env`의 `FIREBASE_CLIENT_EMAIL`과 `FIREBASE_PRIVATE_KEY`를 씁니다.
+  - **주의:** 작업 폴더의 코드를 그대로 빌드합니다. 다른 편집기에서 작업 중인 `renderer/app.js` 수정(인수인계 복수 인수자 `targetSuccessorEmails` 조회)이 완성되기 전에 실행하면 그 수정도 함께 배포됩니다. 미완성 수정이 있으면 이번처럼 커밋 기준 별도 worktree에서 빌드한 뒤 `dist/`로 복사하고 `--upload-only`로 올립니다.
+- **배포 상태**
+  - 웹앱 커밋: `9febfee`(기능), `ee359b0`(버킷 이름 수정). main에 푸시했고 운영 반영을 확인했습니다.
+  - 메신저 v0.1.1을 업로드했습니다. 운영 `latest.yml`이 `version: 0.1.1`을 응답하고, 설치 파일 Range 다운로드는 206입니다.
+  - 0.1.1은 커밋 `9febfee` 기준으로 빌드했고, 다른 편집기의 미완성 인수인계 수정은 들어가지 않았습니다.
+  - 교직원 배포 링크: `https://app.cjwave.kr/api/messenger/update/KIS-Messenger-Setup-0.1.1.exe`
+  - 로컬 파일: `messenger/dist/KIS-Messenger-Setup-0.1.1.exe`
+- **한계**
+  - 기존 0.1.0에는 업데이트 기능이 없어 0.1.1은 수동 설치가 1회 필요합니다.
+  - 코드 서명이 없어 처음 설치할 때 SmartScreen 경고가 뜹니다. 자동 업데이트 동작에는 지장이 없습니다.
+
+### 2-3. ~~커밋하지 않고 남겨 둔 변경~~ → 12-10 모두 커밋·푸시·배포 완료 (아래 2-4)
+
+### 2-4. 2026-12-09 ~ 12-10 커밋·배포 (`ee359b0..945b0d8`)
+- **학년도 전환 준비** (`5ace2fd`, `d8208d7`, `5401ced`)
+  - 화면 `/admin/year-transition`: 메뉴는 교원 서비스 > 학년도 전환 준비. 통합 학생 계정 관리 권한자만 보입니다.
+  - 탭: 점검표 / 학급·담임 / 학생 진급·반편성 / 조직도 / 업무분장표·시설.
+  - 초안은 `settings/year_transition_{차년도}`(학급 수·담임·학년부장·교과전담·특별실 직접 지정), `_placements`(학생), `_org`(조직도)에 저장됩니다. 올해 데이터는 [학년도 전환] 실행 전까지 바뀌지 않습니다.
+  - [2027학년도로 전환]: 보관본(`_snapshot`, `_snapshot_students`) 저장 → 조직도·시설·학생 학적·학사일정·시스템 학년도 단계별 반영. 중단되면 이어서 실행하고, 보관본으로 되돌릴 수 있습니다.
+  - 진급·반편성: 신학반 명부(반별 시트) 업로드 → 이전학적+이름으로 학생 매칭, 가나다반 → 반 번호 맞추기, 전출예정 처리. [템플릿]으로 빈 양식을 받을 수 있습니다. 이름만으로는 매칭하지 않습니다.
+  - 교과전담은 [학급·담임] 탭에서 지정합니다([조직도] 탭에는 안내만). 시설 차년도 담당은 `lib/year-transition/facilityPlan.ts`가 계산합니다: 직접 지정 → 담임 초안(교실) → 시설 설정의 차년도 담당 → 교과전담(특별실) → 올해 유지(떠나는 교원이면 미정).
+  - 조직도 부서 관리의 '후임 설정'은 없앴고 '귀임 교원 지정'만 남겼습니다(업무는 차년도 업무분장표로 재배정하는 방식).
+  - 확인된 데이터 문제: 통합 학생 계정에 같은 반·번호 중복 의심 3건(이지민 2-2-22 / 2-3-21, 김윤아 2-4-8). 진급 전에 정리가 필요합니다.
+- **인수인계 차년도 업무분장표** (`c09d721`): 교무부장 총괄 관리 > 차년도 업무분장표 편집기, 분장표 기준 인수자(복수) 판정 공용화.
+- **스쿨버스·메신저** (`1d386e0`): 등교지도 회당 수당 단가, 근무 내역서(구 수불부) 서명 자동 날인, 메신저 복수 인수자 확인.
+- **메신저** (`cac2f88`, `fecd55a`, `945b0d8`): 토큰 발급 오류 코드·원인 안내, Fluent 2 기반 UI 리디자인, v0.1.2 릴리스(운영 `latest.yml` 0.1.2 확인).
+- **배포:** 12-10 `git push`(`ee359b0..5401ced`) 후 App Hosting 롤아웃을 `5401ced` 기준으로 만들어 반영했습니다(`/admin/year-transition` 200 확인). 배포 전 `npx tsc --noEmit` 통과. Firestore·Storage 규칙 변경은 없습니다.
+
+### 2-5. 2026-12-10 담임 '전출' 요청·되돌리기, 학생출결/전출 페이지 (`f9fb572`, `954a3c1`)
+- **흐름**
+  1. 담임이 자리배치 학생 팝업의 [오늘 출결] 드롭다운에서 '전출'을 고르면 확인 팝업이 뜹니다. [아니요]는 값을 바꾸지 않습니다.
+  2. [예]를 누르면 `master_students`에 `status: 'transferred'`와 함께 `transferPrevStatus`, `transferRequestedAt/By/ByName`, `transferGradeClass`를 저장합니다. 학급 명단(기존 `transferred` 제외 필터)에서 빠지고, 좌석은 비워집니다(자리배치는 담임이 저장해야 반영).
+  3. 학적 담당자에게 메신저 팝업을 보냅니다(source `student_transfer`, 링크 `/teacher/student-records?student={문서ID}`). 성공 토스트에 [되돌리기] 버튼이 있습니다.
+  4. 학적 담당자는 **교육활동 > 학생출결/전출**(`/teacher/student-records`, 접근: `canAccessAllClasses`)에서 [되돌리기] 또는 [전학 처리]를 합니다. [전학 처리]는 `purgeMasterStudent`(버스 좌석 해제·방과후 취소·계정 정리) 후 요청자에게 알립니다(`student_transfer_done`). [상세]는 시스템 관리자에게만 보이고 `/admin/students?student=`로 학생 상세를 엽니다(상세 화면에 전출 배너·[전출 되돌리기]).
+  5. 되돌리기(`cancelStudentTransfer`)는 이전 상태를 복원하고 전출 필드를 지운 뒤 담당자·요청자에게 알립니다(`student_transfer_cancel`, 되돌린 본인 제외).
+- **담당자 찾기:** `customDutyRoles`의 `student_admin` 권한 또는 이름에 학적/학생출결/출결 포함(방과후 제외) + 부서 업무 담당. 없으면 시스템 관리자.
+- **파일:** `lib/services/studentTransferService.ts`, `components/teacher/homeroom/seating/SeatingAttendanceSelect.tsx`·`PraiseModal.tsx`, `app/(app)/teacher/student-records/page.tsx`, `components/student-records/`(`TransferRequestsTable`, `AttendanceShortcutCards`), `app/(app)/admin/students/TransferPendingBanner.tsx`, 사이드바 메뉴(`layout/sidebar.tsx`).
+- **버그 수정(`954a3c1`):** `onMasterStudentsUpdate`가 주는 학생 객체는 통합 학생 문서 ID가 `studentId`에 있고 `id`는 비어 있습니다. 처음엔 `id`를 써서 [예]가 '통합 학생 계정 미연결'로 막혔고, `studentId || id`로 고쳤습니다. **새 코드에서도 문서 ID는 `studentId`를 먼저 쓸 것.**
+- **운영 검증(12-10, 배포 `954a3c1`):** 5학년 5반 김수연으로 [아니요] 유지 → [예](34→33명, 요청 목록 1건) → 학생출결/전출에서 되돌리기(요청 0건, 명단 34명 복귀)까지 정상. 학생은 원상태입니다.
+- **미확인·남은 일**
+  - 메신저 팝업이 담당자·요청자에게 실제 도착했는지 확인하지 못했습니다.
+  - [전학 처리](`purgeMasterStudent`)는 되돌릴 수 없어 운영에서 눌러 보지 않았습니다.
+  - 전학 처리 후 이력이 남지 않습니다. 필요하면 새 컬렉션 + Firestore 규칙 변경·배포가 필요합니다.
+  - 기능 검색(featureRegistry)·바로가기 목록에는 '학생출결/전출'을 넣지 않았습니다.
+
+## 3. 진행 중인 이슈: 다른 PC에서 메신저 연결 실패
+- **증상:** 다른 계정·다른 PC에서 [메신저 연결]을 누르면 "메신저 토큰 발급 중 오류가 발생했습니다."가 나옵니다. 웹앱 로그인은 정상입니다.
+- **오류 위치:** `src/app/api/messenger/token/route.ts`의 catch(500)
+- **추정 원인:** 운영(App Hosting)에는 서비스 계정 키가 없어 ADC로 동작합니다. 이때 `createCustomToken`이 IAM signBlob을 호출하는데, 실행 계정에 서명 권한이 없었던 것으로 보입니다. 로컬은 `.env` 키를 써서 정상입니다.
+- **조치:** 사용자가 `firebase-app-hosting-compute@studio-9153973571-7837c.iam.gserviceaccount.com`에 "서비스 계정 토큰 생성자" 역할을 부여했습니다(2026-12-08).
+- **결과:** 2026-12-09 다른 PC(노트북, 다른 환경)에서 메신저 0.1.1 설치 후 [메신저 연결] → **로그인 성공. 해결됨.**
+- **추가 조치(12-10 배포):** `route.ts` catch가 에러 코드(`code`, `detail`)와 원인 안내(API 꺼짐/서명 권한 없음/사용자 없음)를 응답합니다(`cac2f88`).
+- **재발 시 참고(과거 대응안)**
+  1. `route.ts` catch에서 `err.code`와 `err.message`를 응답이나 로그에 노출해 원인을 확인합니다.
+  2. IAM Credentials API(`iamcredentials.googleapis.com`)가 활성화되어 있는지 확인합니다.
+
+## 4. 참고
+- Firebase 프로젝트: `studio-9153973571-7837c` (`.firebaserc` default)
+- 웹앱 배포: `npx tsc --noEmit` 확인 후 `git push origin main`. 롤아웃이 자동으로 안 보이면 `npx firebase apphosting:rollouts:create studio --git-branch main --force --project studio-9153973571-7837c`로 푸시한 main을 배포합니다. 운영 주소는 `https://app.cjwave.kr`입니다.
+- 메신저 배포: 위 2-2 참고 (`npm run release`)
+- 이 문서(`docs/HANDOVER.md`)는 커밋하지 않고 작업 폴더에만 둡니다.
