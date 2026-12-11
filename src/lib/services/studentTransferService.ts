@@ -2,11 +2,17 @@ import { doc, getDoc, updateDoc, serverTimestamp, deleteField } from 'firebase/f
 import { getDb, auth } from '@/lib/firebase';
 import type { OrgStructure } from '@/lib/types';
 import { getOrgRecipients, sendMessengerPopup } from '@/lib/services/messengerService';
+import { requestTransferHealthRecord, closeTransferHealthRecordTask } from '@/lib/services/transferHealthRecordService';
+import { createTransferFollowup } from '@/lib/services/transferFollowupService';
+import { getTransferChecklist } from '@/lib/students/transferChecklist';
 
 /**
  * 담임 자리배치도 → '전출' 신청 (전출 및 면제 안내, 교무기획부).
  *
- * - 담임이 유형(전출/면제/기타)·전출 예정일·가는 학교·서류 신청 부수를 입력한다.
+ * - 담임이 유형(전출/면제/기타)·전출 예정일·가는 학교를 입력한다.
+ * - 담임은 담임 업무 상단 [전출 처리 진행] 체크리스트로 원서·생기부·건기부 준비와 인계를 관리하고 (transferChecklist),
+ *   다 마치면 [준비 완료 보내기]로 학적 담당자에게 알린다 (transferReadyAt) — transferChecklistService.ts
+ * - 신청과 동시에 보건교사에게 건강기록부 업로드를 요청한다 — transferHealthRecordService.ts
  * - 출석은 전출하는 날까지 입력해야 하므로, 학생은 예정일(확정일이 있으면 확정일)까지 학급 명단에 남는다.
  *   그 다음 날부터 담임 출석부·자리배치도 명단에서 빠진다 (isRemovedFromRoster).
  * - 학적 담당자가 확정일을 기입하고 [전학 처리](purgeMasterStudent)로 스쿨버스 좌석 해제·방과후 취소·계정 정리를 확정한다.
@@ -27,15 +33,6 @@ export const TRANSFER_TYPE_HINT: Record<TransferType, string> = {
   exemption: '베트남·해외·한국의 국제학교로 전학',
   other: '그 밖의 사유',
 };
-
-export interface TransferCopies {
-  /** 생활기록부 학부모 신청 부수 */
-  schoolRecord: number;
-  /** 건강기록부 학부모 신청 부수 */
-  healthRecord: number;
-  /** 재학증명서 학부모 신청 부수 */
-  enrollmentCert: number;
-}
 
 /** 전출 신청 필드를 가진 학생 (master_students 문서) */
 export type TransferInfoLike = {
@@ -94,9 +91,7 @@ export function formatTransferDday(dday: number | null): string {
   return dday > 0 ? `D-${dday}` : `D+${-dday}`;
 }
 
-const clampCopies = (n: unknown) => Math.max(0, Math.min(20, Math.floor(Number(n) || 0)));
-
-const lc = (e?: string | null) => String(e || '').trim().toLowerCase();
+export const lc = (e?: string | null) => String(e || '').trim().toLowerCase();
 
 /** 업무명이 '학생출결 및 학적' 담당 업무인지 (방과후 출결 제외) */
 function isStudentRecordDuty(name?: string | null): boolean {
@@ -145,7 +140,6 @@ export interface StudentTransferRequestInput {
   /** 가는 학교(국가) */
   destination?: string;
   reason?: string;
-  copies?: Partial<TransferCopies>;
 }
 
 export interface StudentTransferRequestResult {
@@ -155,7 +149,8 @@ export interface StudentTransferRequestResult {
   notified: number;
 }
 
-async function resolveManagersOrSystem(db: ReturnType<typeof getDb>): Promise<string[]> {
+/** 학적 담당자 (없으면 시스템 관리자) */
+export async function resolveManagersOrSystem(db: ReturnType<typeof getDb>): Promise<string[]> {
   const orgSnap = await getDoc(doc(db, 'settings', 'orgStructure'));
   const managers = resolveTransferManagers(orgSnap.exists() ? (orgSnap.data() as OrgStructure) : null);
   return managers.length > 0 ? managers : getOrgRecipients(['system']);
@@ -171,11 +166,6 @@ export async function requestStudentTransfer(input: StudentTransferRequestInput)
   const typeLabel = TRANSFER_TYPE_LABEL[type];
   const destination = String(input.destination || '').trim();
   const reason = String(input.reason || '').trim();
-  const copies: TransferCopies = {
-    schoolRecord: clampCopies(input.copies?.schoolRecord),
-    healthRecord: clampCopies(input.copies?.healthRecord),
-    enrollmentCert: clampCopies(input.copies?.enrollmentCert),
-  };
 
   const db = getDb();
   const requesterEmail = lc(input.requesterEmail || auth.currentUser?.email);
@@ -195,7 +185,6 @@ export async function requestStudentTransfer(input: StudentTransferRequestInput)
       transferPlannedDate: input.plannedDate,
       transferDestination: destination || null,
       transferReason: reason || null,
-      transferCopies: copies,
       transferRequestedAt: serverTimestamp(),
       transferRequestedBy: requesterEmail || null,
       transferRequestedByName: requesterName,
@@ -205,15 +194,19 @@ export async function requestStudentTransfer(input: StudentTransferRequestInput)
     return { success: false, error: e?.message || '전출 신청 저장 중 오류가 발생했습니다.', notified: 0 };
   }
 
+  // 보건교사에게 건강기록부 업로드 요청 (이미 진행 중이면 그대로, 실패해도 신청은 유지)
+  requestTransferHealthRecord(masterId, requesterEmail)
+    .then((r) => { if (!r.success) console.warn('[studentTransferService] 건강기록부 업로드 요청 실패:', r.error); })
+    .catch((e) => console.warn('[studentTransferService] 건강기록부 업로드 요청 실패:', e));
+
   // 학적 담당자에게 처리 요청 (실패해도 신청은 유지)
   let notified = 0;
   try {
     const recipients = await resolveManagersOrSystem(db);
     const classLabel = gradeClass ? `${gradeClass.replace('-', '학년 ')}반 ` : '';
-    const copyText = `생기부 ${copies.schoolRecord}부·건기부 ${copies.healthRecord}부·재학증명서 ${copies.enrollmentCert}부`;
     notified = await sendMessengerPopup(recipients, {
       title: `${typeLabel} 신청${isEdit ? ' 변경' : ''}: ${classLabel}${studentName} (예정일 ${input.plannedDate})`,
-      body: `${requesterName} 선생님이 ${studentName} 학생의 ${typeLabel}을 신청했습니다.${destination ? ` 가는 학교: ${destination}.` : ''} 학부모 신청 부수: ${copyText}. 학생은 예정일까지 학급 명단에 남습니다. [학생출결/전출] 화면에서 확정일을 기입하고 [전학 처리]로 확정해 주세요.`,
+      body: `${requesterName} 선생님이 ${studentName} 학생의 ${typeLabel}을 신청했습니다.${destination ? ` 가는 학교: ${destination}.` : ''} 학생은 예정일까지 학급 명단에 남습니다. [학생출결/전출] 화면에서 확정일을 기입해 주세요. 담임이 원서·생활기록부·건강기록부를 준비해 확정일 3일 전까지 인계하면 [전학 처리]로 확정합니다.`,
       link: `/teacher/student-records?student=${encodeURIComponent(masterId)}`,
       fromEmail: requesterEmail || undefined,
       fromName: requesterName,
@@ -292,6 +285,7 @@ export async function cancelStudentTransfer(
 
   let requester = '';
   let studentName = '';
+  let healthTaskId: string | null = null;
   try {
     const ref = doc(db, 'master_students', masterId);
     const snap = await getDoc(ref);
@@ -302,6 +296,7 @@ export async function cancelStudentTransfer(
     if (!isTransferPending(data)) return { success: false, error: '전출 신청된 학생이 아닙니다.' };
     requester = lc(data.transferRequestedBy);
     studentName = String(data.nameKo || data.name || '');
+    healthTaskId = data.transferHealthRecordTaskId || null;
     await updateDoc(ref, {
       // 예전 방식(status='transferred')만 이전 재학 상태로 돌린다. 전출 신청은 status 를 바꾸지 않았다.
       ...(data.status === 'transferred' ? { status: data.transferPrevStatus || 'enrolled' } : {}),
@@ -314,7 +309,12 @@ export async function cancelStudentTransfer(
       transferConfirmedAt: deleteField(),
       transferDestination: deleteField(),
       transferReason: deleteField(),
-      transferCopies: deleteField(),
+      transferChecklist: deleteField(),
+      transferChecklistUpdatedAt: deleteField(),
+      transferReadyAt: deleteField(),
+      transferReadyBy: deleteField(),
+      transferReadyByName: deleteField(),
+      transferHealthRecordTaskId: deleteField(),
       transferRequestedAt: deleteField(),
       transferRequestedBy: deleteField(),
       transferRequestedByName: deleteField(),
@@ -325,6 +325,9 @@ export async function cancelStudentTransfer(
   } catch (e: any) {
     return { success: false, error: e?.message || '전출 되돌리기 중 오류가 발생했습니다.' };
   }
+
+  // 보건교사 건강기록부 업로드 요청 마감 (팝업이 더 뜨지 않게)
+  closeTransferHealthRecordTask(healthTaskId);
 
   // 요청했던 담임과 학적 담당자에게 취소 알림 (되돌린 본인 제외, 실패해도 되돌리기는 유지)
   (async () => {
@@ -364,6 +367,39 @@ export async function confirmStudentTransfer(
   const byName = auth.currentUser?.displayName || byEmail || '담당자';
   const requester = lc(student.transferRequestedBy);
 
+  // 계정을 파기하기 전에: ① 담임의 '전출 후 확인' 기록을 남기고 ② 아직 올리지 않은 건강기록부 요청은 마감한다
+  let hasFollowup = false;
+  try {
+    const ms = await getDoc(doc(getDb(), 'master_students', key));
+    const m: any = ms.exists() ? ms.data() : {};
+    const type: TransferType = m.transferType in TRANSFER_TYPE_LABEL ? m.transferType : 'transfer';
+    if (ms.exists() && getTransferChecklist(type).some((g) => g.afterTransfer)) {
+      try {
+        await createTransferFollowup({
+          masterId: key,
+          studentName: String(m.nameKo || m.name || student.name || ''),
+          grade: String(m.grade ?? student.grade ?? ''),
+          classNum: String(m.classNum ?? student.classNum ?? ''),
+          transferType: type,
+          transferDate: String(m.transferConfirmedDate || m.transferPlannedDate || ''),
+          destination: m.transferDestination || null,
+          requestedBy: lc(m.transferRequestedBy) || null,
+          completedBy: byEmail || null,
+        });
+        hasFollowup = true;
+      } catch (e) {
+        console.warn('[studentTransferService] 전출 후 확인 기록 실패 (전학 처리는 계속):', e);
+      }
+    }
+    const taskId = m.transferHealthRecordTaskId;
+    if (taskId) {
+      const t = await getDoc(doc(getDb(), 'department_tasks', taskId));
+      if (t.exists() && t.data().status === 'active') await closeTransferHealthRecordTask(taskId);
+    }
+  } catch (e) {
+    console.warn('[studentTransferService] 건강기록부 요청 정리 실패 (전학 처리는 계속):', e);
+  }
+
   let result: { busSeatsReleased: number; enrollmentsRemoved: number };
   try {
     const { purgeMasterStudent } = await import('@/lib/services/masterStudentService');
@@ -380,7 +416,7 @@ export async function confirmStudentTransfer(
   if (requester && requester !== byEmail) {
     sendMessengerPopup([requester], {
       title: `전출 처리 완료: ${student.name || ''}`,
-      body: `${byName} 선생님이 ${student.name || ''} 학생의 전학 처리를 마쳤습니다. (스쿨버스 좌석 ${result.busSeatsReleased}석 반환, 방과후 ${result.enrollmentsRemoved}건 취소)`,
+      body: `${byName} 선생님이 ${student.name || ''} 학생의 전학 처리를 마쳤습니다. (스쿨버스 좌석 ${result.busSeatsReleased}석 반환, 방과후 ${result.enrollmentsRemoved}건 취소)${hasFollowup ? ' 담임 업무 상단 [전출 후 확인]에서 NEIS 학적이 남아 있는지 수시로 확인해 주세요.' : ''}`,
       link: '/teacher/homeroom',
       fromEmail: byEmail || undefined,
       fromName: byName,

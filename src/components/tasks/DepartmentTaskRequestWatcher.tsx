@@ -51,7 +51,8 @@ export function DepartmentTaskRequestWatcher() {
   const unread = useMemo(
     () =>
       tasks
-        .filter(t => isDepartmentTaskUnreadFor(t, myEmail))
+        // 전출 건강기록부 요청은 업로드 카드(TransferHealthRecordUploadWatcher)가 따로 띄운다
+        .filter(t => !t.transferHealthRecord && isDepartmentTaskUnreadFor(t, myEmail))
         .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')),
     [tasks, myEmail]
   );

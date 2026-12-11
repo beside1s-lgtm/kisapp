@@ -1,6 +1,7 @@
 'use client';
 
 import { isRemovedFromRoster, todayYmd } from '@/lib/services/studentTransferService';
+import { TransferProgressButton } from '@/components/teacher/homeroom/transfer/TransferProgressButton';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
@@ -929,6 +930,9 @@ export default function TeacherHomeroomApplyPage() {
               {formatClassLabel(selectedClassKey)}
             </Badge>
           )}
+          {selectedClassKey && (
+            <TransferProgressButton allStudents={allStudents} classKey={selectedClassKey} userEmail={user?.email || undefined} />
+          )}
         </div>
       } 
       contentClassName="px-1.5 sm:px-3 pb-1.5 sm:pb-3 pt-0 font-body flex flex-col"
@@ -1206,6 +1210,8 @@ export default function TeacherHomeroomApplyPage() {
             onCycleAttendanceStatus={cycleAttendanceStatus}
             onEditStudent={handleStartEditStudent}
             onBusUnassignRequest={setBusUnassignTarget}
+            classKey={selectedClassKey}
+            userEmail={user?.email || undefined}
           />
         </TabsContent>
         {/* 탭 3: 학급 관리 (칠판 알림장, 숙제 체크/프레젠테이션, 행동 관찰, 상담 일지, 월별 매트릭스, 학년 자료 공유) */}

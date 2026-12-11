@@ -34,7 +34,11 @@ export type MasterStudent = {
   transferConfirmedDate?: string | null;  // 전출 확정일 (yyyy-MM-dd, 학적 담당자 입력)
   transferDestination?: string | null;    // 가는 학교(국가)
   transferReason?: string | null;
-  transferCopies?: { schoolRecord?: number; healthRecord?: number; enrollmentCert?: number } | null;
+  transferChecklist?: Record<string, boolean> | null; // 담임 전출 처리 체크리스트 (항목 키 → 완료 여부)
+  transferReadyAt?: any; // 담임이 체크리스트를 마치고 [준비 완료]를 보낸 시각 (항목을 해제하면 지워짐)
+  transferReadyBy?: string | null;
+  transferReadyByName?: string | null;
+  transferHealthRecordTaskId?: string | null; // 보건교사 건강기록부 업로드 요청 업무(department_tasks) id
   siblingGroupId?: string | null; // 형제·자매 그룹 식별자 (가족 묶음)
 
   // [학적 이력 아카이브] 과거 학학년도별 학년/반/번호 아카이브 기록

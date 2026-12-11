@@ -321,9 +321,11 @@ function isTaskSubmittedByMe(task) {
 // 지금도 내가 처리해야 하는 업무인가: 대상자에 포함 + 미제출 + 마감(closed)·요청자 완료 확인 전
 // 웹앱 '나의 업무'에서 내 목록에서 숨긴 완료 업무 (hiddenBy) — 메신저 업무 탭에서도 제외
 const isHiddenByMe = (task) => (task.hiddenBy || []).some((e) => lc(e) === S.me.email);
+// 전출 건강기록부 요청: 보건교사 중 누구든 파일을 올리면 끝난 업무 (웹앱 transferHealthRecordService 와 같은 기준)
+const isHealthRecordUploaded = (task) => !!task.transferHealthRecord && Object.values(task.submissions || {}).some((x) => x?.fileUrl);
 function isTaskStillMine(task) {
   const assigned = (task.targetEmails || []).some((e) => lc(e) === S.me.email);
-  return assigned && task.status !== 'closed' && !task.requesterConfirmedAt && !isTaskSubmittedByMe(task);
+  return assigned && task.status !== 'closed' && !task.requesterConfirmedAt && !isTaskSubmittedByMe(task) && !isHealthRecordUploaded(task);
 }
 // 마감일 당일부터 '마감' (YYYY-MM-DD 문자열 비교)
 const isTaskDue = (task) => !!task.deadline && task.deadline <= ymdLocal(new Date());
@@ -736,8 +738,8 @@ async function submitWebTask(taskId, note, file = null) {
   if (fileUrl) { submission.fileUrl = fileUrl; submission.fileName = fileName || '첨부파일'; }
   const subs = { ...(task.submissions || {}), [S.me.email]: submission };
   const targets = [...new Set((task.targetEmails || []).map(lc).filter(Boolean))];
-  const allDone = task.category !== 'routine' && targets.length > 0 &&
-    targets.every((e) => subs[e] || Object.values(subs).some((x) => lc(x?.submitterEmail) === e));
+  const allDone = (task.transferHealthRecord && !!fileUrl) || (task.category !== 'routine' && targets.length > 0 &&
+    targets.every((e) => subs[e] || Object.values(subs).some((x) => lc(x?.submitterEmail) === e)));
   const updates = { submissions: subs, updatedAt: nowIso };
   if (allDone) { updates.status = 'completed'; updates.completedAt = task.completedAt || nowIso; }
   await setDoc(ref, updates, { merge: true });

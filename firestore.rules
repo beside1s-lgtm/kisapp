@@ -80,6 +80,10 @@ service cloud.firestore {
     match /deleted_master_students/{id} {
       allow read, write: if true;
     }
+    // 전출 후 확인: 학적 담당자 [전학 처리] 직전에 남기는 담임용 최소 기록 (transferFollowupService)
+    match /student_transfer_followups/{id} {
+      allow read, write: if true;
+    }
 
     // settings 컬렉션 보안 규칙
     match /settings/{settingId} {

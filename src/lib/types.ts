@@ -739,6 +739,8 @@ export interface DepartmentTask {
   driveTargetDeptName?: string;
   driveTargetTaskName?: string;
   submissions?: Record<string, TaskSubmission>;
+  /** 전출 학생 건강기록부 업로드 요청 (보건교사 대상) — 누구든 파일을 올리면 끝난 업무 */
+  transferHealthRecord?: { masterId: string; studentName: string; gradeClass?: string | null };
   category?: 'general' | 'event' | 'routine';
   routineConfig?: RoutineScheduleConfig;
   eventDetails?: {

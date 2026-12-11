@@ -121,7 +121,7 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
               <TableHead className="whitespace-nowrap">유형</TableHead>
               <TableHead className="whitespace-nowrap">예정일</TableHead>
               <TableHead className="whitespace-nowrap">확정일</TableHead>
-              <TableHead className="whitespace-nowrap">가는 학교 · 신청 부수</TableHead>
+              <TableHead className="whitespace-nowrap">가는 학교</TableHead>
               <TableHead className="whitespace-nowrap">신청한 선생님</TableHead>
               <TableHead className="whitespace-nowrap text-right">처리</TableHead>
             </TableRow>
@@ -133,7 +133,6 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
               const dday = legacy ? null : getTransferDday(s);
               const removed = isRemovedFromRoster(s);
               const typeKey = s.transferType || 'transfer';
-              const copies = s.transferCopies;
               const isHighlight = !!highlightId && (s.id === highlightId || s.studentId === highlightId);
               return (
                 <TableRow key={s.id || s.studentId} className={cn(isHighlight && 'bg-amber-50 ring-2 ring-inset ring-amber-300')}>
@@ -150,6 +149,14 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
                     >
                       {removed ? '명단 제외됨' : '명단 유지 중'}
                     </Badge>
+                    {s.transferReadyAt ? (
+                      <Badge
+                        className="ml-1 text-[10px] border px-1 py-0 whitespace-nowrap bg-blue-50 text-[#2471B2] border-blue-300 hover:bg-blue-50"
+                        title={`담임 ${s.transferReadyByName || ''} 선생님이 체크리스트를 마치고 서류 인계를 알렸습니다.`}
+                      >
+                        서류 준비 완료
+                      </Badge>
+                    ) : null}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {legacy ? (
@@ -187,11 +194,6 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
                   </TableCell>
                   <TableCell className="text-xs text-slate-700 max-w-[220px]">
                     <p className="truncate" title={s.transferDestination || ''}>{s.transferDestination || '-'}</p>
-                    {copies && (
-                      <p className="text-[11px] text-slate-500 whitespace-nowrap">
-                        생기부 {copies.schoolRecord ?? 0} · 건기부 {copies.healthRecord ?? 0} · 재학 {copies.enrollmentCert ?? 0}부
-                      </p>
-                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-slate-700 text-xs">
                     <p>{s.transferRequestedByName || s.transferRequestedBy || '-'}</p>

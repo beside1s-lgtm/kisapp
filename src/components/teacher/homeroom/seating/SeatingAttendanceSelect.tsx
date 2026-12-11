@@ -7,16 +7,9 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { ToastAction } from '@/components/ui/toast';
 import type { MasterStudent } from '@/lib/types/masterStudent';
-import {
-  requestStudentTransfer,
-  cancelStudentTransfer,
-  formatTransferDday,
-  getTransferDday,
-  TRANSFER_TYPE_LABEL,
-} from '@/lib/services/studentTransferService';
-import { TransferRequestDialog, type TransferRequestFormValue } from './TransferRequestDialog';
+import { formatTransferDday, getTransferDday, TRANSFER_TYPE_LABEL } from '@/lib/services/studentTransferService';
+import { useTransferRequestActions } from '../transfer/useTransferRequestActions';
 import {
   onHomeroomAttendanceUpdate,
   saveHomeroomAttendanceAndSync,
@@ -70,103 +63,17 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
   const gradeClass = useMemo(() => normalizeGradeClassKey(classKey), [classKey]);
   const [records, setRecords] = useState<HomeroomAttendanceRecord[]>([]);
   const [saving, setSaving] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [transferring, setTransferring] = useState(false);
 
+  const container = typeof document !== 'undefined' ? (document.fullscreenElement as HTMLElement) || undefined : undefined;
   const transferPending = student?.transferPending === true;
   const transferDday = transferPending ? getTransferDday(student) : null;
-  const transferInitial = useMemo<Partial<TransferRequestFormValue> | null>(
-    () =>
-      transferPending && student
-        ? {
-            type: student.transferType || 'transfer',
-            plannedDate: student.transferPlannedDate || '',
-            destination: student.transferDestination || '',
-            reason: student.transferReason || '',
-            copies: {
-              schoolRecord: student.transferCopies?.schoolRecord ?? 1,
-              healthRecord: student.transferCopies?.healthRecord ?? 1,
-              enrollmentCert: student.transferCopies?.enrollmentCert ?? 0,
-            },
-          }
-        : null,
-    [transferPending, student]
-  );
-
-  const handleCancelTransfer = async () => {
-    if (!masterId || transferring) return;
-    setTransferring(true);
-    try {
-      const res = await cancelStudentTransfer(masterId, userEmail);
-      toast(
-        res.success
-          ? { title: '전출 신청 취소 완료', description: `${studentName} 학생의 전출 신청을 취소했습니다. 학적 담당자에게 알림이 갑니다.` }
-          : { variant: 'destructive', title: '전출 신청 취소 실패', description: res.error }
-      );
-    } finally {
-      setTransferring(false);
-    }
-  };
-
-  const handleSubmitTransfer = async (value: TransferRequestFormValue) => {
-    if (transferring) return;
-    if (!masterId) {
-      toast({ variant: 'destructive', title: '전출 신청 불가', description: '통합 학생 계정이 연결되지 않은 학생입니다. 학생 계정 관리에서 처리해 주세요.' });
-      setTransferOpen(false);
-      return;
-    }
-    const wasPending = transferPending;
-    setTransferring(true);
-    try {
-      const res = await requestStudentTransfer({
-        masterId,
-        studentName,
-        gradeClass,
-        requesterEmail: userEmail,
-        type: value.type,
-        plannedDate: value.plannedDate,
-        destination: value.destination,
-        reason: value.reason,
-        copies: value.copies,
-      });
-      if (!res.success) {
-        toast({ variant: 'destructive', title: '전출 신청 실패', description: res.error || '저장 중 오류가 발생했습니다.' });
-        return;
-      }
-      const typeLabel = TRANSFER_TYPE_LABEL[value.type];
-      toast({
-        title: wasPending ? `${typeLabel} 신청 수정 완료` : `${typeLabel} 신청 완료`,
-        description:
-          (res.notified > 0
-            ? `학적 담당자 ${res.notified}명에게 알렸습니다. `
-            : '담당자에게 알리지 못했으니 학적 담당자에게 직접 알려 주세요. ') +
-          `${studentName} 학생은 ${value.plannedDate}까지 학급 명단에 남습니다.`,
-        ...(wasPending
-          ? {}
-          : {
-              action: (
-                <ToastAction
-                  altText="전출 신청 취소"
-                  onClick={async () => {
-                    const undo = await cancelStudentTransfer(masterId, userEmail);
-                    toast(
-                      undo.success
-                        ? { title: '전출 신청 취소 완료', description: `${studentName} 학생의 전출 신청을 취소했습니다.` }
-                        : { variant: 'destructive', title: '전출 신청 취소 실패', description: undo.error }
-                    );
-                  }}
-                >
-                  취소
-                </ToastAction>
-              ),
-            }),
-      });
-      setTransferOpen(false);
-      onTransferred?.();
-    } finally {
-      setTransferring(false);
-    }
-  };
+  const transferTarget = { masterId, studentName, student };
+  const { transferring, openRequest, cancelRequest, dialog: transferDialog } = useTransferRequestActions({
+    classKey,
+    userEmail,
+    container,
+    onSubmitted: onTransferred,
+  });
 
   useEffect(() => {
     if (!gradeClass) return;
@@ -206,8 +113,6 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
     }
   };
 
-  const container = typeof document !== 'undefined' ? (document.fullscreenElement as HTMLElement) || undefined : undefined;
-
   return (
     <div className="flex items-center gap-1 shrink-0" title="오늘 출결 (출석부·스쿨버스 자동 반영)">
       {(saving || transferring) && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />}
@@ -224,11 +129,11 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
         onValueChange={(v) => {
           // '전출'은 선택만으로 바뀌지 않는다: 신청 입력창만 연다 (Select 값은 current 그대로 유지)
           if (v === TRANSFER_VALUE) {
-            setTransferOpen(true);
+            openRequest(transferTarget);
             return;
           }
           if (v === TRANSFER_CANCEL_VALUE) {
-            handleCancelTransfer();
+            cancelRequest(transferTarget);
             return;
           }
           handleChange(v as HomeroomAttendanceStatus);
@@ -262,15 +167,7 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
         </SelectContent>
       </Select>
 
-      <TransferRequestDialog
-        open={transferOpen}
-        onOpenChange={setTransferOpen}
-        studentName={studentName}
-        initial={transferInitial}
-        submitting={transferring}
-        onSubmit={handleSubmitTransfer}
-        container={container}
-      />
+      {transferDialog}
     </div>
   );
 };

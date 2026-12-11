@@ -2,15 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { addDays, format } from 'date-fns';
-import { AlertTriangle, Loader2 } from 'lucide-react';
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
-import {
-  AlertDialogCancel,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { AlertTriangle, ClipboardList, Loader2 } from 'lucide-react';
+// 자리배치도 학생 팝업(ui/dialog = @radix-ui/react-dialog) 안에서 열리므로 같은 패키지를 써야 한다.
+// AlertDialog는 다른 버전의 focus-scope를 따로 들고 있어 바깥 팝업이 포커스를 빼앗아 입력이 막힌다.
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +13,6 @@ import { cn } from '@/lib/utils';
 import {
   TRANSFER_TYPE_HINT,
   TRANSFER_TYPE_LABEL,
-  type TransferCopies,
   type TransferType,
 } from '@/lib/services/studentTransferService';
 
@@ -27,7 +21,6 @@ export interface TransferRequestFormValue {
   plannedDate: string;
   destination: string;
   reason: string;
-  copies: TransferCopies;
 }
 
 interface Props {
@@ -44,18 +37,11 @@ interface Props {
 
 const TYPES: TransferType[] = ['transfer', 'exemption', 'other'];
 
-const COPY_FIELDS: { key: keyof TransferCopies; label: string }[] = [
-  { key: 'schoolRecord', label: '생활기록부' },
-  { key: 'healthRecord', label: '건강기록부' },
-  { key: 'enrollmentCert', label: '재학증명서' },
-];
-
 const defaultValue = (): TransferRequestFormValue => ({
   type: 'transfer',
   plannedDate: '',
   destination: '',
   reason: '',
-  copies: { schoolRecord: 1, healthRecord: 1, enrollmentCert: 0 },
 });
 
 /**
@@ -75,7 +61,6 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
     setForm({
       ...base,
       ...(initial || {}),
-      copies: { ...base.copies, ...(initial?.copies || {}) },
       destination: initial?.destination || '',
       reason: initial?.reason || '',
     } as TransferRequestFormValue);
@@ -102,25 +87,23 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
     onSubmit(form);
   };
 
-  const setCopy = (key: keyof TransferCopies, raw: string) => {
-    const n = Math.max(0, Math.min(20, Math.floor(Number(raw) || 0)));
-    setForm((f) => ({ ...f, copies: { ...f.copies, [key]: n } }));
-  };
-
   return (
-    <AlertDialogPrimitive.Root open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <AlertDialogPrimitive.Portal container={container}>
-        <AlertDialogPrimitive.Overlay className="fixed inset-0 z-[100000] bg-black/60" />
-        <AlertDialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[100000] w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 sm:p-6 shadow-lg">
+    <DialogPrimitive.Root open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
+      <DialogPrimitive.Portal container={container}>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100000] bg-black/60" />
+        <DialogPrimitive.Content
+          // 입력 중 바깥을 눌러 닫히지 않게 (기존 확인창과 같은 동작)
+          onInteractOutside={(e) => e.preventDefault()}
+          className="fixed left-1/2 top-1/2 z-[100000] w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 sm:p-6 shadow-lg">
           <form onSubmit={handleSubmit} className="grid gap-4">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-base">
+            <div className="flex flex-col space-y-2 text-center sm:text-left">
+              <DialogPrimitive.Title className="text-base font-semibold">
                 {studentName} 학생 {isEdit ? '전출 신청 수정' : '전출 신청'}
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-slate-600 break-keep">
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Description className="text-xs text-slate-600 break-keep">
                 학적 담당자에게 신청이 전달됩니다. 학생은 <b className="text-slate-800">예정일까지 학급 명단에 남으니</b> 출석은 전출하는 날까지 입력해 주세요.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
+              </DialogPrimitive.Description>
+            </div>
 
             {/* 유형 */}
             <div className="space-y-1.5">
@@ -206,43 +189,34 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
               />
             </div>
 
-            {/* 신청 부수 */}
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold text-slate-700">학부모 신청 부수</p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {COPY_FIELDS.map(({ key, label }) => (
-                  <label key={key} className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-slate-50 p-2">
-                    <span className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">{label}</span>
-                    <span className="flex items-center gap-1">
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={20}
-                        value={form.copies[key]}
-                        onChange={(e) => setCopy(key, e.target.value)}
-                        className="h-9 w-full min-w-0 bg-white text-center"
-                      />
-                      <span className="text-xs text-slate-500 shrink-0">부</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
+            {/* 신청 후 할 일 안내 */}
+            <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-1.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#2471B2]">
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                신청 후 담임이 할 일
+              </p>
+              <ol className="list-decimal pl-5 space-y-0.5 text-[11px] text-slate-700 break-keep">
+                <li>학부모와 전출/면제 원서 작성 (전출 7일 전까지 학교 방문), 행정실·도서실 확인 후 원서 받기</li>
+                <li>생활기록부 모든 내용 입력 후 단면 출력, 보건실에서 건강기록부 원본 받기 (각각 학부모 신청 부수 +1부)</li>
+                <li>원서·생활기록부·건강기록부를 확정일 3일 전까지 학적 담당자에게 인계하고 [준비 완료 보내기]</li>
+              </ol>
               <p className="text-[11px] text-slate-500 break-keep">
-                생활기록부·건강기록부는 담당자에게 신청 부수보다 1부 더 출력해 제출합니다.
+                신청하면 담임 업무 상단 학년·반 옆에 <b className="text-slate-700">[전출 처리 진행]</b> 버튼이 생깁니다. 누르면 단계별 체크리스트가 열리고, 다 마치면 거기서 학적 담당자에게 준비 완료를 보냅니다.
               </p>
             </div>
 
-            <AlertDialogFooter>
-              <AlertDialogCancel type="button" disabled={submitting} className="min-h-11 sm:min-h-10">취소</AlertDialogCancel>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)} className="min-h-11 sm:min-h-10">
+                취소
+              </Button>
               <Button type="submit" disabled={submitting} className="min-h-11 sm:min-h-10">
                 {submitting && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
                 {submitting ? '보내는 중…' : isEdit ? '수정 내용 보내기' : '전출 신청'}
               </Button>
-            </AlertDialogFooter>
+            </div>
           </form>
-        </AlertDialogPrimitive.Content>
-      </AlertDialogPrimitive.Portal>
-    </AlertDialogPrimitive.Root>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

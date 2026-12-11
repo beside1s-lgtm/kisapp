@@ -6,13 +6,18 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { HomeroomAttendanceStatus } from '@/lib/services/homeroomAttendanceSync';
 import type { DayOfWeek } from '@/lib/kisbus/types';
 import { formatTransferDday, getTransferDday, TRANSFER_TYPE_LABEL } from '@/lib/services/studentTransferService';
+import { useTransferRequestActions } from '@/components/teacher/homeroom/transfer/useTransferRequestActions';
+
+/** '오늘 출결' 드롭다운의 전출 메뉴 값 (출결 상태가 아니라 동작) */
+const TRANSFER_VALUE = '__TRANSFER__';
+const TRANSFER_CANCEL_VALUE = '__TRANSFER_CANCEL__';
 
 /** 전출 신청 학생 배지 (예정일까지 명단에 남는 동안 표시) */
 function TransferDdayBadge({ student }: { student: MasterStudent }) {
@@ -52,6 +57,10 @@ export interface HomeroomAttendanceTabProps {
     routeId: string;
     busNo: string;
   }) => void;
+  /** 선택한 학급 키 (전출 신청용) */
+  classKey?: string;
+  /** 로그인한 담임 이메일 (전출 신청자) */
+  userEmail?: string;
 }
 
 export function HomeroomAttendanceTab({
@@ -63,7 +72,14 @@ export function HomeroomAttendanceTab({
   onCycleAttendanceStatus,
   onEditStudent,
   onBusUnassignRequest,
+  classKey = '',
+  userEmail,
 }: HomeroomAttendanceTabProps) {
+  const { transferring, openRequest, cancelRequest, dialog: transferDialog } = useTransferRequestActions({
+    classKey,
+    userEmail,
+  });
+
   return (
     <Card className="flex-1 min-h-0 flex flex-col rounded-xl border border-slate-200/80 shadow-xs bg-white">
       <CardContent className="flex-1 min-h-0 p-0 relative">
@@ -254,7 +270,14 @@ export function HomeroomAttendanceTab({
                         <div className="flex items-center gap-1.5">
                           <Select
                             value={currentStatus}
-                            onValueChange={(val: HomeroomAttendanceStatus) => onAttendanceChange(student, val)}
+                            onValueChange={(val: string) => {
+                              const target = { masterId: sId || undefined, studentName: student.name || '', student };
+                              // 전출 항목은 출결 값을 바꾸지 않고 신청 입력창만 연다
+                              if (val === TRANSFER_VALUE) return openRequest(target);
+                              if (val === TRANSFER_CANCEL_VALUE) return void cancelRequest(target);
+                              onAttendanceChange(student, val as HomeroomAttendanceStatus);
+                            }}
+                            disabled={transferring}
                           >
                             <SelectTrigger
                               className={cn(
@@ -280,6 +303,15 @@ export function HomeroomAttendanceTab({
                               <SelectItem value="INDIVIDUAL_DISMISSAL" className="text-xs font-bold text-purple-700">
                                 개별하교
                               </SelectItem>
+                              <SelectSeparator />
+                              <SelectItem value={TRANSFER_VALUE} className="text-xs font-bold text-slate-600">
+                                {student.transferPending === true ? '전출 신청 수정' : '전출 신청'}
+                              </SelectItem>
+                              {student.transferPending === true && (
+                                <SelectItem value={TRANSFER_CANCEL_VALUE} className="text-xs font-bold text-rose-700">
+                                  전출 신청 취소
+                                </SelectItem>
+                              )}
                             </SelectContent>
                           </Select>
 
@@ -419,6 +451,7 @@ export function HomeroomAttendanceTab({
             </TableBody>
           </Table>
         </div>
+        {transferDialog}
       </CardContent>
     </Card>
   );
