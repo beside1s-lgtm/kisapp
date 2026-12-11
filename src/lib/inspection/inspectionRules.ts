@@ -15,7 +15,10 @@ export const PHOTO_REQUIRED_AMOUNT = 2_000_000;
 /** 검수 사진은 한 장(A4 1쪽)에 모아 출력 — 최대 장수 */
 export const MAX_INSPECTION_PHOTOS = 12;
 /** 영수증 사진 최대 장수 (영수증 서식 1쪽) */
-export const MAX_RECEIPT_PHOTOS = 4;
+export const MAX_RECEIPT_PHOTOS = 6;
+/** 사진 1장 최대 용량(MB) — 올린 뒤 자동으로 줄여 저장 */
+export const MAX_PHOTO_MB = 20;
+export const PHOTO_LIMIT_HINT = `사진 1장 ${MAX_PHOTO_MB}MB까지 (JPG·PNG, 자동으로 줄여 올림)`;
 
 export const PAYMENT_METHODS = ['학교카드', '개인카드(현금 등)'] as const;
 export const UNIT_SUGGESTIONS = ['개', 'EA', 'SET', '박스', '권', '대', 'ream', '세트', '장', '팩'];
@@ -99,9 +102,9 @@ export function photoGridLayout(count: number): { cols: number; rows: number } {
 
 /** 영수증 사진 배치 (영수증은 대개 세로형) */
 export function receiptGridLayout(count: number): { cols: number; rows: number } {
-  if (count <= 1) return { cols: 1, rows: 1 };
-  if (count === 2) return { cols: 2, rows: 1 };
-  return { cols: 2, rows: 2 };
+  // 휴대폰 주문내역 캡처(세로형)는 한 줄에 나란히 — 4장까지 1줄, 5~6장은 3열 2줄
+  if (count <= 4) return { cols: Math.max(1, count), rows: 1 };
+  return { cols: 3, rows: 2 };
 }
 
 export type InspectionErrors = Record<string, string>;

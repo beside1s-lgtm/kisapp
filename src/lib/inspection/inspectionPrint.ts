@@ -162,52 +162,56 @@ function inspectionReportPage(input: InspectionPrintInput): string {
 
 function receiptPage(input: InspectionPrintInput): string {
   const { data } = input;
-  const payments = data.payments.length > 0 ? data.payments : [];
+  const payments = data.payments;
   const payTotal = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  const tableH = 8 * (payments.length + 2) + 2;
-  const headH = 15;
-  const areaH = SHEET_INNER_H - headH - tableH - 2;
+  // 명의자 칸은 이름·계좌 등 여러 줄 가능 — 줄 수만큼 행 높이 계산
+  const rowLines = payments.map((p) => Math.max(1, String(p.holder || '').split('\n').length));
+  const tableH = 9 + rowLines.reduce((s, n) => s + Math.max(9, 5 * n + 3), 0) + 9;
+  const titleH = 16;
+  const noteH = 7;
+  const areaH = SHEET_INNER_H - titleH - noteH - tableH - 4;
 
   let area = `<div style="height:${areaH}mm;display:flex;align-items:center;justify-content:center;">
     <span class="insp-guide">(영수증 부착)</span></div>`;
   const photos = data.receiptMode === 'photo' ? data.receiptPhotos.filter((p) => safeSrc(p.url)) : [];
   if (photos.length > 0) {
     const { cols, rows } = receiptGridLayout(photos.length);
-    const cellH = (areaH - 4) / rows;
+    const cellH = (areaH - 6) / rows;
     const cells = photos
       .map(
         (p) => `<div style="height:${cellH}mm;display:flex;align-items:center;justify-content:center;padding:1.5mm;">
           <img class="insp-cell-img" src="${safeSrc(p.url)}" style="max-height:${cellH - 3}mm;" alt="영수증" /></div>`
       )
       .join('');
-    area = `<div style="height:${areaH}mm;padding:2mm;display:grid;grid-template-columns:repeat(${cols},1fr);align-content:center;">${cells}</div>`;
+    area = `<div style="height:${areaH}mm;padding:3mm 2mm;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));align-content:start;">${cells}</div>`;
   }
 
   const payRows = payments
     .map(
       (p) => `<tr>
-      <td style="${TD}text-align:center;">${esc(p.method)}</td>
-      <td style="${TD}">${esc(p.holder)}</td>
-      <td style="${TD}text-align:right;">${esc(formatVnd(p.amount))}</td>
+      <td style="${TD}text-align:center;font-size:11pt;">${esc(p.method)}</td>
+      <td style="${TD}text-align:center;font-size:11pt;white-space:pre-line;line-height:1.3;">${esc(p.holder)}</td>
+      <td style="${TD}text-align:center;font-size:11pt;">${esc(formatVnd(p.amount))}</td>
     </tr>`
     )
     .join('');
 
   return `<div class="insp-sheet insp-fixed">
-    <div style="${B}display:flex;flex-direction:column;height:${SHEET_INNER_H}mm;">
-      <div class="insp-head" style="height:${headH}mm;"><span class="t">영수증</span><span class="note">※ 품의서 출력 후 함께 제출</span></div>
-      ${area}
-      <table style="${TABLE}border-left:0;border-right:0;border-bottom:0;">
+    <div style="${B}display:flex;flex-direction:column;height:${SHEET_INNER_H}mm;padding:0 3mm;">
+      <div style="height:${titleH}mm;display:flex;align-items:center;justify-content:center;font-size:20pt;font-weight:800;letter-spacing:0.6em;text-indent:0.6em;">영수증</div>
+      <div style="height:${noteH}mm;font-size:10.5pt;">※ 품의서 출력 후 함께 제출</div>
+      <table style="${TABLE}">
         <colgroup><col style="width:28%" /><col style="width:47%" /><col style="width:25%" /></colgroup>
-        <thead><tr><th style="${TH}">카드종류</th><th style="${TH}">카드 명의자(입금자)</th><th style="${TH}">사용액</th></tr></thead>
+        <thead><tr><th style="${TH}font-size:11pt;">카드종류</th><th style="${TH}font-size:11pt;">카드 명의자(입금자)</th><th style="${TH}font-size:11pt;">사용액</th></tr></thead>
         <tbody>
           ${payRows}
           <tr>
-            <td colspan="2" style="${TD}text-align:center;font-weight:700;letter-spacing:1em;text-indent:1em;">계</td>
-            <td style="${TD}text-align:right;font-weight:700;">${esc(formatVnd(payTotal))}</td>
+            <td colspan="2" style="${TD}text-align:center;font-size:11pt;">계</td>
+            <td style="${TD}text-align:center;font-size:11pt;">${esc(formatVnd(payTotal))}</td>
           </tr>
         </tbody>
       </table>
+      ${area}
     </div>
   </div>`;
 }

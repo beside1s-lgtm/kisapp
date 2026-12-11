@@ -11,7 +11,7 @@ import { getOrgStructure } from '@/lib/services/settingsService';
 import { getUserProfileByEmail } from '@/lib/services/userService';
 import type { ApprovalDoc, ApprovalDocPayload, UserProfile } from '@/lib/types';
 import type { InspectionData, InspectionPhoto } from '@/lib/types/inspection';
-import { computeTotals, formatVnd, newId } from '@/lib/inspection/inspectionRules';
+import { computeTotals, formatVnd, MAX_PHOTO_MB, newId } from '@/lib/inspection/inspectionRules';
 
 const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
@@ -35,7 +35,12 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 /** 긴 변 1600px, JPEG 82%로 축소 (휴대폰 원본 5~10MB → 300~500KB) */
 async function compressToJpeg(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('사진 파일만 올릴 수 있습니다.');
-  const img = await loadImage(file);
+  if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+    throw new Error(`${file.name} — ${(file.size / 1024 / 1024).toFixed(0)}MB. 사진 1장은 ${MAX_PHOTO_MB}MB까지 올릴 수 있습니다.`);
+  }
+  const img = await loadImage(file).catch(() => {
+    throw new Error(`${file.name} — 열 수 없는 사진입니다. JPG·PNG로 저장해 다시 올려 주세요.`);
+  });
   const scale = Math.min(1, MAX_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -124,7 +129,12 @@ export async function submitInspection(params: {
       },
     ],
   };
-  return createDocument(payload, profile.uid, profile);
+  // createDocument는 학부모 서명(parentSignature)을 우선하므로, 검수자 서명은 교직원 서명으로 고정한다
+  return createDocument(
+    { ...payload, _overrideRequesterSignature: profile.signature || '' } as ApprovalDocPayload,
+    profile.uid,
+    profile
+  );
 }
 
 const toIso = (v: any): string | null => {

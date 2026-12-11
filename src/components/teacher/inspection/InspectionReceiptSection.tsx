@@ -5,6 +5,7 @@ import { ImagePlus, Plus, Square, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { InspectionData, InspectionPayment, InspectionReceiptMode } from '@/lib/types/inspection';
 import {
@@ -12,6 +13,7 @@ import {
   formatVnd,
   MAX_RECEIPT_PHOTOS,
   parseAmount,
+  PHOTO_LIMIT_HINT,
   PAYMENT_METHODS,
   type InspectionErrors,
 } from '@/lib/inspection/inspectionRules';
@@ -89,6 +91,7 @@ export function InspectionReceiptSection({
               />
             )}
           </div>
+          <p className="mt-1.5 text-xs text-slate-500">{PHOTO_LIMIT_HINT}</p>
           <FieldError message={errors.receiptPhotos} />
         </div>
       ) : (
@@ -135,14 +138,15 @@ export function InspectionReceiptSection({
                 </div>
                 <div className="col-span-5 sm:col-span-1 sm:order-2">
                   <Label htmlFor={`insp-payment-${p.id}-holder`} className="text-xs font-bold text-slate-600">
-                    카드 명의자(입금자) *
+                    카드 명의자(입금자) * <span className="font-normal text-slate-500">개인카드는 이름·계좌 (줄바꿈 가능)</span>
                   </Label>
-                  <Input
+                  <Textarea
                     id={`insp-payment-${p.id}-holder`}
+                    rows={2}
                     value={p.holder}
                     onChange={(e) => updatePayment(p.id, { holder: e.target.value })}
                     aria-invalid={!!holderErr || undefined}
-                    className={`mt-1 h-10 ${errorClass(!!holderErr)}`}
+                    className={`mt-1 min-h-[2.5rem] resize-none ${errorClass(!!holderErr)}`}
                   />
                 </div>
                 <div className="col-span-1 flex items-end justify-end sm:order-4">

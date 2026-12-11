@@ -19,6 +19,7 @@ import {
   MAX_RECEIPT_PHOTOS,
   validateInspection,
   type InspectionErrors,
+  PHOTO_LIMIT_HINT,
 } from '@/lib/inspection/inspectionRules';
 import { submitInspection, uploadInspectionImage } from '@/lib/services/inspectionService';
 import { InspectionBasicSection } from './InspectionBasicSection';
@@ -191,7 +192,10 @@ export function InspectionForm({
           </div>
           <div>
             <SectionTitle no={2} title="검수 내역" />
-            <p className="-mt-1 mb-3 text-xs font-semibold text-[#B01E23]">※ 품목 금액 200만동 이상은 검수 사진 필수</p>
+            <p className="-mt-1 mb-3 text-xs font-semibold text-[#B01E23]">
+              ※ 품목 금액 200만동 이상은 검수 사진 필수
+              <span className="ml-2 font-normal text-slate-500">{PHOTO_LIMIT_HINT}</span>
+            </p>
             <InspectionItemsSection
               data={data}
               errors={errors}
