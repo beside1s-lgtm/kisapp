@@ -133,17 +133,9 @@ export async function sendMailNotification(
       source: isInboxNotification ? 'approval_pending' : 'approval_result',
     }).catch((e) => console.error('[MailNotification] 메신저 팝업 실패:', e));
 
-    // 결재자 대상 결재 대기 알림(Inbox 알림)인 경우, 첫 1회 발송 제한 적용
-    if (isInboxNotification) {
-      const recipientProfile = await getUserProfileByEmail(normalizedEmail);
-      const hasUnread = recipientProfile?.hasUnreadInboxNotification === true;
-      if (hasUnread) {
-        console.log(`[MailNotification] Skiped sending to ${normalizedEmail} - already has unread inbox notification.`);
-        return;
-      }
-      // 읽지 않은 메일 상태를 true로 설정
-      await saveUserProfile('', normalizedEmail, { hasUnreadInboxNotification: true });
-    }
+    // 결재자 대상 결재 대기 알림은 KIS 메신저 팝업만 보낸다 (메일 발송 안 함).
+    // 기안자 대상 결과 알림(승인 완료·반려)은 아래에서 메일도 함께 보낸다.
+    if (isInboxNotification) return;
 
     
     const mailCol = collection(getDb(), 'mail');
@@ -908,9 +900,9 @@ export async function createDocument(payload: ApprovalDocPayload, userId: string
             <p><strong>제목:</strong> ${payload.title}</p>
             <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
             <p>결재 대기 중인 새 기안문이 있습니다. 결재 시스템 대시보드에 접속하여 확인해 주세요.</p>
-            <a href="https://studio-9153973571-7837c.firebaseapp.com/inbox" 
+            <a href="https://studio-9153973571-7837c.firebaseapp.com/documents/${newDocRef.id}" 
                style="display: inline-block; background-color: #0e6eb8; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
-               대시보드로 이동
+               결재 문서 열기
             </a>
           </div>
         `;
@@ -1446,9 +1438,9 @@ export async function approveDocument(docId: string, userProfile: UserProfile, u
             <p><strong>제목:</strong> ${title}</p>
             <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
             <p>대시보드에서 결재 처리를 진행해 주세요.</p>
-            <a href="https://app.cjwave.kr/inbox" 
+            <a href="https://app.cjwave.kr/documents/${docId}" 
                style="display: inline-block; background-color: #0e6eb8; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 10px;">
-               대시보드로 이동
+               결재 문서 열기
             </a>
           </div>
         `;
