@@ -117,6 +117,16 @@ function layoutPopups() {
 }
 
 function openPopup(item) {
+  // 묶음 팝업(결재 요청·업무 요청): 같은 묶음 창이 열려 있으면 새 창을 띄우지 않고 그 창의 건수만 올린다
+  if (item?.group) {
+    const g = popups.find((x) => !x.isDestroyed() && x.__group === item.group);
+    if (g) {
+      if (g.__loaded) g.webContents.send('popup-update', item);
+      else g.__queue.push(item);
+      if (mainWin && !mainWin.isFocused()) mainWin.flashFrame(true);
+      return;
+    }
+  }
   // 화면에 너무 많이 쌓이면 가장 오래된 것부터 닫는다
   while (popups.length >= 4) {
     const old = popups.shift();
@@ -134,6 +144,13 @@ function openPopup(item) {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   w.setAlwaysOnTop(true, 'screen-saver');
+  w.__group = item?.group || null;
+  w.__loaded = false;
+  w.__queue = []; // 창이 뜨기 전에 도착한 같은 묶음 알림
+  w.webContents.once('did-finish-load', () => {
+    w.__loaded = true;
+    w.__queue.splice(0).forEach((it) => w.webContents.send('popup-update', it));
+  });
   w.loadFile(path.join(__dirname, 'renderer', 'popup.html'), { query: { data: JSON.stringify(item) } });
   w.once('ready-to-show', () => w.showInactive());
   w.on('closed', () => {

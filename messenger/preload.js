@@ -23,4 +23,6 @@ contextBridge.exposeInMainWorld('kis', {
   openExternal: (url) => ipcRenderer.send('open-external', url),
   onNavigate: (cb) => ipcRenderer.on('navigate', (_e, p) => cb(p)),
   onPopupAck: (cb) => ipcRenderer.on('popup-ack', (_e, p) => cb(p)),
+  // 묶음 팝업 창: 같은 묶음 알림이 더 도착함 (건수 증가)
+  onPopupUpdate: (cb) => ipcRenderer.on('popup-update', (_e, p) => cb(p)),
 });

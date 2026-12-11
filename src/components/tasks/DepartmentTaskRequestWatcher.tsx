@@ -9,33 +9,43 @@ import {
   onMyAssignedDepartmentTasksUpdate,
   isDepartmentTaskUnreadFor,
 } from '@/lib/services/departmentTaskService';
+import { isApprovalActivityPath } from '@/lib/services/messengerService';
 
 /** 인박스 페이지가 열려 있을 때 특정 업무 제출 창을 바로 열도록 알리는 이벤트 */
 export const OPEN_DEPT_TASK_EVENT = 'kis:open-dept-task';
 
-const dismissedKey = (email: string) => `kis_dept_task_popup_dismissed:${email}`;
+// 닫은 업무 목록은 그날 하루만 유지한다 → 계속 확인하지 않으면 다음 날 다시 알림
+const dismissedKey = (email: string) => `kis_dept_task_popup_dismissed_day:${email}`;
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+type Dismissed = { day: string; ids: string[] };
 
-function readDismissed(email: string): string[] {
+function readDismissed(email: string): Dismissed {
   try {
-    const raw = sessionStorage.getItem(dismissedKey(email));
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
+    const raw = localStorage.getItem(dismissedKey(email));
+    const v = raw ? JSON.parse(raw) : null;
+    if (v && v.day === todayStr() && Array.isArray(v.ids)) return { day: v.day, ids: v.ids };
+  } catch {}
+  return { day: todayStr(), ids: [] };
 }
 
 /**
  * 할당 대상 교사가 접속하면 오른쪽 하단에 '업무 요청이 있습니다.' 알림 카드를 띄운다.
  * - 아직 열어보지 않았고(readBy 없음) 제출도 하지 않은 진행 중 업무가 대상
- * - 닫으면 이번 브라우저 세션 동안은 같은 업무로 다시 띄우지 않음 (새 업무가 오면 다시 표시)
+ * - 카드는 하나만 띄우고 새 업무가 오면 건수만 올라간다
+ * - 닫으면 그날은 같은 업무로 다시 띄우지 않고(새 업무가 오면 다시 표시), 계속 확인하지 않으면 다음 날 다시 띄운다
+ * - 결재 화면(결재함·문서 보기 등)에서 작업하는 동안은 띄우지 않는다
  */
 export function DepartmentTaskRequestWatcher() {
   const { user, profile, loading, isParent } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [tasks, setTasks] = useState<DepartmentTask[]>([]);
-  const [dismissed, setDismissed] = useState<string[]>([]);
+  const [dismissedState, setDismissedState] = useState<Dismissed>({ day: '', ids: [] });
+  // 날짜가 바뀌면 닫은 기록은 무효 (화면을 켜 둔 채 하루가 지나도 다시 알림)
+  const dismissed = dismissedState.day === todayStr() ? dismissedState.ids : [];
 
   const myEmail = (profile?.email || user?.email || '').trim().toLowerCase();
   const role = profile?.role || '';
@@ -43,7 +53,7 @@ export function DepartmentTaskRequestWatcher() {
 
   useEffect(() => {
     if (loading || !isStaff) return;
-    setDismissed(readDismissed(myEmail));
+    setDismissedState(readDismissed(myEmail));
     const unsub = onMyAssignedDepartmentTasksUpdate(myEmail, setTasks);
     return () => unsub();
   }, [loading, isStaff, myEmail]);
@@ -61,12 +71,14 @@ export function DepartmentTaskRequestWatcher() {
 
   if (!isStaff || !hasNewToShow) return null;
   if (pathname === '/login' || pathname.includes('/print')) return null;
+  // 결재 중에는 띄우지 않는다
+  if (isApprovalActivityPath(pathname)) return null;
 
   const dismissAll = () => {
-    const next = Array.from(new Set([...dismissed, ...unread.map(t => t.id)]));
-    setDismissed(next);
+    const next: Dismissed = { day: todayStr(), ids: Array.from(new Set([...dismissed, ...unread.map(t => t.id)])) };
+    setDismissedState(next);
     try {
-      sessionStorage.setItem(dismissedKey(myEmail), JSON.stringify(next));
+      localStorage.setItem(dismissedKey(myEmail), JSON.stringify(next));
     } catch {}
   };
 

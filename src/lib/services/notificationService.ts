@@ -1,6 +1,6 @@
 import { getDb } from '@/lib/firebase';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { isMessengerActive } from '@/lib/services/messengerService';
+import { collection, query, where, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { isMessengerActive, isApprovalActivityPath } from '@/lib/services/messengerService';
 import { getMorningGateDutyConfig, extractTeacherDutySlots } from '@/lib/kisbus/morning-gate-duty';
 
 export interface UserNotificationSettings {
@@ -203,6 +203,74 @@ export const subscribePendingApprovals = (
 
   let isFirstLoad = true;
   let prevCount = 0;
+  let prevIds = new Set<string>();
+  let unseenNew = 0; // 묶음 알림에 쌓인 새 결재 문서 수
+  let openNotif: Notification | null = null;
+  let myDocsNow: any[] | null = null; // 지금 내 차례인 결재 대기 문서 (첫 로드 전 null)
+
+  // 3) 결재하지 않은 문서 하루 1회 재알림 (평일 08:30 이후, 어제 이전에 도착한 문서가 남아 있을 때)
+  //    - KIS 메신저 실행 중이면 메신저가 알리므로 생략
+  //    - 메신저 알림함에 날짜 고정 ID(remind_approval_YYYY-MM-DD)를 남겨 메신저·다른 PC 웹앱과 같은 날 중복되지 않게 한다
+  //    - 결재 화면에서 작업 중이면 다음 확인 때로 미룬다
+  const remindKey = (day: string) => `kis_approval_remind_${normalizedEmail}_${day}`;
+  let reminding = false;
+  const checkDailyReminder = async () => {
+    if (reminding || !myDocsNow || typeof window === 'undefined') return;
+    const settings = loadNotificationSettings(normalizedEmail);
+    if (!settings.enableBrowserNotification || !settings.notifyOnNewApproval) return;
+    const now = new Date();
+    const dow = now.getDay();
+    if (dow === 0 || dow === 6 || now.getHours() * 60 + now.getMinutes() < 8 * 60 + 30) return;
+    const day = toYmd(now);
+    if (localStorage.getItem(remindKey(day))) return;
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const docs = myDocsNow;
+    const carried = docs.filter((d) => {
+      const t = approvalArrivedAt(d);
+      return !t || t < startOfToday;
+    });
+    if (!carried.length) return;
+    if (document.visibilityState === 'visible' && isApprovalActivityPath(window.location.pathname)) return;
+    reminding = true;
+    try {
+      localStorage.setItem(remindKey(day), new Date().toISOString());
+      if (await isMessengerActive(normalizedEmail)) return;
+      const title = `[결재 대기] 결재하지 않은 문서가 ${docs.length}건 있습니다`;
+      const body = `어제 이전에 도착한 문서 ${carried.length}건이 아직 결재되지 않았습니다.`;
+      try {
+        const ref = doc(getDb(), 'messenger_inbox', normalizedEmail, 'items', `remind_approval_${day}`);
+        if ((await getDoc(ref)).exists()) return; // 오늘 메신저나 다른 PC에서 이미 알림
+        const list = docs
+          .slice(0, 10)
+          .map((d) => `· ${d.title || d.formTitle || '전자결재 문서'}${d.requesterName ? ` — ${d.requesterName}` : ''}`)
+          .join('\n');
+        await setDoc(ref, {
+          type: 'popup',
+          source: 'approval_reminder',
+          title,
+          body: `${body}\n${list}${docs.length > 10 ? `\n· 외 ${docs.length - 10}건` : ''}`,
+          link: '/inbox',
+          fromName: '전자결재',
+          read: false,
+          popped: true, // 웹앱이 알렸으므로 메신저는 팝업을 다시 띄우지 않고 알림함에만 남긴다
+          createdAt: serverTimestamp(),
+        });
+      } catch (e) {
+        console.warn('결재 재알림 기록 실패 (알림은 계속 표시):', e);
+      }
+      sendBrowserNotification(title, {
+        body,
+        url: '/inbox',
+        tag: 'kis_approval_reminder',
+        playSound: settings.enableSound,
+        requireInteraction: settings.keepPopupUntilDismissed ?? true,
+      });
+    } finally {
+      reminding = false;
+    }
+  };
+  const remindTimer = setInterval(() => { checkDailyReminder().catch(() => {}); }, 10 * 60 * 1000);
 
   const approvalsCol = collection(getDb(), 'approvals');
   const q = query(approvalsCol, where('status', '==', 'pending'));
@@ -236,28 +304,46 @@ export const subscribePendingApprovals = (
     // 1) 작업표시줄 및 탭 배지 업데이트
     updateAppBadge(myPendingCount, settings.enableTaskbarBadge);
 
-    // 2) 신규 결재문서 도착 시 푸시 알림 발송
-    if (!isFirstLoad && myPendingCount > prevCount && settings.enableBrowserNotification && settings.notifyOnNewApproval) {
-      const diff = myPendingCount - prevCount;
-      const latestDoc = myNewDocs[0];
-      const docTitle = latestDoc?.title || latestDoc?.formTitle || '전자결재 문서';
-      const requester = latestDoc?.requesterName ? `${latestDoc.requesterName} 교사` : '기안자';
-
-      // KIS 메신저 실행 중이면 메신저 팝업이 대신 뜨므로 브라우저 알림 생략
-      isMessengerActive(normalizedEmail).then((active) => {
-        if (active) return;
-        sendBrowserNotification(`[결재 요청] ${docTitle}`, {
-          body: `${requester}로부터 승인 대기 문서(${diff}건)가 도착했습니다.`,
-          url: latestDoc?.id ? `/inbox?docId=${latestDoc.id}` : '/inbox',
-          tag: `approval_${latestDoc?.id || Date.now()}`,
-          playSound: settings.enableSound,
-          requireInteraction: settings.keepPopupUntilDismissed ?? true
+    // 2) 신규 결재문서 도착 시 푸시 알림 — 건마다 새 알림을 띄우지 않고 같은 tag 알림 하나에 건수만 올린다.
+    //    결재 화면(결재함·문서 보기)에서 작업 중이면 띄우지 않는다.
+    const arrived = isFirstLoad ? [] : myNewDocs.filter((d) => !prevIds.has(d.id));
+    prevIds = new Set(myNewDocs.map((d) => d.id));
+    if (myPendingCount === 0) unseenNew = 0;
+    if (arrived.length && settings.enableBrowserNotification && settings.notifyOnNewApproval) {
+      const approvingHere = typeof document !== 'undefined' && document.visibilityState === 'visible' && isApprovalActivityPath(window.location.pathname);
+      if (approvingHere) {
+        unseenNew = 0;
+      } else {
+        if (!openNotif) unseenNew = 0; // 앞 알림을 닫았으면 새로 센다
+        unseenNew += arrived.length;
+        const count = unseenNew;
+        const latestDoc = arrived[0];
+        const docTitle = latestDoc?.title || latestDoc?.formTitle || '전자결재 문서';
+        const requester = latestDoc?.requesterName ? `${latestDoc.requesterName} 교사` : '기안자';
+        // KIS 메신저 실행 중이면 메신저 팝업이 대신 뜨므로 브라우저 알림 생략
+        isMessengerActive(normalizedEmail).then((active) => {
+          if (active || count !== unseenNew) return; // 그새 더 도착했으면 뒤 호출이 띄운다
+          const replacing = !!openNotif;
+          if (openNotif) openNotif.onclose = null;
+          const n = sendBrowserNotification(count > 1 ? `[결재 요청] 새 결재 문서 ${count}건` : `[결재 요청] ${docTitle}`, {
+            body: count > 1
+              ? `최근: ${requester}의 「${docTitle}」\n현재 결재 대기 ${myPendingCount}건`
+              : `${requester}로부터 승인 대기 문서가 도착했습니다.`,
+            url: count > 1 ? '/inbox' : latestDoc?.id ? `/inbox?docId=${latestDoc.id}` : '/inbox',
+            tag: 'kis_approval_pending', // 같은 tag → 기존 알림을 바꿔 띄움 (숫자만 올라감)
+            playSound: settings.enableSound && !replacing,
+            requireInteraction: settings.keepPopupUntilDismissed ?? true
+          });
+          openNotif = n;
+          if (n) n.onclose = () => { if (openNotif === n) { openNotif = null; unseenNew = 0; } };
         });
-      });
+      }
     }
 
     prevCount = myPendingCount;
     isFirstLoad = false;
+    myDocsNow = myNewDocs;
+    checkDailyReminder().catch(() => {});
 
     if (onCountChange) {
       onCountChange(myPendingCount);
@@ -268,8 +354,24 @@ export const subscribePendingApprovals = (
 
   return () => {
     unsubscribe();
+    clearInterval(remindTimer);
   };
 };
+
+/** 로컬 날짜 YYYY-MM-DD */
+const toYmd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const toJsDate = (v: any): Date | null => {
+  if (!v) return null;
+  const d = typeof v?.toDate === 'function' ? v.toDate() : new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** 결재 문서가 내 차례로 온 시각: 앞 결재자의 결재 시각, 첫 결재자면 상신 시각 */
+const approvalArrivedAt = (d: any): Date | null =>
+  (typeof d.currentStep === 'number' && d.currentStep > 0 && toJsDate(d.approvers?.[d.currentStep - 1]?.approvedAt)) ||
+  toJsDate(d.createdAt);
 
 /**
  * 8. 등교지도 근무일 전일(월요일 근무 시 금요일) 오전 11시 40분 사전 알림 스케줄링

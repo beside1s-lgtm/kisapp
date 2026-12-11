@@ -24,6 +24,7 @@ import { DropdownMenuTriggerItem } from '../ui/dropdown-menu-trigger-item';
 import { useSidebar } from './sidebar-context';
 import { LanguageSwitcher } from './language-switcher';
 import { resolveAssignedCustomDuties } from '@/lib/services/customDutyService';
+import { useApprovalActivityBeacon } from '@/hooks/use-approval-activity-beacon';
 
 export function AppHeader() {
   const { user, profile, logout, profileLoading } = useAuth();
@@ -32,6 +33,9 @@ export function AppHeader() {
   const { isSidebarOpen, toggleSidebar } = useSidebar();
   const [pendingApprovalCount, setPendingApprovalCount] = useState<number>(0);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
+
+  // 결재 화면에서 작업하는 동안 '결재 중' 표시 → KIS 메신저가 결재·업무 알림 팝업을 보류한다
+  useApprovalActivityBeacon(user?.email || profile?.email);
 
   // 미확인/대기 결재문서 실시간 구독 및 작업표시줄 배지/알림 연동
   useEffect(() => {

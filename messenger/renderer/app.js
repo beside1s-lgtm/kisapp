@@ -124,6 +124,8 @@ function runTaskReminder() {
   // 아침 알림 시각 이후에 접속해 이미 알렸으면, 그날 아침 알림은 다시 띄우지 않는다
   if (now.getHours() * 60 + now.getMinutes() >= MORNING_REMIND_MIN) localStorage.setItem(remindDayKey(), ymdLocal(now));
   remindPendingTasks().catch((e) => console.warn('미처리 업무 알림 실패:', e));
+  // 결재하지 않은 문서: 평일 08:30 이후 하루 한 번 (알림함 고정 ID로 중복 방지)
+  remindPendingApprovals().catch((e) => console.warn('미처리 결재 알림 실패:', e));
   // 인수인계 작성 요청: 수신함 팝업이 먼저 뜰 수 있도록 조금 늦게 검사 (같은 접속에서 이미 띄웠으면 생략)
   setTimeout(() => remindPendingHandover().catch((e) => console.warn('인수인계 알림 실패:', e)), 4000);
 }
@@ -312,7 +314,7 @@ function startMorningTaskReminder() {
 
 // ── 미처리 업무 재알림 ─────────────────────────────────
 // 메신저를 켜거나 로그인할 때마다, 나에게 할당됐지만 아직 제출하지 않은 웹앱 업무를 팝업으로 다시 띄운다.
-// 팝업 창은 한 번에 최대 4개라서 급한 순(마감 지난 것 → 마감 가까운 것)으로 3건까지 따로 띄우고, 나머지는 묶어서 1건으로 알린다.
+// 업무 요청 묶음 팝업 1개로 띄운다: 1건이면 그 업무(바로 처리 가능), 여러 건이면 급한 순(마감 지난 것 → 마감 가까운 것) 목록 + 건수.
 const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function isTaskSubmittedByMe(task) {
   const subs = task.submissions || {};
@@ -332,22 +334,31 @@ const isTaskDue = (task) => !!task.deadline && task.deadline <= ymdLocal(new Dat
 
 async function remindPendingTasks() {
   if (!S.me) return;
+  // 결재 중이면 보류했다가 끝난 뒤 그때의 미처리 업무로 다시 만든다
+  await showGroupPopup(buildTaskReminderPopup);
+}
+
+async function buildTaskReminderPopup() {
+  if (!S.me) return null;
   const snap = await getDocs(query(collection(db, 'department_tasks'), where('targetEmails', 'array-contains', S.me.email)));
   const pending = snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .filter(isTaskStillMine)
     .sort((a, b) => (isTaskDue(b) - isTaskDue(a)) || (a.deadline || '9999').localeCompare(b.deadline || '9999'));
-  if (!pending.length) return;
+  if (!pending.length) return null;
 
-  const showN = pending.length <= 4 ? pending.length : 3;
   const today = ymdLocal(new Date());
-  const items = [];
-  for (const t of pending.slice(0, showN)) {
+  const entryOf = (t) => {
     const due = isTaskDue(t);
-    const p = await buildPopupItem({
+    return {
       type: 'popup',
       id: `remind_${t.id}`,
+      key: `task:${t.id}`,
+      reminder: true,
+      kindLabel: due ? '🚨 마감 지난 업무' : '⏰ 미처리 업무',
+      urgent: due,
       title: `${due ? '[마감 지남] ' : '[미처리 업무] '}${t.title}`,
+      short: `${due ? '[마감 지남] ' : ''}${t.title} (마감 ${t.deadline || '미지정'})`,
       body: [
         `요청자: ${t.creatorName || ''}${t.creatorDept ? ` (${t.creatorDept})` : ''}`,
         `마감: ${t.deadline || '미지정'}${due ? (t.deadline === today ? ' — 오늘 마감입니다!' : ' — 기한이 지났습니다!') : ''}`,
@@ -355,32 +366,84 @@ async function remindPendingTasks() {
       ].filter(Boolean).join('\n'),
       fromName: t.creatorName || '',
       link: `/inbox?task=${encodeURIComponent(t.id)}`,
-      createdAt: new Date(),
-    });
-    p.kindLabel = due ? '🚨 마감 지난 업무' : '⏰ 미처리 업무';
-    p.urgent = due;
-    items.push(p);
-  }
-  const rest = pending.slice(showN);
-  if (rest.length) {
-    const dueRest = rest.filter(isTaskDue).length;
-    items.push({
-      type: 'popup',
-      id: 'remind_rest',
-      kindLabel: dueRest ? '🚨 마감 지난 업무' : '⏰ 미처리 업무',
-      urgent: dueRest > 0,
-      title: `미처리 업무가 ${rest.length}건 더 있습니다${dueRest ? ` (마감 지남 ${dueRest}건)` : ''}`,
-      body: rest.slice(0, 5).map((t) => `· ${t.title} (마감 ${t.deadline || '미지정'})`).join('\n') + (rest.length > 5 ? `\n· 외 ${rest.length - 5}건` : ''),
-      fromName: '업무 알림',
-      link: '/inbox',
       at: new Date().toISOString(),
-    });
+    };
+  };
+  if (pending.length === 1) {
+    // 1건: 팝업에서 바로 처리할 수 있도록 업무 정보를 붙인다
+    const e = entryOf(pending[0]);
+    const p = await buildPopupItem({ ...e, createdAt: new Date() });
+    return { ...p, group: 'task', key: e.key, reminder: true, kindLabel: e.kindLabel, urgent: e.urgent, short: e.short };
   }
-  // 아래에서 위로 쌓이므로 덜 급한 것부터 띄워 가장 급한 업무가 맨 위에 오게 한다
-  for (const p of items.reverse()) {
-    window.kis.showPopup(p);
-    await new Promise((r) => setTimeout(r, 250));
-  }
+  const dueN = pending.filter(isTaskDue).length;
+  return {
+    type: 'popup',
+    group: 'task',
+    id: 'remind_tasks',
+    kindLabel: dueN ? '🚨 마감 지난 업무' : '⏰ 미처리 업무',
+    title: `처리하지 않은 업무가 ${pending.length}건 있습니다${dueN ? ` (마감 지남 ${dueN}건)` : ''}`,
+    fromName: '업무 알림',
+    link: '/inbox?task=assigned',
+    at: new Date().toISOString(),
+    entries: pending.map(entryOf),
+  };
+}
+
+// ── 미처리 결재 문서 하루 1회 재알림 ──────────────────────
+// 어제 이전에 도착해 아직 결재하지 않은 문서가 있으면 평일 08:30 이후(그 뒤에 처음 켜면 그때) 하루 한 번 알린다.
+// 알림함에 날짜 고정 ID(remind_approval_YYYY-MM-DD)로 넣으므로 PC가 여러 대이거나 웹앱이 먼저 알렸으면 다시 띄우지 않는다.
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const isCarriedOver = (d) => !d.arrivedAt || d.arrivedAt < startOfToday();
+async function remindPendingApprovals() {
+  if (!S.me) return;
+  const now = new Date();
+  const dow = now.getDay();
+  if (dow === 0 || dow === 6) return; // 주말 제외
+  if (now.getHours() * 60 + now.getMinutes() < MORNING_REMIND_MIN) return;
+  const ref = doc(db, 'messenger_inbox', S.me.email, 'items', `remind_approval_${ymdLocal(now)}`);
+  if ((await getDoc(ref)).exists()) return;
+  const mine = await getMyPendingApprovals(true);
+  const old = mine.filter(isCarriedOver);
+  if (!old.length) return;
+  await setDoc(ref, {
+    type: 'popup',
+    source: 'approval_reminder',
+    title: `[결재 대기] 결재하지 않은 문서가 ${mine.length}건 있습니다`,
+    body: `어제 이전에 도착한 문서 ${old.length}건을 포함해 결재 대기 문서가 ${mine.length}건 있습니다.\n` +
+      mine.slice(0, 10).map((d) => `· ${d.title}${d.requesterName ? ` — ${d.requesterName}` : ''}`).join('\n') +
+      (mine.length > 10 ? `\n· 외 ${mine.length - 10}건` : ''),
+    link: '/inbox',
+    fromName: '전자결재',
+    read: false,
+    popped: false,
+    createdAt: serverTimestamp(),
+  });
+}
+
+// 지금 내 차례인 결재 대기 문서 (웹앱 notificationService.subscribePendingApprovals 와 같은 기준:
+// 진행 중 문서의 현재 단계 결재자 이메일 또는 이름이 나). 짧은 시간 안의 반복 조회는 캐시로 대신한다.
+let myApprovalsCache = { at: 0, list: [] };
+const validDate = (t) => { const d = toDate(t); return d && !Number.isNaN(d.getTime()) ? d : null; };
+async function getMyPendingApprovals(fresh = false) {
+  if (!S.me) return [];
+  if (!fresh && Date.now() - myApprovalsCache.at < 20000) return myApprovalsCache.list;
+  const snap = await getDocs(query(collection(db, 'approvals'), where('status', '==', 'pending')));
+  const myName = (S.me.name || '').trim();
+  const list = [];
+  snap.forEach((d) => {
+    const x = d.data();
+    const step = x.currentStep;
+    const ap = typeof step === 'number' && step >= 0 ? (x.approvers || [])[step] : null;
+    if (!ap) return;
+    const mineTurn = lc(ap.email) === S.me.email || (myName && (ap.name || '').trim() === myName);
+    if (!mineTurn) return;
+    // 내 차례가 된 시각: 앞 결재자의 결재 시각, 첫 결재자면 상신 시각
+    const arrivedAt = (step > 0 && validDate(x.approvers[step - 1]?.approvedAt)) || validDate(x.createdAt);
+    list.push({ id: d.id, title: x.title || x.formTitle || '전자결재 문서', requesterName: x.requesterName || '', arrivedAt });
+  });
+  list.sort((a, b) => (b.arrivedAt?.getTime() || 0) - (a.arrivedAt?.getTime() || 0));
+  myApprovalsCache = { at: Date.now(), list };
+  return list;
 }
 
 // ── 접속 상태 기록: 웹앱은 메신저 실행 중인 교사에게 브라우저 알림을 생략한다 ──
@@ -455,6 +518,10 @@ function stopAll() {
   clearInterval(dutyTimer);
   clearInterval(presenceTimer);
   clearInterval(morningRemindTimer);
+  clearInterval(heldTimer);
+  S.held = [];
+  S.approvingAt = 0;
+  myApprovalsCache = { at: 0, list: [] };
   S.roomUnsub?.();
   S.roomUnsub = null;
   S.roomsReady = false;
@@ -509,13 +576,31 @@ function startListeners() {
     else if (S.openRoomId) renderRoomHead();
   }));
 
+  // 결재 중 여부: 웹앱이 결재 화면에서 작업하는 동안 messenger_prefs/{email}.approvingAt 을 갱신한다
+  S.unsubs.push(onSnapshot(prefsRef(), (s) => {
+    const was = isApprovingNow();
+    S.approvingAt = validDate(s.data()?.approvingAt)?.getTime() || 0;
+    if (was && !isApprovingNow()) flushHeldPopups();
+  }, () => {}));
+  clearInterval(heldTimer);
+  heldTimer = setInterval(() => flushHeldPopups(), 20 * 1000);
+
   // 개인 알림함
   S.unsubs.push(onSnapshot(query(collection(db, 'messenger_inbox', S.me.email, 'items'), orderBy('createdAt', 'desc'), limit(300)), (s) => {
     S.inbox = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     for (const it of S.inbox) {
       if (!it.popped && !it.read) {
         updateDoc(doc(db, 'messenger_inbox', S.me.email, 'items', it.id), { popped: true }).catch(() => {});
-        buildPopupItem(it).then((p) => { if (!p.skip) window.kis.showPopup(p); });
+        if (popupGroupOf(it)) {
+          // 결재 요청·업무 요청: 묶음 팝업 하나에 건수만 올린다 (결재 중이면 보류했다가 끝나면 띄운다)
+          const id = it.id;
+          showGroupPopup(async () => {
+            const cur = S.inbox.find((x) => x.id === id);
+            return cur && !cur.read ? buildPopupItem(cur) : null; // 그사이 알림함에서 읽었으면 생략
+          }).catch((e) => console.warn('묶음 팝업 실패:', e));
+        } else {
+          buildPopupItem(it).then((p) => { if (!p.skip) window.kis.showPopup(p); });
+        }
       }
     }
     renderInbox();
@@ -630,12 +715,97 @@ async function openWebLink(link) {
   }
 }
 
+// ── 묶음 팝업: 결재 요청·업무 요청은 건마다 창을 띄우지 않고, 처음 뜬 창 하나에 건수만 올린다 (결재 문서와 업무 요청은 따로 묶음) ──
+// 같은 묶음(group) 창이 열려 있으면 메인 프로세스가 새 창 대신 그 창으로 보낸다 (main.js openPopup).
+const APPROVAL_SOURCES = ['approval_pending', 'approval_reminder', 'afterschool_evidence_vp', 'handover_vp'];
+const TASK_SOURCES = ['department_task', 'department_task_update'];
+const popupGroupOf = (it) => (APPROVAL_SOURCES.includes(it.source) ? 'approval' : TASK_SOURCES.includes(it.source) ? 'task' : null);
+
+// ── 결재 중에는 묶음 팝업을 띄우지 않는다 ──
+// 웹앱(브라우저·메신저 웹 창)의 결재 화면(결재함·문서 보기·방과후 증빙 결재)에서 실제로 작업하는 동안 웹앱이
+// messenger_prefs/{email}.approvingAt 을 1분마다 갱신한다. 그동안 온 결재·업무 알림은 모아 두었다가,
+// 결재가 끝나면(갱신이 3분 넘게 끊기면) 그때도 남아 있는 것만 묶음 팝업 하나로 띄운다.
+const APPROVING_FRESH_MS = 3 * 60 * 1000;
+S.approvingAt = 0;
+S.held = []; // 보류한 팝업 (띄울 때 최신 상태로 다시 만드는 함수)
+let heldTimer = null;
+const isApprovingNow = () => !!S.approvingAt && Math.abs(Date.now() - S.approvingAt) < APPROVING_FRESH_MS;
+async function showGroupPopup(make) {
+  if (isApprovingNow()) { S.held.push(make); return; }
+  const p = await make();
+  if (p && !p.skip) window.kis.showPopup(p);
+}
+let flushing = false;
+async function flushHeldPopups() {
+  if (flushing || !S.held.length || isApprovingNow()) return;
+  flushing = true;
+  try {
+    const list = S.held.splice(0);
+    myApprovalsCache.at = 0; // 결재하는 동안 바뀐 상태로 다시 확인
+    for (const make of list) {
+      try {
+        const p = await make();
+        if (p && !p.skip) window.kis.showPopup(p);
+      } catch (e) {
+        console.warn('보류한 팝업 표시 실패:', e);
+      }
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+// 결재 대기 알림(메일 본문을 옮긴 글)에서 제목·기안자를 뽑는다
+const normText = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+function parseApprovalMail(body) {
+  const b = String(body || '');
+  return { title: normText(b.match(/제목:\s*(.+)/)?.[1]), requester: normText(b.match(/기안자:\s*([^(\n]+)/)?.[1]) };
+}
+
 // ── 팝업에서 바로 처리할 수 있도록 내용 첨부 ──
 // 메신저 설문·의견 수합: 문항 / 웹앱 업무 요청(확인·체크·의견 작성형): 업무 정보
 const QUICK_TASK_TYPES = ['acknowledgment', 'simple_check', 'text_response', 'file_submission'];
 async function buildPopupItem(it) {
   const p = { type: it.type, id: it.id, title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
+  const group = popupGroupOf(it);
+  if (group) { p.group = group; p.key = `inbox:${it.id}`; p.short = it.title; }
   try {
+    // 결재 대기 알림: 이미 결재했거나(웹앱에서 처리) 더는 내 차례가 아니면 띄우지 않는다. 해당 문서를 찾으면 그 문서로 바로 연다.
+    if (it.source === 'approval_pending') {
+      const mine = await getMyPendingApprovals();
+      const { title, requester } = parseApprovalMail(it.body);
+      const same = title ? mine.filter((d) => normText(d.title) === title) : [];
+      const match = same.find((d) => !requester || normText(d.requesterName) === requester) || same[0];
+      const fresh = Date.now() - (validDate(it.createdAt)?.getTime() || 0) < 2 * 60 * 1000;
+      // 제목이 맞는 문서가 없어도 방금 온 알림이면 띄운다 (제목 표기 차이로 놓치지 않도록)
+      if (!mine.length || (title && !match && !fresh)) p.skip = true;
+      if (match) { p.key = `doc:${match.id}`; p.link = `/documents/${match.id}`; p.linkLabel = '결재하기'; }
+      if (title) p.short = `${title}${requester ? ` — ${requester}` : ''}`;
+      p.pendingTotal = mine.length;
+    }
+    // 미처리 결재 하루 1회 재알림: 띄우는 시점의 결재 대기 문서로 목록을 만든다
+    if (it.source === 'approval_reminder') {
+      const mine = await getMyPendingApprovals(true);
+      if (!mine.some(isCarriedOver)) p.skip = true;
+      else {
+        p.kindLabel = '⏰ 미처리 결재';
+        p.title = `결재하지 않은 문서가 ${mine.length}건 있습니다`;
+        p.entries = mine.map((d) => ({
+          type: 'popup',
+          key: `doc:${d.id}`,
+          reminder: true,
+          kindLabel: '⏰ 미처리 결재',
+          title: d.title,
+          short: `${d.title}${d.requesterName ? ` — ${d.requesterName}` : ''}`,
+          body: [`기안자: ${d.requesterName || '-'}`, d.arrivedAt ? `도착: ${fmtTime(d.arrivedAt)}` : '', isCarriedOver(d) ? '어제 이전에 도착해 아직 결재하지 않은 문서입니다.' : ''].filter(Boolean).join('\n'),
+          fromName: '전자결재',
+          link: `/documents/${d.id}`,
+          linkLabel: '결재하기',
+          pendingTotal: mine.length,
+          at: p.at,
+        }));
+      }
+    }
     if ((it.type === 'survey' || it.type === 'collect') && it.refId) {
       const s = await getDoc(doc(db, 'messenger_surveys', it.refId));
       if (s.exists()) {
@@ -683,6 +853,8 @@ async function buildPopupItem(it) {
         const task = t.data();
         // 업무 요청 알림인데 이미 제출했거나·대상자가 아니거나(위임 등)·마감/완료 처리된 업무 → 팝업을 띄우지 않는다
         if ((it.source === 'department_task' || it.source === 'department_task_update') && !isTaskStillMine(task)) p.skip = true;
+        // 묶음 팝업 목록: 같은 업무의 요청·변경 알림은 한 줄로
+        if (group === 'task') { p.key = `task:${t.id}`; p.short = `${task.title || it.title}${task.creatorName ? ` — ${task.creatorName}` : ''}`; }
         // 마감일이 됐는데 아직 제출하지 않은 업무 → 팝업 빨강·흰색 깜빡임
         if (isTaskStillMine(task) && isTaskDue(task)) p.urgent = true;
         const byGrade = Object.values(task.targetNames || {}).some((n) => /[1-6]학년/.test(String(n)));
@@ -745,15 +917,18 @@ async function submitWebTask(taskId, note, file = null) {
   await setDoc(ref, updates, { merge: true });
 }
 
+// 묶음 팝업의 [확인]·[바로가기]: 묶인 알림을 모두 읽음 처리
+const markIdsRead = (ids) => (ids || []).forEach((id) => markInboxRead(S.inbox.find((x) => x.id === id)).catch(() => {}));
 window.kis.onNavigate((p) => {
   if (p.type === 'chat' && p.roomId) { showTab('rooms'); openRoom(p.roomId); return; }
   const it = S.inbox.find((x) => x.id === p.id);
-  if (p.link) { markInboxRead(it); openWebLink(p.link); return; }
+  if (p.link) { markInboxRead(it); markIdsRead(p.ids); openWebLink(p.link); return; }
   showTab('inbox');
   if (it) openInboxItem(it);
 });
 window.kis.onPopupAck((p) => {
   if (p.id) markInboxRead(S.inbox.find((x) => x.id === p.id));
+  markIdsRead(p.ids);
 });
 
 // ── 조직도 ─────────────────────────────────────────────
@@ -862,7 +1037,8 @@ async function loadPrefs() {
 }
 function savePrefs() {
   const { order, closed, hidden, custom } = S.prefs;
-  setDoc(prefsRef(), { order, closed, hidden, custom, updatedAt: serverTimestamp() }).catch((e) => {
+  // merge: 웹앱이 같은 문서에 적는 결재 중 표시(approvingAt)를 지우지 않도록
+  setDoc(prefsRef(), { order, closed, hidden, custom, updatedAt: serverTimestamp() }, { merge: true }).catch((e) => {
     console.warn('조직도 설정 저장 실패:', e);
     alert('내 조직도 설정을 저장하지 못했습니다. 네트워크 연결을 확인해 주세요.\n' + (e.message || e));
   });

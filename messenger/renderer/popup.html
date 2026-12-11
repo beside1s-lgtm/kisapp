@@ -66,6 +66,9 @@
     /* 바로 처리로 펼쳐 입력하는 동안에는 깜빡임을 멈추고 붉은 테두리만 유지 */
     .urgent.expanded .content, .urgent.expanded .foot { animation: none; background: #fff; color: #111827; }
     .urgent.expanded .content { box-shadow: inset 0 0 0 2px #fecaca; }
+    /* 묶음 팝업: 같은 묶음 알림이 더 오면 건수 표시가 살짝 튄다 */
+    @keyframes kisBump { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    #kind.bump { animation: kisBump .45s ease-out; display: inline-block; }
   </style>
 </head>
 <body>
@@ -82,7 +85,7 @@
   </div>
   <script type="module">
     import { UI_ICONS, svgIcon } from './icons.js';
-    const item = JSON.parse(new URLSearchParams(location.search).get('data') || '{}');
+    const first = JSON.parse(new URLSearchParams(location.search).get('data') || '{}');
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { note: '쪽지', notice: '📢 전체 공지', popup: '웹앱 알림', survey: '설문 요청', collect: '의견 수합 요청', chat: '새 메시지' };
@@ -94,24 +97,80 @@
       note: ['mail', '#2471B2'], notice: ['megaphone', '#B01E23'], popup: ['bell', '#15803D'],
       survey: ['clipboard-list', '#6D28D9'], collect: ['clipboard-list', '#6D28D9'], chat: ['message-circle', '#2471B2'],
     };
-    let label = item.kindLabel || KIND[item.type] || '알림';
-    let [icon, color] = KIND_STYLE[item.type] || ['bell', '#2471B2'];
-    if (/^⏰/.test(label)) [icon, color] = ['clock', '#C49832'];
-    if (/^🚨/.test(label) || item.urgent) [icon, color] = ['siren', '#B01E23'];
-    label = label.replace(/^(⏰|🚨|📢)\s*/u, '');
-    $('box').style.setProperty('--c', color);
-    $('kindIc').innerHTML = svgIcon(UI_ICONS[icon], 14);
-    $('x').innerHTML = svgIcon(UI_ICONS.x, 15);
-    $('kind').textContent = label;
-    if (item.urgent) $('box').classList.add('urgent');
-    $('title').textContent = item.title || '';
-    const at = item.at ? new Date(item.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
-    $('time').textContent = at;
-    $('from').textContent = item.fromName || '';
-    $('body').textContent = item.body || '';
-    $('x').onclick = () => window.kis.closePopup();
+    // 묶음 팝업 (결재 요청·업무 요청): 같은 묶음 알림이 더 오면 창을 새로 띄우지 않고 이 창의 건수만 올라간다.
+    // 1건일 때는 예전과 같이 그 알림을 그대로 보여 주고(바로 처리 가능), 2건 이상이면 목록으로 묶어 보여 준다.
+    const GROUP = {
+      approval: { label: '결재 요청', icon: ['clipboard-list', '#2471B2'], title: (n) => `새 결재 문서 ${n}건이 도착했습니다`, link: '/inbox', go: '결재함 열기' },
+      task: { label: '업무 요청', icon: ['bell', '#15803D'], title: (n) => `새 업무 요청 ${n}건이 도착했습니다`, link: '/inbox?task=assigned', go: '업무 확인하기' },
+    };
+    const group = GROUP[first.group] ? first.group : null;
+    let entries = [];         // 묶인 알림 (최신이 앞)
+    const ackIds = new Set(); // [확인]·[바로가기] 때 읽음 처리할 알림함 항목
+    let listTitle = '';       // 한꺼번에 묶어 보낸 재알림 목록의 제목 (예: 처리하지 않은 업무가 5건 있습니다)
+    let item = first;         // 1건 보기·바로 처리 대상
+    let expanded = false;
+    let canQuick = false;
 
-    const canQuick = !!(item.survey || (item.task && !item.task.submitted));
+    function addItem(it) {
+      if (it.id) ackIds.add(it.id);
+      (it.ackIds || []).forEach((id) => ackIds.add(id));
+      const list = it.entries?.length ? it.entries.map((e) => ({ type: it.type, kindLabel: it.kindLabel, ...e })) : [it];
+      if (it.entries?.length) listTitle = it.title || '';
+      // 목록으로 온 알림은 보낸 순서(급한 것 먼저) 그대로 위에서부터 보이도록 거꾸로 앞에 붙인다
+      for (const e of [...list].reverse()) {
+        if (e.id) ackIds.add(e.id);
+        const key = e.key || e.id || `k${Math.random()}`;
+        const i = entries.findIndex((x) => x.key === key);
+        if (i >= 0) entries.splice(i, 1); // 같은 문서·업무의 새 알림이면 최신 내용으로 바꾼다
+        entries.unshift({ ...e, key });
+      }
+    }
+    const fmtAt = (at) => (at ? new Date(at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '');
+
+    function renderHead() {
+      const n = entries.length;
+      const single = n <= 1;
+      const cur = single ? item : entries[0];
+      const allReminder = !single && entries.every((e) => e.reminder);
+      let label = single || allReminder ? cur.kindLabel || GROUP[group]?.label || KIND[cur.type] || '알림' : GROUP[group]?.label || cur.kindLabel || '알림';
+      let [icon, color] = (group && (!single || !cur.kindLabel) && GROUP[group].icon) || KIND_STYLE[cur.type] || ['bell', '#2471B2'];
+      const urgent = entries.some((e) => e.urgent);
+      if (/^⏰/.test(label)) [icon, color] = ['clock', '#C49832'];
+      if (/^🚨/.test(label) || urgent) [icon, color] = ['siren', '#B01E23'];
+      label = label.replace(/^(⏰|🚨|📢)\s*/u, '');
+      if (group && n > 1) label += ` ${n}건`;
+      $('box').style.setProperty('--c', color);
+      $('kindIc').innerHTML = svgIcon(UI_ICONS[icon], 14);
+      $('box').classList.toggle('urgent', urgent);
+      if ($('kind').textContent && $('kind').textContent !== label) {
+        $('kind').classList.remove('bump'); void $('kind').offsetWidth; $('kind').classList.add('bump');
+      }
+      $('kind').textContent = label;
+      $('time').textContent = fmtAt(entries[0]?.at || cur.at);
+    }
+
+    function render() {
+      const n = entries.length;
+      if (n <= 1) {
+        item = entries[0] || first;
+        $('title').textContent = item.title || '';
+        $('from').textContent = item.fromName || '';
+        $('body').textContent = item.body || '';
+      } else {
+        const allReminder = entries.every((e) => e.reminder);
+        $('title').textContent = allReminder && listTitle ? listTitle : GROUP[group].title(n);
+        const total = entries.find((e) => e.pendingTotal)?.pendingTotal;
+        $('from').textContent = total ? `현재 결재 대기 ${total}건` : entries[0].fromName || '';
+        const show = entries.slice(0, n > 4 ? 3 : 4);
+        $('body').textContent = show.map((e) => `· ${e.short || e.title}`).join('\n') + (n > show.length ? `\n· 외 ${n - show.length}건` : '');
+      }
+      canQuick = n <= 1 && !!(item.survey || (item.task && !item.task.submitted));
+      renderHead();
+      collapsedView();
+    }
+
+    $('x').innerHTML = svgIcon(UI_ICONS.x, 15);
+    $('x').onclick = () => window.kis.closePopup();
     // 자동 닫힘: 남은 시간을 하단 막대로 표시, 마우스를 올리면 멈춤
     let autoClose = null, remain = 0, startedAt = 0;
     const timer = $('timer');
@@ -154,17 +213,23 @@
         $('foot').appendChild(b);
       });
     }
-    const goBtn = () => (item.link ? [item.linkLabel || '바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)] : ['열기', canQuick ? '' : 'primary', () => window.kis.openFromPopup(item)]);
+    // 묶인 알림이 2건 이상이면 [확인]·[바로가기]가 묶인 알림 전체를 읽음 처리하고 목록 화면(결재함·업무함)을 연다
+    const target = () => (entries.length > 1
+      ? { type: 'popup', group, ids: [...ackIds], link: GROUP[group].link }
+      : { ...item, ids: [...ackIds] });
+    const open = () => window.kis.openFromPopup(target());
+    const goBtn = () => [entries.length > 1 ? GROUP[group].go : item.link ? item.linkLabel || '바로가기' : '열기', canQuick ? '' : 'primary', open];
 
     function collapsedView() {
-      const btns = [['확인', '', () => { window.kis.ackFromPopup(item); window.kis.closePopup(); }], goBtn()];
+      const btns = [['확인', '', () => { window.kis.ackFromPopup(target()); window.kis.closePopup(); }], goBtn()];
       if (canQuick) btns.push([item.survey ? '바로 응답' : '바로 처리', 'go', expand]);
       footer(btns);
-      $('content').onclick = canQuick ? expand : () => window.kis.openFromPopup(item);
+      $('content').onclick = canQuick ? expand : open;
     }
 
     function expand() {
       stopAutoClose();
+      expanded = true;
       $('content').onclick = null;
       $('box').classList.add('expanded');
       if (item.survey) renderSurveyForm();
@@ -238,6 +303,21 @@
       const res = await window.kis.popupAction(action);
       if (res?.ok) {
         $('formArea').innerHTML = '<div class="done">✓ 제출되었습니다</div>';
+        // 처리하는 동안 같은 묶음 알림이 더 왔으면 처리한 건만 빼고 나머지를 이어서 보여 준다
+        const rest = entries.filter((e) => e !== item && e.key !== item.key);
+        if (item.id) ackIds.delete(item.id); // 처리한 건은 메인 창이 이미 읽음 처리함
+        if (rest.length) {
+          footer([]);
+          setTimeout(() => {
+            entries = rest;
+            expanded = false;
+            $('box').classList.remove('expanded');
+            $('formArea').innerHTML = '';
+            window.kis.resizePopup(0);
+            render();
+          }, 1200);
+          return;
+        }
         footer([['닫기', 'primary', () => window.kis.closePopup()]]);
         setTimeout(() => window.kis.closePopup(), 2000);
       } else {
@@ -246,9 +326,16 @@
       }
     }
 
-    collapsedView();
+    addItem(first);
+    render();
+    // 같은 묶음 알림이 더 도착: 건수만 올린다 (바로 처리 입력 중이면 입력 화면은 그대로 두고 머리말 건수만 바꾼다)
+    window.kis.onPopupUpdate((it) => {
+      addItem(it);
+      if (expanded) renderHead();
+      else render();
+    });
     // 공지·웹앱 알림·설문은 닫을 때까지 유지, 나머지는 15초 후 자동으로 닫힘 (알림함에는 남음)
-    if (!['notice', 'popup', 'survey', 'collect'].includes(item.type)) startAutoClose(15000);
+    if (!['notice', 'popup', 'survey', 'collect'].includes(first.type)) startAutoClose(15000);
   </script>
 </body>
 </html>

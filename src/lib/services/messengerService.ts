@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase';
 
 /**
@@ -32,6 +32,27 @@ export async function isMessengerActive(email: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * '결재 중' 화면: 결재함·문서 보기(결재)·방과후 출석부/출근부 증빙 결재.
+ * 이 화면에서 작업하는 동안은 결재·업무 알림 팝업을 띄우지 않는다 (웹앱 브라우저 알림·KIS 메신저 공통).
+ */
+const APPROVAL_ACTIVITY_PATHS = ['/inbox', '/documents/', '/teacher/afterschool/evidence-approval'];
+export function isApprovalActivityPath(pathname?: string | null): boolean {
+  const p = pathname || '';
+  return APPROVAL_ACTIVITY_PATHS.some((x) => (x.endsWith('/') ? p.startsWith(x) : p === x || p.startsWith(`${x}/`)));
+}
+
+/**
+ * '결재 중' 표시 (messenger_prefs/{email}.approvingAt).
+ * 웹앱이 결재 화면에서 작업하는 동안 1분마다 갱신하고, KIS 메신저는 3분 안에 갱신됐으면
+ * 결재·업무 묶음 팝업을 보류했다가 결재가 끝나면 한 번에 띄운다. (본인 문서만 쓰기 가능)
+ */
+export async function setApprovalActivity(email: string, active: boolean): Promise<void> {
+  const key = (email || '').trim().toLowerCase();
+  if (!key) return;
+  await setDoc(doc(getDb(), 'messenger_prefs', key), { approvingAt: active ? serverTimestamp() : null }, { merge: true });
 }
 
 /**
