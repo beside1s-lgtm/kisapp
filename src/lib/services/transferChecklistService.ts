@@ -107,3 +107,21 @@ export async function sendTransferReadyReport(
   }
   return { success: true, notified };
 }
+
+/** 학적 담당자 체크리스트 항목 저장 (master_students.transferManagerChecklist.{key}) */
+export async function updateTransferManagerChecklistItem(
+  masterId: string,
+  key: string,
+  checked: boolean
+): Promise<{ success: boolean; error?: string }> {
+  if (!masterId || !/^[A-Za-z0-9_]+$/.test(key)) return { success: false, error: '잘못된 체크리스트 항목입니다.' };
+  try {
+    await updateDoc(doc(getDb(), 'master_students', masterId), {
+      [`transferManagerChecklist.${key}`]: checked,
+      transferManagerChecklistUpdatedAt: serverTimestamp(),
+    });
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: e?.message || '체크리스트 저장 중 오류가 발생했습니다.' };
+  }
+}

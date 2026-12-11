@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { ExternalLink, Loader2, Undo2, UserMinus, Inbox } from 'lucide-react';
+import { ClipboardCheck, Loader2, Undo2, UserMinus, Inbox } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -29,6 +28,8 @@ import {
   TRANSFER_TYPE_LABEL,
 } from '@/lib/services/studentTransferService';
 import { TransferConfirmedDateCell } from './TransferConfirmedDateCell';
+import { TransferManagerChecklistDialog } from './TransferManagerChecklistDialog';
+import { getTransferManagerProgress } from '@/lib/students/transferManagerChecklist';
 
 /** master_students 문서의 전출 표시 필드 */
 export type TransferStudent = MasterStudent & {
@@ -45,7 +46,7 @@ interface Props {
   /** ?student= 로 들어온 학생 (행 강조) */
   highlightId?: string | null;
   userEmail?: string;
-  /** 통합 학생 계정 관리(/admin/students) 접근 가능 시 [상세] 버튼 표시 */
+  /** (사용 안 함) 예전 [상세] 버튼 표시 여부 — 호출부 호환용 */
   canOpenStudentAdmin?: boolean;
 }
 
@@ -65,9 +66,12 @@ function ddayClass(dday: number | null): string {
 }
 
 /** 담임이 '전출'을 신청한 학생 목록: 확정일 기입, [전학 처리] 확정 또는 [되돌리기] */
-export function TransferRequestsTable({ students, highlightId, userEmail, canOpenStudentAdmin }: Props) {
+export function TransferRequestsTable({ students, highlightId, userEmail }: Props) {
   const { toast } = useToast();
   const [pending, setPending] = useState<PendingAction>(null);
+  /** 담당자 체크리스트를 연 학생 (목록이 실시간으로 바뀌어도 최신 값을 보도록 id로 보관) */
+  const [checklistId, setChecklistId] = useState<string | null>(null);
+  const checklistStudent = checklistId ? students.find((x) => (x.studentId || x.id) === checklistId) || null : null;
   const [working, setWorking] = useState(false);
 
   const run = async (e: React.MouseEvent) => {
@@ -201,13 +205,24 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     <div className="inline-flex items-center gap-1.5">
-                      {canOpenStudentAdmin && (
-                        <Button asChild variant="ghost" size="sm" className="h-9 text-xs">
-                          <Link href={`/admin/students?student=${encodeURIComponent(s.id || s.studentId)}`}>
-                            <ExternalLink className="mr-1 h-3.5 w-3.5" /> 상세
-                          </Link>
-                        </Button>
-                      )}
+                      {s.transferPending === true && (() => {
+                        const p = getTransferManagerProgress(s.transferType, s.transferManagerChecklist);
+                        const all = p.total > 0 && p.done === p.total;
+                        return (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setChecklistId(s.studentId || s.id || null)}
+                            className={cn(
+                              'h-9 text-xs font-bold',
+                              all ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50' : 'border-[#2471B2]/40 text-[#2471B2] hover:bg-blue-50'
+                            )}
+                          >
+                            <ClipboardCheck className="mr-1 h-3.5 w-3.5" /> 체크리스트
+                            <span className="ml-0.5 tabular-nums">{p.done}/{p.total}</span>
+                          </Button>
+                        );
+                      })()}
                       <Button
                         variant="outline"
                         size="sm"
@@ -232,6 +247,12 @@ export function TransferRequestsTable({ students, highlightId, userEmail, canOpe
           </TableBody>
         </Table>
       </div>
+
+      <TransferManagerChecklistDialog
+        student={checklistStudent}
+        open={!!checklistStudent}
+        onOpenChange={(o) => !o && setChecklistId(null)}
+      />
 
       <AlertDialog open={!!pending} onOpenChange={(o) => !working && !o && setPending(null)}>
         <AlertDialogContent className="max-w-md">

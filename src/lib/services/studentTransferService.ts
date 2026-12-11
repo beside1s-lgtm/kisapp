@@ -311,6 +311,8 @@ export async function cancelStudentTransfer(
       transferReason: deleteField(),
       transferChecklist: deleteField(),
       transferChecklistUpdatedAt: deleteField(),
+      transferManagerChecklist: deleteField(),
+      transferManagerChecklistUpdatedAt: deleteField(),
       transferReadyAt: deleteField(),
       transferReadyBy: deleteField(),
       transferReadyByName: deleteField(),

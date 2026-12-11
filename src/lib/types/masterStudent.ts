@@ -38,6 +38,7 @@ export type MasterStudent = {
   transferReadyAt?: any; // 담임이 체크리스트를 마치고 [준비 완료]를 보낸 시각 (항목을 해제하면 지워짐)
   transferReadyBy?: string | null;
   transferReadyByName?: string | null;
+  transferManagerChecklist?: Record<string, boolean>; // 학적 담당자 체크리스트 (transferManagerChecklist.ts)
   transferHealthRecordTaskId?: string | null; // 보건교사 건강기록부 업로드 요청 업무(department_tasks) id
   siblingGroupId?: string | null; // 형제·자매 그룹 식별자 (가족 묶음)
 
