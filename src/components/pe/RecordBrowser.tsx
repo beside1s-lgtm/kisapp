@@ -45,6 +45,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { exportPeToGoogleDrive, type PeArchiveExportResult } from '@/lib/services/peDriveArchiveService';
 import PapsReportPrintDialog from '@/components/pe/PapsReportPrintDialog';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
+import StudentRecordLookup from '@/components/pe/student-record-lookup/StudentRecordLookup';
 
 
 interface RecordBrowserProps {
@@ -101,7 +102,7 @@ export default function RecordBrowser({
   const { user } = useAuth(); const school = 'KISH';
   const systemYear = useSystemAcademicYear();
 
-  const [activeTab, setActiveTab] = useState<'paps' | 'item'>('paps');
+  const [activeTab, setActiveTab] = useState<'paps' | 'item' | 'student'>('paps');
   const [gradeFilter, setGradeFilter] = useState('all');
   const [classNumFilter, setClassNumFilter] = useState('all');
   const [selectedClubId, setSelectedClubId] = useState('all');
@@ -1424,15 +1425,16 @@ export default function RecordBrowser({
 
   return (
     <div className="w-full h-full flex-1 min-h-0 flex flex-col space-y-1.5 overflow-hidden">
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'paps' | 'item')} className="w-full flex-1 min-h-0 flex flex-col overflow-hidden">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'paps' | 'item' | 'student')} className="w-full flex-1 min-h-0 flex flex-col overflow-hidden">
         {/* 슬림 컨트롤 상단 바: 탭 버튼 + 우측 액션 버튼 3종(인쇄, 내려받기, 클라우드 저장) */}
         <div className="flex items-center justify-between gap-1.5 bg-white p-1.5 sm:p-2 rounded-xl border border-slate-200/90 shadow-xs mb-1.5 shrink-0">
           <TabsList className="h-7 sm:h-8 p-0.5 bg-slate-100 border border-slate-200 shrink-0">
             <TabsTrigger value="paps" className="text-xs font-bold px-2.5 sm:px-3 py-1">PAPS 종합</TabsTrigger>
             <TabsTrigger value="item" className="text-xs font-bold px-2.5 sm:px-3 py-1">종목별 기록</TabsTrigger>
+            <TabsTrigger value="student" className="text-xs font-bold px-2.5 sm:px-3 py-1">개인별 기록</TabsTrigger>
           </TabsList>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className={cn("flex items-center gap-1 sm:gap-1.5 shrink-0", activeTab === 'student' && "hidden")}>
             {activeTab === 'item' && isAnyFilterActive && (
               <Button
                 onClick={clearAllFilters}
@@ -2285,6 +2287,15 @@ export default function RecordBrowser({
             </Table>
           </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="student" className="m-0 data-[state=active]:flex data-[state=active]:flex-1 min-h-0 flex-col overflow-hidden data-[state=inactive]:hidden">
+          <StudentRecordLookup
+            allStudents={allStudents}
+            allItems={allItems}
+            allRecords={allRecords}
+            schoolName={school}
+          />
         </TabsContent>
             </Tabs>
 
