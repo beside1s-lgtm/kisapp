@@ -95,6 +95,7 @@ export function InspectionForm({
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(initialDraftId);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
 
   // 자주 쓰는 입금자 (users/{email}.inspectionPayees)
   const myEmail = (profile.email || '').toLowerCase();
@@ -116,15 +117,22 @@ export function InspectionForm({
     }
   };
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
+    setSavingDraft(true);
     try {
-      const id = saveInspectionDraft(profile.uid, data, draftId);
-      setDraftId(id);
+      const res = await saveInspectionDraft(myEmail, profile.uid, data, draftId);
+      setDraftId(res.id);
       setDraftSavedAt(new Date().toISOString());
       onDraftsChanged();
-      toast({ title: '임시 저장했습니다.', description: '[내 검수조서] 탭에서 불러와 이어 쓸 수 있습니다.' });
+      if (res.where === 'server') {
+        toast({ title: '임시 저장했습니다.', description: '[내 검수조서] 탭에서 어느 기기로든 이어 쓸 수 있습니다.' });
+      } else {
+        toast({ title: '이 기기에만 임시 저장했습니다.', description: '서버 연결이 안 돼 이 브라우저에 보관했습니다. 다음에 목록을 열 때 서버로 옮깁니다.' });
+      }
     } catch {
-      toast({ variant: 'destructive', title: '임시 저장 실패', description: '브라우저 저장 공간을 확인해 주세요.' });
+      toast({ variant: 'destructive', title: '임시 저장 실패', description: '잠시 후 다시 시도해 주세요.' });
+    } finally {
+      setSavingDraft(false);
     }
   };
 
@@ -218,7 +226,7 @@ export function InspectionForm({
       if (!res.success) throw new Error(res.error || '상신하지 못했습니다.');
       toast({ title: '상신 완료', description: `교감(${witness.name}) 선생님께 결재를 요청했습니다.` });
       setData(createEmptyInspection(defaultHolder, witness));
-      if (draftId) deleteInspectionDraft(profile.uid, draftId);
+      if (draftId) await deleteInspectionDraft(myEmail, profile.uid, draftId).catch(() => {});
       setDraftId(null);
       setDraftSavedAt(null);
       onDraftsChanged();
@@ -299,8 +307,9 @@ export function InspectionForm({
         {draftSavedAt && (
           <span className="text-center text-xs text-slate-500 sm:mr-1">{format(new Date(draftSavedAt), 'HH:mm')} 임시 저장됨</span>
         )}
-        <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={handleSaveDraft} disabled={busy}>
-          <Save className="h-4 w-4" /> 임시 저장
+        <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={handleSaveDraft} disabled={busy || savingDraft}>
+          {savingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          {savingDraft ? '저장 중...' : '임시 저장'}
         </Button>
         <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={() => setPreviewOpen(true)} disabled={busy}>
           <Eye className="h-4 w-4" /> 미리보기

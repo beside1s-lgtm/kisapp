@@ -366,7 +366,7 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `inspectionService.ts` : 물품 검수조서 — 사진 축소 후 Storage(`inspection/{uid}/`) 업로드, 입회자(조직도 교감) 조회, approvals `docType: 'inspection'` 상신(문서번호 `Kish-{학년도}-검수-{n}`), 내 검수조서 실시간 구독
 * `src/lib/types/inspection.ts` : 물품 검수조서 데이터 모델 (납품처·품목·검수사진·영수증·결제 내역)
 * `src/lib/inspection/inspectionRules.ts` : 검수조서 순수 규칙 (200만동 이상 사진 필수, 합계, 날짜·필수값 검증, 사진 격자 배치, 금액 형식)
-* `src/lib/inspection/inspectionDrafts.ts` : 검수조서 임시 저장본 목록 (기기 브라우저 localStorage, 사용자별) — 저장·목록·삭제, [내 검수조서]에서 이어 쓰기
+* `src/lib/inspection/inspectionDrafts.ts` : 검수조서 임시 저장본 목록 (서버 Firestore `inspection_drafts/{email}/items`, 본인 전용 — 예전 기기 localStorage 보관분은 목록 조회 시 서버로 이전, 서버 실패 시 기기 임시 보관) — 저장·목록·삭제, [내 검수조서]에서 이어 쓰기
 * `src/lib/inspection/inspectionPrint.ts` : 검수조서 출력물 HTML (1쪽 물품검수조서·2쪽 영수증 서식·3쪽 검수사진, 검수자·입회자 서명 날인, 독립 팝업 한 번에 인쇄)
 * `departmentTaskService.ts` : 부서 업무 및 결재 진행
 * `weeklyEducationPlanService.ts` : 주간 교육계획안 관리

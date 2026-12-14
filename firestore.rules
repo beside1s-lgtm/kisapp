@@ -400,6 +400,10 @@ service cloud.firestore {
     match /messenger_prefs/{email} {
       allow read, write: if request.auth != null && request.auth.token.email == email;
     }
+    // 물품 검수조서 임시 저장본 — 본인만 읽기·쓰기
+    match /inspection_drafts/{email}/items/{draftId} {
+      allow read, write: if request.auth != null && getEmail() == email;
+    }
     match /messenger_presence/{email} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.token.email == email;

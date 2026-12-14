@@ -54,7 +54,12 @@ function InspectionContent() {
   }, [userEmail]);
 
   const uid = profile?.uid || '';
-  const refreshDrafts = useCallback(() => setDrafts(listInspectionDrafts(uid)), [uid]);
+  const refreshDrafts = useCallback(() => {
+    if (!userEmail) return;
+    listInspectionDrafts(userEmail, uid)
+      .then(setDrafts)
+      .catch((e) => console.error('[inspection] 임시 저장본 목록 조회 실패:', e));
+  }, [userEmail, uid]);
   useEffect(() => {
     refreshDrafts();
   }, [refreshDrafts]);
@@ -156,11 +161,16 @@ function InspectionContent() {
               loading={docsLoading}
               drafts={drafts}
               onOpenDraft={(dr) => loadIntoForm(dr.data, dr.id)}
-              onDeleteDraft={(dr) => {
-                deleteInspectionDraft(uid, dr.id);
-                if (dr.id === draftId) setDraftId(null);
-                refreshDrafts();
-                toast({ title: '임시 저장본을 삭제했습니다.' });
+              onDeleteDraft={async (dr) => {
+                try {
+                  await deleteInspectionDraft(userEmail, uid, dr.id);
+                  if (dr.id === draftId) setDraftId(null);
+                  toast({ title: '임시 저장본을 삭제했습니다.' });
+                } catch {
+                  toast({ variant: 'destructive', title: '삭제하지 못했습니다.', description: '잠시 후 다시 시도해 주세요.' });
+                } finally {
+                  refreshDrafts();
+                }
               }}
               onReuse={(doc) => {
                 if (!doc.inspectionData) return;
