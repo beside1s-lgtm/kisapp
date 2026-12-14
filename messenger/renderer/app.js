@@ -16,7 +16,7 @@ const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAu
 const fs = await import(`${CDN}/firebase-firestore.js`);
 const {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit,
-  serverTimestamp, writeBatch, arrayRemove, Timestamp,
+  serverTimestamp, writeBatch, arrayRemove, arrayUnion, Timestamp,
 } = fs;
 // 웹앱 업무 파일 제출 (웹앱 uploadTaskSubmissionFile 과 같은 버킷·경로)
 const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = await import(`${CDN}/firebase-storage.js`);
@@ -1045,14 +1045,18 @@ function savePrefs() {
 }
 const staffSub = (e) => { const p = S.staff.get(lc(e)) || {}; return [p.dept, p.role].filter(Boolean).join(' · '); };
 // 내 그룹 만들기/수정 (org-groups.js 대화상자) → 저장 후 then() 호출
-function editMyGroup(group, initialEmails = [], then) {
-  // 고를 수 있는 사람: 교직원 명단 + 조직도 그룹에만 있는 사람(일반강사 등)
+// 사람 고르기 창에 쓸 명단: 교직원 명단 + 조직도 그룹에만 있는 사람(일반강사 등), exclude는 뺀다
+function pickerData(exclude = []) {
   const all = buildGroups();
   const emails = new Set([...S.staff.keys(), ...all.flatMap((g) => g.members.map((m) => m.email))]);
-  emails.delete(S.me.email);
+  [S.me.email, ...exclude].forEach((e) => emails.delete(e));
   const people = [...emails].map((e) => ({ email: e, name: nameOf(e), sub: staffSub(e) || all.flatMap((g) => g.members).find((m) => m.email === e)?.tag || '' }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const groups = all.map((g) => ({ id: g.id, title: g.title, custom: !!g.custom, emails: g.members.map((m) => m.email) }));
+  return { people, groups };
+}
+function editMyGroup(group, initialEmails = [], then) {
+  const { people, groups } = pickerData();
   openGroupForm({ modal, closeModal, esc, avatarHtml, people, groups }, group, initialEmails.filter((e) => e !== S.me.email), ({ title, emails }) => {
     if (group?.id) {
       S.prefs.custom = S.prefs.custom.map((c) => (c.id === group.id ? { ...c, title, emails } : c));
@@ -1490,7 +1494,7 @@ function renderRooms() {
     const lm = r.lastMessage;
     const unread = isRoomUnread(r);
     const cnt = (r.memberEmails || []).length;
-    const who = !lm ? '' : lm.senderEmail === S.me.email ? '나: ' : r.type === 'dm' ? '' : `${lm.senderName}: `;
+    const who = !lm || lm.system ? '' : lm.senderEmail === S.me.email ? '나: ' : r.type === 'dm' ? '' : `${lm.senderName}: `;
     return `<div class="item room-item ${unread ? 'unread' : ''}" data-id="${r.id}">
       ${roomAvatar(r)}
       <div class="body">
@@ -1598,6 +1602,54 @@ function markRoomRead() {
 }
 window.addEventListener('focus', () => S.openRoomId && markRoomRead());
 $('btnRoomBack').onclick = () => { S.openRoomId = null; S.roomUnsub?.(); $('roomView').classList.add('hidden'); };
+// Esc: 열린 창(모달·사진 보기·메뉴)이 없으면 대화방에서 목록으로 돌아간다
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.isComposing || !S.openRoomId || $('roomView').classList.contains('hidden')) return;
+  if (document.querySelector('.modal:not(.hidden), .img-viewer, .ctx-menu:not(.hidden)')) return;
+  $('btnRoomBack').onclick();
+});
+// 대화방 초대: 그룹방은 참여자를 추가하고(초대된 사람도 이전 대화를 볼 수 있음),
+// 1:1 대화는 기존 대화를 그대로 두고 두 사람 + 초대한 사람으로 새 대화방을 만든다
+$('btnRoomInvite').onclick = () => {
+  const r = curRoom();
+  if (!r) return;
+  const isDm = r.type === 'dm';
+  const { people, groups } = pickerData(r.memberEmails || []);
+  if (!people.length) return alert('초대할 수 있는 사람이 없습니다.');
+  openGroupForm({
+    modal, closeModal, esc, avatarHtml, people, groups,
+    pick: {
+      heading: '대화 상대 초대',
+      desc: isDm ? '1:1 대화는 그대로 두고, 초대한 사람과 함께하는 새 대화방을 만듭니다.' : '초대한 사람은 이 대화방의 이전 대화도 볼 수 있습니다.',
+      label: '초대할 사람', save: '초대',
+    },
+  }, null, [], async ({ emails }) => {
+    const names = emails.map(nameOf).join(', ');
+    try {
+      if (isDm) {
+        const members = [...new Set([...(r.memberEmails || []), ...emails])];
+        const ref = await addDoc(collection(db, 'messenger_rooms'), {
+          type: 'group', name: '', memberEmails: members, createdBy: S.me.email,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(), lastRead: {},
+        });
+        const text = `${S.me.name}님이 대화방을 만들었습니다. (${members.map(nameOf).join(', ')})`;
+        await addDoc(collection(db, 'messenger_rooms', ref.id, 'messages'), { system: true, text, createdAt: serverTimestamp() });
+        await updateDoc(doc(db, 'messenger_rooms', ref.id), { lastMessage: { text, system: true, senderEmail: S.me.email, senderName: S.me.name, at: Timestamp.now() } });
+        openRoom(ref.id);
+      } else {
+        const text = `${S.me.name}님이 ${names}님을 초대했습니다.`;
+        await updateDoc(doc(db, 'messenger_rooms', r.id), {
+          memberEmails: arrayUnion(...emails),
+          lastMessage: { text, system: true, senderEmail: S.me.email, senderName: S.me.name, at: Timestamp.now() },
+          updatedAt: serverTimestamp(),
+        });
+        await addDoc(collection(db, 'messenger_rooms', r.id, 'messages'), { system: true, text, createdAt: serverTimestamp() });
+      }
+    } catch (err) {
+      alert('초대하지 못했습니다: ' + (err?.message || err));
+    }
+  });
+};
 $('btnRoomLeave').onclick = async () => {
   const r = curRoom();
   if (!r || !confirm('대화방에서 나가시겠습니까?')) return;

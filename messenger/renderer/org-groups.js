@@ -2,6 +2,7 @@
 // 실제 학교 조직도와 별개로, 사용자가 자주 보내는 사람들을 묶어 자기 메신저 조직도에만 보이게 한다.
 // 저장은 호출하는 쪽(app.js)이 messenger_prefs/{email}.custom 에 한다 — 다른 PC에서 로그인해도 유지됨.
 // 명단 보기: [전체 명단] 한 명씩 + 전체 선택 / [그룹별] 조직도 그룹 단위로 한 번에 또는 펼쳐서 한 명씩
+// ctx.pick 을 주면 이름 입력 없이 사람만 고르는 창으로 쓴다 (대화방 초대 등)
 
 /**
  * @param {object} ctx
@@ -11,6 +12,7 @@
  * @param {(name: string, email: string) => string} ctx.avatarHtml
  * @param {{ email: string, name: string, sub: string }[]} ctx.people  고를 수 있는 사람 (내 계정 제외, 이름순)
  * @param {{ id: string, title: string, emails: string[] }[]} ctx.groups  그룹별 보기에 쓸 조직도 그룹
+ * @param {{ heading: string, desc: string, label: string, save: string }} [ctx.pick]  사람만 고르는 창 (이름 입력 없음)
  * @param {{ id?: string, title?: string, emails?: string[] } | null} group  수정할 그룹 (새로 만들 때는 null)
  * @param {string[]} initialEmails  새 그룹일 때 미리 선택해 둘 사람 (조직도에서 선택한 사람 등)
  * @param {(g: { title: string, emails: string[] }) => void} onSave
@@ -19,6 +21,7 @@
 export function openGroupForm(ctx, group, initialEmails, onSave, onCancel) {
   const { modal, closeModal, esc, avatarHtml, people } = ctx;
   const isEdit = !!group?.id;
+  const pick = ctx.pick || null;
   const byEmail = new Map(people.map((p) => [p.email, p]));
   const groups = (ctx.groups || [])
     .filter((g) => g.id !== group?.id)
@@ -28,12 +31,14 @@ export function openGroupForm(ctx, group, initialEmails, onSave, onCancel) {
   const openGroups = new Set();
   let view = 'all';
 
-  const body = modal(isEdit ? '내 그룹 수정' : '내 그룹 만들기', `
-    <div class="muted small">학교 조직도와 별개로 내 메신저에만 보이는 그룹입니다. 다른 PC에서 로그인해도 그대로 유지됩니다.</div>
+  const body = modal(pick ? pick.heading : isEdit ? '내 그룹 수정' : '내 그룹 만들기', `
+    <div class="muted small">${esc(pick ? pick.desc : '학교 조직도와 별개로 내 메신저에만 보이는 그룹입니다. 다른 PC에서 로그인해도 그대로 유지됩니다.')}</div>
+    <div class="${pick ? 'hidden' : ''}">
     <label for="gfTitle">그룹 이름 <span class="req" aria-hidden="true">*</span><span class="sr-only">(필수)</span></label>
     <input id="gfTitle" maxlength="30" value="${esc(group?.title || '')}" aria-required="true" aria-describedby="gfTitleErr" />
     <div id="gfTitleErr" class="field-err hidden">그룹 이름을 입력해 주세요. (예: 학년 협의회, 동아리 지도교사)</div>
-    <div class="gf-head"><span class="gf-label">구성원 <b id="gfCount">0</b>명</span>
+    </div>
+    <div class="gf-head"><span class="gf-label">${esc(pick ? pick.label : '구성원')} <b id="gfCount">0</b>명</span>
       <button id="gfClear" class="ghost small" type="button">선택 해제</button></div>
     <div id="gfChips" class="chips"></div>
     <div class="gf-tabs" role="tablist">
@@ -42,9 +47,9 @@ export function openGroupForm(ctx, group, initialEmails, onSave, onCancel) {
     </div>
     <input id="gfSearch" type="search" placeholder="이름·부서·직책 검색" />
     <div id="gfList" class="gf-list" role="tabpanel"></div>
-    <div id="gfMemErr" class="field-err hidden">구성원을 1명 이상 선택해 주세요.</div>
+    <div id="gfMemErr" class="field-err hidden">${pick ? '초대할 사람을' : '구성원을'} 1명 이상 선택해 주세요.</div>
     <div class="row"><button id="gfCancel" class="ghost" type="button">취소</button><span style="flex:1"></span>
-      <button id="gfSave" class="primary" type="button">${isEdit ? '저장' : '만들기'}</button></div>`);
+      <button id="gfSave" class="primary" type="button">${esc(pick ? pick.save : isEdit ? '저장' : '만들기')}</button></div>`);
 
   const $q = (sel) => body.querySelector(sel);
   const matches = (p, q) => !q || p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q);
@@ -152,7 +157,7 @@ export function openGroupForm(ctx, group, initialEmails, onSave, onCancel) {
   $q('#gfSave').onclick = () => {
     const title = $q('#gfTitle').value.trim();
     const emails = [...picked];
-    if (!title) {
+    if (!title && !pick) {
       $q('#gfTitle').classList.add('invalid');
       $q('#gfTitleErr').classList.remove('hidden');
       $q('#gfTitle').focus();
@@ -166,5 +171,5 @@ export function openGroupForm(ctx, group, initialEmails, onSave, onCancel) {
     closeModal();
     onSave({ title, emails });
   };
-  setTimeout(() => $q('#gfTitle').focus(), 0);
+  setTimeout(() => $q(pick ? '#gfSearch' : '#gfTitle').focus(), 0);
 }
