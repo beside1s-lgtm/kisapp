@@ -1543,16 +1543,25 @@ function createRoomDialog(members) {
 }
 
 let roomMsgs = [];
-function openRoom(id) {
-  S.openRoomId = id;
-  $('roomView').classList.remove('hidden');
-  renderRoomHead();
+// 대화 내용 검색 상태 (renderMsgs가 쓰므로 먼저 선언)
+let msgQuery = '', msgHits = [], msgHitIdx = -1;
+const ROOM_LIMIT = 300, ROOM_SEARCH_LIMIT = 3000;
+function subscribeRoom(id, max) {
+  S.roomLimit = max;
   S.roomUnsub?.();
-  S.roomUnsub = onSnapshot(query(collection(db, 'messenger_rooms', id, 'messages'), orderBy('createdAt', 'desc'), limit(300)), (s) => {
+  S.roomUnsub = onSnapshot(query(collection(db, 'messenger_rooms', id, 'messages'), orderBy('createdAt', 'desc'), limit(max)), (s) => {
+    if (S.openRoomId !== id) return;
     roomMsgs = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
     renderMsgs();
     markRoomRead();
   });
+}
+function openRoom(id) {
+  closeMsgSearch();
+  S.openRoomId = id;
+  $('roomView').classList.remove('hidden');
+  renderRoomHead();
+  subscribeRoom(id, ROOM_LIMIT);
   $('msgInput').focus();
 }
 function curRoom() { return S.rooms.find((r) => r.id === S.openRoomId); }
@@ -1572,7 +1581,16 @@ function renderMsgs() {
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   // 같은 사람이 5분 안에 연달아 보낸 메시지는 한 묶음으로 (이름·아바타는 첫 메시지에만)
   let prev = null, prevDay = '';
-  box.innerHTML = roomMsgs.map((m) => {
+  // 검색: 찾은 메시지 목록을 새로 계산하고, 보고 있던 결과(메시지 id)는 그대로 유지
+  const curId = msgHits[msgHitIdx] != null ? roomMsgs[msgHits[msgHitIdx]]?.id : null;
+  msgHits = msgQuery ? roomMsgs.map((m, i) => (!m.system && msgTextOf(m).toLowerCase().includes(msgQuery) ? i : -1)).filter((i) => i >= 0) : [];
+  if (msgQuery) {
+    const keep = curId ? msgHits.findIndex((i) => roomMsgs[i].id === curId) : -1;
+    msgHitIdx = keep >= 0 ? keep : msgHits.length - 1;
+  }
+  const hitSet = new Set(msgHits);
+  const curMi = msgHits[msgHitIdx];
+  box.innerHTML = roomMsgs.map((m, mi) => {
     const d = toDate(m.createdAt) || new Date();
     const t = d.getTime();
     const day = d.toDateString();
@@ -1584,16 +1602,89 @@ function renderMsgs() {
     prev = { senderEmail: m.senderEmail, t };
     const unread = others.filter((e) => e !== m.senderEmail && lastReadMs(r, e) < t).length;
     const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-    return sep + `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}">
+    const hit = hitSet.has(mi) ? ` hit${mi === curMi ? ' cur' : ''}` : '';
+    return sep + `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}${hit}" data-mi="${mi}">
       ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName, m.senderEmail)}
       <div class="col">
         ${mine || cont ? '' : `<div class="who">${esc(m.senderName)}</div>`}
-        <div class="line">${m.file ? (m.file.thumb ? chatImageHtml(m.file, roomMsgs.indexOf(m)) : chatFileHtml(m.file, roomMsgs.indexOf(m))) : `<div class="bubble">${esc(m.text)}</div>`}
+        <div class="line">${m.file ? (m.file.thumb ? chatImageHtml(m.file, roomMsgs.indexOf(m)) : chatFileHtml(m.file, roomMsgs.indexOf(m))) : `<div class="bubble">${hitSet.has(mi) ? markText(m.text) : esc(m.text)}</div>`}
           <div class="meta">${unread ? `<span class="unread">${unread}</span>` : ''}<span>${hm}</span></div></div>
       </div></div>`;
   }).join('');
-  if (atBottom) box.scrollTop = box.scrollHeight;
+  if (msgQuery) updateSearchCount();
+  else if (atBottom) box.scrollTop = box.scrollHeight;
 }
+
+// ── 대화 내용 검색 ─────────────────────────────────────
+const msgTextOf = (m) => (m.file ? m.file.name : m.text) || '';
+// 검색어 부분만 <mark>로 감싼다 (원문을 잘라 각각 escape 하므로 HTML이 깨지지 않음)
+function markText(text) {
+  const s = String(text || ''), low = s.toLowerCase();
+  let out = '', from = 0, at;
+  while (msgQuery && (at = low.indexOf(msgQuery, from)) >= 0) {
+    out += esc(s.slice(from, at)) + `<mark>${esc(s.slice(at, at + msgQuery.length))}</mark>`;
+    from = at + msgQuery.length;
+  }
+  return out + esc(s.slice(from));
+}
+function updateSearchCount() {
+  $('msgSearchCount').textContent = !msgQuery ? '' : msgHits.length ? `${msgHitIdx + 1}/${msgHits.length}` : '결과 없음';
+  $('msgSearchCount').classList.toggle('none', !!msgQuery && !msgHits.length);
+  $('msgSearchPrev').disabled = $('msgSearchNext').disabled = msgHits.length < 2;
+}
+function goToHit(scroll = true) {
+  const box = $('msgList');
+  box.querySelectorAll('.msg.cur').forEach((el) => el.classList.remove('cur'));
+  const el = box.querySelector(`.msg[data-mi="${msgHits[msgHitIdx]}"]`);
+  el?.classList.add('cur');
+  if (scroll) el?.scrollIntoView({ block: 'center' });
+  updateSearchCount();
+}
+function runMsgSearch() {
+  msgQuery = $('msgSearch').value.trim().toLowerCase();
+  msgHitIdx = -1;
+  renderMsgs();
+  if (msgHits.length) goToHit();
+  else if (!msgQuery) $('msgList').scrollTop = $('msgList').scrollHeight;
+}
+function openMsgSearch() {
+  if (!S.openRoomId) return;
+  $('msgSearchBar').classList.remove('hidden');
+  $('msgSearch').focus();
+  $('msgSearch').select();
+  // 지난 대화까지 찾을 수 있도록 검색하는 동안은 더 많이 불러온다
+  if (S.roomLimit < ROOM_SEARCH_LIMIT) subscribeRoom(S.openRoomId, ROOM_SEARCH_LIMIT);
+}
+function closeMsgSearch() {
+  const wasOpen = !$('msgSearchBar').classList.contains('hidden');
+  $('msgSearchBar').classList.add('hidden');
+  $('msgSearch').value = '';
+  if (msgQuery) { msgQuery = ''; msgHits = []; msgHitIdx = -1; renderMsgs(); $('msgList').scrollTop = $('msgList').scrollHeight; }
+  updateSearchCount();
+  if (wasOpen) $('msgInput').focus();
+}
+const stepHit = (d) => { if (!msgHits.length) return; msgHitIdx = (msgHitIdx + d + msgHits.length) % msgHits.length; goToHit(); };
+$('btnMsgSearch').onclick = () => ($('msgSearchBar').classList.contains('hidden') ? openMsgSearch() : closeMsgSearch());
+let msgSearchTimer = 0;
+$('msgSearch').addEventListener('input', () => { clearTimeout(msgSearchTimer); msgSearchTimer = setTimeout(runMsgSearch, 150); });
+$('msgSearch').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  clearTimeout(msgSearchTimer);
+  const q = $('msgSearch').value.trim().toLowerCase();
+  if (q !== msgQuery) return runMsgSearch();
+  stepHit(e.shiftKey ? 1 : -1); // Enter: 이전(오래된) 결과, Shift+Enter: 다음(최근) 결과
+});
+$('msgSearchPrev').onclick = () => stepHit(-1);
+$('msgSearchNext').onclick = () => stepHit(1);
+$('msgSearchClose').onclick = closeMsgSearch;
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && S.openRoomId && !$('roomView').classList.contains('hidden')) {
+    e.preventDefault();
+    openMsgSearch();
+  }
+});
+
 function markRoomRead() {
   const r = curRoom();
   if (r && document.hasFocus() && isRoomUnread(r)) {
@@ -1601,11 +1692,12 @@ function markRoomRead() {
   }
 }
 window.addEventListener('focus', () => S.openRoomId && markRoomRead());
-$('btnRoomBack').onclick = () => { S.openRoomId = null; S.roomUnsub?.(); $('roomView').classList.add('hidden'); };
+$('btnRoomBack').onclick = () => { closeMsgSearch(); S.openRoomId = null; S.roomUnsub?.(); $('roomView').classList.add('hidden'); };
 // Esc: 열린 창(모달·사진 보기·메뉴)이 없으면 대화방에서 목록으로 돌아간다
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing || !S.openRoomId || $('roomView').classList.contains('hidden')) return;
   if (document.querySelector('.modal:not(.hidden), .img-viewer, .ctx-menu:not(.hidden)')) return;
+  if (!$('msgSearchBar').classList.contains('hidden')) return closeMsgSearch(); // 검색 중이면 검색만 닫는다
   $('btnRoomBack').onclick();
 });
 // 대화방 초대: 그룹방은 참여자를 추가하고(초대된 사람도 이전 대화를 볼 수 있음),

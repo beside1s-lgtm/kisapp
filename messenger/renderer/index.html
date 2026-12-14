@@ -64,9 +64,18 @@
         <div class="room-head">
           <button id="btnRoomBack" class="ghost small back-btn" title="대화방 목록 (Esc)" aria-label="대화방 목록으로">←</button>
           <div><b id="roomTitle"></b><div id="roomMembers" class="muted small"></div></div>
+          <button id="btnMsgSearch" class="ghost small icon-btn" title="대화 내용 검색 (Ctrl+F)" aria-label="대화 내용 검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
           <button id="btnRoomInvite" class="ghost small" title="조직도에서 대화 상대를 골라 초대합니다">초대</button>
           <button id="btnRoomLeave" class="ghost small" title="대화방에서 나갑니다">나가기</button>
           <button id="btnRoomDelete" class="ghost small hidden" style="color: var(--danger)" title="모든 참여자에게서 대화방과 대화 내용을 삭제합니다">방 없애기</button>
+        </div>
+        <div id="msgSearchBar" class="msg-search hidden" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ms-ic"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <input id="msgSearch" type="search" placeholder="대화 내용·파일 이름 검색" aria-label="대화 내용 검색" />
+          <span id="msgSearchCount" class="ms-count" aria-live="polite"></span>
+          <button type="button" id="msgSearchPrev" class="ghost small" title="이전(오래된) 결과 (Enter)" aria-label="이전 결과">▲</button>
+          <button type="button" id="msgSearchNext" class="ghost small" title="다음(최근) 결과 (Shift+Enter)" aria-label="다음 결과">▼</button>
+          <button type="button" id="msgSearchClose" class="ghost small" title="검색 닫기 (Esc)">닫기</button>
         </div>
         <div id="msgList" class="scroll msgs"></div>
         <form id="msgForm" class="msg-form">

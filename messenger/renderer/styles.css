@@ -374,6 +374,19 @@ input.invalid { border-color: var(--danger) !important; box-shadow: inset 0 -2px
 .msg-form .attach-btn svg { width: 18px; height: 18px; }
 .msg-form .attach-btn.busy svg { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
+.room-head .icon-btn { width: 32px; min-height: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.room-head .icon-btn svg { width: 17px; height: 17px; }
+.msg-search { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.msg-search .ms-ic { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.msg-search input { flex: 1; min-width: 0; border: none; box-shadow: none !important; background: transparent; padding: 6px 4px; }
+.msg-search input::-webkit-search-cancel-button { display: none; } /* [닫기]와 겹치는 × 숨김 */
+.msg-search .ms-count { font-size: 12px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.msg-search .ms-count.none { color: var(--danger); }
+.msg-search button { min-width: 30px; flex-shrink: 0; }
+.msg.hit .bubble mark { background: #FDE68A; color: #1F2937; border-radius: 3px; padding: 0 1px; }
+.msg.mine.hit .bubble mark { background: #FDE68A; color: #1F2937; }
+.msg.hit .bubble.file-bubble, .msg.hit .bubble.img-bubble { outline: 2px solid #F5C451; outline-offset: 1px; }
+.msg.cur .bubble { box-shadow: 0 0 0 3px #F59E0B !important; }
 .room.drop::after { content: '여기에 놓으면 파일을 보냅니다'; position: absolute; inset: 8px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--primary); border-radius: var(--r-xl); background: color-mix(in srgb, var(--primary) 8%, var(--panel)); color: var(--primary); font-weight: 700; pointer-events: none; z-index: 5; }
 .msg .bubble.file-bubble { display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 280px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
 .msg.mine .bubble.file-bubble { background: var(--panel); color: var(--text); box-shadow: var(--sh-2); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
