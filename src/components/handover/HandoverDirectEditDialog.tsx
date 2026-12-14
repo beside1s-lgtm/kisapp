@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { format } from 'date-fns';
 import { HandoverDocument, HandoverItem } from '@/lib/types/handover';
 import { UserProfile } from '@/lib/types';
 import {
@@ -9,10 +8,10 @@ import {
   updateHandoverByReviewer,
 } from '@/lib/services/handoverService';
 import {
-  HANDOVER_MANUAL_PERIOD_OPTIONS,
+  HANDOVER_MANUAL_TIMING_OPTIONS,
+  HANDOVER_MANUAL_MONTH_OPTIONS,
+  resolveManualHandoverTiming,
   applyEditedTimelineItem,
-  inferHandoverTimingMetaFromPeriod,
-  normalizeHandoverPeriodLabel,
 } from '@/lib/handover/systemDutyBlueprints';
 import { HandoverTimelineItemCard } from './HandoverTimelineItemCard';
 import {
@@ -47,7 +46,8 @@ interface HandoverDirectEditDialogProps {
   onSaved?: (updatedDoc: HandoverDocument) => void;
 }
 
-const PERIOD_OPTIONS = [...HANDOVER_MANUAL_PERIOD_OPTIONS];
+const PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_TIMING_OPTIONS];
+const MONTH_OPTIONS: string[] = [...HANDOVER_MANUAL_MONTH_OPTIONS];
 
 export function HandoverDirectEditDialog({
   open,
@@ -71,7 +71,7 @@ export function HandoverDirectEditDialog({
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newPeriod, setNewPeriod] = useState<string>(PERIOD_OPTIONS[0]);
-  const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [newMonth, setNewMonth] = useState<string>(MONTH_OPTIONS[0]);
   const [newSummary, setNewSummary] = useState('');
 
   useEffect(() => {
@@ -108,16 +108,16 @@ export function HandoverDirectEditDialog({
       toast({ variant: 'destructive', description: '추가할 업무 항목 제목을 입력하세요.' });
       return;
     }
-    const normalizedPeriod = normalizeHandoverPeriodLabel(newPeriod);
-    const meta = inferHandoverTimingMetaFromPeriod(normalizedPeriod);
+    // 추진 시기(학기 시작 전·1학기 중·…·월별)를 타임라인 그룹과 표시 라벨로 변환 (추진 일자는 지정하지 않음)
+    const meta = resolveManualHandoverTiming(newPeriod, newMonth);
     const newItem: HandoverItem = {
       id: `vp_edit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       sourceType: 'manual',
-      period: normalizedPeriod,
+      period: meta.period,
       scheduleLabel: meta.scheduleLabel,
       category: primaryDuty || document?.primaryDuty || '일반업무',
       documentTitle: newTitle.trim(),
-      date: newDate || format(new Date(), 'yyyy-MM-dd'),
+      date: '',
       summary: newSummary.trim(),
       timingKind: meta.timingKind,
       sortOrder: meta.sortOrder,
@@ -273,16 +273,24 @@ export function HandoverDirectEditDialog({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-700">추진 일자</Label>
-                    <Input
-                      type="date"
-                      value={newDate}
-                      onChange={(e) => setNewDate(e.target.value)}
-                      className="h-8 text-xs bg-white"
-                    />
-                  </div>
-                  <div className="sm:col-span-2 space-y-1">
+                  {newPeriod === '월별' && (
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-slate-700">추진 월</Label>
+                      <Select value={newMonth} onValueChange={setNewMonth}>
+                        <SelectTrigger className="h-8 text-xs bg-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MONTH_OPTIONS.map((m) => (
+                            <SelectItem key={m} value={m}>
+                              {m}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div className={newPeriod === '월별' ? 'sm:col-span-2 space-y-1' : 'sm:col-span-3 space-y-1'}>
                     <Label className="text-[11px] font-bold text-slate-700">세부 인계 사항 및 팁</Label>
                     <Input
                       value={newSummary}

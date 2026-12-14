@@ -46,11 +46,12 @@ import {
   collectKnownDriveTaskUrls,
 } from '@/lib/drive/deptFolderMapping';
 import {
-  HANDOVER_MANUAL_PERIOD_OPTIONS,
+  HANDOVER_MANUAL_TIMING_OPTIONS,
+  HANDOVER_MANUAL_MONTH_OPTIONS,
+  resolveManualHandoverTiming,
   syncSystemDutyTasksIntoTimeline,
   dedupeSystemTasksAgainstApprovals,
   applyEditedTimelineItem,
-  inferHandoverTimingMetaFromPeriod,
 } from '@/lib/handover/systemDutyBlueprints';
 import { onAllCustomDutyWorkspacesUpdate } from '@/lib/services/customDutyService';
 import type { CustomDutyWorkspace } from '@/lib/types/customDuty';
@@ -81,7 +82,8 @@ import {
 import { format } from 'date-fns';
 import { getHandoverDeadlineInfo } from '@/lib/handover/handoverDeadline';
 
-const PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_PERIOD_OPTIONS];
+const PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_TIMING_OPTIONS];
+const MONTH_OPTIONS: string[] = [...HANDOVER_MANUAL_MONTH_OPTIONS];
 
 interface HandoverPopupModalProps {
   open: boolean;
@@ -173,8 +175,8 @@ export function HandoverPopupModal({
 
   // 새 항목 추가 폼
   const [newItemTitle, setNewItemTitle] = useState('');
-  const [newItemPeriod, setNewItemPeriod] = useState(PERIOD_OPTIONS[0]);
-  const [newItemDate, setNewItemDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [newItemPeriod, setNewItemPeriod] = useState<string>(PERIOD_OPTIONS[0]);
+  const [newItemMonth, setNewItemMonth] = useState<string>(MONTH_OPTIONS[0]);
   const [newItemSummary, setNewItemSummary] = useState('');
   const [newItemFolderUrl, setNewItemFolderUrl] = useState('');
   const [includeAddedInDutyTemplate, setIncludeAddedInDutyTemplate] = useState(true);
@@ -424,16 +426,13 @@ export function HandoverPopupModal({
       return;
     }
 
-    const isPeriodic =
-      newItemPeriod === '정기 업무' ||
-      newItemPeriod === '수시 / 미정기' ||
-      newItemPeriod === '연간 상시';
     const targetDuty = selectedDuties[0] || '';
     const customTemplateItemId =
       includeAddedInDutyTemplate && targetDuty
         ? `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
         : undefined;
-    const timingMeta = inferHandoverTimingMetaFromPeriod(newItemPeriod);
+    // 추진 시기(학기 시작 전·1학기 중·…·월별)를 타임라인 그룹과 표시 라벨로 변환 (추진 일자는 지정하지 않음)
+    const timingMeta = resolveManualHandoverTiming(newItemPeriod, newItemMonth);
 
     const newItem: HandoverItem = {
       id: `item_${Date.now()}`,
@@ -441,11 +440,11 @@ export function HandoverPopupModal({
       ...(targetDuty ? { dutyName: targetDuty } : {}),
       documentTitle: newItemTitle.trim(),
       category: targetDuty || '일반업무',
-      period: newItemPeriod,
+      period: timingMeta.period,
       timingKind: timingMeta.timingKind,
       sortOrder: timingMeta.sortOrder,
-      ...(isPeriodic ? { scheduleLabel: newItemPeriod } : {}),
-      date: isPeriodic ? '' : newItemDate,
+      scheduleLabel: timingMeta.scheduleLabel,
+      date: '',
       summary: newItemSummary.trim(),
       folderUrl: newItemFolderUrl.trim(),
       includeInDutyTemplate: includeAddedInDutyTemplate,
@@ -967,16 +966,30 @@ export function HandoverPopupModal({
                     placeholder="업무명/공문 제목 *"
                     className="h-7 text-xs sm:col-span-2"
                   />
-                  <Select value={newItemPeriod} onValueChange={setNewItemPeriod}>
-                    <SelectTrigger className="h-7 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PERIOD_OPTIONS.map(p => (
-                        <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-1.5 min-w-0">
+                    <Select value={newItemPeriod} onValueChange={setNewItemPeriod}>
+                      <SelectTrigger className="h-7 text-xs flex-1 min-w-0" aria-label="추진 시기">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PERIOD_OPTIONS.map(p => (
+                          <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {newItemPeriod === '월별' && (
+                      <Select value={newItemMonth} onValueChange={setNewItemMonth}>
+                        <SelectTrigger className="h-7 text-xs w-[72px] shrink-0" aria-label="추진 월">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MONTH_OPTIONS.map(m => (
+                            <SelectItem key={m} value={m} className="text-xs">{m}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
                 </div>
 
                 <Input

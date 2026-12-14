@@ -950,6 +950,55 @@ export function inferHandoverTimingMetaFromPeriod(
   };
 }
 
+/** 인계 항목 수동 추가용 추진 시기 선택지 ('월별' 선택 시 HANDOVER_MANUAL_MONTH_OPTIONS로 월 지정) */
+export const HANDOVER_MANUAL_TIMING_OPTIONS = [
+  '학기 시작 전',
+  '1학기 중',
+  '2학기 중',
+  '학기말',
+  '학년말',
+  '정기 업무',
+  '수시',
+  '월별',
+] as const;
+
+/** 학년도 순서(3월 → 익년 2월) 월 선택지 */
+export const HANDOVER_MANUAL_MONTH_OPTIONS = [
+  '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월', '1월', '2월',
+] as const;
+
+/**
+ * 수동 추진 시기 선택값을 타임라인 그룹(period)·표시 라벨(scheduleLabel)·정렬 메타로 변환한다.
+ * '월별'은 month 인자로 받은 'N월'을 사용한다.
+ */
+export function resolveManualHandoverTiming(
+  timing: string,
+  month?: string
+): { period: string; scheduleLabel: string; timingKind: HandoverTimingKind; sortOrder: number } {
+  switch (timing) {
+    case '학기 시작 전':
+      return { period: '3월 (신학기)', scheduleLabel: timing, timingKind: 'semester', sortOrder: 300 };
+    case '1학기 중':
+      return { period: '1학기 (4~6월)', scheduleLabel: timing, timingKind: 'semester', sortOrder: 420 };
+    case '2학기 중':
+      return { period: '2학기 (9~11월)', scheduleLabel: timing, timingKind: 'semester', sortOrder: 920 };
+    case '학기말':
+      return { period: '1학기 말', scheduleLabel: timing, timingKind: 'semester', sortOrder: 690 };
+    case '학년말':
+      return { period: '학년말 (1월)', scheduleLabel: timing, timingKind: 'month', sortOrder: 1310 };
+    case '정기 업무':
+      return { period: '정기 업무', scheduleLabel: timing, timingKind: 'regular', sortOrder: 710 };
+    case '수시':
+      return { period: '수시 / 미정기', scheduleLabel: timing, timingKind: 'irregular', sortOrder: 910 };
+    case '월별': {
+      const parsed = parseCustomTimingToPeriodSpec(month || '3월');
+      return { ...parsed, scheduleLabel: month || '3월' };
+    }
+    default:
+      return inferHandoverTimingMetaFromPeriod(timing);
+  }
+}
+
 /**
  * 업무명을 인수인계 업무 표준 템플릿 매칭용 정규화 키로 변환한다.
  */

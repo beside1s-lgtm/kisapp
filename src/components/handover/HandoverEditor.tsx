@@ -30,13 +30,15 @@ import {
 } from '@/lib/drive/deptFolderMapping';
 import {
   HANDOVER_PERIOD_OPTIONS,
-  HANDOVER_MANUAL_PERIOD_OPTIONS,
+  HANDOVER_MANUAL_TIMING_OPTIONS,
+  HANDOVER_MANUAL_MONTH_OPTIONS,
+  resolveManualHandoverTiming,
   syncSystemDutyTasksIntoTimeline,
   dedupeSystemTasksAgainstApprovals,
   applyEditedTimelineItem,
-  inferHandoverTimingMetaFromPeriod,
   normalizeHandoverPeriodLabel,
 } from '@/lib/handover/systemDutyBlueprints';
+import { cn } from '@/lib/utils';
 import { onAllCustomDutyWorkspacesUpdate } from '@/lib/services/customDutyService';
 import type { CustomDutyWorkspace } from '@/lib/types/customDuty';
 import { HandoverDutyTemplateBar } from './HandoverDutyTemplateBar';
@@ -73,7 +75,8 @@ import { format } from 'date-fns';
 import { PrimaryDutyCombobox } from './PrimaryDutyCombobox';
 
 const PERIOD_OPTIONS: string[] = [...HANDOVER_PERIOD_OPTIONS];
-const MANUAL_PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_PERIOD_OPTIONS];
+const MANUAL_TIMING_OPTIONS: string[] = [...HANDOVER_MANUAL_TIMING_OPTIONS];
+const MANUAL_MONTH_OPTIONS: string[] = [...HANDOVER_MANUAL_MONTH_OPTIONS];
 
 const CATEGORY_OPTIONS = [
   '교무기획',
@@ -324,7 +327,8 @@ export function HandoverEditor({
 
   // 새 항목 추가용 폼 상태
   const [newItemTitle, setNewItemTitle] = useState('');
-  const [newItemPeriod, setNewItemPeriod] = useState(PERIOD_OPTIONS[0]);
+  const [newItemPeriod, setNewItemPeriod] = useState<string>(MANUAL_TIMING_OPTIONS[0]);
+  const [newItemMonth, setNewItemMonth] = useState<string>(MANUAL_MONTH_OPTIONS[0]);
   const [newItemCategory, setNewItemCategory] = useState(CATEGORY_OPTIONS[0]);
   // 수동 추가 항목의 기본 업무 분류 = 대표 업무가 배정된 부서 (조직도 업무 직책의 부서 → 없으면 본인 소속 부서)
   const dutyDeptCategory = useMemo(() => {
@@ -344,7 +348,6 @@ export function HandoverEditor({
   useEffect(() => {
     if (dutyDeptCategory) setNewItemCategory(dutyDeptCategory);
   }, [dutyDeptCategory]);
-  const [newItemDate, setNewItemDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [newItemSummary, setNewItemSummary] = useState('');
   const [newItemFolderUrl, setNewItemFolderUrl] = useState('');
   const [includeAddedInDutyTemplate, setIncludeAddedInDutyTemplate] = useState(true);
@@ -429,16 +432,13 @@ export function HandoverEditor({
       return;
     }
 
-    const isPeriodic =
-      newItemPeriod === '정기 업무' ||
-      newItemPeriod === '수시 / 미정기' ||
-      newItemPeriod === '연간 상시';
     const targetDuty = selectedDuties[0] || '';
     const customTemplateItemId =
       includeAddedInDutyTemplate && targetDuty
         ? `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
         : undefined;
-    const timingMeta = inferHandoverTimingMetaFromPeriod(newItemPeriod);
+    // 추진 시기(학기 시작 전·1학기 중·…·월별)를 타임라인 그룹과 표시 라벨로 변환 (추진 일자는 지정하지 않음)
+    const timingMeta = resolveManualHandoverTiming(newItemPeriod, newItemMonth);
 
     const newItem: HandoverItem = {
       id: `item_${Date.now()}`,
@@ -446,11 +446,11 @@ export function HandoverEditor({
       ...(targetDuty ? { dutyName: targetDuty } : {}),
       documentTitle: newItemTitle.trim(),
       category: newItemCategory,
-      period: newItemPeriod,
+      period: timingMeta.period,
       timingKind: timingMeta.timingKind,
       sortOrder: timingMeta.sortOrder,
-      ...(isPeriodic ? { scheduleLabel: newItemPeriod } : {}),
-      date: isPeriodic ? '' : (newItemDate || format(new Date(), 'yyyy-MM-dd')),
+      scheduleLabel: timingMeta.scheduleLabel,
+      date: '',
       summary: newItemSummary.trim(),
       folderUrl: newItemFolderUrl.trim(),
       includeInDutyTemplate: includeAddedInDutyTemplate,
@@ -959,7 +959,7 @@ export function HandoverEditor({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {MANUAL_PERIOD_OPTIONS.map(p => (
+                  {MANUAL_TIMING_OPTIONS.map(p => (
                     <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
                   ))}
                 </SelectContent>
@@ -982,25 +982,23 @@ export function HandoverEditor({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">추진 일자</Label>
-              {newItemPeriod === '정기 업무' ||
-              newItemPeriod === '수시 / 미정기' ||
-              newItemPeriod === '연간 상시' ? (
-                <div className="h-8 flex items-center px-3 rounded-md border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 whitespace-nowrap">
-                  일자 지정 없음
-                </div>
-              ) : (
-                <Input
-                  type="date"
-                  value={newItemDate}
-                  onChange={e => setNewItemDate(e.target.value)}
-                  className="h-8 text-xs bg-white border-slate-300"
-                />
-              )}
-            </div>
+            {newItemPeriod === '월별' && (
+              <div className="space-y-1">
+                <Label className="text-[11px] font-bold text-slate-700">추진 월</Label>
+                <Select value={newItemMonth} onValueChange={setNewItemMonth}>
+                  <SelectTrigger className="h-8 text-xs bg-white border-slate-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MANUAL_MONTH_OPTIONS.map(m => (
+                      <SelectItem key={m} value={m} className="text-xs">{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
-            <div className="sm:col-span-3 space-y-1">
+            <div className={cn('space-y-1', newItemPeriod === '월별' ? 'sm:col-span-3' : 'sm:col-span-4')}>
               <Label className="text-[11px] font-bold text-slate-700">관련 문서 / 폴더 링크 (선택)</Label>
               <Input
                 placeholder="Google Drive 파일 URL 등"
