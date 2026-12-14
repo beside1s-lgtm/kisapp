@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('kis', {
   needLogin: () => ipcRenderer.send('auth:need-login'),
   setBadge: (n) => ipcRenderer.send('badge', n),
   openExternal: (url) => ipcRenderer.send('open-external', url),
+  refocus: () => ipcRenderer.send('win:refocus'),
+  readClipboardImage: () => ipcRenderer.invoke('clipboard:image'),
   onNavigate: (cb) => ipcRenderer.on('navigate', (_e, p) => cb(p)),
   onPopupAck: (cb) => ipcRenderer.on('popup-ack', (_e, p) => cb(p)),
   // 묶음 팝업 창: 같은 묶음 알림이 더 도착함 (건수 증가)

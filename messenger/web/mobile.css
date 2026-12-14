@@ -209,3 +209,44 @@ html.kis-web:not(.kis-mobile) .kis-webview { top: 0; height: 100vh; }
 .set-v .bad { color: var(--danger); }
 .set-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-l); font-size: 14.5px; word-break: keep-all; }
 .set-opt input { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* 바로가기 편집(톱니)은 PC 메신저 전용 — 휴대폰에서는 설정 버튼 하나만 */
+html.kis-web #scEdit { display: none !important; }
+/* 앱 나가기 */
+#btnAppExit { width: 40px; height: 40px; min-height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-2); flex-shrink: 0; }
+#btnAppExit svg { width: 21px; height: 21px; }
+/* 설치 안내 팝업 */
+.install-sheet .is-steps { margin: 8px 0 0; padding-left: 20px; word-break: keep-all; }
+.install-sheet .is-steps li + li { margin-top: 4px; }
+.install-sheet .ig-ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--primary); }
+.install-sheet .is-warn { margin: 0 0 4px; padding: 8px 10px; border-radius: var(--r-m, 8px); background: #FDECEC; color: var(--danger); font-weight: 600; word-break: keep-all; }
+.install-sheet .is-code { margin: 12px auto 4px; text-align: center; font: 700 26px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; color: var(--primary); }
+.install-sheet .is-note { color: var(--muted); font-size: 13px; margin: 6px 0 0; word-break: keep-all; }
+.install-sheet .btn-install { width: 100%; margin-top: 12px; }
+.install-sheet .btn-install.hidden { display: none; }
+/* 말풍선은 길게 누르면 복사 메뉴 (휴대폰 기본 글자 선택·이미지 메뉴 대신) */
+html.kis-touch #msgList .bubble { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.kis-mobile .copy-toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* 설정 → 알림 세부 설정 */
+.np { display: flex; flex-direction: column; gap: 8px; }
+.np .set-h { margin: 10px 0 0; }
+.np-sub { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.np-sub:disabled { opacity: .45; }
+.np-row { justify-content: space-between; cursor: pointer; }
+.np-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.np-txt b { font-weight: 600; font-size: 14.5px; }
+.np-txt small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+/* 켜기/끄기 스위치 (체크박스 모양 바꿈, 44px 터치 영역은 줄 전체) */
+.np-sw { appearance: none; -webkit-appearance: none; position: relative; width: 46px !important; height: 28px !important; flex-shrink: 0; margin: 0; border-radius: 14px; background: var(--line-strong); transition: background .15s; cursor: pointer; }
+.np-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.np-sw:checked { background: var(--primary); }
+.np-sw:checked::after { transform: translateX(18px); }
+.np-sw:disabled { opacity: .5; }
+.np-sw:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.np-time { display: flex; align-items: center; gap: 10px; padding: 4px 12px 2px; font-size: 14px; }
+.np-time.off { opacity: .45; }
+.np-time label { display: flex; align-items: center; gap: 6px; }
+.np-time input { font-size: 16px; padding: 6px 8px; min-height: 40px; }
+.np-os { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--r-l); background: var(--panel-2); color: var(--text-2); font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.np-saved { margin: 0; min-height: 18px; color: var(--muted); font-size: 12.5px; text-align: center; }

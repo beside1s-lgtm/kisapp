@@ -56,6 +56,7 @@ export function chatPayload(roomId, room, groupTitle) {
   return {
     title: clip(dm ? lm.senderName || '새 메시지' : groupTitle || room.name || '그룹 대화', 80),
     body: dm || lm.system ? text : `${lm.senderName || ''}: ${text}`,
+    kind: 'chat',
     tag: `chat-${roomId}`,
     ts: toMs(lm.at) || Date.now(),
     nav: { type: 'chat', roomId },
@@ -76,8 +77,57 @@ export function inboxPayload(id, it) {
   return {
     title: clip(`[${label}] ${attach}${it.title || ''}`, 100),
     body: clip(`${it.fromName ? `${it.fromName}: ` : ''}${it.body || ''}`, 240),
+    kind: pushKind(it),
     tag: `inbox-${id}`,
     ts: toMs(it.createdAt) || Date.now(),
     nav: { type: it.type || 'popup', id, link: typeof it.link === 'string' && it.link.startsWith('/') ? it.link : null },
   };
+}
+
+// ── 기기별 알림 설정 (휴대폰 메신저 설정 화면 → messenger_push_devices/{id}.prefs) ──
+// on: 휴대폰 알림 받기 / chat·note·work·survey·other: 받을 알림 종류 / preview: 내용 미리 보기
+// silent: 소리·진동 없이 / quiet·qs·qe: 방해 금지 시간(이 시간에는 소리·진동 없이) — 기기의 시간대(tzOffset, 분)로 계산
+export const DEFAULT_PREFS = { on: true, chat: true, note: true, work: true, survey: true, other: true, preview: true, silent: false, quiet: false, qs: '22:00', qe: '07:00' };
+export const prefsOf = (d) => ({ ...DEFAULT_PREFS, ...(d?.prefs || {}) });
+
+/** 알림함 항목의 알림 종류 */
+export function pushKind(it) {
+  if (APPROVAL_SOURCES.includes(it?.source) || TASK_SOURCES.includes(it?.source)) return 'work';
+  if (it?.type === 'note' || it?.type === 'notice') return 'note';
+  if (it?.type === 'survey' || it?.type === 'collect') return 'survey';
+  return 'other';
+}
+
+const minutes = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
+  return m ? (Number(m[1]) % 24) * 60 + (Number(m[2]) % 60) : null;
+};
+/** 지금이 이 기기의 방해 금지 시간인지 (끝 시간이 시작보다 이르면 자정을 넘기는 구간) */
+export function inQuietHours(prefs, tzOffset, now = Date.now()) {
+  if (!prefs?.quiet) return false;
+  const s = minutes(prefs.qs), e = minutes(prefs.qe);
+  if (s == null || e == null || s === e) return false;
+  const tz = Number.isFinite(tzOffset) ? tzOffset : 420;
+  const local = (((Math.floor(now / 60000) + tz) % 1440) + 1440) % 1440;
+  return s < e ? local >= s && local < e : local >= s || local < e;
+}
+
+const HIDDEN_BODY = {
+  chat: '새 메시지가 도착했습니다.',
+  note: '새 쪽지가 도착했습니다.',
+  work: '새 결재·업무 요청이 있습니다.',
+  survey: '새 설문·의견 요청이 있습니다.',
+  other: '새 알림이 도착했습니다.',
+};
+/** 이 기기 설정에 맞춘 알림 내용. 보내지 않을 알림이면 null */
+export function devicePayload(payload, device, now = Date.now()) {
+  const p = prefsOf(device);
+  const kind = payload.kind || 'other';
+  if (!p.on || p[kind] === false) return null;
+  const out = { ...payload, silent: !!p.silent || inQuietHours(p, device?.tzOffset, now) };
+  if (!p.preview) {
+    out.title = 'KIS 메신저';
+    out.body = HIDDEN_BODY[kind] || HIDDEN_BODY.other;
+  }
+  return out;
 }

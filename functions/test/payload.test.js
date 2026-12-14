@@ -75,3 +75,48 @@ test('보조 함수', () => {
   assert.equal(toMs('2026-01-01T00:00:00Z'), Date.parse('2026-01-01T00:00:00Z'));
   assert.equal(toMs(null), 0);
 });
+
+// ── 기기별 알림 설정 ──
+import { devicePayload, inQuietHours, pushKind } from '../payload.js';
+
+test('알림 종류 분류', () => {
+  assert.equal(pushKind({ source: 'approval_pending' }), 'work');
+  assert.equal(pushKind({ source: 'department_task' }), 'work');
+  assert.equal(pushKind({ type: 'note' }), 'note');
+  assert.equal(pushKind({ type: 'notice' }), 'note');
+  assert.equal(pushKind({ type: 'survey' }), 'survey');
+  assert.equal(pushKind({ type: 'popup', source: 'calendar' }), 'other');
+  assert.equal(inboxPayload('n1', { type: 'note', title: 't' }).kind, 'note');
+  assert.equal(chatPayload('r', { type: 'dm', lastMessage: msg() }, '').kind, 'chat');
+});
+
+test('설정 없는 기기(예전 등록)는 모두 받고, 끈 종류·전체 끄기는 보내지 않음', () => {
+  const p = chatPayload('r', { type: 'dm', lastMessage: msg() }, '');
+  assert.equal(devicePayload(p, {}, NOW).body, '안녕하세요');
+  assert.equal(devicePayload(p, { prefs: { chat: false } }, NOW), null);
+  assert.equal(devicePayload(p, { prefs: { on: false } }, NOW), null);
+  assert.notEqual(devicePayload(p, { prefs: { note: false } }, NOW), null);
+});
+
+test('미리 보기 끄기·조용히 받기', () => {
+  const p = inboxPayload('a', { type: 'popup', source: 'approval_pending', title: '출장 신청', fromName: '김교사', body: '확인 부탁' });
+  const d = devicePayload(p, { prefs: { preview: false, silent: true } }, NOW);
+  assert.equal(d.title, 'KIS 메신저');
+  assert.equal(d.body, '새 결재·업무 요청이 있습니다.');
+  assert.equal(d.silent, true);
+  assert.equal(d.nav.id, 'a');
+});
+
+test('방해 금지 시간 (기기 시간대 기준, 자정 넘김 포함)', () => {
+  const at = (h, m = 0) => Date.UTC(2026, 11, 14, h - 7, m); // UTC+7 현지 시각
+  const q = { quiet: true, qs: '22:00', qe: '07:00' };
+  assert.equal(inQuietHours(q, 420, at(23)), true);
+  assert.equal(inQuietHours(q, 420, at(6, 59)), true);
+  assert.equal(inQuietHours(q, 420, at(7)), false);
+  assert.equal(inQuietHours(q, 420, at(12)), false);
+  assert.equal(inQuietHours({ quiet: true, qs: '12:00', qe: '13:00' }, 420, at(12, 30)), true);
+  assert.equal(inQuietHours({ ...q, quiet: false }, 420, at(23)), false);
+  const p = chatPayload('r', { type: 'dm', lastMessage: msg() }, '');
+  assert.equal(devicePayload(p, { prefs: q, tzOffset: 420 }, at(23)).silent, true);
+  assert.equal(devicePayload(p, { prefs: q, tzOffset: 420 }, at(9)).silent, false);
+});

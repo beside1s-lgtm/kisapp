@@ -11,6 +11,7 @@ import { createWebView } from './web-view.js';
 import { initLoginUi } from './web-login.js';
 import { createPush } from './web-push.js';
 import { initMobileUi } from './web-mobile.js';
+import { initExitButton } from './web-exit.js';
 
 const ua = navigator.userAgent;
 const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -158,3 +159,4 @@ window.__kisPopupBridge = (win) => popups.bridgeFor(win);
 initLoginUi({ ios, android, standalone });
 initMobileUi({ mobile, view });
 push.init();
+if (mobile || standalone) initExitButton({ ios, standalone });

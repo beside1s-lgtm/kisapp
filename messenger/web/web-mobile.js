@@ -56,7 +56,7 @@ function fitViewport() {
 }
 
 function longPressMenu() {
-  const SEL = '#orgTree .person, #orgTree .grp-head';
+  const SEL = '#orgTree .person, #orgTree .grp-head, #msgList .bubble, #roomList .room-item, #roomChips .room-chip';
   let timer = null, sx = 0, sy = 0, fired = false;
   const cancel = () => { clearTimeout(timer); timer = null; };
   document.addEventListener('touchstart', (e) => {
@@ -84,7 +84,7 @@ function longPressMenu() {
   document.addEventListener('touchcancel', cancel, { passive: true });
   // 안드로이드가 스스로 내는 길게 누르기 메뉴 이벤트는 막고, 위에서 만든 것만 쓴다 (메뉴 두 번 방지)
   document.addEventListener('contextmenu', (e) => {
-    if (e.isTrusted && e.target.closest?.('#orgTree')) { e.preventDefault(); e.stopPropagation(); }
+    if (e.isTrusted && e.target.closest?.('#orgTree, #msgList .bubble, #roomList .room-item, #roomChips .room-chip')) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 }
 

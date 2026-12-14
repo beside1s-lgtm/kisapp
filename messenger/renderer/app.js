@@ -9,6 +9,8 @@
 import { firebaseConfig, kisbusConfig, DEFAULT_APP_URL, FIREBASE_VER } from './config.js';
 import { SC_ICON_MAP, UI_ICONS, svgIcon } from './icons.js';
 import { openGroupForm } from './org-groups.js';
+import { normRoomPrefs, orderRooms, chipsHtml, openRoomGroupForm } from './room-groups.js';
+import { createGlobalSearch, highlight, snippet, PER_ROOM } from './global-search.js';
 
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}`;
 const { initializeApp } = await import(`${CDN}/firebase-app.js`);
@@ -43,6 +45,11 @@ const S = {
   unsubs: [],
   roomUnsub: null,
   workMode: 'todo',
+  roomFilter: 'all', // 대화 목록 칩: 'all' · 'unread' · 대화방 그룹 id
+  noteMode: 'recv', // 쪽지함: 'recv' 받은 쪽지 · 'sent' 보낸 쪽지
+  search: { q: '', loading: false, res: null }, // 대화·쪽지 통합 검색 결과
+  jumpTo: null, // 검색 결과에서 연 대화방에서 찾아갈 메시지 { roomId, msgId }
+  flashMsg: null, // 잠깐 강조할 메시지 { id, until }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -70,6 +77,20 @@ $('btnLogout').innerHTML = svgIcon(UI_ICONS['log-out'], 17);
 $('btnPhone').innerHTML = svgIcon(UI_ICONS.smartphone, 17);
 // 휴대폰(웹) 버전은 자기가 열린 웹앱 주소를 쓴다 (messenger/web/platform-web.js)
 const appUrl = () => window.kis.appUrl || localStorage.getItem('kis_app_url') || DEFAULT_APP_URL;
+// Windows 데스크톱(Electron): alert/confirm 창을 닫은 뒤 입력칸에 글자가 안 쳐지는 문제가 있어
+// 창 포커스를 다시 잡고, 쓰던 입력칸으로 커서를 돌려 놓는다
+if (!window.kis.isWeb) {
+  for (const k of ['alert', 'confirm']) {
+    const orig = window[k].bind(window);
+    window[k] = (...args) => {
+      const before = document.activeElement;
+      const r = orig(...args);
+      window.kis.refocus?.();
+      setTimeout(() => { if (before && before !== document.body && before.isConnected) before.focus?.(); }, 60);
+      return r;
+    };
+  }
+}
 
 // ── 로그인 ─────────────────────────────────────────────
 $('appUrl').value = appUrl();
@@ -598,6 +619,8 @@ function startListeners() {
     const was = isApprovingNow();
     S.approvingAt = validDate(s.data()?.approvingAt)?.getTime() || 0;
     if (was && !isApprovingNow()) flushHeldPopups();
+    // 대화방 그룹·상단 고정: 다른 PC에서 바꿔도 바로 반영
+    if (s.exists()) { Object.assign(S.prefs, normRoomPrefs(s.data())); renderRooms(); }
   }, () => {}));
   clearInterval(heldTimer);
   heldTimer = setInterval(() => flushHeldPopups(), 20 * 1000);
@@ -739,6 +762,8 @@ function showTab(t) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('hidden', el.id !== 'tab-' + t));
   if (t === 'work') renderWork();
+  if (t === 'notes') renderNotes(true);
+  if (t === 'rooms') updateChipsNext(); // 숨겨져 있던 동안은 칩 너비를 잴 수 없었으므로
 }
 
 // ── 웹앱 바로가기: 웹앱 해당 페이지를 메신저 창으로 연다 (메신저 로그인 이어받기) ──
@@ -965,7 +990,9 @@ window.kis.onNavigate((p) => {
   if (p.type === 'chat' && p.roomId) { showTab('rooms'); openRoom(p.roomId); return; }
   const it = S.inbox.find((x) => x.id === p.id);
   if (p.link) { markInboxRead(it); markIdsRead(p.ids); openWebLink(p.link); return; }
-  showTab('inbox');
+  const isNote = (it?.type || p.type) === 'note';
+  showTab(isNote ? 'notes' : 'inbox');
+  if (isNote) setNoteMode('recv');
   if (it) openInboxItem(it);
 });
 window.kis.onPopupAck((p) => {
@@ -1062,8 +1089,9 @@ function gradeLabel(g) {
 
 // 개인 조직도 설정
 // messenger_prefs/{email}: order(그룹 순서) · closed(접힌 그룹) · hidden(숨긴 그룹) · custom(내 그룹 [{id,title,emails}])
+//   + 대화 목록: roomPins(상단 고정 대화방) · roomGroups(대화방 그룹 [{id,title,roomIds}]) — room-groups.js
 // 계정별로 Firestore에 저장되므로 다른 PC에서 로그인해도 그대로 유지된다.
-const emptyPrefs = () => ({ order: [], closed: [], hidden: [], custom: [] });
+const emptyPrefs = () => ({ order: [], closed: [], hidden: [], custom: [], roomPins: [], roomGroups: [] });
 S.prefs = emptyPrefs();
 const prefsRef = () => doc(db, 'messenger_prefs', S.me.email);
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -1074,6 +1102,7 @@ async function loadPrefs() {
     S.prefs = {
       order: arr(d.order), closed: arr(d.closed), hidden: arr(d.hidden),
       custom: arr(d.custom).filter((c) => c && c.id && c.title).map((c) => ({ id: String(c.id), title: String(c.title), emails: arr(c.emails).map(lc) })),
+      ...normRoomPrefs(d),
     };
   } catch { S.prefs = emptyPrefs(); }
 }
@@ -1301,14 +1330,32 @@ $('orgTree').addEventListener('contextmenu', (e) => {
     }
     items.push(['🙈 이 그룹 숨기기', () => setGroupHidden(gid, true)]);
   }
+  showCtxMenu(e, label, items);
+});
+function showCtxMenu(e, label, items) {
   ctxMenu.innerHTML = `<div class="ctx-title">${esc(label)}</div>` + items.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('');
   ctxMenu.querySelectorAll('button').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); hideCtx(); items[Number(b.dataset.i)][1](); }));
   ctxMenu.classList.remove('hidden');
   const { innerWidth: W, innerHeight: H } = window;
   const r = ctxMenu.getBoundingClientRect();
-  ctxMenu.style.left = Math.min(e.clientX, W - r.width - 4) + 'px';
-  ctxMenu.style.top = Math.min(e.clientY, H - r.height - 4) + 'px';
-});
+  ctxMenu.style.left = Math.max(4, Math.min(e.clientX, W - r.width - 4)) + 'px';
+  ctxMenu.style.top = Math.max(4, Math.min(e.clientY, H - r.height - 4)) + 'px';
+}
+// 복사 (클립보드 API가 막힌 환경은 예전 방식으로) + 잠깐 '복사했습니다' 표시
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } finally { ta.remove(); }
+  }
+  const t = document.createElement('div');
+  t.className = 'copy-toast';
+  t.textContent = '복사했습니다';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1300);
+}
 
 function updateSelBar() {
   const n = [...S.selected].filter((e) => e !== S.me.email).length;
@@ -1420,6 +1467,8 @@ function composeNote(to, opts = {}) {
     });
     await deliver(to, { type, refId: ref.id, title: subject, body: text || attachments.map((a) => '📎 ' + a.name).join('\n'), attachments, fromEmail: S.me.email, fromName: S.me.name, popped: !$('nPopup').checked });
     closeModal();
+    sentCache.at = 0; // 보낸 쪽지함 새로 고침
+    if (S.noteMode === 'sent' && !$('tab-notes').classList.contains('hidden')) renderNotes(true);
     if (!opts.reply) { S.selected.clear(); renderOrg(); }
   };
 }
@@ -1427,12 +1476,19 @@ function composeNote(to, opts = {}) {
 // ── 알림함 ─────────────────────────────────────────────
 const KIND = { note: ['쪽지', ''], notice: ['공지', 'notice'], popup: ['웹앱', 'popup'], survey: ['설문', 'survey'], collect: ['수합', 'survey'] };
 $('inboxFilter').onchange = renderInbox;
+// 쪽지(type 'note')는 [쪽지] 메뉴에서 보고, 알림함에는 공지·웹앱 알림·설문만 둔다 (알림함 문서는 하나 — 팝업도 한 번)
+const isNoteItem = (i) => i.type === 'note';
 function renderInbox() {
   const f = $('inboxFilter').value;
-  const list = S.inbox.filter((i) => f === 'all' || i.type === f || (f === 'survey' && i.type === 'collect'));
-  const unread = S.inbox.filter((i) => !i.read).length;
+  const others = S.inbox.filter((i) => !isNoteItem(i));
+  const list = others.filter((i) => f === 'all' || i.type === f || (f === 'survey' && i.type === 'collect'));
+  const unread = others.filter((i) => !i.read).length;
+  const noteUnread = S.inbox.filter((i) => isNoteItem(i) && !i.read).length;
   $('bInbox').textContent = unread || '';
-  window.kis.setBadge(unread);
+  $('bNotes').textContent = noteUnread || '';
+  window.kis.setBadge(unread + noteUnread);
+  if (S.noteMode === 'recv') renderNotes();
+  else $('nRecvNum').textContent = noteUnread || '';
   $('inboxList').innerHTML = list.map((i) => {
     const [label, cls] = KIND[i.type] || ['알림', ''];
     return `<div class="item ${i.read ? '' : 'unread'}" data-id="${i.id}">
@@ -1451,7 +1507,7 @@ async function deleteInboxItems(ids) {
   }
 }
 $('btnDelRead').onclick = async () => {
-  const ids = S.inbox.filter((i) => i.read).map((i) => i.id);
+  const ids = S.inbox.filter((i) => i.read && !isNoteItem(i)).map((i) => i.id);
   if (!ids.length) return alert('삭제할 읽은 알림이 없습니다.');
   if (!confirm(`읽은 알림 ${ids.length}건을 삭제할까요?\n삭제한 알림은 되돌릴 수 없습니다.`)) return;
   await deleteInboxItems(ids).catch((e) => alert('삭제 실패: ' + (e.message || e)));
@@ -1468,7 +1524,7 @@ $('inboxList').onclick = (e) => {
 };
 $('btnReadAll').onclick = async () => {
   const b = writeBatch(db);
-  S.inbox.filter((i) => !i.read).slice(0, 400).forEach((i) => b.update(doc(db, 'messenger_inbox', S.me.email, 'items', i.id), { read: true, popped: true }));
+  S.inbox.filter((i) => !i.read && !isNoteItem(i)).slice(0, 400).forEach((i) => b.update(doc(db, 'messenger_inbox', S.me.email, 'items', i.id), { read: true, popped: true }));
   await b.commit();
 };
 async function markInboxRead(it) {
@@ -1478,14 +1534,15 @@ async function markInboxRead(it) {
     updateDoc(doc(db, 'messenger_notes', it.refId), { [`readBy.${enc(S.me.email)}`]: serverTimestamp() }).catch(() => {});
   }
 }
-function openInboxItem(it) {
+// q: 검색 결과에서 열었을 때 강조할 검색어
+function openInboxItem(it, q = '') {
   if (!it) return;
   markInboxRead(it);
   if (it.type === 'survey' || it.type === 'collect') return openSurveyRespond(it.refId);
-  const body = modal(KIND[it.type]?.[0] || '알림', `
-    <div><b>${esc(it.title)}</b></div>
+  const body = modal(isNoteItem(it) ? '받은 쪽지' : KIND[it.type]?.[0] || '알림', `
+    <div><b>${highlight(it.title, q, esc)}</b></div>
     <div class="muted small">${esc(it.fromName || '')} · ${fmtTime(it.createdAt)}</div>
-    <div class="detail-body">${esc(it.body)}</div>
+    <div class="detail-body">${highlight(it.body, q, esc)}</div>
     ${attachmentList(it.attachments)}
     <div class="row">
       ${it.link ? '<button id="iLink" class="primary">웹앱에서 열기</button>' : ''}
@@ -1501,6 +1558,93 @@ function openInboxItem(it) {
   body.querySelector('#iReply')?.addEventListener('click', () => composeNote([it.fromEmail], { title: 'Re: ' + it.title, reply: true }));
   body.querySelector('#iChat')?.addEventListener('click', () => { closeModal(); openDm(it.fromEmail); });
 }
+
+// ── 쪽지함: 받은 쪽지(알림함 items 중 type 'note') · 보낸 쪽지(messenger_notes) ──
+document.querySelectorAll('[data-note]').forEach((b) => (b.onclick = () => setNoteMode(b.dataset.note)));
+function setNoteMode(m) {
+  S.noteMode = m;
+  document.querySelectorAll('[data-note]').forEach((b) => b.classList.toggle('active', b.dataset.note === m));
+  $('btnNoteReadAll').classList.toggle('hidden', m !== 'recv');
+  $('btnNoteDelRead').classList.toggle('hidden', m !== 'recv');
+  renderNotes(true);
+}
+const noteMatch = (q, ...parts) => !q || parts.join('\n').toLowerCase().includes(q);
+let noteSeq = 0;
+// fresh: 보낸 쪽지를 서버에서 다시 읽는다 (탭을 열거나 바꿀 때)
+async function renderNotes(fresh = false) {
+  if (!S.me) return;
+  const seq = ++noteSeq;
+  const q = ($('noteSearch').value || '').trim().toLowerCase();
+  const recvAll = S.inbox.filter(isNoteItem);
+  $('nRecvNum').textContent = recvAll.filter((i) => !i.read).length || '';
+  if (S.noteMode === 'recv') {
+    const list = recvAll.filter((i) => noteMatch(q, i.title, i.body, i.fromName));
+    $('noteList').innerHTML = list.map((i) => {
+      const from = i.fromName || nameOf(i.fromEmail);
+      return `<div class="item note-item ${i.read ? '' : 'unread'}" data-id="${i.id}">
+        ${avatarHtml(from, i.fromEmail)}
+        <div class="body"><div class="title">${i.attachments?.length ? '📎 ' : ''}${highlight(i.title, q, esc)}</div>
+        <div class="sub">${highlight(from, q, esc)} · ${highlight(snippet(i.body, q), q, esc)}</div></div>
+        <div class="time">${fmtTime(i.createdAt)}<button class="del-btn" data-del="${i.id}" title="삭제" aria-label="쪽지 삭제">🗑</button></div></div>`;
+    }).join('') || `<div class="empty">${q ? '검색 결과가 없습니다.' : '받은 쪽지가 없습니다.'}</div>`;
+    return;
+  }
+  if (!sentCache.at || fresh) $('noteList').innerHTML ||= '<div class="gs-note">불러오는 중…</div>';
+  let sent;
+  try { sent = await loadSentNotes(fresh); } catch (e) {
+    if (seq === noteSeq) $('noteList').innerHTML = `<div class="gs-note err">보낸 쪽지를 불러오지 못했습니다: ${esc(e.message || e)}</div>`;
+    return;
+  }
+  if (seq !== noteSeq || S.noteMode !== 'sent') return;
+  const list = sent.slice(0, 300).filter((n) => noteMatch(q, n.title, n.body, (n.to || []).map(nameOf).join(' ')));
+  $('noteList').innerHTML = list.map((n) => {
+    const to = n.to || [];
+    const read = Object.keys(n.readBy || {}).length;
+    return `<div class="item note-item" data-n="${n.id}">
+      ${to.length === 1 ? avatarHtml(nameOf(to[0]), to[0]) : `<span class="avatar note-multi" aria-hidden="true">${to.length}</span>`}
+      <div class="body"><div class="title">${n.type === 'notice' ? '<span class="kind notice">공지</span>' : ''}${n.attachments?.length ? '📎 ' : ''}${highlight(n.title, q, esc)}</div>
+      <div class="sub">→ ${highlight(toNames(to), q, esc)} · ${read >= to.length && to.length ? '모두 읽음' : `읽음 ${read}/${to.length}`}</div></div>
+      <div class="time">${fmtTime(n.createdAt)}</div></div>`;
+  }).join('') || `<div class="empty">${q ? '검색 결과가 없습니다.' : '보낸 쪽지가 없습니다.'}</div>`;
+}
+let noteSearchTimer = 0;
+$('noteSearch').addEventListener('input', () => { clearTimeout(noteSearchTimer); noteSearchTimer = setTimeout(() => renderNotes(), 150); });
+$('noteList').onclick = (e) => {
+  const q = ($('noteSearch').value || '').trim().toLowerCase();
+  const del = e.target.closest('.del-btn');
+  if (del) {
+    e.stopPropagation();
+    if (confirm('이 쪽지를 삭제할까요?\n내 쪽지함에서만 지워지며 보낸 사람에게는 영향이 없습니다.')) deleteDoc(inboxRef(del.dataset.del)).catch((er) => alert('삭제 실패: ' + (er.message || er)));
+    return;
+  }
+  const el = e.target.closest('.item');
+  if (!el) return;
+  if (el.dataset.n) return openNoteStatus(el.dataset.n, q);
+  openInboxItem(S.inbox.find((x) => x.id === el.dataset.id), q);
+};
+$('btnNoteReadAll').onclick = async () => {
+  const list = S.inbox.filter((i) => isNoteItem(i) && !i.read);
+  if (!list.length) return;
+  const b = writeBatch(db);
+  list.slice(0, 400).forEach((i) => b.update(inboxRef(i.id), { read: true, popped: true }));
+  await b.commit().catch((e) => alert('읽음 처리 실패: ' + (e.message || e)));
+  // 보낸 사람의 확인 현황에도 읽음으로 남긴다
+  list.slice(0, 400).forEach((i) => i.refId && updateDoc(doc(db, 'messenger_notes', i.refId), { [`readBy.${enc(S.me.email)}`]: serverTimestamp() }).catch(() => {}));
+};
+$('btnNoteDelRead').onclick = async () => {
+  const ids = S.inbox.filter((i) => i.read && isNoteItem(i)).map((i) => i.id);
+  if (!ids.length) return alert('삭제할 읽은 쪽지가 없습니다.');
+  if (!confirm(`읽은 쪽지 ${ids.length}건을 삭제할까요?\n삭제한 쪽지는 되돌릴 수 없습니다.`)) return;
+  await deleteInboxItems(ids).catch((e) => alert('삭제 실패: ' + (e.message || e)));
+};
+// 쪽지 쓰기: 받는 사람 고르기 → 쪽지 작성
+$('btnNoteNew').onclick = () => {
+  const { people, groups } = pickerData();
+  openGroupForm({
+    modal, closeModal, esc, avatarHtml, people, groups,
+    pick: { heading: '쪽지 받는 사람', desc: '쪽지를 받을 사람을 고르세요.', label: '받는 사람', save: '다음' },
+  }, null, [], ({ emails }) => composeNote(emails, { reply: true }));
+};
 
 // ── 대화방 ─────────────────────────────────────────────
 function roomName(r) {
@@ -1529,30 +1673,269 @@ function roomAvatar(r) {
   if (others.length < 2) return avatarHtml(others[0] ? nameOf(others[0]) : roomName(r), others[0]);
   return `<span class="avatar-stack">${avatarHtml(nameOf(others[0]), others[0])}${avatarHtml(nameOf(others[1]), others[1])}</span>`;
 }
-function renderRooms() {
-  $('bRooms').textContent = S.rooms.filter(isRoomUnread).length || '';
-  const q = ($('roomSearch').value || '').trim().toLowerCase();
-  const list = q ? S.rooms.filter((r) => [roomName(r), ...(r.memberEmails || []).map(nameOf)].join(' ').toLowerCase().includes(q)) : S.rooms;
-  $('roomList').innerHTML = list.map((r) => {
-    const lm = r.lastMessage;
-    const unread = isRoomUnread(r);
-    const cnt = (r.memberEmails || []).length;
-    const who = !lm || lm.system ? '' : lm.senderEmail === S.me.email ? '나: ' : r.type === 'dm' ? '' : `${lm.senderName}: `;
-    return `<div class="item room-item ${unread ? 'unread' : ''}" data-id="${r.id}">
+function roomItemHtml(r) {
+  const lm = r.lastMessage;
+  const unread = isRoomUnread(r);
+  const cnt = (r.memberEmails || []).length;
+  const pinned = S.prefs.roomPins.includes(r.id);
+  const who = !lm || lm.system ? '' : lm.senderEmail === S.me.email ? '나: ' : r.type === 'dm' ? '' : `${lm.senderName}: `;
+  return `<div class="item room-item ${unread ? 'unread' : ''}${pinned ? ' pinned' : ''}" data-id="${r.id}">
       ${roomAvatar(r)}
       <div class="body">
-        <div class="title-row"><span class="title">${esc(roomName(r))}</span>${r.type === 'dm' ? '' : `<span class="cnt">${cnt}</span>`}</div>
+        <div class="title-row"><span class="title">${esc(roomName(r))}</span>${r.type === 'dm' ? '' : `<span class="cnt">${cnt}</span>`}${pinned ? PIN_SVG : ''}</div>
         <div class="sub">${lm ? esc(who + String(lm.text || '').replace(/\s+/g, ' ')) : '<span class="muted">아직 대화가 없습니다</span>'}</div>
       </div>
       <div class="side"><span class="time">${fmtListTime(lm?.at)}</span>${unread ? '<span class="new-dot" title="안 읽은 메시지"></span>' : ''}</div>
     </div>`;
-  }).join('') ||
-    (q ? '<div class="empty">검색 결과가 없습니다.</div>' : '<div class="empty">대화방이 없습니다.<br/>조직도에서 선택 후 [대화방]을 누르거나 이름을 더블클릭하세요.</div>');
 }
-$('roomSearch').oninput = renderRooms;
+function renderRooms() {
+  $('bRooms').textContent = S.rooms.filter(isRoomUnread).length || '';
+  const q = ($('roomSearch').value || '').trim().toLowerCase();
+  $('roomChipsWrap').classList.toggle('hidden', !!q);
+  if (q) return renderRoomSearch(q);
+  const groups = S.prefs.roomGroups;
+  if (!['all', 'unread'].includes(S.roomFilter) && !groups.some((g) => g.id === S.roomFilter)) S.roomFilter = 'all';
+  $('roomChips').innerHTML = chipsHtml({ filter: S.roomFilter, groups, rooms: S.rooms, isUnread: isRoomUnread, esc });
+  updateChipsNext();
+  const list = orderRooms(S.rooms, { filter: S.roomFilter, pins: S.prefs.roomPins, groups, isUnread: isRoomUnread });
+  $('roomList').innerHTML = list.map(roomItemHtml).join('') || (
+    S.roomFilter === 'unread' ? '<div class="empty">안 읽은 대화방이 없습니다.</div>'
+      : S.roomFilter !== 'all' ? '<div class="empty">이 그룹에 넣은 대화방이 없습니다.<br/>대화방을 우클릭해 그룹에 넣거나,<br/>그룹 칩을 우클릭해 수정하세요.</div>'
+        : '<div class="empty">대화방이 없습니다.<br/>조직도에서 선택 후 [대화방]을 누르거나 이름을 더블클릭하세요.</div>');
+}
+
+// ── 대화방 그룹(필터 칩) · 상단 고정 ─────────────────────
+const PIN_SVG = '<svg class="pin-ic" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="상단 고정"><path d="M15.3 3.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-1.2 1.2a1 1 0 0 1-1 .25l-3.1 3.1.4 3.2a1 1 0 0 1-.28.83l-1 1a1 1 0 0 1-1.42 0L9.6 14.8l-4.9 4.9a1 1 0 0 1-1.4-1.4l4.9-4.9-3.5-3.5a1 1 0 0 1 0-1.42l1-1a1 1 0 0 1 .83-.28l3.2.4 3.1-3.1a1 1 0 0 1 .25-1z"/></svg>';
+function saveRoomPrefs() {
+  const { roomPins, roomGroups } = S.prefs;
+  // merge: 같은 문서의 조직도 설정·결재 중 표시(approvingAt)를 지우지 않도록
+  setDoc(prefsRef(), { roomPins, roomGroups, updatedAt: serverTimestamp() }, { merge: true }).catch((e) => {
+    console.warn('대화 목록 설정 저장 실패:', e);
+    alert('대화방 그룹·고정 설정을 저장하지 못했습니다. 네트워크 연결을 확인해 주세요.\n' + (e.message || e));
+  });
+}
+function setRoomFilter(f) {
+  S.roomFilter = f;
+  renderRooms();
+  $('roomList').scrollTop = 0;
+  $('roomChips').querySelector('.room-chip.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function togglePin(id) {
+  const pins = S.prefs.roomPins;
+  S.prefs.roomPins = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
+  saveRoomPrefs();
+  renderRooms();
+}
+function toggleRoomInGroup(gid, rid) {
+  S.prefs.roomGroups = S.prefs.roomGroups.map((g) => (g.id !== gid ? g
+    : { ...g, roomIds: g.roomIds.includes(rid) ? g.roomIds.filter((x) => x !== rid) : [...g.roomIds, rid] }));
+  saveRoomPrefs();
+  renderRooms();
+}
+function editRoomGroup(group, initialIds = []) {
+  const rooms = S.rooms.map((r) => ({ id: r.id, name: roomName(r), avatar: roomAvatar(r), sub: r.type === 'dm' ? '' : `${(r.memberEmails || []).length}명` }));
+  openRoomGroupForm({ modal, closeModal, esc, rooms }, group, initialIds, ({ title, roomIds }) => {
+    if (group?.id) {
+      // 목록에 없는(나간) 대화방 id 는 정리하고 저장
+      S.prefs.roomGroups = S.prefs.roomGroups.map((g) => (g.id === group.id ? { ...g, title, roomIds } : g));
+    } else {
+      const id = 'rg:' + Date.now().toString(36);
+      S.prefs.roomGroups = [...S.prefs.roomGroups, { id, title, roomIds }];
+      S.roomFilter = id;
+    }
+    saveRoomPrefs();
+    renderRooms();
+  }, group?.id ? () => deleteRoomGroup(group.id) : null);
+}
+function deleteRoomGroup(id) {
+  const g = S.prefs.roomGroups.find((x) => x.id === id);
+  if (!g || !confirm(`'${g.title}' 그룹을 삭제할까요?\n그룹만 없어지고 대화방과 대화 내용은 그대로 남습니다.`)) return false;
+  S.prefs.roomGroups = S.prefs.roomGroups.filter((x) => x.id !== id);
+  if (S.roomFilter === id) S.roomFilter = 'all';
+  saveRoomPrefs();
+  renderRooms();
+}
+function moveRoomGroup(id, d) {
+  const list = [...S.prefs.roomGroups];
+  const i = list.findIndex((g) => g.id === id), j = i + d;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  S.prefs.roomGroups = list;
+  saveRoomPrefs();
+  renderRooms();
+}
+// 칩이 가로로 넘치면 오른쪽 › 버튼으로 넘겨 본다 (마우스 휠도 가로로)
+function updateChipsNext() {
+  const c = $('roomChips');
+  $('roomChipsNext').classList.toggle('hidden', c.scrollLeft + c.clientWidth >= c.scrollWidth - 2);
+}
+$('roomChips').addEventListener('scroll', updateChipsNext, { passive: true });
+window.addEventListener('resize', updateChipsNext);
+$('roomChips').addEventListener('wheel', (e) => {
+  const c = $('roomChips');
+  if (c.scrollWidth <= c.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  c.scrollLeft += e.deltaY;
+}, { passive: false });
+$('roomChipsNext').onclick = () => $('roomChips').scrollBy({ left: Math.max(120, $('roomChips').clientWidth * 0.7), behavior: 'smooth' });
+$('roomChips').onclick = (e) => {
+  const b = e.target.closest('.room-chip');
+  if (!b) return;
+  if (b.dataset.add) return editRoomGroup(null);
+  setRoomFilter(b.dataset.f);
+};
+$('roomChips').addEventListener('contextmenu', (e) => {
+  const b = e.target.closest('.room-chip');
+  if (!b) return;
+  e.preventDefault();
+  const g = S.prefs.roomGroups.find((x) => x.id === b.dataset.f);
+  if (!g) return showCtxMenu(e, '대화방 그룹', [['➕ 새 그룹 만들기', () => editRoomGroup(null)]]);
+  const i = S.prefs.roomGroups.indexOf(g), n = S.prefs.roomGroups.length;
+  const items = [['✏️ 그룹 수정 (이름·대화방)', () => editRoomGroup(g)]];
+  if (i > 0) items.push(['◀ 앞으로 옮기기', () => moveRoomGroup(g.id, -1)]);
+  if (i < n - 1) items.push(['▶ 뒤로 옮기기', () => moveRoomGroup(g.id, 1)]);
+  items.push(['🗑️ 그룹 삭제', () => deleteRoomGroup(g.id)]);
+  showCtxMenu(e, g.title, items);
+});
+// 대화방 우클릭(휴대폰은 길게 누르기): 상단 고정 · 그룹에 넣기/빼기
+$('roomList').addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.room-item[data-id]');
+  if (!el) return;
+  e.preventDefault();
+  const r = S.rooms.find((x) => x.id === el.dataset.id);
+  if (!r) return;
+  const items = [
+    [S.prefs.roomPins.includes(r.id) ? '📌 상단 고정 해제' : '📌 상단 고정', () => togglePin(r.id)],
+    ...S.prefs.roomGroups.map((g) => [g.roomIds.includes(r.id) ? `✓ '${esc(g.title)}' 그룹에서 빼기` : `📁 '${esc(g.title)}' 그룹에 넣기`, () => toggleRoomInGroup(g.id, r.id)]),
+    ['➕ 새 그룹 만들어 넣기', () => editRoomGroup(null, [r.id])],
+  ];
+  if (isRoomUnread(r)) items.push(['✔️ 읽음으로 표시', () => updateDoc(doc(db, 'messenger_rooms', r.id), { [`lastRead.${enc(S.me.email)}`]: serverTimestamp() }).catch(() => {})]);
+  showCtxMenu(e, roomName(r), items);
+});
+$('roomList').addEventListener('scroll', hideCtx, { passive: true });
+
+// ── 대화·쪽지 통합 검색 (global-search.js) ──────────────────
+let sentCache = { at: 0, list: [] };
+async function loadSentNotes(fresh = false) {
+  if (!fresh && sentCache.at && Date.now() - sentCache.at < 60 * 1000) return sentCache.list;
+  const snap = await getDocs(query(collection(db, 'messenger_notes'), where('fromEmail', '==', S.me.email)));
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0));
+  sentCache = { at: Date.now(), list };
+  return list;
+}
+const toMs = (t) => toDate(t)?.getTime() || 0;
+const toNames = (to) => { const t = to || []; return t.slice(0, 3).map(nameOf).join(', ') + (t.length > 3 ? ` 외 ${t.length - 3}명` : ''); };
+const gsearch = createGlobalSearch({
+  getRooms: () => S.rooms,
+  fetchMsgs: async (id) => (await getDocs(query(collection(db, 'messenger_rooms', id, 'messages'), orderBy('createdAt', 'desc'), limit(PER_ROOM))))
+    .docs.map((d) => ({ id: d.id, ...d.data() })),
+  lastAt: (r) => toMs(r.lastMessage?.at) || toMs(r.updatedAt),
+  textOf: (m) => msgTextOf(m),
+  ms: toMs,
+  getNotes: async () => [
+    ...S.inbox.filter(isNoteItem).map((i) => ({ box: 'recv', id: i.id, title: i.title, body: i.body, who: i.fromName || nameOf(i.fromEmail), at: toMs(i.createdAt) })),
+    ...(await loadSentNotes()).map((n) => ({ box: 'sent', id: n.id, notice: n.type === 'notice', title: n.title, body: n.body, who: toNames(n.to), at: toMs(n.createdAt) })),
+  ],
+});
+let gsSeq = 0, gsTimer = 0;
+function runGlobalSearch(q) {
+  const seq = ++gsSeq;
+  S.search = { q, loading: true, res: null };
+  renderRooms();
+  gsearch.search(q).then((res) => {
+    if (seq !== gsSeq) return;
+    S.search = { q, loading: false, res };
+    renderRooms();
+  }).catch((e) => {
+    if (seq !== gsSeq) return;
+    S.search = { q, loading: false, res: { msgs: [], notes: [], error: e.message || String(e) } };
+    renderRooms();
+  });
+}
+function renderRoomSearch(q) {
+  const sec = (t, n) => `<div class="list-sec">${t}${n != null ? ` <span>${n}</span>` : ''}</div>`;
+  const named = S.rooms.filter((r) => [roomName(r), ...(r.memberEmails || []).map(nameOf)].join(' ').toLowerCase().includes(q));
+  let html = named.length ? sec('대화방', named.length) + orderRooms(named, { filter: 'all', pins: S.prefs.roomPins, groups: [], isUnread: isRoomUnread }).map(roomItemHtml).join('') : '';
+  const st = S.search;
+  if (st.q !== q || !st.res) {
+    html += sec('대화 내용 · 쪽지') + '<div class="gs-note">대화 내용과 쪽지를 찾는 중…</div>';
+  } else {
+    const { msgs, notes, more, error } = st.res;
+    if (error) html += `<div class="gs-note err">검색하지 못했습니다: ${esc(error)}</div>`;
+    html += sec('대화 내용', msgs.length + (more ? '+' : '')) + (msgs.map(({ room, m }) => {
+      const who = m.senderEmail === S.me.email ? '나' : m.senderName || nameOf(m.senderEmail);
+      return `<div class="item gs-hit" data-jr="${esc(room.id)}" data-jm="${esc(m.id)}">
+        ${roomAvatar(room)}
+        <div class="body"><div class="title-row"><span class="title">${esc(roomName(room))}</span></div>
+        <div class="sub"><b class="gs-who">${esc(who)}</b> ${highlight(snippet(msgTextOf(m), q), q, esc)}</div></div>
+        <div class="time">${fmtListTime(m.createdAt)}</div></div>`;
+    }).join('') || '<div class="gs-note">일치하는 대화가 없습니다.</div>')
+      + (more ? '<div class="gs-note">결과가 많아 최근 것만 보여 줍니다. 검색어를 더 자세히 입력해 보세요.</div>' : '');
+    html += sec('쪽지', notes.length) + (notes.map((n) => `<div class="item gs-hit" data-nb="${n.box}" data-nid="${esc(n.id)}">
+        <div class="body"><div class="title"><span class="kind ${n.notice ? 'notice' : ''}">${n.box === 'recv' ? '받은 쪽지' : n.notice ? '보낸 공지' : '보낸 쪽지'}</span>${highlight(n.title, q, esc)}</div>
+        <div class="sub">${n.box === 'recv' ? '' : '→ '}${highlight(n.who, q, esc)} · ${highlight(snippet(n.body, q), q, esc)}</div></div>
+        <div class="time">${fmtTime(n.at)}</div></div>`).join('') || '<div class="gs-note">일치하는 쪽지가 없습니다.</div>');
+  }
+  $('roomList').innerHTML = html;
+}
+$('roomSearch').oninput = () => {
+  clearTimeout(gsTimer);
+  const q = $('roomSearch').value.trim().toLowerCase();
+  if (!q) { gsSeq++; S.search = { q: '', loading: false, res: null }; return renderRooms(); }
+  if (S.search.q !== q) S.search = { q, loading: true, res: null };
+  renderRooms(); // 대화방 이름은 바로, 내용은 잠시 뒤
+  gsTimer = setTimeout(() => runGlobalSearch(q), 350);
+};
+$('roomSearch').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const q = $('roomSearch').value.trim().toLowerCase();
+  if (!q) return;
+  clearTimeout(gsTimer);
+  runGlobalSearch(q);
+});
+// 검색 결과 → 대화방을 열고 그 메시지로 스크롤 + 잠시 강조 (방 안 검색창에 같은 검색어를 넣어 일치 부분도 표시)
+function jumpToMessage(roomId, msgId, q) {
+  if (!S.rooms.some((r) => r.id === roomId)) return alert('대화방을 찾을 수 없습니다.');
+  showTab('rooms');
+  openRoom(roomId);
+  $('msgSearchBar').classList.remove('hidden');
+  $('msgSearch').value = q;
+  msgQuery = q; msgHits = []; msgHitIdx = -1;
+  S.jumpTo = { roomId, msgId };
+  subscribeRoom(roomId, ROOM_SEARCH_LIMIT);
+}
+function handleJump(id, fromCache) {
+  const j = S.jumpTo;
+  if (!j || j.roomId !== id) return;
+  const mi = roomMsgs.findIndex((m) => m.id === j.msgId);
+  if (mi < 0 && fromCache) return; // 서버 결과를 기다린다
+  S.jumpTo = null;
+  if (mi < 0) return; // 그사이 지워진 메시지
+  S.flashMsg = { id: j.msgId, until: Date.now() + 2600 };
+  const hi = msgHits.indexOf(mi);
+  if (hi >= 0) { msgHitIdx = hi; goToHit(); }
+  const el = $('msgList').querySelector(`.msg[data-mi="${mi}"]`);
+  if (hi < 0) el?.scrollIntoView({ block: 'center' });
+  el?.classList.add('flash');
+}
+// 쪽지 검색 결과 → 쪽지함에서 해당 쪽지 상세
+function openNoteFromSearch(box, id, q) {
+  showTab('notes');
+  setNoteMode(box);
+  if (box === 'recv') {
+    const it = S.inbox.find((x) => x.id === id);
+    return it ? openInboxItem(it, q) : alert('쪽지를 찾을 수 없습니다. 삭제되었을 수 있습니다.');
+  }
+  openNoteStatus(id, q);
+}
 $('roomList').onclick = (e) => {
   const el = e.target.closest('.item');
-  if (el) openRoom(el.dataset.id);
+  if (!el) return;
+  const q = ($('roomSearch').value || '').trim().toLowerCase();
+  if (el.dataset.jr) return jumpToMessage(el.dataset.jr, el.dataset.jm, q);
+  if (el.dataset.nb) return openNoteFromSearch(el.dataset.nb, el.dataset.nid, q);
+  openRoom(el.dataset.id);
 };
 
 async function openDm(email) {
@@ -1596,6 +1979,7 @@ function subscribeRoom(id, max) {
     if (S.openRoomId !== id) return;
     roomMsgs = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
     renderMsgs();
+    handleJump(id, s.metadata.fromCache);
     markRoomRead();
   });
 }
@@ -1645,7 +2029,7 @@ function renderMsgs() {
     prev = { senderEmail: m.senderEmail, t };
     const unread = others.filter((e) => e !== m.senderEmail && lastReadMs(r, e) < t).length;
     const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-    const hit = hitSet.has(mi) ? ` hit${mi === curMi ? ' cur' : ''}` : '';
+    const hit = (hitSet.has(mi) ? ` hit${mi === curMi ? ' cur' : ''}` : '') + (S.flashMsg?.id === m.id && Date.now() < S.flashMsg.until ? ' flash' : '');
     return sep + `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}${hit}" data-mi="${mi}">
       ${mine ? '' : cont ? '<span class="av-gap"></span>' : avatarHtml(m.senderName, m.senderEmail)}
       <div class="col">
@@ -1951,9 +2335,86 @@ roomView.addEventListener('drop', (e) => {
   e.preventDefault();
   sendChatFiles(e.dataTransfer.files);
 });
-$('msgInput').addEventListener('paste', (e) => {
-  const files = e.clipboardData?.files;
-  if (files?.length) { e.preventDefault(); sendChatFiles(files); }
+// 붙여넣기(Ctrl+V): 대화방이 열려 있으면 입력칸 밖에 커서가 있어도 받는다.
+// 캡처 도구·웹페이지·카카오톡에서 복사한 사진처럼 파일 없이 이미지 데이터만 있는 경우도 파일로 만들어 보낸다.
+const pasteStamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+function clipboardFiles(cd) {
+  let list = [...(cd?.files || [])];
+  if (!list.length) list = [...(cd?.items || [])].filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+  // 이름 없는 캡처 이미지(image.png)는 알아보기 쉬운 이름으로
+  return list.map((f) => (/^image\.(png|jpe?g|gif|bmp|webp)$/i.test(f.name) || !f.name
+    ? new File([f], `붙여넣은 이미지_${pasteStamp()}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type || 'image/png' })
+    : f));
+}
+document.addEventListener('paste', async (e) => {
+  if ($('roomView').classList.contains('hidden') || !curRoom()) return;
+  const t = e.target;
+  if (t !== $('msgInput') && t.closest?.('input, textarea, select, [contenteditable="true"], .modal:not(.hidden)')) return;
+  let files = clipboardFiles(e.clipboardData);
+  const hasText = !!e.clipboardData?.getData('text/plain');
+  if (!files.length && !hasText && window.kis.readClipboardImage) {
+    // 데스크톱: 브라우저가 이미지 데이터를 넘겨주지 않는 경우 시스템 클립보드에서 직접 읽는다
+    e.preventDefault();
+    const bytes = await window.kis.readClipboardImage().catch(() => null);
+    if (bytes?.length) files = [new File([bytes], `붙여넣은 이미지_${pasteStamp()}.png`, { type: 'image/png' })];
+  }
+  if (!files.length) return;
+  e.preventDefault();
+  const names = files.map((f) => f.name).join('\n');
+  if (!confirm(`${files.length === 1 ? '이 파일을' : `파일 ${files.length}개를`} 대화방에 보낼까요?\n\n${names}`)) return;
+  sendChatFiles(files);
+});
+
+// 대화 복사: 읽지 않은 사람 수(숫자)·시간·이름은 빼고 말풍선 내용만 복사한다.
+// 여러 메시지를 함께 고르면 '보낸 사람: 내용' 줄로 정리한다.
+$('msgList').addEventListener('copy', (e) => {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  const div = document.createElement('div');
+  for (let i = 0; i < sel.rangeCount; i++) div.appendChild(sel.getRangeAt(i).cloneContents());
+  div.querySelectorAll('.meta, .who, .avatar, .av-gap, .iv-bar, button').forEach((n) => n.remove());
+  const rows = [...div.querySelectorAll('.msg, .day-sep')];
+  let text;
+  if (rows.length > 1) {
+    text = rows.map((el) => {
+      if (el.classList.contains('day-sep')) return `[${el.textContent.trim()}]`;
+      if (el.classList.contains('system')) return el.textContent.trim();
+      const m = roomMsgs[Number(el.dataset.mi)];
+      const body = (el.querySelector('.bubble')?.textContent || '').trim() || (m?.file ? `[파일] ${m.file.name}` : '');
+      return m ? `${m.senderEmail === S.me.email ? S.me.name : m.senderName}: ${body}` : body;
+    }).filter(Boolean).join('\n');
+  } else {
+    text = div.textContent.trim();
+  }
+  if (!text) return;
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', text);
+});
+// 말풍선 우클릭(휴대폰은 길게 누르기) → 복사 · 파일 저장
+$('msgList').addEventListener('scroll', hideCtx);
+// 혹시 바깥 영역(메인 화면·탭·대화방 틀)이 스크롤되어 밀려 올라가면 바로 제자리로
+for (const el of [$('main'), $('tab-rooms'), $('roomView')]) el?.addEventListener('scroll', () => { if (el.scrollTop) el.scrollTop = 0; });
+$('msgList').addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.msg[data-mi]');
+  if (!el || !e.target.closest('.bubble')) return;
+  const m = roomMsgs[Number(el.dataset.mi)];
+  if (!m) return;
+  e.preventDefault();
+  const i = roomMsgs.indexOf(m);
+  const sel = window.getSelection();
+  const part = sel && !sel.isCollapsed && el.contains(sel.anchorNode) && el.contains(sel.focusNode) ? String(sel).trim() : '';
+  const items = [];
+  if (m.file) {
+    const expired = m.file.expiresAt && new Date(m.file.expiresAt) < new Date();
+    if (m.file.thumb) items.push(['🔍 크게 보기', () => openImageViewer(i)]);
+    if (!expired) items.push(['💾 파일 저장', () => { const b = document.createElement('button'); b.dataset.chatdl = String(i); downloadChatFile(b); }]);
+    items.push(['📋 파일 이름 복사', () => copyText(m.file.name)]);
+  } else {
+    if (part && part !== (m.text || '').trim()) items.push(['📋 선택한 부분 복사', () => copyText(part)]);
+    items.push(['📋 복사', () => copyText(m.text || '')]);
+  }
+  const who = m.senderEmail === S.me.email ? '나' : m.senderName;
+  showCtxMenu(e, `${who} · ${(toDate(m.createdAt) || new Date()).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`, items);
 });
 $('msgForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -2289,13 +2750,14 @@ async function openSurveyResults(id) {
   body.querySelector('#xClose').onclick = async () => { await updateDoc(doc(db, 'messenger_surveys', id), { closed: !sv.closed }); closeModal(); renderWork(); };
 }
 
-async function openNoteStatus(id) {
+async function openNoteStatus(id, q = '') {
   const n = (await getDoc(doc(db, 'messenger_notes', id))).data();
+  if (!n) return alert('쪽지를 찾을 수 없습니다.');
   const read = n.to.filter((e) => n.readBy?.[enc(e)]);
   const unread = n.to.filter((e) => !n.readBy?.[enc(e)]);
   const body = modal(n.type === 'notice' ? '공지 확인 현황' : '쪽지 확인 현황', `
-    <div><b>${esc(n.title)}</b></div><div class="muted small">${fmtTime(n.createdAt)}</div>
-    <div class="detail-body">${esc(n.body)}</div>
+    <div><b>${highlight(n.title, q, esc)}</b></div><div class="muted small">${fmtTime(n.createdAt)}</div>
+    <div class="detail-body">${highlight(n.body, q, esc)}</div>
     ${attachmentList(n.attachments)}
     <label>읽음 ${read.length}명</label>${chips(read)}
     <label>안읽음 ${unread.length}명</label>${chips(unread)}`);
@@ -2345,13 +2807,6 @@ async function renderWork() {
     html = all.map((s) => `<div class="item" ${s.web ? `data-t="${s.id}"` : `data-r="${s.id}"`}>
       <div class="body"><div class="title"><span class="kind ${s.web ? 'popup' : 'survey'}">${s.label}</span>${esc(s.title)}</div>
       <div class="sub">${esc(s.sub)}</div></div><div class="time">${fmtTime(s.created)}</div></div>`).join('');
-  } else {
-    const snap = await getDocs(query(collection(db, 'messenger_notes'), where('fromEmail', '==', S.me.email)));
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0)).slice(0, 100);
-    html = list.map((n) => `<div class="item" data-n="${n.id}">
-      <div class="body"><div class="title"><span class="kind ${n.type === 'notice' ? 'notice' : ''}">${n.type === 'notice' ? '공지' : '쪽지'}</span>${esc(n.title)}</div>
-      <div class="sub">${esc(n.to.slice(0, 3).map(nameOf).join(', '))}${n.to.length > 3 ? ` 외 ${n.to.length - 3}명` : ''} · 읽음 ${Object.keys(n.readBy || {}).length}/${n.to.length}</div></div>
-      <div class="time">${fmtTime(n.createdAt)}</div></div>`).join('');
   }
   if (seq === workSeq) $('workList').innerHTML = html || '<div class="empty">항목이 없습니다.</div>';
 }
@@ -2362,5 +2817,4 @@ $('workList').onclick = (e) => {
   if (el.dataset.r) openSurveyResults(el.dataset.r);
   // 웹앱 업무: 받는 분은 제출 창, 요청자는 제출 현황이 웹앱(자동 로그인)에서 바로 열린다
   if (el.dataset.t) openWebLink(`/inbox?task=${encodeURIComponent(el.dataset.t)}`);
-  if (el.dataset.n) openNoteStatus(el.dataset.n);
 };

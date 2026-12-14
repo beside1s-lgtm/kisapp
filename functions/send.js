@@ -1,6 +1,6 @@
 // KIS 메신저 휴대폰 알림 — 등록된 기기로 웹 푸시 보내기
 import { sendNotification } from 'web-push';
-import { toMs } from './payload.js';
+import { devicePayload, toMs } from './payload.js';
 
 const DEVICES = 'messenger_push_devices';
 const VAPID_DOC = 'messenger_secrets/webpush'; // 웹앱 /api/messenger/push 가 처음 필요할 때 만든다
@@ -46,12 +46,13 @@ export async function pushToUsers(db, emails, payload, logger) {
   if (!keys) return { devices: devices.length, sent: 0 };
   const now = Date.now();
   const muted = await pcOnline(db, [...new Set(devices.filter((d) => d.pcMute).map((d) => d.email))], now);
-  const body = JSON.stringify(payload);
   let sent = 0;
   await Promise.all(devices.map(async (d) => {
     if (d.pcMute && muted.has(d.email)) return;
+    const dp = devicePayload(payload, d, now); // 기기별 설정: 받을 종류·미리 보기·소리·방해 금지 시간
+    if (!dp) return;
     try {
-      await sendNotification({ endpoint: d.endpoint, keys: d.keys }, body, {
+      await sendNotification({ endpoint: d.endpoint, keys: d.keys }, JSON.stringify(dp), {
         vapidDetails: keys,
         TTL: 24 * 3600,
         urgency: 'high',

@@ -34,6 +34,7 @@
     <nav class="tabs">
       <button data-tab="org" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.4 0 4 1.4 4.5 4"/></svg>조직도</button>
       <button data-tab="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>대화<span class="badge" id="bRooms"></span></button>
+      <button data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>쪽지<span class="badge" id="bNotes"></span></button>
       <button data-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>알림함<span class="badge" id="bInbox"></span></button>
       <button data-tab="work"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 3v3h6V3"/><path d="m8.5 13 2.3 2.3L15.5 11"/></svg>업무<span class="badge" id="bWork"></span></button>
     </nav>
@@ -59,7 +60,11 @@
 
     <!-- 대화방 목록 / 대화방 -->
     <div class="tab hidden" id="tab-rooms">
-      <div class="toolbar"><input id="roomSearch" type="search" placeholder="대화방·참여자 검색" /></div>
+      <div class="toolbar"><input id="roomSearch" type="search" placeholder="대화방·참여자·대화 내용·쪽지 검색" /></div>
+      <div class="room-chips-wrap" id="roomChipsWrap">
+        <div id="roomChips" class="room-chips" role="tablist" aria-label="대화방 그룹"></div>
+        <button type="button" id="roomChipsNext" class="chips-next hidden" title="다음 그룹" aria-label="다음 그룹 보기">›</button>
+      </div>
       <div id="roomList" class="scroll"></div>
       <div id="roomView" class="room hidden">
         <div class="room-head">
@@ -88,12 +93,26 @@
       </div>
     </div>
 
+    <!-- 쪽지: 받은 쪽지함 / 보낸 쪽지함 (상세는 모달) -->
+    <div class="tab hidden" id="tab-notes">
+      <div class="toolbar">
+        <button data-note="recv" class="seg active">받은 쪽지<span class="seg-num" id="nRecvNum"></span></button>
+        <button data-note="sent" class="seg">보낸 쪽지</button>
+        <button id="btnNoteNew" class="primary small" title="받는 사람을 골라 쪽지를 씁니다">쪽지 쓰기</button>
+      </div>
+      <div class="toolbar">
+        <input id="noteSearch" type="search" placeholder="제목·내용·사람 검색" />
+        <button id="btnNoteReadAll" class="ghost small">모두 읽음</button>
+        <button id="btnNoteDelRead" class="ghost small">읽은 쪽지 삭제</button>
+      </div>
+      <div id="noteList" class="scroll"></div>
+    </div>
+
     <!-- 알림함 -->
     <div class="tab hidden" id="tab-inbox">
       <div class="toolbar">
         <select id="inboxFilter">
           <option value="all">전체</option>
-          <option value="note">쪽지</option>
           <option value="notice">공지</option>
           <option value="popup">웹앱 알림</option>
           <option value="survey">설문/수합</option>
@@ -110,7 +129,6 @@
       <div class="toolbar">
         <button data-work="todo" class="seg active">응답할 것</button>
         <button data-work="mine" class="seg">내가 만든 것</button>
-        <button data-work="sent" class="seg">보낸 쪽지</button>
       </div>
       <div id="workList" class="scroll"></div>
     </div>

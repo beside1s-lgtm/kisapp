@@ -3,7 +3,7 @@
 //   2) 연결 코드로 로그인: PC 메신저 [휴대폰 연결] 또는 웹앱 /messenger-phone 에서 받은 8자리 코드
 //      (아이폰 홈 화면 앱은 Safari 와 로그인 정보가 따로 저장되므로 코드 로그인이 가장 확실하다)
 //   3) 홈 화면에 추가(설치) 안내
-import { installGuideHtml, bindInstall } from './web-install.js';
+import { installGuideHtml, bindInstall, showInstallSheet, inAppBrowser } from './web-install.js';
 
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/;
 const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -53,7 +53,7 @@ export function initLoginUi({ ios, android, standalone }) {
 
   async function claim() {
     const code = normCode(input.value);
-    if (!CODE_RE.test(code)) return setErr('연결 코드 8자리를 정확히 입력해 주세요. (예: ABCD-2345)');
+    if (!CODE_RE.test(code)) { setErr('연결 코드 8자리를 정확히 입력해 주세요. (예: ABCD-2345)'); return false; }
     btn.disabled = true;
     const label = btn.textContent;
     btn.innerHTML = '<span class="spin" aria-hidden="true"></span>확인 중';
@@ -65,22 +65,42 @@ export function initLoginUi({ ios, android, standalone }) {
       input.value = '';
       document.getElementById('loginMsg').textContent = '로그인하는 중…';
       window.kis.loginWithToken(j.token);
+      return true;
     } catch (e) {
       setErr(e.message || String(e));
+      return false;
     } finally {
       btn.disabled = false;
       btn.textContent = label;
     }
   }
 
-  // PC 화면의 QR 로 열었을 때: ?code= 를 채운다. 아이폰 Safari(설치 전)에서는 로그인하지 않고
-  // 설치 안내를 먼저 보여 준다 — 홈 화면 앱과 Safari 는 로그인 정보가 따로라서 Safari 에서 쓰면 코드만 사라진다.
+  // PC 화면의 QR 로 열었을 때 (?code=)
+  //  - 설치한 앱: 바로 로그인
+  //  - 안드로이드 Chrome: 바로 로그인 + 설치 안내 팝업 (Chrome 과 설치한 앱은 로그인 정보를 함께 쓰므로 앱을 열면 로그인되어 있다)
+  //  - 아이폰 Safari·앱 안의 브라우저(카메라·카카오톡 등 전체 화면): 코드를 쓰지 않고 설치 안내 팝업 먼저
+  //    (여기서 로그인하면 설치한 앱과 로그인 정보가 달라 코드만 사라진다)
   const qs = new URLSearchParams(location.search);
-  const fromQr = qs.get('code');
+  const fromQr = normCode(qs.get('code'));
+  const phone = ios || android;
+  const HINT_KEY = 'kis_msgr_install_hint'; // 설치 안내를 마지막으로 보여 준 때 (하루 한 번)
   if (fromQr) {
+    if (phone && !standalone) localStorage.setItem(HINT_KEY, String(Date.now()));
     history.replaceState(history.state, '', location.pathname);
     input.value = fmtCode(fromQr);
-    if (!(ios && !standalone)) setTimeout(claim, 300);
-    else wrap.querySelector('.install-guide')?.classList.add('emph');
+    if (standalone || !phone) setTimeout(claim, 300);
+    else if (ios || inAppBrowser) {
+      wrap.querySelector('.install-guide')?.classList.add('emph');
+      showInstallSheet({ ios, android, code: fromQr, onUseHere: () => claim() });
+    } else {
+      claim().then((ok) => showInstallSheet({ ios, android, loggedIn: ok }));
+    }
+  } else if (phone && !standalone) {
+    // 브라우저로 들어온 경우: 하루 한 번 설치 안내
+    const last = Number(localStorage.getItem(HINT_KEY) || 0);
+    if (Date.now() - last > 864e5) {
+      localStorage.setItem(HINT_KEY, String(Date.now()));
+      setTimeout(() => showInstallSheet({ ios, android }), 1200);
+    }
   }
 }

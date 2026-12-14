@@ -4,7 +4,7 @@
 // 빌드 표시는 scripts/sync-messenger-web.mjs 가 파일 내용으로 바꿔 넣는다 (내용이 바뀌면 새 서비스워커 설치)
 const BUILD = '__BUILD__';
 const CACHE = `kis-messenger-${BUILD}`;
-const SHELL = ['index.html', 'styles.css', 'mobile.css', 'app.js', 'config.js', 'icons.js', 'org-groups.js', 'popup.html',
+const SHELL = ['index.html', 'styles.css', 'mobile.css', 'app.js', 'config.js', 'icons.js', 'org-groups.js', 'room-groups.js', 'global-search.js', 'popup.html',
   'platform-web.js', 'web-popups.js', 'web-view.js', 'web-sheet.js', 'web-login.js', 'web-install.js', 'web-push.js', 'web-mobile.js',
   'assets/logo.png', 'icons/icon-192.png', 'icons/badge-96.png'];
 
@@ -70,11 +70,13 @@ self.addEventListener('message', (event) => {
   const d = event.data;
   if (d?.type !== 'kis-badge') return;
   const rooms = Array.isArray(d.rooms) ? d.rooms.filter((x) => typeof x === 'string').slice(0, 500) : [];
-  event.waitUntil(saveBadge({ count: Math.max(0, Number(d.count) || 0), rooms, items: [] }));
+  // off: 설정에서 '앱 아이콘에 숫자 표시'를 끔 → 푸시가 와도 숫자를 올리지 않는다
+  event.waitUntil(saveBadge({ count: d.off ? 0 : Math.max(0, Number(d.count) || 0), rooms, items: [], off: !!d.off }).then(() => (d.off ? setBadge(0) : null)));
 });
 async function countPush(nav) {
   if (!nav) return;
   const s = await loadBadge();
+  if (s.off) return;
   if (nav.type === 'chat' && nav.roomId) {
     if (s.rooms.includes(nav.roomId)) return;
     s.rooms.push(nav.roomId);
@@ -104,6 +106,7 @@ self.addEventListener('push', (event) => {
       icon: 'icons/icon-192.png',
       badge: 'icons/badge-96.png',
       timestamp: p.ts || Date.now(),
+      silent: !!p.silent, // 설정: 소리·진동 없이 / 방해 금지 시간
       data: { nav: p.nav || null },
     });
     if (visible && tag) {

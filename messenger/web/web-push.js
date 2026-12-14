@@ -5,6 +5,7 @@
 //   · 설정: 알림 켜기·테스트, PC 메신저를 켜 둔 동안 휴대폰 알림 끄기, 로그아웃
 import { openSheet } from './web-sheet.js';
 import { installGuideHtml, bindInstall } from './web-install.js';
+import { loadPrefs, serverPrefs, prefsHtml, bindPrefs } from './web-notify-settings.js';
 
 const DEVICE_KEY = 'kis_msgr_device';
 const REG_KEY = 'kis_msgr_push_reg';
@@ -30,6 +31,7 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const platform = ios ? 'ios' : android ? 'android' : 'web';
   let swReg = null;
+  let applyBadge = null; // 앱 아이콘 숫자 다시 맞추기 (설정 바꿀 때)
 
   function status() {
     if (!supported) return ios && !standalone ? 'ios-browser' : 'unsupported';
@@ -67,11 +69,14 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
     if (!a || status() !== 'granted') return;
     const sub = await subscribe();
     const pcMute = localStorage.getItem(PCMUTE_KEY) === '1';
+    const prefs = serverPrefs();
+    const tz = -new Date().getTimezoneOffset(); // 방해 금지 시간을 이 휴대폰 시각으로 계산
+    const sig = JSON.stringify([pcMute, prefs, tz]);
     const prev = JSON.parse(localStorage.getItem(REG_KEY) || 'null');
-    // 같은 계정·같은 구독이면 하루에 한 번만 다시 알린다 (기기 정보 갱신)
-    if (!force && prev && prev.email === a.email && prev.endpoint === sub.endpoint && prev.pcMute === pcMute && Date.now() - prev.at < 24 * 3600 * 1000) return;
-    await api('POST', { deviceId: deviceId(), subscription: sub.toJSON(), platform, pcMute });
-    localStorage.setItem(REG_KEY, JSON.stringify({ email: a.email, endpoint: sub.endpoint, pcMute, at: Date.now() }));
+    // 같은 계정·같은 구독·같은 설정이면 하루에 한 번만 다시 알린다 (기기 정보 갱신)
+    if (!force && prev && prev.email === a.email && prev.endpoint === sub.endpoint && prev.sig === sig && Date.now() - prev.at < 24 * 3600 * 1000) return;
+    await api('POST', { deviceId: deviceId(), subscription: sub.toJSON(), platform, pcMute, prefs, tz });
+    localStorage.setItem(REG_KEY, JSON.stringify({ email: a.email, endpoint: sub.endpoint, sig, at: Date.now() }));
   }
   async function unregisterDevice() {
     try {
@@ -170,8 +175,7 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
     const pcMute = localStorage.getItem(PCMUTE_KEY) === '1';
     const html = `
       <div class="set-sec"><div class="set-h">휴대폰 알림</div><div class="set-v">${stText}</div></div>
-      <label class="set-opt"><input type="checkbox" id="setPcMute" ${pcMute ? 'checked' : ''} ${st === 'granted' ? '' : 'disabled'} />
-        <span>PC 메신저를 켜 둔 동안에는 휴대폰 알림 받지 않기</span></label>
+      ${prefsHtml(loadPrefs(), { ios, granted: st === 'granted', pcMute })}
       ${standalone ? '' : installGuideHtml({ ios, android })}
       <div class="set-sec muted small">${a ? `${a.name || ''} (${a.email})` : ''} · KIS 메신저 휴대폰</div>`;
     const actions = [];
@@ -200,9 +204,22 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
     actions.push({ label: '닫기' });
     const el = openSheet({ title: '설정', html, actions });
     bindInstall(el);
-    el.querySelector('#setPcMute')?.addEventListener('change', async (e) => {
+    // 알림 세부 설정: 바꿀 때마다 이 기기에 저장하고, 잠시 뒤 서버 기기 정보에 한 번에 반영
+    const saved = el.querySelector('.np-saved');
+    let timer = null;
+    const sync = () => {
+      clearTimeout(timer);
+      if (st !== 'granted') { if (saved) saved.textContent = '저장했습니다. 알림을 켜면 적용됩니다.'; return; }
+      if (saved) saved.textContent = '저장하는 중…';
+      timer = setTimeout(async () => {
+        try { await registerDevice(true); if (saved) saved.textContent = '저장했습니다.'; }
+        catch (err) { if (saved) saved.textContent = '저장하지 못했습니다: ' + (err.message || err); }
+      }, 700);
+    };
+    bindPrefs(el, { onChange: (_p, k) => (k === 'badge' ? applyBadge?.() : sync()) });
+    el.querySelector('#setPcMute')?.addEventListener('change', (e) => {
       localStorage.setItem(PCMUTE_KEY, e.target.checked ? '1' : '0');
-      try { await registerDevice(true); } catch (err) { alert('저장하지 못했습니다: ' + (err.message || err)); }
+      sync();
     });
   }
 
@@ -219,17 +236,24 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
     document.getElementById('btnLogout')?.before(b);
   }
 
-  // 앱 아이콘 숫자: 읽지 않은 대화방 + 읽지 않은 알림.
+  // 앱 아이콘 숫자: 읽지 않은 대화방 + 읽지 않은 쪽지 + 읽지 않은 알림.
   // 서비스워커에도 알려 두면, 앱이 닫혀 있을 때 오는 푸시마다 서비스워커가 이어서 센다 (sw.js kis-badge)
   function startBadgeSync() {
-    const els = ['bRooms', 'bInbox'].map((id) => document.getElementById(id)).filter(Boolean);
+    const els = ['bRooms', 'bNotes', 'bInbox'].map((id) => document.getElementById(id)).filter(Boolean);
     const apply = () => {
       if (!getAuth()) return;
+      if (!loadPrefs().badge) {
+        // 설정에서 '앱 아이콘에 읽지 않은 수 표시'를 끔
+        try { navigator.clearAppBadge?.()?.catch?.(() => {}); } catch {}
+        navigator.serviceWorker?.controller?.postMessage({ type: 'kis-badge', count: 0, rooms: [], off: true });
+        return;
+      }
       const n = els.reduce((s, el) => s + (Number(el.textContent) || 0), 0);
       try { n > 0 ? navigator.setAppBadge?.(n)?.catch?.(() => {}) : navigator.clearAppBadge?.()?.catch?.(() => {}); } catch {}
       const rooms = [...document.querySelectorAll('#roomList .room-item.unread')].map((el) => el.dataset.id).filter(Boolean);
       navigator.serviceWorker?.controller?.postMessage({ type: 'kis-badge', count: n, rooms });
     };
+    applyBadge = apply;
     const mo = new MutationObserver(apply);
     els.forEach((el) => mo.observe(el, { childList: true, characterData: true, subtree: true }));
     // 다시 열었을 때: 그동안 PC에서 읽은 것까지 반영된 숫자로 (실시간 목록이 새로 받아질 시간을 두고)

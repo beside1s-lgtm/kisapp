@@ -2,7 +2,7 @@
 // - 트레이 상주, 단일 인스턴스, 윈도 시작 시 자동 실행
 // - 우측 하단 알림 팝업 창 (쿨메신저 스타일)
 // - 웹앱 로그인 연동: 시스템 브라우저로 웹앱을 열고, 로컬 루프백(127.0.0.1)으로 커스텀 토큰을 받는다.
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, screen, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, screen, nativeImage, dialog, clipboard } = require('electron');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
@@ -231,6 +231,19 @@ ipcMain.on('badge', (_e, count) => {
   }
 });
 ipcMain.on('auth:need-login', () => showMain());
+// alert/confirm 뒤 키보드 입력이 안 되는 Windows 문제: 창 포커스를 한 번 놓았다가 다시 잡는다
+ipcMain.on('win:refocus', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isDestroyed()) return;
+  w.blur();
+  w.focus();
+  w.webContents.focus();
+});
+// 대화방 붙여넣기: 브라우저가 이미지 데이터를 주지 않을 때 시스템 클립보드의 이미지를 PNG로
+ipcMain.handle('clipboard:image', () => {
+  const img = clipboard.readImage();
+  return img.isEmpty() ? null : new Uint8Array(img.toPNG());
+});
 
 // ── 웹앱 바로가기 창 ───────────────────────────────────
 // 웹앱 페이지를 메신저 창으로 연다 (방과후 강좌 신청, 출석부·출근부, 결재 등). 로그인은 메신저 계정을 이어받는다.

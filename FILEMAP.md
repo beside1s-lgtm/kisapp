@@ -117,13 +117,18 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `messenger/renderer/popup.html` : 메신저 우측 하단 알림 팝업 창 (바로 처리 양식, 묶음 팝업 — 결재 요청·업무 요청은 묶음별 창 1개에 건수만 올림, 2건 이상이면 목록 + [결재함 열기]/[업무 확인하기])
 * `messenger/renderer/app.js` 알림 규칙 : 결재·업무 요청 묶음 팝업(`showGroupPopup`), 웹앱 '결재 중' 표시 동안 보류 후 일괄 표시(`flushHeldPopups`), 미결재 문서 평일 하루 1회 재알림(`remindPendingApprovals`, 알림함 `remind_approval_YYYY-MM-DD`)
 * `messenger/renderer/org-groups.js` : 메신저 '내 그룹' 만들기·수정 대화상자 (학교 조직도와 별개인 개인 그룹, 구성원 검색·선택, 저장은 app.js가 `messenger_prefs/{email}.custom`에)
+* `messenger/renderer/room-groups.js` : 메신저 대화 목록 그룹 칩([전체][안읽음][내 그룹…], › 넘김)·상단 고정 정렬과 대화방 그룹 만들기·수정 대화상자 (저장은 app.js가 `messenger_prefs/{email}.roomPins`·`roomGroups`에)
+* `messenger/renderer/global-search.js` : 메신저 대화 내용·쪽지 통합 검색 (대화방별 최근 메시지 캐시, 일치 부분 강조·발췌) — 결과 클릭 시 app.js가 해당 메시지로 이동·강조, 쪽지는 [쪽지] 탭 상세
+* `messenger/renderer/app.js` 쪽지함 : [쪽지] 탭(받은 쪽지 = 알림함 items의 type `note`, 보낸 쪽지 = `messenger_notes` fromEmail) — 쪽지는 알림함 목록·배지에서 빠지고 [쪽지] 배지로 셈 (팝업은 기존대로 1회)
 * `messenger/scripts/release.mjs` : 메신저 릴리스 (`npm run release` — 버전 올리기 → NSIS 빌드 → Firebase Storage 업로드, latest.yml 마지막 업로드)
 * **휴대폰 KIS 메신저 (PWA, https://app.cjwave.kr/messenger)** : 데스크톱 `messenger/renderer`를 그대로 쓰고 웹 환경 부분만 `messenger/web/`이 대신함
   * `scripts/sync-messenger-web.mjs` : `messenger/renderer` + `messenger/web` → `public/messenger/` 복사 (`npm run dev`·`build` 전에 자동 실행, 모바일 meta·스크립트 주입, sw.js 빌드 번호)
   * `messenger/web/platform-web.js` : 데스크톱 preload(`window.kis`)와 같은 API를 웹으로 구현 (로그인 토큰, 알림 카드, 웹앱 열기, 파일 올리기·받기, 알림 눌러 이동 `#nav=`)
-  * `messenger/web/web-login.js` / `web-install.js` : 로그인 화면(웹앱 계정 + PC 연결 코드, `?code=` 자동 로그인) / 홈 화면 설치 안내(안드로이드 설치 버튼, 아이폰 공유 → 홈 화면에 추가)
+  * `messenger/web/web-login.js` / `web-install.js` : 로그인 화면(웹앱 계정 + PC 연결 코드, `?code=` 자동 로그인) / 홈 화면 설치 안내·설치 안내 팝업(QR 접속 시, 앱 안 브라우저면 Chrome·Safari로 다시 열기)
   * `messenger/web/web-popups.js` / `web-sheet.js` / `web-view.js` : 화면 위 알림 카드(popup.html iframe, 바로 처리) / 아래에서 올라오는 시트 / 앱 안 웹앱 화면(`/messenger-auth` 자동 로그인, 파일 저장 — 아이폰은 공유 시트)
+  * `messenger/web/web-exit.js` : 상단바 [앱 나가기] 버튼 (창 닫기, 닫을 수 없는 휴대폰은 닫는 방법 안내 — 로그인은 유지)
   * `messenger/web/web-mobile.js` : 모바일 조작 (화면 높이·키보드, 길게 누르기 메뉴, 휴대폰 뒤로 가기로 맨 위 화면부터 닫기, 대화방 ⋯ 메뉴)
+  * `messenger/web/web-notify-settings.js` : 설정 → 알림 세부 설정 (알림 받기, 받을 종류(대화·쪽지·결재/업무·설문·기타), 미리 보기, 소리·진동, 방해 금지 시간, 앱 아이콘 숫자) — 서버 기기 등록 `prefs`로 반영
   * `messenger/web/web-push.js` : 알림 권한 안내, 푸시 기기 등록·해제, 앱 아이콘 숫자, 설정 시트(PC 메신저 켜져 있으면 휴대폰 알림 끄기·알림 테스트·로그아웃)
   * `messenger/web/sw.js` : 서비스워커 (화면 파일 캐시, 푸시 알림 표시, 알림 누르면 해당 대화방·알림으로 이동, 앱 아이콘 숫자) — `manifest.webmanifest`, `mobile.css`, `icons/` 함께
   * `src/app/messenger-phone/page.tsx` : PC에서 휴대폰 연결 코드·QR 표시 (데스크톱 메신저 [휴대폰 연결] 버튼이 엶)
@@ -273,6 +278,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `DesktopFieldTripForm.tsx` : 데스크탑 교외체험학습 신청서 A4 서식
 * `DesktopFieldTripReportForm.tsx` : 데스크탑 교외체험학습 결과보고서 A4 서식
 * `AbsenceEditDialog.tsx` : 결석계 직접 수정 다이얼로그 (학부모/담임교사 수정, 독감/감염병 전환, 기간/사유 변경, 최대 5개 첨부 및 전교 4대 시스템 실시간 재동기화)
+* `AbsenceDocDateFields.tsx` : 결석계 수정 다이얼로그의 담임 전용 문서 날짜(작성일·확인일) 입력 칸
 * `PinModal.tsx` : 학부모 2차 인증 PIN 입력 모달
 * `ConfirmSubmitModal.tsx` : 신청서 최종 제출 확인 다이얼로그
 
