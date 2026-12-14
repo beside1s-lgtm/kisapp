@@ -126,14 +126,17 @@ export function ParentFormView({ doc, teacherMode, teacherData, onTeacherDataCha
     });
   };
 
-  // 담임교사 결재/확인 실제 처리일자 (우선순위: teacherConfirmedAt -> 담임 approver.approvedAt -> teacherConfirmDate -> applyDate/createdAt)
+  // 담임 확인일 (우선순위: 담임이 지정한 teacherConfirmDate -> teacherConfirmedAt -> 담임 approver.approvedAt -> applyDate/createdAt)
+  // 전화 확인 후 결재가 늦어져도 서식에는 담임이 지정한 확인일이 기재되어야 하므로 실제 처리 시각보다 지정일을 우선한다.
   const homeroomApprover = matchApprover('담임');
-  const rawTeacherConfirmDate = data.teacherConfirmedAt || 
-    homeroomApprover?.approvedAt || 
-    data.teacherConfirmDate || 
-    data.applyDate || 
+  const rawTeacherConfirmDate = data.teacherConfirmDate ||
+    data.teacherConfirmedAt ||
+    homeroomApprover?.approvedAt ||
+    data.applyDate ||
     (doc.createdAt as string);
-  const teacherConfirmDisplayDate = rawTeacherConfirmDate ? new Date(rawTeacherConfirmDate) : null;
+  const teacherConfirmDisplayDate = rawTeacherConfirmDate
+    ? new Date(rawTeacherConfirmDate.includes('T') ? rawTeacherConfirmDate : `${rawTeacherConfirmDate}T09:00:00`)
+    : null;
 
   // 승인자 목록 매핑 (직책 1줄 고정, 깔끔한 4칸 담임, 부장, 교감, 교장)
   const renderApprovers = () => {

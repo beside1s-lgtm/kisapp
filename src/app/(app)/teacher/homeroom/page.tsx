@@ -708,6 +708,17 @@ export default function TeacherHomeroomApplyPage() {
       }
     }
 
+    if (!applyDate || !/^\d{4}-\d{2}-\d{2}$/.test(applyDate)) {
+      toast({ variant: 'destructive', title: '문서 작성일 입력 필요', description: '하단 문서 작성일을 지정해 주세요.' });
+      document.getElementById('proxy-apply-date')?.focus();
+      return;
+    }
+    if (applyDate > format(new Date(), 'yyyy-MM-dd')) {
+      toast({ variant: 'destructive', title: '문서 작성일 확인', description: '문서 작성일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+      document.getElementById('proxy-apply-date')?.focus();
+      return;
+    }
+
     if (!parentName?.trim() || parentName.trim() === `${studentName} 학부모`) {
       toast({
         variant: 'destructive',
@@ -1061,9 +1072,9 @@ export default function TeacherHomeroomApplyPage() {
           {/* 대리작성 탭일 때 함께 고정되는 상단 컨트롤 (학급/학생/날짜 3개 버튼 + 서식 탭) */}
           {activeMainTab === 'proxy' && (
             <div className="space-y-1.5">
-              {/* 1. 대상 학생 및 결재일자 지정 (학급, 학생, 날짜 한 줄 배치) */}
+              {/* 1. 대상 학생 지정 (학급, 학생 한 줄 배치) — 문서 작성일은 하단 법적 신청인 영역에서 지정 */}
               <div className="rounded-xl border border-slate-200/80 shadow-xs bg-white p-2 sm:p-2.5 space-y-1.5">
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                   {/* 학급 선택 */}
                   <Select value={selectedClassKey} onValueChange={(val) => { setSelectedClassKey(val); setSelectedStudentId(''); }}>
                     <SelectTrigger className="h-8 sm:h-9 text-xs font-bold bg-white px-2 truncate">
@@ -1094,15 +1105,6 @@ export default function TeacherHomeroomApplyPage() {
                       })}
                     </SelectContent>
                   </Select>
-
-                  {/* 결재일자 / 신청일자 */}
-                  <Input 
-                    type="date" 
-                    value={applyDate} 
-                    onChange={(e) => setApplyDate(e.target.value)}
-                    className="h-8 sm:h-9 text-xs font-bold bg-white px-1.5 text-center"
-                    title="결재일자 (신청일자)"
-                  />
                 </div>
 
                 {/* 선택 학생 상세 요약 */}
@@ -1151,6 +1153,8 @@ export default function TeacherHomeroomApplyPage() {
             isSubmitting={isSubmitting}
             selectedStudentId={selectedStudentId}
             onSubmit={handleSubmitAndApprove}
+            applyDate={applyDate}
+            setApplyDate={setApplyDate}
             parentName={parentName}
             setParentName={setParentName}
             parentSignature={parentSignature}

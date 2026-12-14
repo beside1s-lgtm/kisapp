@@ -2530,6 +2530,8 @@ export async function updateAbsenceApplication(
     attachments: Attachment[]; // 최대 5개
     modifiedBy: string;
     modifiedRole?: 'parent' | 'teacher';
+    applyDate?: string; // (담임 전용, 선택) 문서 작성일 yyyy-MM-dd — 결석계 하단 날짜
+    teacherConfirmDate?: string; // (담임 전용, 선택) 확인일 yyyy-MM-dd — 확인서 3번 항목·하단 날짜
   }
 ): Promise<{ success: boolean; error?: string }> {
   try {
@@ -2558,6 +2560,9 @@ export async function updateAbsenceApplication(
       medicalCertificateName: primaryName,
       medicalCertificateSubmitted: isCertSubmitted,
       attachments: validAttachments,
+      // 담임이 문서 날짜를 수정한 경우에만 덮어씀 (미전달 시 기존 값 유지)
+      ...(payload.modifiedRole === 'teacher' && payload.applyDate ? { applyDate: payload.applyDate } : {}),
+      ...(payload.modifiedRole === 'teacher' && payload.teacherConfirmDate ? { teacherConfirmDate: payload.teacherConfirmDate } : {}),
       lastModifiedAt: new Date().toISOString(),
       lastModifiedBy: payload.modifiedBy,
       lastModifiedRole: payload.modifiedRole || 'parent',

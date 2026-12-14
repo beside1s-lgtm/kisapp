@@ -89,12 +89,13 @@ export async function POST(req: NextRequest) {
     // 결재선 테이블 생성 및 담임 승인일자 추출
     const approvers = Array.isArray(docData.approvers) ? docData.approvers : [];
     const homeroomAp = approvers.find((a: any) => (a.role || '').includes('담임'));
-    const rawTeacherConfirmDate = pData.teacherConfirmedAt || 
-      homeroomAp?.approvedAt || 
-      pData.teacherConfirmDate || 
+    // 담임이 지정한 확인일(teacherConfirmDate)을 실제 처리 시각보다 우선 (결재 화면·뷰어와 동일 기준)
+    const rawTeacherConfirmDate: string = pData.teacherConfirmDate ||
+      pData.teacherConfirmedAt ||
+      homeroomAp?.approvedAt ||
       applyDate;
     const teacherConfirmDate = rawTeacherConfirmDate
-      ? format(new Date(rawTeacherConfirmDate), 'yyyy년 MM월 dd일')
+      ? format(new Date(rawTeacherConfirmDate.includes('T') ? rawTeacherConfirmDate : `${rawTeacherConfirmDate}T09:00:00`), 'yyyy년 MM월 dd일')
       : applyDate;
     const approverSlots = ['담임', '부장', '교감', '교장'];
     const approverTds = approverSlots.map(slot => {

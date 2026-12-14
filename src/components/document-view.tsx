@@ -246,6 +246,19 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
       }
     }
 
+    if (isTeacherParentTurn) {
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      const docDate = overrideDate || approvalDateOverride;
+      if (!docDate) {
+        toast({ variant: 'destructive', title: '입력 오류', description: '문서 작성일을 입력해 주세요.' });
+        return;
+      }
+      if (docDate > todayStr || (isTeacherTurn && (teacherConfirmData.confirmDate || '') > todayStr)) {
+        toast({ variant: 'destructive', title: '입력 오류', description: '문서 작성일·확인일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+        return;
+      }
+    }
+
     startApproveTransition(async () => {
       const finalDate = overrideDate || approvalDateOverride;
       const parentUpdateData: any = {};
@@ -967,31 +980,58 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
               <div className="space-y-1">
                 <h3 className="font-bold text-base sm:text-lg text-slate-900">담임 교사 결재 확인</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  사전 전화 통보나 종이 신청서 접수일 등 필요한 경우 결재일자(신청일)를 수정하여 결재할 수 있습니다.
+                  전화로 먼저 확인했거나 종이 신청서를 먼저 받은 경우, 실제 신청·확인한 날짜로 문서 작성일을 지정한 뒤 결재할 수 있습니다.
                 </p>
               </div>
 
               <div className="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 block">결재일자 (신청서 제출일)</label>
+                  <label htmlFor="teacher-approve-doc-date" className="font-bold text-slate-700 block">
+                    문서 작성일 <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(필수)</span>
+                  </label>
                   <input
+                    id="teacher-approve-doc-date"
                     type="date"
                     value={approvalDateOverride}
+                    max={format(new Date(), 'yyyy-MM-dd')}
                     onChange={(e) => {
                       setApprovalDateOverride(e.target.value);
                       if (isTeacherTurn) {
                         setTeacherConfirmData(prev => ({ ...prev, confirmDate: e.target.value }));
                       }
                     }}
-                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-500"
+                    className={cn(
+                      "w-full bg-white border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-500",
+                      approvalDateOverride ? "border-slate-300" : "border-destructive"
+                    )}
                   />
-                  <span className="text-[11px] text-muted-foreground block mt-0.5">
-                    * 지정한 날짜로 결재란 및 신청서 하단 제출일자가 함께 반영됩니다.
+                  <span className="text-[11px] text-muted-foreground block mt-0.5 break-keep">
+                    * {isTeacherTurn ? '결석계' : '신청서'} 하단 날짜와 담임 결재일로 반영됩니다.
                   </span>
                 </div>
 
                 {isTeacherTurn && (
                   <>
+                    <div className="space-y-1">
+                      <label htmlFor="teacher-approve-confirm-date" className="font-bold text-slate-700 block">
+                        확인일 <span className="text-slate-500 font-normal">(확인서 3번 항목·하단 날짜)</span>
+                      </label>
+                      <input
+                        id="teacher-approve-confirm-date"
+                        type="date"
+                        value={teacherConfirmData.confirmDate || ''}
+                        max={format(new Date(), 'yyyy-MM-dd')}
+                        onChange={(e) => setTeacherConfirmData(prev => ({ ...prev, confirmDate: e.target.value }))}
+                        className={cn(
+                          "w-full bg-white border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-500",
+                          teacherConfirmData.confirmDate ? "border-slate-300" : "border-destructive"
+                        )}
+                      />
+                      <span className="text-[11px] text-muted-foreground block mt-0.5 break-keep">
+                        * 문서 작성일을 바꾸면 함께 맞춰지며, 전화 확인일이 다르면 따로 지정할 수 있습니다.
+                      </span>
+                    </div>
+
                     <div className="space-y-1 pt-1 border-t border-slate-200">
                       <label className="font-bold text-slate-700 block">결석 구분</label>
                       <select

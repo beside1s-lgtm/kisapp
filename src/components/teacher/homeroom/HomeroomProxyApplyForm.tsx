@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef } from 'react';
+import { format } from 'date-fns';
 import { ArrowRight, CheckCircle2, Loader2, Camera, FileImage, X, FileText, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,10 @@ export interface HomeroomProxyApplyFormProps {
   teacherConfirmationContent?: string;
   setTeacherConfirmationContent?: (value: string) => void;
 
+  // 문서 작성일 (서식 하단 날짜 — 결석계는 확인서 확인일시에도 동일 적용)
+  applyDate?: string;
+  setApplyDate?: (value: string) => void;
+
   // 법적 신청인(학부모) 정보
   parentName?: string;
   setParentName?: (value: string) => void;
@@ -88,6 +93,8 @@ export function HomeroomProxyApplyForm({
   isSubmitting,
   selectedStudentId,
   onSubmit,
+  applyDate,
+  setApplyDate,
   parentName,
   setParentName,
   parentSignature,
@@ -132,6 +139,8 @@ export function HomeroomProxyApplyForm({
   setTeacherConfirmationContent,
 }: HomeroomProxyApplyFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 작성일은 오늘 이후(미래)로 지정할 수 없음
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   // 통합 첨부파일 목록
   const currentAttachments: Attachment[] = attachments !== undefined
@@ -493,17 +502,39 @@ export function HomeroomProxyApplyForm({
 
       {/* 법적 기준: 신청인(학부모) 명의 및 서명 표기 / 미등록 시 직접 입력 */}
       <div className="bg-amber-50/90 border border-amber-200/90 rounded-xl p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-amber-900 shadow-2xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-bold text-[11px] text-amber-950">법적 신청인(보호자) <span className="text-red-500">*</span>:</span>
-          <Input
-            value={parentName}
-            onChange={(e) => setParentName?.(e.target.value)}
-            placeholder="학부모 성명 직접 입력"
-            className="h-7 w-36 bg-white border-blue-200 text-xs font-bold text-blue-900 px-2"
-          />
-          <span className="text-[11px] text-amber-800 font-medium">
-            {parentSignature ? '(등록된 학부모 서명 날인)' : '(입력한 학부모 성명 도장(인) 생성 날인)'}
-          </span>
+        <div className="flex flex-col gap-1.5 min-w-0">
+          {/* 문서 작성일: 전화 확인 후 늦게 작성하는 경우 실제 신청(확인)일로 지정 */}
+          {setApplyDate && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <label htmlFor="proxy-apply-date" className="font-bold text-[11px] text-amber-950 whitespace-nowrap">
+                문서 작성일 <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(필수)</span>:
+              </label>
+              <Input
+                id="proxy-apply-date"
+                type="date"
+                value={applyDate || ''}
+                max={todayStr}
+                onChange={(e) => setApplyDate(e.target.value)}
+                aria-required="true"
+                className={`h-7 w-36 bg-white text-xs font-bold text-blue-900 px-2 ${applyDate ? 'border-blue-200' : 'border-destructive'}`}
+              />
+              <span className="text-[11px] text-amber-800 font-medium break-keep">
+                {docCategory === 'absence' ? '(결석계·확인서에 기재되는 날짜)' : '(신청서에 기재되는 날짜)'}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-bold text-[11px] text-amber-950">법적 신청인(보호자) <span className="text-red-500">*</span>:</span>
+            <Input
+              value={parentName}
+              onChange={(e) => setParentName?.(e.target.value)}
+              placeholder="학부모 성명 직접 입력"
+              className="h-7 w-36 bg-white border-blue-200 text-xs font-bold text-blue-900 px-2"
+            />
+            <span className="text-[11px] text-amber-800 font-medium">
+              {parentSignature ? '(등록된 학부모 서명 날인)' : '(입력한 학부모 성명 도장(인) 생성 날인)'}
+            </span>
+          </div>
         </div>
         <span className="text-[10px] text-amber-700 font-normal">
           ※ 신청서·결석계에는 담임 교사가 아닌 실제 학부모 성명과 서명만 기재됩니다.

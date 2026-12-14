@@ -30,6 +30,16 @@ import type { ApprovalDoc, Attachment } from '@/lib/types';
 import { uploadCertificateAttachment, compressCertificateImage } from '@/lib/imageResize';
 import { updateAbsenceApplication } from '@/lib/services/documentService';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import { AbsenceDocDateFields } from './AbsenceDocDateFields';
+
+// 저장값(yyyy-MM-dd 또는 ISO 문자열)을 date input용 yyyy-MM-dd로 정규화
+const toDateInputValue = (raw: unknown): string => {
+  if (!raw) return '';
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const d = new Date(raw as any);
+  return isNaN(d.getTime()) ? '' : format(d, 'yyyy-MM-dd');
+};
 import { openFileInNewTab } from '@/lib/utils';
 
 interface AbsenceEditDialogProps {
@@ -76,11 +86,28 @@ export function AbsenceEditDialog({
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // 문서 날짜 (담임 전용): 작성일(applyDate) · 확인일(teacherConfirmDate)
+  const isTeacherRole = role === 'teacher';
+  const [docApplyDate, setDocApplyDate] = useState<string>('');
+  const [docConfirmDate, setDocConfirmDate] = useState<string>('');
+  const [initialDocDates, setInitialDocDates] = useState<{ apply: string; confirm: string }>({ apply: '', confirm: '' });
 
   // 문서 열릴 때 초기값 바인딩
   useEffect(() => {
     if (doc && open) {
       const data = doc.parentFormData;
+
+      // 화면 서식과 동일한 우선순위로 현재 기재된 날짜를 복원
+      const homeroomApprovedAt = doc.approvers?.find(a => a.role?.includes('담임'))?.approvedAt;
+      const initApply = toDateInputValue(data?.applyDate) || toDateInputValue(doc.createdAt);
+      const initConfirm = toDateInputValue(data?.teacherConfirmDate) ||
+        toDateInputValue(data?.teacherConfirmedAt) ||
+        toDateInputValue(homeroomApprovedAt) ||
+        initApply;
+      setDocApplyDate(initApply);
+      setDocConfirmDate(initConfirm);
+      setInitialDocDates({ apply: initApply, confirm: initConfirm });
+
       const initialType = (data?.absenceType as any) || '병결';
       setAbsenceType(initialType);
       setDiseaseCategory(data?.diseaseCategory || (initialType === '출석인정' ? '감염병' : '단순질병'));
@@ -203,6 +230,23 @@ export function AbsenceEditDialog({
       toast({ variant: 'destructive', title: '결석 사유를 입력해 주세요.' });
       return;
     }
+    if (isTeacherRole) {
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      if (!docApplyDate) {
+        toast({ variant: 'destructive', title: '문서 작성일을 입력해 주세요.' });
+        document.getElementById('absence-edit-apply-date')?.focus();
+        return;
+      }
+      if (!docConfirmDate) {
+        toast({ variant: 'destructive', title: '확인일을 입력해 주세요.' });
+        document.getElementById('absence-edit-confirm-date')?.focus();
+        return;
+      }
+      if (docApplyDate > todayStr || docConfirmDate > todayStr) {
+        toast({ variant: 'destructive', title: '문서 작성일·확인일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+        return;
+      }
+    }
 
     setIsSaving(true);
     try {
@@ -219,6 +263,9 @@ export function AbsenceEditDialog({
         attachments,
         modifiedBy: userEmail || 'user',
         modifiedRole: role,
+        // 담임이 날짜를 실제로 바꾼 경우에만 전달
+        ...(isTeacherRole && docApplyDate !== initialDocDates.apply ? { applyDate: docApplyDate } : {}),
+        ...(isTeacherRole && docConfirmDate !== initialDocDates.confirm ? { teacherConfirmDate: docConfirmDate } : {}),
       });
 
       if (res.success) {
@@ -402,6 +449,20 @@ export function AbsenceEditDialog({
               </div>
             </div>
           </div>
+
+          {/* 3-1. 문서 날짜 (담임 전용: 작성일·확인일) */}
+          {isTeacherRole && (
+            <AbsenceDocDateFields
+              applyDate={docApplyDate}
+              onApplyDateChange={(value) => {
+                // 확인일이 작성일과 같았다면 함께 맞춤 (따로 지정한 확인일은 유지)
+                if (docConfirmDate === docApplyDate) setDocConfirmDate(value);
+                setDocApplyDate(value);
+              }}
+              confirmDate={docConfirmDate}
+              onConfirmDateChange={setDocConfirmDate}
+            />
+          )}
 
           {/* 4. 결석 사유 */}
           <div className="space-y-1">
