@@ -46,3 +46,6 @@ firestore-debug.log
 testsprite_tests\tmp\config.json
 scratch/
 
+
+# KIS 메신저 휴대폰(웹) 버전 — scripts/sync-messenger-web.mjs 생성물 (원본: messenger/renderer, messenger/web)
+/public/messenger/

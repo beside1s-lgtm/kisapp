@@ -44,6 +44,8 @@ src/
 firestore.rules           # Cloud Firestore 보안 규칙
 storage.rules             # Firebase Storage 보안 규칙 (결석계 증빙 최대 50MB)
 firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배포 설정
+functions/                # Cloud Functions — 휴대폰 메신저 웹 푸시 (codebase `messenger-push`, asia-southeast1)
+public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-messenger-web.mjs 가 생성 (git 제외)
 ```
 
 ---
@@ -116,6 +118,19 @@ firebase.json             # Firebase 호스팅, 스토리지 및 App Hosting 배
 * `messenger/renderer/app.js` 알림 규칙 : 결재·업무 요청 묶음 팝업(`showGroupPopup`), 웹앱 '결재 중' 표시 동안 보류 후 일괄 표시(`flushHeldPopups`), 미결재 문서 평일 하루 1회 재알림(`remindPendingApprovals`, 알림함 `remind_approval_YYYY-MM-DD`)
 * `messenger/renderer/org-groups.js` : 메신저 '내 그룹' 만들기·수정 대화상자 (학교 조직도와 별개인 개인 그룹, 구성원 검색·선택, 저장은 app.js가 `messenger_prefs/{email}.custom`에)
 * `messenger/scripts/release.mjs` : 메신저 릴리스 (`npm run release` — 버전 올리기 → NSIS 빌드 → Firebase Storage 업로드, latest.yml 마지막 업로드)
+* **휴대폰 KIS 메신저 (PWA, https://app.cjwave.kr/messenger)** : 데스크톱 `messenger/renderer`를 그대로 쓰고 웹 환경 부분만 `messenger/web/`이 대신함
+  * `scripts/sync-messenger-web.mjs` : `messenger/renderer` + `messenger/web` → `public/messenger/` 복사 (`npm run dev`·`build` 전에 자동 실행, 모바일 meta·스크립트 주입, sw.js 빌드 번호)
+  * `messenger/web/platform-web.js` : 데스크톱 preload(`window.kis`)와 같은 API를 웹으로 구현 (로그인 토큰, 알림 카드, 웹앱 열기, 파일 올리기·받기, 알림 눌러 이동 `#nav=`)
+  * `messenger/web/web-login.js` / `web-install.js` : 로그인 화면(웹앱 계정 + PC 연결 코드, `?code=` 자동 로그인) / 홈 화면 설치 안내(안드로이드 설치 버튼, 아이폰 공유 → 홈 화면에 추가)
+  * `messenger/web/web-popups.js` / `web-sheet.js` / `web-view.js` : 화면 위 알림 카드(popup.html iframe, 바로 처리) / 아래에서 올라오는 시트 / 앱 안 웹앱 화면(`/messenger-auth` 자동 로그인, 파일 저장 — 아이폰은 공유 시트)
+  * `messenger/web/web-mobile.js` : 모바일 조작 (화면 높이·키보드, 길게 누르기 메뉴, 휴대폰 뒤로 가기로 맨 위 화면부터 닫기, 대화방 ⋯ 메뉴)
+  * `messenger/web/web-push.js` : 알림 권한 안내, 푸시 기기 등록·해제, 앱 아이콘 숫자, 설정 시트(PC 메신저 켜져 있으면 휴대폰 알림 끄기·알림 테스트·로그아웃)
+  * `messenger/web/sw.js` : 서비스워커 (화면 파일 캐시, 푸시 알림 표시, 알림 누르면 해당 대화방·알림으로 이동, 앱 아이콘 숫자) — `manifest.webmanifest`, `mobile.css`, `icons/` 함께
+  * `src/app/messenger-phone/page.tsx` : PC에서 휴대폰 연결 코드·QR 표시 (데스크톱 메신저 [휴대폰 연결] 버튼이 엶)
+  * `src/app/api/messenger/link-code/route.ts` / `link-claim/route.ts` : 연결 코드 발급(교직원, 8자리·5분·1회용, 해시만 `messenger_link_codes`에 저장) / 코드 → 메신저 로그인 토큰 (IP별 실패 제한, 교직원 재확인)
+  * `src/app/api/messenger/push/route.ts` : 웹 푸시 공개키 조회, 기기 등록·해제(`messenger_push_devices`), 알림 테스트
+  * `src/lib/server/messengerLinkCode.ts` / `messengerPush.ts` : 연결 코드 생성·해시 / VAPID 키 생성·보관(`messenger_secrets/webpush`) — 서버 전용
+  * `functions/index.js` : Firestore 트리거 `messengerPushRoom`(새 대화) · `messengerPushInbox`(알림함 새 항목) → 휴대폰 웹 푸시 (`payload.js` 알림 문구, `send.js` 발송·만료 기기 정리, `test/` 단위 테스트)
 
 ---
 

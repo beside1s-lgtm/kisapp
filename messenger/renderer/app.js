@@ -67,7 +67,9 @@ const avatarHtml = (name, email, photo) => {
   return `<span class="avatar" style="--h:${avHue(name)}">${esc(String(name || '').slice(-2))}${img}</span>`;
 };
 $('btnLogout').innerHTML = svgIcon(UI_ICONS['log-out'], 17);
-const appUrl = () => localStorage.getItem('kis_app_url') || DEFAULT_APP_URL;
+$('btnPhone').innerHTML = svgIcon(UI_ICONS.smartphone, 17);
+// 휴대폰(웹) 버전은 자기가 열린 웹앱 주소를 쓴다 (messenger/web/platform-web.js)
+const appUrl = () => window.kis.appUrl || localStorage.getItem('kis_app_url') || DEFAULT_APP_URL;
 
 // ── 로그인 ─────────────────────────────────────────────
 $('appUrl').value = appUrl();
@@ -84,11 +86,21 @@ $('btnLogin').onclick = async () => {
     $('btnLogin').disabled = false;
   }
 };
-$('btnLogout').onclick = () => signOut(auth);
+// 휴대폰(웹) 버전: 웹앱 계정 연결에서 돌아왔거나 연결 코드로 받은 토큰으로 로그인 (데스크톱에는 없는 함수)
+window.kis.onLoginToken?.((token) => {
+  $('loginMsg').textContent = '로그인하는 중…';
+  signInWithCustomToken(auth, token).catch((e) => { $('loginMsg').textContent = '로그인에 실패했습니다: ' + (e.message || e); });
+});
+$('btnLogout').onclick = async () => {
+  try { await window.kis.beforeLogout?.(); } catch {} // 휴대폰: 이 기기 알림 해제
+  signOut(auth);
+};
+$('btnPhone').onclick = () => openWebLink('/messenger-phone'); // PC: 휴대폰 연결 코드·QR (웹앱 화면)
 
 onAuthStateChanged(auth, async (user) => {
   stopAll();
   if (!user) {
+    window.kis.setAuthBridge?.(null);
     $('login').classList.remove('hidden');
     $('main').classList.add('hidden');
     window.kis.needLogin(); // 트레이로 숨어 시작했어도 로그인 창을 띄운다
@@ -114,6 +126,8 @@ onAuthStateChanged(auth, async (user) => {
   startListeners();
   startDutyReminder();
   startPresence();
+  // 휴대폰(웹) 버전: 알림 기기 등록·웹 API 호출에 쓰는 로그인 정보
+  window.kis.setAuthBridge?.({ email, name: S.me.name, getIdToken: () => auth.currentUser?.getIdToken() });
   // 접속할 때마다 아직 제출하지 않은 업무를 다시 팝업 (마감 지난 업무는 빨강·흰색 깜빡임)
   setTimeout(() => runTaskReminder(), 1500);
   startMorningTaskReminder();
@@ -450,6 +464,8 @@ async function getMyPendingApprovals(fresh = false) {
 let presenceTimer = null;
 function startPresence() {
   clearInterval(presenceTimer);
+  // 휴대폰(웹) 버전은 기록하지 않는다: 'PC 메신저 실행 중' 표시이므로 (웹앱 알림 생략·휴대폰 알림 끄기 옵션 판단)
+  if (window.kis.isWeb) return;
   const beat = () => S.me && setDoc(doc(db, 'messenger_presence', S.me.email), { lastSeen: serverTimestamp(), name: S.me.name }).catch(() => {});
   beat();
   presenceTimer = setInterval(beat, 2 * 60 * 1000);
@@ -525,6 +541,7 @@ function stopAll() {
   S.roomUnsub?.();
   S.roomUnsub = null;
   S.roomsReady = false;
+  S.inboxReady = false;
 }
 
 async function loadStaff() {
@@ -589,8 +606,8 @@ function startListeners() {
   S.unsubs.push(onSnapshot(query(collection(db, 'messenger_inbox', S.me.email, 'items'), orderBy('createdAt', 'desc'), limit(300)), (s) => {
     S.inbox = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     for (const it of S.inbox) {
-      if (!it.popped && !it.read) {
-        updateDoc(doc(db, 'messenger_inbox', S.me.email, 'items', it.id), { popped: true }).catch(() => {});
+      if (shouldPopInbox(it)) {
+        markPopped(it);
         if (popupGroupOf(it)) {
           // 결재 요청·업무 요청: 묶음 팝업 하나에 건수만 올린다 (결재 중이면 보류했다가 끝나면 띄운다)
           const id = it.id;
@@ -605,7 +622,31 @@ function startListeners() {
     }
     renderInbox();
     if (S.workMode === 'todo') renderWork();
+    // 휴대폰(웹) 버전: 알림을 눌러 앱이 열렸으면 알림함을 받은 뒤 해당 대화방·알림으로 이동
+    if (!S.inboxReady) { S.inboxReady = true; window.kis.appReady?.(); }
   }));
+}
+
+// 팝업으로 띄울 알림함 항목인지.
+// 데스크톱: 알림함 popped 표시로 한 번만 띄운다 (PC가 여러 대여도 한 번).
+// 휴대폰(웹): popped 를 바꾸지 않고(PC 메신저 팝업이 사라지지 않게) 이 기기에서 띄운 것만 따로 기억한다.
+//   PC 메신저가 먼저 popped 로 바꿨더라도 방금(2분 안) 온 알림이면 휴대폰 화면에도 띄운다.
+const WEB_SHOWN_KEY = 'kis_msgr_shown';
+const webShown = new Set(window.kis.isWeb ? JSON.parse(localStorage.getItem(WEB_SHOWN_KEY) || '[]') : []);
+function shouldPopInbox(it) {
+  if (it.read) return false;
+  if (!window.kis.isWeb) return !it.popped;
+  if (webShown.has(it.id)) return false;
+  const fresh = Date.now() - (toDate(it.createdAt)?.getTime() || 0) < 2 * 60 * 1000;
+  return !it.popped || fresh;
+}
+function markPopped(it) {
+  if (!window.kis.isWeb) {
+    updateDoc(doc(db, 'messenger_inbox', S.me.email, 'items', it.id), { popped: true }).catch(() => {});
+    return;
+  }
+  webShown.add(it.id);
+  localStorage.setItem(WEB_SHOWN_KEY, JSON.stringify([...webShown].slice(-300)));
 }
 
 // ── 상단바 바로가기 (settings/messengerShortcuts, 시스템 관리자가 편집) ──
@@ -766,7 +807,8 @@ function parseApprovalMail(body) {
 // 메신저 설문·의견 수합: 문항 / 웹앱 업무 요청(확인·체크·의견 작성형): 업무 정보
 const QUICK_TASK_TYPES = ['acknowledgment', 'simple_check', 'text_response', 'file_submission'];
 async function buildPopupItem(it) {
-  const p = { type: it.type, id: it.id, title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
+  // src: 'inbox' — 알림함 항목 (휴대폰은 서버 푸시로도 오므로 앱이 뒤에 있을 때 따로 알리지 않는다)
+  const p = { type: it.type, id: it.id, src: 'inbox', title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
   const group = popupGroupOf(it);
   if (group) { p.group = group; p.key = `inbox:${it.id}`; p.short = it.title; }
   try {
@@ -1271,6 +1313,7 @@ $('orgTree').addEventListener('contextmenu', (e) => {
 function updateSelBar() {
   const n = [...S.selected].filter((e) => e !== S.me.email).length;
   $('selCount').textContent = `${n}명 선택`;
+  $('selCount').closest('.selbar')?.classList.toggle('has-sel', n > 0); // 휴대폰: 선택했을 때만 막대 표시
 }
 const selectedOthers = () => [...S.selected].filter((e) => e !== S.me.email);
 $('btnClearSel').onclick = () => { S.selected.clear(); renderOrg(); };
@@ -1562,7 +1605,7 @@ function openRoom(id) {
   $('roomView').classList.remove('hidden');
   renderRoomHead();
   subscribeRoom(id, ROOM_LIMIT);
-  $('msgInput').focus();
+  if (!window.kis.mobile) $('msgInput').focus(); // 휴대폰은 방을 열 때 키보드를 올리지 않는다
 }
 function curRoom() { return S.rooms.find((r) => r.id === S.openRoomId); }
 function renderRoomHead() {
@@ -1778,7 +1821,8 @@ $('btnRoomDelete').onclick = async () => {
   }
 };
 $('msgInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('msgForm').requestSubmit(); }
+  // 휴대폰 자판의 줄바꿈 키는 줄바꿈 (보내기는 전송 버튼) — 카카오톡과 같음
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !window.kis.mobile) { e.preventDefault(); $('msgForm').requestSubmit(); }
 });
 // 입력창 자동 높이 (1줄 → 최대 120px)
 const growInput = () => { const t = $('msgInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };

@@ -56,6 +56,11 @@ const nextConfig: NextConfig = {
       '@radix-ui/react-toast',
     ],
   },
+  // KIS 메신저 휴대폰(웹) 버전: 짧은 주소 /messenger → public/messenger/index.html
+  // (public/messenger 는 scripts/sync-messenger-web.mjs 가 dev·build 전에 만든다)
+  async redirects() {
+    return [{ source: '/messenger', destination: '/messenger/index.html', permanent: false }];
+  },
   // 프로덕션 빌드에서 console.log 자동 제거 (성능 + 보안)
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,

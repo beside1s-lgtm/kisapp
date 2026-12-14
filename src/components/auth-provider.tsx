@@ -17,12 +17,12 @@ import { Button } from '@/components/ui/button';
 
 const ADMIN_EMAIL = 'beside1s@kshcm.net';
 
-// KIS 메신저 연결(/messenger-link)·자동 로그인(/messenger-auth) 페이지 여부
+// KIS 메신저 연결(/messenger-link)·자동 로그인(/messenger-auth)·휴대폰 연결(/messenger-phone) 페이지 여부
 // → 담당·강사 계정의 로그인 후 자동 이동에서 제외한다.
 function isMessengerLinkRoute(): boolean {
   if (typeof window === 'undefined') return false;
   const p = window.location.pathname;
-  return p.startsWith('/messenger-link') || p.startsWith('/messenger-auth');
+  return p.startsWith('/messenger-link') || p.startsWith('/messenger-auth') || p.startsWith('/messenger-phone');
 }
 
 // --- Pure JS TOTP & Base32 Decoding Helpers (Offline & Turbopack Safe) ---

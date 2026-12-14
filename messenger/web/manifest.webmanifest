@@ -1,0 +1,18 @@
+{
+  "id": "/messenger",
+  "name": "KIS 메신저",
+  "short_name": "KIS 메신저",
+  "description": "KIS 교직원 메신저 — 대화·쪽지·알림·업무 요청",
+  "lang": "ko",
+  "start_url": "/messenger/index.html",
+  "scope": "/messenger",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F4F7",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

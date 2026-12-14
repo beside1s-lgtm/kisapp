@@ -85,6 +85,9 @@
   </div>
   <script type="module">
     import { UI_ICONS, svgIcon } from './icons.js';
+    // 휴대폰(웹) 버전: 메신저 화면 위 알림 카드(iframe)로 열리면 부모 창의 연결 함수로 window.kis 를 받는다
+    // (데스크톱은 preload.js 가 만든다 — messenger/web/web-popups.js bridgeFor)
+    if (!window.kis && window.parent !== window) window.kis = window.parent.__kisPopupBridge?.(window);
     const first = JSON.parse(new URLSearchParams(location.search).get('data') || '{}');
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

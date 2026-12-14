@@ -1,0 +1,211 @@
+/* ─────────────────────────────────────────────────────────────
+   KIS 메신저 — 휴대폰(웹) 화면
+   데스크톱 styles.css 위에 덧씌운다. 모든 규칙은 html.kis-web / html.kis-mobile 아래에만 적용되어
+   데스크톱(Electron) 화면에는 영향이 없다. (클래스는 platform-web.js 가 붙인다)
+   ───────────────────────────────────────────────────────────── */
+
+/* ── 공통(웹) ─────────────────────────── */
+html.kis-web #btnPhone { display: none !important; } /* PC 전용: 휴대폰 연결 */
+html.kis-touch .item .del-btn { opacity: .55; padding: 6px 8px; font-size: 14px; }
+.spin { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: kisSpin .7s linear infinite; }
+@keyframes kisSpin { to { transform: rotate(360deg); } }
+
+/* PC 브라우저에서 열면 가운데 휴대폰 폭으로 */
+html.kis-web:not(.kis-mobile) body { background: #E4E8EE; }
+html.kis-web:not(.kis-mobile) .screen { max-width: 480px; margin: 0 auto; box-shadow: var(--sh-16); background: var(--bg); position: relative; }
+
+/* ── 휴대폰 기본 ─────────────────────── */
+html.kis-mobile, html.kis-mobile body {
+  height: 100%; overflow: hidden; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; touch-action: manipulation;
+}
+html.kis-mobile body { font-size: 15px; letter-spacing: -.2px; }
+html.kis-mobile .screen { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: var(--app-h, 100dvh); }
+/* 아이폰은 입력칸 글자가 16px 보다 작으면 화면을 확대하므로 16px 이상 */
+html.kis-mobile input, html.kis-mobile select, html.kis-mobile textarea { font-size: 16px; }
+html.kis-mobile button { min-height: 40px; }
+html.kis-mobile button.small { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+html.kis-mobile input[type=checkbox], html.kis-mobile input[type=radio] { width: 20px; height: 20px; flex-shrink: 0; }
+html.kis-mobile .muted.small, html.kis-mobile .small { font-size: 13px; }
+
+/* 상단바: 상태 표시줄(노치) 아래로 */
+html.kis-mobile .top { padding: calc(8px + env(safe-area-inset-top)) 8px 8px 12px; border-top-width: 0; gap: 6px; }
+html.kis-mobile .top .me #meName { font-size: 16px; }
+html.kis-mobile .top .me #meRole { font-size: 12px; }
+html.kis-mobile .top #btnLogout { display: none; } /* 설정 안의 [로그아웃] 사용 */
+html.kis-mobile .shortcuts button { width: 38px; height: 38px; min-height: 38px; }
+#btnWebSettings { width: 40px; height: 40px; min-height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--text-2); flex-shrink: 0; }
+#btnWebSettings svg { width: 21px; height: 21px; }
+
+/* 아래 탭 (카카오톡처럼 화면 아래) */
+html.kis-mobile #main > .tabs {
+  order: 10; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); border-bottom: 0; border-top: 1px solid var(--line);
+  gap: 0; box-shadow: 0 -1px 6px rgba(0,0,0,.04);
+}
+html.kis-mobile #main > .tabs button {
+  flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 0 2px; font-size: 11.5px; font-weight: 600; border-radius: var(--r-l);
+}
+html.kis-mobile #main > .tabs button svg { width: 24px; height: 24px; }
+html.kis-mobile #main > .tabs button.active { background: transparent; }
+html.kis-mobile #main > .tabs button.active::after { display: none; }
+html.kis-mobile #main > .tabs .badge { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; }
+html.kis-mobile.kb-open #main > .tabs { display: none; } /* 키보드가 올라오면 탭 숨김 */
+
+/* 목록 */
+html.kis-mobile .toolbar { padding: 8px; gap: 6px; flex-wrap: wrap; }
+html.kis-mobile .toolbar input[type=search] { flex: 1; min-width: 0; min-height: 40px; }
+html.kis-mobile .toolbar .seg { flex: 1; }
+html.kis-mobile #roomList, html.kis-mobile #inboxList, html.kis-mobile #workList { padding: 4px 6px 12px; }
+html.kis-mobile .item { padding-top: 12px; padding-bottom: 12px; }
+html.kis-mobile .item .title { font-size: 15.5px; }
+html.kis-mobile .item .sub { font-size: 13.5px; }
+html.kis-mobile .item .time { font-size: 12px; }
+
+/* 조직도: 손가락으로 누르기 쉽게, 길게 누르면 메뉴 */
+html.kis-mobile #orgTree { padding: 4px 4px 12px; }
+html.kis-mobile .grp-head { min-height: 46px; font-size: 14px; padding: 8px 10px; }
+html.kis-mobile .grp-head .cnt { font-size: 12px; line-height: 20px; }
+html.kis-mobile .person { min-height: 54px; padding: 6px 10px 6px 22px; gap: 12px; }
+html.kis-mobile .person .avatar { width: 38px; height: 38px; font-size: 13px; }
+html.kis-mobile .person .name { font-size: 15.5px; }
+html.kis-mobile .person .tag { font-size: 13px; }
+html.kis-touch #orgTree .person, html.kis-touch #orgTree .grp-head { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.kis-touch .person:hover { background: transparent; box-shadow: none; }
+html.kis-touch .person:has(.pchk:checked) { background: var(--primary-weak); }
+html.kis-mobile .hidden-note { min-height: 44px; }
+/* 선택 막대: 선택한 사람이 있을 때만 */
+html.kis-mobile .selbar { margin: 0 6px 6px; padding: 8px 8px 8px 12px; flex-wrap: wrap; row-gap: 6px; }
+html.kis-mobile .selbar:not(.has-sel) { display: none; }
+html.kis-mobile .sel-actions { flex-wrap: wrap; gap: 6px; }
+html.kis-mobile .sel-actions button { min-height: 40px; }
+.org-hint { display: none; }
+html.kis-mobile .org-hint { display: block; padding: 2px 12px 6px; font-size: 12.5px; color: var(--muted); }
+
+/* 길게 누르기 메뉴: 아래에서 올라오는 선택 창 모양 */
+html.kis-mobile .ctx-menu {
+  left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+  min-width: 0; border-radius: var(--r-2xl); padding: 6px; z-index: 45; box-shadow: 0 -4px 40px rgba(0,0,0,.25);
+}
+html.kis-mobile .ctx-menu .ctx-title { font-size: 13px; max-width: none; padding: 10px 12px; text-align: center; }
+html.kis-mobile .ctx-menu button { min-height: 48px; font-size: 16px; padding: 10px 14px; }
+
+/* ── 대화방: 화면 전체 ─────────────────── */
+html.kis-mobile .room { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: var(--app-h, 100dvh); z-index: 30; }
+html.kis-mobile .room-head { padding: calc(6px + env(safe-area-inset-top)) 6px 6px 4px; gap: 2px; }
+html.kis-mobile #btnRoomBack { width: 40px; height: 40px; font-size: 22px; }
+html.kis-mobile #roomTitle { font-size: 16px; }
+html.kis-mobile #roomMembers { font-size: 12px; }
+html.kis-mobile .room-head .icon-btn { width: 40px; height: 40px; }
+html.kis-mobile .room-head .icon-btn svg { width: 20px; height: 20px; }
+html.kis-mobile #btnRoomInvite, html.kis-mobile #btnRoomLeave, html.kis-mobile #btnRoomDelete { display: none !important; } /* ⋯ 메뉴로 */
+#btnRoomMore { display: none; }
+html.kis-mobile #btnRoomMore { display: flex; width: 40px; height: 40px; min-height: 40px; padding: 0; align-items: center; justify-content: center; color: var(--text-2); }
+html.kis-mobile #btnRoomMore svg { width: 22px; height: 22px; }
+html.kis-mobile .msg-search { padding: 4px 6px 4px 10px; }
+html.kis-mobile .msg-search button { min-width: 40px; }
+html.kis-mobile .msgs { padding: 12px 10px 8px; }
+html.kis-mobile .msg { max-width: 84%; }
+html.kis-mobile .msg .bubble { font-size: 15px; padding: 8px 12px; }
+html.kis-mobile .msg .who { font-size: 12.5px; }
+html.kis-mobile .msg .meta { font-size: 11px; }
+html.kis-mobile .msg .avatar { width: 36px; height: 36px; }
+html.kis-mobile .msg .av-gap { width: 36px; }
+html.kis-mobile .msg.system { font-size: 12px; }
+html.kis-mobile .msg .bubble.file-bubble { min-width: 0; width: 240px; max-width: 100%; }
+html.kis-mobile .msg-form { margin: 0 8px calc(8px + env(safe-area-inset-bottom)); padding: 4px 4px 4px 8px; border-radius: 22px; }
+html.kis-mobile.kb-open .msg-form { margin-bottom: 6px; }
+html.kis-mobile .msg-form textarea { padding: 8px 2px; min-height: 40px; max-height: 132px; line-height: 1.4; }
+html.kis-mobile .msg-form button.primary { width: 40px; height: 40px; min-height: 40px; border-radius: 50%; }
+html.kis-mobile .msg-form .attach-btn { width: 40px; height: 40px; min-height: 40px; margin-left: -2px; border-radius: 50%; }
+html.kis-mobile .msg-form .attach-btn svg { width: 22px; height: 22px; }
+html.kis-mobile .img-viewer { padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+html.kis-mobile .iv-bar { flex-wrap: wrap; justify-content: center; }
+
+/* ── 대화 상자: 아래에서 올라오는 시트 ─── */
+html.kis-mobile .modal { top: var(--app-top, 0px); height: var(--app-h, 100dvh); bottom: auto; align-items: flex-end; z-index: 40; }
+html.kis-mobile .modal-box {
+  width: 100%; max-height: calc(var(--app-h, 100dvh) - env(safe-area-inset-top) - 10px);
+  border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: kisUp .2s var(--ease);
+}
+html.kis-mobile.kb-open .modal-box { padding-bottom: 0; }
+html.kis-mobile .modal-head { padding: 14px 10px 8px 18px; }
+html.kis-mobile .modal-head b { font-size: 17px; }
+html.kis-mobile #modalClose { width: 40px; height: 40px; font-size: 18px; }
+html.kis-mobile .modal-body { padding: 4px 16px 18px; gap: 12px; }
+html.kis-mobile .modal-body label { font-size: 13.5px; }
+html.kis-mobile .modal-body .row { flex-wrap: wrap; }
+html.kis-mobile .detail-body { font-size: 15px; }
+html.kis-mobile .oe-row, html.kis-mobile .sc-row { flex-wrap: wrap; row-gap: 6px; }
+@keyframes kisUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* ── 로그인 ───────────────────────────── */
+html.kis-mobile #login { overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+html.kis-mobile .login-box { width: 100%; max-width: 400px; padding: 28px 20px 22px; }
+html.kis-mobile .login-box p { font-size: 14px; line-height: 1.6; }
+html.kis-mobile .login-box #btnLogin { min-height: 48px; font-size: 16px; }
+.code-login { margin-top: 18px; text-align: left; }
+.code-login .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+.code-login .or::before, .code-login .or::after { content: ''; flex: 1; height: 1px; background: var(--line-strong); }
+.code-label { display: block; font-weight: 700; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+.code-row { display: flex; gap: 6px; }
+.code-row input { flex: 1; min-width: 0; min-height: 48px; font-size: 20px !important; letter-spacing: 3px; text-align: center; font-weight: 700; text-transform: uppercase; }
+.code-row input.invalid { border-color: var(--danger); box-shadow: inset 0 -2px 0 var(--danger); }
+.code-row button { min-height: 48px; padding: 0 18px; flex-shrink: 0; font-size: 15px; }
+.code-err { color: var(--danger); font-size: 13px; margin: 6px 0 0; min-height: 0; }
+.code-err:empty { display: none; }
+.code-help { color: var(--muted) !important; font-size: 12.5px !important; line-height: 1.6; margin: 8px 0 0 !important; word-break: keep-all; }
+
+/* 설치 안내 */
+.install-guide { margin-top: 16px; padding: 12px 14px; border-radius: var(--r-l); background: var(--panel-2); border: 1px solid var(--line); text-align: left; font-size: 13.5px; line-height: 1.6; word-break: keep-all; }
+.install-guide.emph { border-color: var(--gold); background: var(--gold-weak); }
+.install-guide .ig-title { font-weight: 700; margin-bottom: 4px; }
+.install-guide ol { margin: 0; padding-left: 20px; }
+.install-guide li + li { margin-top: 2px; }
+.install-guide .ig-ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--primary); }
+.install-guide .btn-install { margin-top: 10px; width: 100%; min-height: 44px; }
+
+/* ── 알림 켜기 안내 띠 ─────────────────── */
+.kis-banner { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; background: var(--primary-weak); border-bottom: 1px solid var(--primary-weak-2); font-size: 13.5px; line-height: 1.45; word-break: keep-all; }
+.kis-banner .kb-text { flex: 1; min-width: 0; }
+.kis-banner button { flex-shrink: 0; white-space: nowrap; }
+
+/* ── 위쪽 알림 카드 (popup.html) ──────── */
+.kis-popups { position: fixed; z-index: 60; top: calc(var(--app-top, 0px) + env(safe-area-inset-top) + 8px); left: 8px; right: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.kis-popup { pointer-events: auto; display: block; width: 100%; max-width: 440px; border: 0; border-radius: 10px; background: transparent; color-scheme: light; box-shadow: 0 10px 30px rgba(15,23,42,.22), 0 2px 6px rgba(15,23,42,.12); animation: kisDrop .2s var(--ease); transition: height .15s var(--ease); }
+.kis-popup.leaving { opacity: 0; transform: translateY(-12px); transition: opacity .15s, transform .15s; }
+@keyframes kisDrop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+
+/* ── 메신저 안의 웹앱 보기 ─────────────── */
+.kis-webview { position: fixed; z-index: 50; left: 0; right: 0; top: var(--app-top, 0px); height: var(--app-h, 100dvh); display: flex; flex-direction: column; background: #fff; animation: slideIn .16s var(--ease); }
+html.kis-web:not(.kis-mobile) .kis-webview { top: 0; height: 100vh; }
+.kis-webview.hidden { display: none; }
+.wv-bar { display: flex; align-items: center; gap: 4px; padding: calc(4px + env(safe-area-inset-top)) 6px 4px 2px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.wv-bar button { min-height: 40px; height: 40px; border: none; background: none; display: flex; align-items: center; gap: 2px; color: var(--primary); font-size: 15px; padding: 0 8px; }
+.wv-bar button svg { width: 22px; height: 22px; }
+.wv-bar .wv-ext { color: var(--text-2); width: 40px; justify-content: center; padding: 0; }
+.wv-bar .wv-ext svg { width: 19px; height: 19px; }
+.wv-title { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-frame { flex: 1; width: 100%; border: 0; display: block; background: #fff; }
+.wv-loading { height: 2px; background: transparent; }
+.kis-webview.loading .wv-loading { background: linear-gradient(90deg, transparent, var(--primary), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: kisLoad 1s linear infinite; }
+@keyframes kisLoad { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+
+/* ── 아래 선택 창 (파일 저장·링크·설정) ── */
+.kis-sheet { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.4); display: flex; align-items: flex-end; justify-content: center; animation: fade .12s; }
+.kis-sheet.leaving { opacity: 0; transition: opacity .15s; }
+.ks-panel { width: 100%; max-width: 520px; max-height: 88%; overflow-y: auto; background: #fff; border-radius: 18px 18px 0 0; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); animation: kisUp .2s var(--ease); }
+.ks-grip { width: 38px; height: 4px; border-radius: 4px; background: var(--line-strong); margin: 4px auto 10px; }
+.ks-title { font-weight: 700; font-size: 17px; text-align: center; word-break: break-all; }
+.ks-sub { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; word-break: break-all; }
+.ks-body { margin-top: 12px; font-size: 14.5px; line-height: 1.55; }
+.ks-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ks-btn { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r-l); border: 1px solid var(--line-strong); background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; }
+.ks-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.ks-btn.danger { color: var(--danger); border-color: #E8B4B6; margin-left: 0; } /* 데스크톱 button.danger 의 오른쪽 정렬 해제 */
+.set-sec { padding: 4px 0 10px; }
+.set-h { font-weight: 700; font-size: 13px; color: var(--text-2); margin-bottom: 2px; }
+.set-v { font-size: 14px; word-break: keep-all; }
+.set-v .ok { color: var(--success); }
+.set-v .bad { color: var(--danger); }
+.set-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-l); font-size: 14.5px; word-break: keep-all; }
+.set-opt input { width: 20px; height: 20px; flex-shrink: 0; }
