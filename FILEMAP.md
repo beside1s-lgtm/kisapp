@@ -84,7 +84,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/student-records/page.tsx` : 학생출결/전출 업무 페이지 (학생출결·학적 담당자·시스템 설정 담당자, `?student={id}` 행 강조)
 * **특수 업무 및 교과**
   * `src/app/(app)/teacher/pe/page.tsx` : 체육 관리, PAPS, 팀 편성기
-  * `src/app/(app)/teacher/health/page.tsx` : 보건 관리 및 학생 건강기록부
+  * `src/app/(app)/teacher/health/page.tsx` : 보건 관리 및 학생 건강기록부 (건강기록부·감염병·전출생 건강기록부 탭)
   * `src/app/(app)/teacher/afterschool/page.tsx` : 방과후 강사 출석부 및 수강생 관리
   * `src/app/(app)/volunteer/page.tsx` : 학생 봉사활동 계획서 및 보고서 승인 관리
 * **대장 조회**
@@ -222,6 +222,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 ### 라. 보건 및 감염병 관리 (`src/components/health/`)
 * `HealthRecordManagement.tsx` : 건강기록부 관리 메인 컨테이너 (인적사항, 검진, PAPS 연동)
 * `DiseaseSurveillanceManagement.tsx` : 감염병 및 질병 현황 모니터링 관리 컨테이너 (초·중등·교직원 분리, 결석/발생 핀포인트 대장, 월간/연간 인쇄 및 엑셀)
+* **`transfer-health-record/` 서브 모듈**:
+  * `TransferHealthRecordTab.tsx` : 보건 관리 [전출생 건강기록부] 탭 — 전출자 정보(학년·반·번호·구분·예정일·가는 곳·담임)와 업로드 요청 목록, 건강기록부 엑셀 업로드·다시 올리기 (메신저 팝업 업로드와 같은 업무 요청에 저장)
 * **`disease-surveillance/` 서브 모듈**:
   * `types.ts` : 감염병 및 질병현황 공통 타입, 통계 인터페이스, 공통 질병 메타데이터
   * `AbsenceDiseaseSelector.tsx` : 결석계 전용 질병 형태(단순/감염/식중독) 3대 탭, 병명 검색/칩 선택, 직접 입력 및 상세 증상 입력 컴포넌트
@@ -379,7 +381,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `studentTransferService.ts` : 담임 '전출' 신청(transferPending·유형·예정일 저장, 학적 담당자 메신저 팝업), 확정일 기입(setTransferConfirmedDate), isRemovedFromRoster(확정일/예정일 다음 날부터 명단 제외, 예전 status='transferred'는 즉시 제외), D-day 계산, 전출 되돌리기, 전학 처리 확정
 * `transferFollowupService.ts` : 전출 후 확인 기록(student_transfer_followups) — [전학 처리] 직전 생성, 담임 [확인 완료] 시 done
-* `transferHealthRecordService.ts` : 전출 학생 건강기록부 — 전출 신청 시 보건교사에게 파일 제출형 업무 요청(department_tasks, 메신저 팝업에서 바로 업로드·미제출 시 메신저 켤 때마다 재알림), 웹앱 업로드, 담임 체크리스트 구독, 전출 취소·전학 처리 시 요청 마감
+* `transferHealthRecordService.ts` : 전출 학생 건강기록부 — 전출 신청 시 보건교사에게 파일 제출형 업무 요청(department_tasks, 메신저 팝업에서 바로 업로드·미제출 시 메신저 켤 때마다 재알림), 웹앱 업로드, 전출자 정보(번호·구분·예정일·가는 곳·담임) 안내문, 보건 관리 탭 목록 구독·예전 요청 정보 보강, 담임 체크리스트 구독, 전출 취소·전학 처리 시 요청 마감
 * `transferChecklistService.ts` : 담임 전출 체크리스트 항목 저장(`updateTransferChecklistItem`, 해제 시 준비 완료 표시 삭제)과 [준비 완료] 기록·학적 담당자 메신저 알림(`sendTransferReadyReport`)
 * `homeroomClassService.ts` : 담임 학급 배정 및 학생 목록 서비스
 * `homeroomAttendanceSync.ts` : 출석부와 학부모 신청서 실시간 연동

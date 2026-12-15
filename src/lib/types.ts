@@ -741,7 +741,17 @@ export interface DepartmentTask {
   driveTargetTaskName?: string;
   submissions?: Record<string, TaskSubmission>;
   /** 전출 학생 건강기록부 업로드 요청 (보건교사 대상) — 누구든 파일을 올리면 끝난 업무 */
-  transferHealthRecord?: { masterId: string; studentName: string; gradeClass?: string | null };
+  transferHealthRecord?: {
+    masterId: string;
+    studentName: string;
+    gradeClass?: string | null; // "5-2"
+    studentNum?: string | null; // 번호
+    transferType?: 'transfer' | 'exemption' | 'other' | null;
+    transferDate?: string | null; // 전출 예정일(확정일 우선)
+    destination?: string | null; // 가는 학교(국가)
+    homeroomName?: string | null; // 요청한 담임
+    infoVersion?: number; // 전출자 정보 형식 (보강 여부 판단)
+  };
   category?: 'general' | 'event' | 'routine';
   routineConfig?: RoutineScheduleConfig;
   eventDetails?: {

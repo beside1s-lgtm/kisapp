@@ -17,7 +17,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { HealthRecordManagement } from '@/components/health/HealthRecordManagement';
 import { DiseaseSurveillanceManagement } from '@/components/health/DiseaseSurveillanceManagement';
-import { ClipboardList, Activity } from 'lucide-react';
+import { ClipboardList, Activity, PlaneTakeoff } from 'lucide-react';
+import { TransferHealthRecordTab } from '@/components/health/transfer-health-record/TransferHealthRecordTab';
+import { getHealthRecordFile, onTransferHealthRecordTasks } from '@/lib/services/transferHealthRecordService';
+import type { DepartmentTask } from '@/lib/types';
 
 function HealthDashboardSkeleton() {
   return (
@@ -43,7 +46,12 @@ export default function TeacherHealthPage() {
   const [records, setRecords] = useState<MeasurementRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'records' | 'diseases'>('records');
+  const [activeTab, setActiveTab] = useState<'records' | 'diseases' | 'transfers'>('records');
+
+  // 전출생 건강기록부 업로드 요청 (탭 이름에 올릴 건수 표시)
+  const [transferTasks, setTransferTasks] = useState<DepartmentTask[]>([]);
+  useEffect(() => onTransferHealthRecordTasks(setTransferTasks), []);
+  const transferPendingCount = transferTasks.filter((t) => t.status === 'active' && !getHealthRecordFile(t)).length;
 
   const [org, setOrg] = useState<Partial<OrgStructure> | null>(null);
   const [isOrgLoading, setIsOrgLoading] = useState(true);
@@ -264,6 +272,22 @@ export default function TeacherHealthPage() {
             <Activity className="w-4 h-4" />
             감염병 및 질병현황
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('transfers')}
+            className={`flex-1 sm:flex-none sm:min-w-[200px] h-10 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+              activeTab === 'transfers'
+                ? 'bg-[#2471B2] text-white shadow-xs'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <PlaneTakeoff className="w-4 h-4" />
+            전출생 건강기록부
+            {transferPendingCount > 0 && (
+              <span className="rounded-full bg-[#B01E23] px-1.5 text-[11px] leading-5 text-white">{transferPendingCount}</span>
+            )}
+          </button>
         </div>
 
         {/* 3. 탭별 메인 컨텐츠 */}
@@ -274,10 +298,12 @@ export default function TeacherHealthPage() {
             records={records}
             onUpdate={() => loadData(true)}
           />
-        ) : (
+        ) : activeTab === 'diseases' ? (
           <DiseaseSurveillanceManagement
             students={students}
           />
+        ) : (
+          <TransferHealthRecordTab tasks={transferTasks} />
         )}
       </div>
     </div>

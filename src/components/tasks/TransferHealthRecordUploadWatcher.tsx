@@ -6,7 +6,12 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { DepartmentTask } from '@/lib/types';
 import { onMyAssignedDepartmentTasksUpdate } from '@/lib/services/departmentTaskService';
-import { isHealthRecordUploadPending, uploadTransferHealthRecord } from '@/lib/services/transferHealthRecordService';
+import {
+  isHealthRecordUploadPending,
+  transferHealthTypeLabel,
+  transferStudentLabel,
+  uploadTransferHealthRecord,
+} from '@/lib/services/transferHealthRecordService';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const laterKey = (email: string) => `kis_transfer_health_later:${email}`;
@@ -80,7 +85,7 @@ export function TransferHealthRecordUploadWatcher() {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-black text-slate-900 break-keep">전출자 건강기록부를 업로드하세요</p>
-          <p className="text-[11px] text-slate-600 break-keep">올린 파일은 담임이 전출 체크리스트에서 바로 받습니다.</p>
+          <p className="text-[11px] text-slate-600 break-keep">건강기록부 엑셀 파일을 올리면 담임이 전출 체크리스트에서 바로 받습니다.</p>
         </div>
       </div>
 
@@ -91,17 +96,18 @@ export function TransferHealthRecordUploadWatcher() {
           const busy = busyId === t.id;
           return (
             <li key={t.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-              <p className="text-xs font-bold text-slate-900 break-keep">
-                {info?.gradeClass ? `${info.gradeClass.replace('-', '학년 ')}반 ` : ''}
-                {info?.studentName || t.title}
+              <p className="text-xs font-bold text-slate-900 break-keep">{transferStudentLabel(info) || t.title}</p>
+              <p className="text-[11px] text-slate-600 break-keep">
+                {transferHealthTypeLabel(info?.transferType)} · 전출 예정일 {info?.transferDate || '미정'}
+                {info?.destination ? ` · ${info.destination}` : ''}
               </p>
               <p className="text-[11px] text-slate-600">
-                {t.creatorName} 선생님 요청{t.deadline ? ` · 기한 ${t.deadline}` : ''}
+                담임 {info?.homeroomName || t.creatorName}{t.deadline ? ` · 기한 ${t.deadline}` : ''}
               </p>
               <input
                 ref={(el) => { inputs.current[t.id] = el; }}
                 type="file"
-                accept="application/pdf,image/*,.hwp,.hwpx"
+                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf"
                 className="hidden"
                 onChange={(e) => pick(t.id, e.target.files?.[0] || null)}
               />
@@ -113,7 +119,7 @@ export function TransferHealthRecordUploadWatcher() {
                   className="flex-1 min-w-0 min-h-11 sm:min-h-9 flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-left text-[11px] text-slate-700 hover:bg-slate-50"
                 >
                   <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{f ? f.name : '파일 선택 (PDF·사진)'}</span>
+                  <span className="truncate">{f ? f.name : '건강기록부 엑셀 파일 선택'}</span>
                 </button>
                 <button
                   type="button"
@@ -131,7 +137,7 @@ export function TransferHealthRecordUploadWatcher() {
       </ul>
 
       <div className="flex items-center justify-between gap-2 p-3.5 pt-2.5">
-        <p className="text-[10.5px] text-slate-500 break-keep">메신저 팝업에서 올려도 됩니다.</p>
+        <p className="text-[10.5px] text-slate-500 break-keep">메신저 팝업이나 보건 관리 [전출생 건강기록부]에서도 올릴 수 있습니다.</p>
         <button
           type="button"
           onClick={postpone}

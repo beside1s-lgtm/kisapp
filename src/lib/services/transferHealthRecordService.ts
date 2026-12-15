@@ -1,4 +1,4 @@
-import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
 import { format, subDays } from 'date-fns';
 import { getDb, auth } from '@/lib/firebase';
 import type { DepartmentTask, OrgStructure } from '@/lib/types';
@@ -62,6 +62,66 @@ async function resolveHealthTeachers(): Promise<{ emails: string[]; names: Recor
   return { emails, names };
 }
 
+export type TransferHealthRecordInfo = NonNullable<DepartmentTask['transferHealthRecord']>;
+
+const TYPE_LABEL: Record<string, string> = { transfer: '전출(전학)', exemption: '면제(정원외 관리)', other: '기타' };
+export const transferHealthTypeLabel = (t?: string | null) => (t && TYPE_LABEL[t]) || '전출';
+
+/** "5학년 2반 3번 임단아" */
+export function transferStudentLabel(info: Partial<TransferHealthRecordInfo> | null | undefined): string {
+  if (!info) return '';
+  const [g, c] = String(info.gradeClass || '').split('-');
+  const parts = [g ? `${g}학년` : '', c ? `${c}반` : '', info.studentNum ? `${info.studentNum}번` : '', info.studentName || ''];
+  return parts.filter(Boolean).join(' ');
+}
+
+const INFO_VERSION = 2;
+
+/** 교직원 이름: users/{email}.name (계정 표시 이름의 '초등교사' 같은 앞말 없이) */
+async function resolveUserName(email: string, fallback?: string | null): Promise<string | null> {
+  const e = lc(email);
+  if (e) {
+    const u = await getDoc(doc(getDb(), 'users', e)).catch(() => null);
+    const name = u?.exists() ? String((u.data() as any).name || '').trim() : '';
+    if (name) return name;
+  }
+  return fallback || null;
+}
+
+/** 통합 학생 문서 → 업무 요청에 남길 전출자 정보 (학생 계정이 전출 처리로 지워져도 남는다) */
+function buildTransferInfo(masterId: string, s: Record<string, any>, homeroomName?: string): TransferHealthRecordInfo {
+  const grade = s.grade ?? String(s.transferGradeClass || '').split('-')[0];
+  const classNum = s.classNum ?? s.class ?? String(s.transferGradeClass || '').split('-')[1];
+  const gradeClass = s.transferGradeClass || (grade && classNum ? `${grade}-${classNum}` : null);
+  return {
+    masterId,
+    studentName: String(s.nameKo || s.name || ''),
+    gradeClass: gradeClass || null,
+    studentNum: String(s.studentNum ?? s.number ?? '').trim() || null,
+    transferType: s.transferType || 'transfer',
+    transferDate: s.transferConfirmedDate || s.transferPlannedDate || null,
+    destination: String(s.transferDestination || '').trim() || null,
+    homeroomName: homeroomName || s.transferRequestedByName || null,
+    infoVersion: INFO_VERSION,
+  };
+}
+
+/** 메신저 팝업·웹앱에 그대로 보이는 안내문 */
+function buildTransferDescription(info: TransferHealthRecordInfo): string {
+  return [
+    '[전출 학생]',
+    `· 학생: ${transferStudentLabel(info)}`,
+    `· 구분: ${transferHealthTypeLabel(info.transferType)}`,
+    `· 전출 예정일: ${info.transferDate || '미정'}`,
+    `· 가는 곳: ${info.destination || '미기재'}`,
+    `· 담임: ${info.homeroomName || '-'}`,
+    '',
+    '이 학생의 건강기록부를 엑셀 파일로 올려 주세요.',
+    '메신저 이 팝업에서 바로 올리거나, 웹앱 [보건 관리 > 전출생 건강기록부]에서 올릴 수 있습니다.',
+    '올리면 담임이 전출 체크리스트에서 내려받아 출력합니다.',
+  ].join('\n');
+}
+
 /** 마감: 인계 기한(확정일 또는 예정일 3일 전). 이미 지났으면 오늘 */
 function healthRecordDeadline(student: Record<string, any>): string {
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -102,18 +162,13 @@ export async function requestTransferHealthRecord(
 
     const byEmail = lc(byEmailInput || auth.currentUser?.email || s.transferRequestedBy);
     const byName = auth.currentUser?.displayName || s.transferRequestedByName || byEmail || '담임';
-    const studentName = String(s.nameKo || s.name || '');
-    const grade = s.grade ?? s.transferGradeClass?.split('-')[0];
-    const classNum = s.classNum ?? s.class ?? s.transferGradeClass?.split('-')[1];
-    const classLabel = grade && classNum ? `${grade}-${classNum} ` : '';
-    const planned = s.transferConfirmedDate || s.transferPlannedDate || '';
+    const info = buildTransferInfo(masterId, s, (await resolveUserName(s.transferRequestedBy || byEmail, byName)) || byName);
+    const [g, c] = String(info.gradeClass || '').split('-');
+    const classLabel = g && c ? `${g}-${c} ` : '';
 
     const res = await createDepartmentTask({
-      title: `전출자 건강기록부를 업로드하세요: ${classLabel}${studentName}`,
-      description: [
-        `${studentName} 학생이 전출 예정입니다${planned ? ` (전출일 ${planned})` : ''}.`,
-        '건강기록부 파일(PDF 또는 스캔 사진)을 올려 주세요. 올리면 담임이 전출 체크리스트에서 바로 받습니다.',
-      ].join('\n'),
+      title: `전출자 건강기록부를 업로드하세요: ${classLabel}${info.studentName}`,
+      description: buildTransferDescription(info),
       creatorEmail: byEmail,
       creatorName: byName,
       creatorDept: classLabel ? `${classLabel.trim()} 담임` : '담임',
@@ -124,7 +179,7 @@ export async function requestTransferHealthRecord(
       deadline: healthRecordDeadline(s),
       status: 'active',
       category: 'general',
-      transferHealthRecord: { masterId, studentName, gradeClass: s.transferGradeClass || null },
+      transferHealthRecord: info,
     } as any);
     if (!res.success || !res.id) return { success: false, error: res.error || '업로드 요청을 만들지 못했습니다.' };
 
@@ -181,4 +236,43 @@ export function onTransferHealthRecordTask(
     (snap) => callback(snap.exists() ? ({ id: snap.id, ...(snap.data() as any) } as DepartmentTask) : null),
     () => callback(null)
   );
+}
+
+/** 보건 관리 [전출생 건강기록부]: 전출생 건강기록부 업로드 요청 전체 (최근 순) */
+export function onTransferHealthRecordTasks(callback: (tasks: DepartmentTask[]) => void): () => void {
+  const q = query(collection(getDb(), 'department_tasks'), where('taskType', '==', 'file_submission'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, submissions: {}, ...(d.data() as any) }) as DepartmentTask)
+        .filter((t) => !!t.transferHealthRecord)
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      callback(list);
+    },
+    () => callback([])
+  );
+}
+
+/**
+ * 예전에 만든 요청(학생 정보가 이름·학년반뿐)을 지금 학생 정보로 채운다.
+ * 진행 중이고 학생 계정이 남아 있을 때만. 메신저 팝업도 이 안내문을 그대로 보여 준다.
+ */
+export async function refreshTransferHealthRecordInfo(task: DepartmentTask): Promise<void> {
+  const cur = task.transferHealthRecord;
+  if (!cur?.masterId || task.status !== 'active' || (cur.infoVersion || 0) >= INFO_VERSION) return;
+  try {
+    const snap = await getDoc(doc(getDb(), 'master_students', cur.masterId));
+    if (!snap.exists() || snap.data().transferPending !== true) return;
+    const s = snap.data();
+    const homeroom = await resolveUserName(s.transferRequestedBy || task.creatorEmail, cur.homeroomName || task.creatorName);
+    const info = buildTransferInfo(cur.masterId, s, homeroom || undefined);
+    await updateDoc(doc(getDb(), 'department_tasks', task.id), {
+      transferHealthRecord: info,
+      description: buildTransferDescription(info),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (e) {
+    console.warn('[transferHealthRecordService] 전출자 정보 보강 실패:', e);
+  }
 }
