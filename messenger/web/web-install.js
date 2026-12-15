@@ -107,12 +107,13 @@ export function showInstallSheet({ ios, android, code = '', loggedIn = false, on
 }
 
 // ── 로그인한 뒤에도 설치 안내 (휴대폰 브라우저·앱 안 브라우저로 쓰는 중일 때) ──
-// 선생님들은 PC 없이 휴대폰만으로 쓰므로, 메신저 화면 위쪽에 [설치하기] 띠를 두고
-// 하루 한 번은 설치 안내 팝업을 자동으로 띄운다. 설치한 앱(홈 화면 아이콘)으로 열면 나오지 않는다.
+// 아이폰만: 아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있으므로, Safari 로 쓰는 중이면
+// 메신저 화면 위쪽에 [설치하기] 띠를 두고 하루 한 번 설치 안내 팝업을 띄운다.
+// 안드로이드는 Chrome 에서도 알림이 오므로 설치를 권하지 않는다 (통합포털과 오가며 브라우저로 써도 됨).
 const HINT_KEY = 'kis_msgr_install_hint'; // 설치 안내 팝업을 마지막으로 보여 준 때 (web-login.js 와 같은 키)
 const LATER_KEY = 'kis_msgr_install_later'; // [나중에] 누른 뒤 띠를 숨길 때까지
 export function initInstallPrompt({ ios, android, standalone }) {
-  if (!(ios || android) || standalone) return { onAuthChanged() {} };
+  if (!ios || standalone) return { onAuthChanged() {} };
   let banner = null;
   const open = () => showInstallSheet({ ios, android });
   function render(loggedIn) {

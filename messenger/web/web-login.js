@@ -3,7 +3,7 @@
 //   2) 연결 코드로 로그인: PC 메신저 [휴대폰 연결] 또는 웹앱 /messenger-phone 에서 받은 8자리 코드
 //      (아이폰 홈 화면 앱은 Safari 와 로그인 정보가 따로 저장되므로 코드 로그인이 가장 확실하다)
 //   3) 홈 화면에 추가(설치) 안내
-import { installGuideHtml, bindInstall, showInstallSheet, inAppBrowser } from './web-install.js';
+import { installGuideHtml, bindInstall, showInstallSheet } from './web-install.js';
 
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/;
 const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -82,21 +82,19 @@ export function initLoginUi({ ios, android, standalone }) {
   //    (여기서 로그인하면 설치한 앱과 로그인 정보가 달라 코드만 사라진다)
   const qs = new URLSearchParams(location.search);
   const fromQr = normCode(qs.get('code'));
-  const phone = ios || android;
   const HINT_KEY = 'kis_msgr_install_hint'; // 설치 안내를 마지막으로 보여 준 때 (하루 한 번)
   if (fromQr) {
-    if (phone && !standalone) localStorage.setItem(HINT_KEY, String(Date.now()));
+    if (ios && !standalone) localStorage.setItem(HINT_KEY, String(Date.now()));
     history.replaceState(history.state, '', location.pathname);
     input.value = fmtCode(fromQr);
-    if (standalone || !phone) setTimeout(claim, 300);
-    else if (ios || inAppBrowser) {
+    // 설치 안내 팝업은 아이폰만 (아이폰은 홈 화면 앱에서만 알림을 받음). 안드로이드·PC 는 바로 로그인
+    if (standalone || !ios) setTimeout(claim, 300);
+    else {
       wrap.querySelector('.install-guide')?.classList.add('emph');
       showInstallSheet({ ios, android, code: fromQr, onUseHere: () => claim() });
-    } else {
-      claim().then((ok) => showInstallSheet({ ios, android, loggedIn: ok }));
     }
-  } else if (phone && !standalone) {
-    // 브라우저로 들어온 경우: 하루 한 번 설치 안내
+  } else if (ios && !standalone) {
+    // 아이폰 Safari 로 들어온 경우: 하루 한 번 설치 안내
     const last = Number(localStorage.getItem(HINT_KEY) || 0);
     if (Date.now() - last > 864e5) {
       localStorage.setItem(HINT_KEY, String(Date.now()));
