@@ -12,6 +12,7 @@ import { initLoginUi } from './web-login.js';
 import { createPush } from './web-push.js';
 import { initMobileUi } from './web-mobile.js';
 import { initExitButton } from './web-exit.js';
+import { initInstallPrompt } from './web-install.js';
 
 const ua = navigator.userAgent;
 const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -110,6 +111,7 @@ window.kis = {
     authBridge = b;
     if (!b) { appIsReady = false; popups.closeAll(); view.close(); }
     push.onAuthChanged();
+    installPrompt.onAuthChanged(!!b);
   },
   beforeLogout: () => push.unregisterDevice(),
   appReady: () => {
@@ -157,6 +159,7 @@ window.kis = {
 window.__kisPopupBridge = (win) => popups.bridgeFor(win);
 
 initLoginUi({ ios, android, standalone });
+const installPrompt = initInstallPrompt({ ios, android, standalone });
 initMobileUi({ mobile, view });
 push.init();
 if (mobile || standalone) initExitButton({ ios, standalone });

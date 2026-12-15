@@ -13,15 +13,17 @@ import { normRoomPrefs, orderRooms, chipsHtml, openRoomGroupForm } from './room-
 import { createGlobalSearch, highlight, snippet, PER_ROOM } from './global-search.js';
 
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}`;
-const { initializeApp } = await import(`${CDN}/firebase-app.js`);
-const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInWithCustomToken, signOut } = await import(`${CDN}/firebase-auth.js`);
-const fs = await import(`${CDN}/firebase-firestore.js`);
+// Firebase 모듈 4개를 한꺼번에 받는다 (하나씩 차례로 받으면 휴대폰 데이터망에서 첫 화면이 오래 걸림)
+const [{ initializeApp }, fbAuth, fs, fbStorage] = await Promise.all(
+  ['app', 'auth', 'firestore', 'storage'].map((m) => import(`${CDN}/firebase-${m}.js`)),
+);
+const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInWithCustomToken, signOut } = fbAuth;
 const {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit,
   serverTimestamp, writeBatch, arrayRemove, arrayUnion, Timestamp,
 } = fs;
 // 웹앱 업무 파일 제출 (웹앱 uploadTaskSubmissionFile 과 같은 버킷·경로)
-const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = await import(`${CDN}/firebase-storage.js`);
+const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = fbStorage;
 const TASK_BUCKET = 'gs://studio-9153973571-7837c.firebasestorage.app';
 
 const fbApp = initializeApp(firebaseConfig, 'kis-messenger');
@@ -142,8 +144,7 @@ onAuthStateChanged(auth, async (user) => {
   $('btnNotice').classList.toggle('hidden', !canNotice());
   $('login').classList.add('hidden');
   $('main').classList.remove('hidden');
-  await loadStaff();
-  await loadPrefs();
+  await Promise.all([loadStaff(), loadPrefs()]); // 교직원 명단·개인 설정을 동시에
   startListeners();
   startDutyReminder();
   startPresence();

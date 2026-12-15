@@ -105,3 +105,42 @@ export function showInstallSheet({ ios, android, code = '', loggedIn = false, on
     return el;
   });
 }
+
+// ── 로그인한 뒤에도 설치 안내 (휴대폰 브라우저·앱 안 브라우저로 쓰는 중일 때) ──
+// 선생님들은 PC 없이 휴대폰만으로 쓰므로, 메신저 화면 위쪽에 [설치하기] 띠를 두고
+// 하루 한 번은 설치 안내 팝업을 자동으로 띄운다. 설치한 앱(홈 화면 아이콘)으로 열면 나오지 않는다.
+const HINT_KEY = 'kis_msgr_install_hint'; // 설치 안내 팝업을 마지막으로 보여 준 때 (web-login.js 와 같은 키)
+const LATER_KEY = 'kis_msgr_install_later'; // [나중에] 누른 뒤 띠를 숨길 때까지
+export function initInstallPrompt({ ios, android, standalone }) {
+  if (!(ios || android) || standalone) return { onAuthChanged() {} };
+  let banner = null;
+  const open = () => showInstallSheet({ ios, android });
+  function render(loggedIn) {
+    const main = document.getElementById('main');
+    const show = loggedIn && main && Date.now() > Number(localStorage.getItem(LATER_KEY) || 0);
+    if (!show) { banner?.remove(); banner = null; return; }
+    if (banner) return;
+    banner = document.createElement('div');
+    banner.className = 'kis-banner install-banner';
+    banner.innerHTML = `<span class="kb-text">${inAppBrowser ? '지금은 다른 앱 안의 화면입니다. ' : ''}<b>홈 화면에 KIS 메신저 앱</b>을 설치하면 다음부터 아이콘만 눌러 바로 열고, 로그인도 유지됩니다.</span>
+      <button type="button" class="kb-act primary small">설치하기</button><button type="button" class="kb-later ghost small">나중에</button>`;
+    main.querySelector('.top')?.after(banner);
+    banner.querySelector('.kb-act').onclick = open;
+    banner.querySelector('.kb-later').onclick = () => {
+      localStorage.setItem(LATER_KEY, String(Date.now() + 864e5));
+      render(true);
+    };
+  }
+  window.addEventListener('appinstalled', () => { banner?.remove(); banner = null; });
+  return {
+    onAuthChanged(loggedIn) {
+      render(loggedIn);
+      if (!loggedIn) return;
+      const last = Number(localStorage.getItem(HINT_KEY) || 0);
+      if (Date.now() - last > 864e5) {
+        localStorage.setItem(HINT_KEY, String(Date.now()));
+        setTimeout(open, 1500);
+      }
+    },
+  };
+}

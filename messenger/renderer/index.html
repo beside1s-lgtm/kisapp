@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <title>KIS 메신저</title>
   <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase 모듈을 app.js 와 동시에 미리 받는다 (버전은 config.js FIREBASE_VER 와 같아야 함) -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" />
 </head>
 <body>
   <!-- 로그인 -->

@@ -16,7 +16,7 @@ export function initLoginUi({ ios, android, standalone }) {
   const details = box.querySelector('details');
   if (details) details.hidden = true;
   const desc = box.querySelector('p');
-  if (desc) desc.innerHTML = '웹앱 교직원 계정으로 로그인합니다.<br />이 휴대폰에서 웹앱에 로그인되어 있으면 바로 연결됩니다.';
+  if (desc) desc.innerHTML = 'PC 없이 이 휴대폰에서 <b>학교 Google 계정</b>으로 바로 로그인할 수 있습니다.<br />한 번 로그인하면 로그아웃하기 전까지 유지됩니다.';
 
   const wrap = document.createElement('div');
   wrap.className = 'code-login';

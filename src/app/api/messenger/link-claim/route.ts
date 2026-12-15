@@ -51,12 +51,15 @@ export async function POST(req: Request) {
       recordFail(ip);
       return NextResponse.json({ success: false, error: WRONG }, { status: 400 });
     }
-    // 코드를 만든 뒤 교직원에서 빠졌으면 거부
-    const profile = (await db.collection('users').doc(data.email).get()).data();
+    // 코드를 만든 뒤 교직원에서 빠졌으면 거부 (프로필·인증 계정 조회는 동시에)
+    const [profileSnap, user] = await Promise.all([
+      db.collection('users').doc(data.email).get(),
+      getAdminAuth().getUserByEmail(data.email),
+    ]);
+    const profile = profileSnap.data();
     if (!profile || (NON_STAFF_ROLES.includes(String(profile.role || '')) && !profile.isAdmin)) {
       return NextResponse.json({ success: false, error: '교직원 계정만 사용할 수 있습니다.' }, { status: 403 });
     }
-    const user = await getAdminAuth().getUserByEmail(data.email);
     const token = await getAdminAuth().createCustomToken(user.uid, { messenger: true });
     return NextResponse.json({ success: true, token, email: data.email }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
