@@ -17,6 +17,7 @@ import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import type { DeskSlot } from '@/lib/types/seating';
 import { RewardManagerTab } from './reward/RewardManagerTab';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface PraiseTierLevel {
   level: number;
@@ -138,6 +139,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
   classKey,
   slots = [],
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'tiers' | 'rewards'>('tiers');
   const [tiers, setTiers] = useState<PraiseTierLevel[]>(DEFAULT_GROWTH_TIERS);
@@ -174,16 +176,16 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
     setTiers(DEFAULT_GROWTH_TIERS);
     saveGrowthTiers(classKey, DEFAULT_GROWTH_TIERS);
     toast({
-      title: '기본 칭찬 성장 체계 복원',
-      description: '새싹 → 줄기 → 꽃봉오리 → 열매 → 나무 → 황금숲 기본값으로 복원되었습니다.',
+      title: t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.13'),
+      description: t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.14'),
     });
   };
 
   const handleSave = () => {
     saveGrowthTiers(classKey, tiers);
     toast({
-      title: '칭찬 성장 체계 저장 완료',
-      description: '학생들의 칭찬 점수 성장 단계와 등급 명칭이 저장되었습니다.',
+      title: t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.15'),
+      description: t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.16'),
     });
     onOpenChange(false);
   };
@@ -195,7 +197,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
           <DialogTitle className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-base font-black text-slate-900">
               <Sprout className="w-5 h-5 text-emerald-600" />
-              <span>칭찬 시스템 설정</span>
+              <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.22')}</span>
             </span>
             {activeTab === 'tiers' && (
               <Button
@@ -206,7 +208,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
                 className="text-xs text-slate-500 hover:text-slate-800 h-8 gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>기본값 복원</span>
+                <span>{t('c.dashboard.major_tasks_modal.29')}</span>
               </Button>
             )}
           </DialogTitle>
@@ -223,14 +225,14 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
               className="rounded-xl font-black text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-xs gap-1.5 transition-all"
             >
               <Sprout className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="truncate">칭찬 성장 체계 및 등급 가이드</span>
+              <span className="truncate">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.17')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="rewards"
               className="rounded-xl font-black text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-amber-700 data-[state=active]:shadow-xs gap-1.5 transition-all"
             >
               <Gift className="w-4 h-4 text-amber-500 shrink-0" />
-              <span className="truncate">보상 관리</span>
+              <span className="truncate">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.18')}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -239,9 +241,9 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
             <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-xs text-emerald-900 flex items-start gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">칭찬 점수가 쌓일수록 학생 카드의 등급과 색상이 진화합니다!</p>
+                <p className="font-bold">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.19')}</p>
                 <p className="text-[11px] text-emerald-700 mt-0.5">
-                  아래에서 각 성장 단계의 이름과 필요 점수를 학급 상황에 맞게 직접 편집할 수 있습니다.
+                  {t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.20')}
                 </p>
               </div>
             </div>
@@ -266,10 +268,10 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
                           value={tier.name}
                           onChange={(e) => handleNameChange(idx, e.target.value)}
                           className="h-8 text-xs font-black w-40 sm:w-44 bg-white/90 border border-slate-300 rounded-xl px-2"
-                          placeholder="등급 명칭 입력..."
+                          placeholder={t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.21')}
                         />
                         <Badge className={`text-[10px] px-2 py-0.5 ${tier.badgeClass}`}>
-                          미리보기
+                          {t('c.document_view.EvidenceAttachmentSection.16')}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-slate-500 font-medium">{tier.desc}</p>
@@ -277,10 +279,10 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
                   </div>
 
                   <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0 bg-white/80 p-1.5 rounded-xl border border-slate-200">
-                    <span className="text-xs font-bold text-slate-600">기준:</span>
+                    <span className="text-xs font-bold text-slate-600">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.22')}</span>
                     {idx === 0 ? (
                       <span className="text-xs font-mono font-black text-slate-700 px-2">
-                        0점 ~ {tier.maxPoints}점
+                        {t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.23', { maxPoints: tier.maxPoints })}
                       </span>
                     ) : idx === tiers.length - 1 ? (
                       <div className="flex items-center gap-1">
@@ -292,7 +294,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
                           onChange={(e) => handleMinPointsChange(idx, Number(e.target.value) || 0)}
                           className="h-7 w-16 text-xs font-mono font-black text-center bg-white border rounded-lg px-1"
                         />
-                        <span className="text-xs font-bold text-slate-700">점 이상</span>
+                        <span className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.24')}</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1">
@@ -305,7 +307,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
                           className="h-7 w-16 text-xs font-mono font-black text-center bg-white border rounded-lg px-1"
                         />
                         <span className="text-xs font-bold text-slate-500">~</span>
-                        <span className="text-xs font-mono font-black text-slate-700">{tier.maxPoints}점</span>
+                        <span className="text-xs font-mono font-black text-slate-700">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.25', { maxPoints: tier.maxPoints })}</span>
                       </div>
                     )}
                   </div>
@@ -327,7 +329,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
             onClick={() => onOpenChange(false)}
             className="rounded-2xl text-xs font-bold h-10"
           >
-            {activeTab === 'tiers' ? '취소' : '닫기'}
+            {activeTab === 'tiers' ? t('cancel') : t('close')}
           </Button>
           {activeTab === 'tiers' && (
             <Button
@@ -336,7 +338,7 @@ export const PraiseGrowthSettingModal: React.FC<PraiseGrowthSettingModalProps> =
               className="rounded-2xl text-xs font-black h-10 bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
             >
               <Check className="w-4 h-4 mr-1" />
-              성장 체계 저장
+              {t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.26')}
             </Button>
           )}
         </DialogFooter>

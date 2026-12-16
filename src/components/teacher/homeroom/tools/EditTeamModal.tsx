@@ -15,6 +15,7 @@ import { Pencil, Palette, Crown, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { TEAM_COLOR_PALETTES, type TeamColorTheme } from '@/lib/types/teams';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface EditTeamModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
   team,
   onSave,
 }) => {
+  const { t } = useTranslation();
   const [teamName, setTeamName] = useState('');
   const [selectedThemeId, setSelectedThemeId] = useState('blue');
   const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
         <DialogHeader className="pb-3 border-b border-slate-100">
           <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
             <Pencil className="w-5 h-5 text-[#0E6EB8]" />
-            <span>모둠/팀 설정 수정 ({team.id}모둠)</span>
+            <span>{t('c.teacher.homeroom.tools.EditTeamModal.1', { id: team.id })}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -82,14 +84,14 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
           {/* 1. 팀 이름 입력 */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-              <span>팀 이름</span>
-              <span className="text-[11px] text-slate-400 font-normal">예: 1모둠 (청룡팀), 불사조팀</span>
+              <span>{t('c.teacher.homeroom.tools.EditTeamModal.2')}</span>
+              <span className="text-[11px] text-slate-400 font-normal">{t('c.teacher.homeroom.tools.EditTeamModal.3')}</span>
             </label>
             <Input
               type="text"
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
-              placeholder={`${team.id}모둠 팀명 입력...`}
+              placeholder={t('c.teacher.homeroom.tools.EditTeamModal.4', { id: team.id })}
               className="h-10 text-sm font-bold rounded-2xl border-2 border-slate-200 focus:border-[#0E6EB8]"
               maxLength={20}
             />
@@ -99,7 +101,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <Palette className="w-4 h-4 text-[#CEA320]" />
-              <span>팀 테마 색상 선택 (자리배치 책상 색상과 연동)</span>
+              <span>{t('c.teacher.homeroom.tools.EditTeamModal.5')}</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {TEAM_COLOR_PALETTES.map((palette) => {
@@ -135,7 +137,7 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 <Crown className="w-4 h-4 text-amber-500" />
-                <span>팀장 선택 (선택 사항)</span>
+                <span>{t('c.teacher.homeroom.tools.EditTeamModal.6')}</span>
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto p-1 border rounded-2xl border-slate-200 bg-slate-50/50 scrollbar-thin">
                 {team.members.map((m) => {
@@ -166,21 +168,21 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
 
           {/* 미리보기 카드 */}
           <div className="pt-2">
-            <span className="text-[11px] font-bold text-slate-500 block mb-1">자리배치 카드 미리보기:</span>
+            <span className="text-[11px] font-bold text-slate-500 block mb-1">{t('c.teacher.homeroom.tools.EditTeamModal.7')}</span>
             <div
               className={`p-2.5 rounded-2xl border-2 ${currentTheme.border} ${currentTheme.bg} flex items-center justify-between`}
             >
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-black text-slate-600">
-                  학생
+                  {t('c.teacher.homeroom.tools.EditTeamModal.8')}
                 </span>
-                <span className="text-xs font-black text-slate-900">홍길동</span>
+                <span className="text-xs font-black text-slate-900">{t('c.profile_modal.18')}</span>
                 <Badge className={`text-[9px] px-1.5 py-0 ${currentTheme.badge} text-white`}>
                   {teamName || team.name}
                 </Badge>
               </div>
               <span className={`text-[10px] font-mono font-bold ${currentTheme.text}`}>
-                팀 색상 적용됨
+                {t('c.teacher.homeroom.tools.EditTeamModal.9')}
               </span>
             </div>
           </div>
@@ -193,14 +195,14 @@ export const EditTeamModal: React.FC<EditTeamModalProps> = ({
             onClick={() => onOpenChange(false)}
             className="rounded-2xl text-xs font-bold h-10"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
             onClick={handleSave}
             className="rounded-2xl text-xs font-black h-10 bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-2 border-[#1A5384] shadow-xs"
           >
-            설정 저장
+            {t('c.dashboard.major_tasks_modal.30')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -34,6 +34,7 @@ import { format } from 'date-fns';
 import { setDocument } from '@/lib/kisbus';
 
 const TeacherPinSettings = () => {
+  const { t } = useTranslation();
     const [pin, setPin] = useState('');
     const [loading, setLoading] = useState(false);
     const { toast } = useToast();
@@ -51,16 +52,16 @@ const TeacherPinSettings = () => {
 
     const handleSave = async () => {
         if (!pin || pin.length !== 4) {
-            toast({ title: '오류', description: '핀 번호는 숫자 4자리여야 합니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.64'), variant: 'destructive' });
             return;
         }
         setLoading(true);
         try {
             await setDocument('config', 'teachers', { pin });
-            toast({ title: '성공', description: '교사 핀 번호가 변경되었습니다.' });
+            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.65') });
         } catch (error) {
             console.error(error);
-            toast({ title: '오류', description: '핀 번호 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.66'), variant: 'destructive' });
         } finally {
             setLoading(false);
         }
@@ -71,21 +72,21 @@ const TeacherPinSettings = () => {
             <CardHeader className="py-4">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                     <Check className="h-4 w-4 text-primary" />
-                    교사용 앱 접속 핀 번호 설정
+                    {t('p.admin.bus.components.teacher_management_tab.67')}
                 </CardTitle>
-                <CardDescription className="text-xs">전체 교사가 모바일 앱 로그인 시 공통으로 사용하는 4자리 인증 번호입니다.</CardDescription>
+                <CardDescription className="text-xs">{t('p.admin.bus.components.teacher_management_tab.68')}</CardDescription>
             </CardHeader>
             <CardContent className="pb-4">
                 <div className="flex items-center gap-3 max-w-[280px]">
                     <Input 
                         type="text"
                         inputMode="numeric"
-                        placeholder="핀 번호 4자리" 
+                        placeholder={t('p.admin.bus.components.teacher_management_tab.69')} 
                         value={pin} 
                         onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
                         className="text-center font-bold tracking-widest text-lg h-10"
                     />
-                    <Button onClick={handleSave} disabled={loading} className="whitespace-nowrap">설정 저장</Button>
+                    <Button onClick={handleSave} disabled={loading} className="whitespace-nowrap">{t('c.dashboard.major_tasks_modal.30')}</Button>
                 </div>
             </CardContent>
         </Card>
@@ -139,7 +140,7 @@ const TeacherEditDialog = ({ teacher, type }: TeacherEditDialogProps) => {
                 <DialogHeader>
                     <DialogTitle>{t('admin.teacher_management.edit.title')}</DialogTitle>
                     <DialogDescription>
-                        교사 정보를 수정합니다.
+                        {t('p.admin.bus.components.teacher_management_tab.70')}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -149,7 +150,7 @@ const TeacherEditDialog = ({ teacher, type }: TeacherEditDialogProps) => {
                     </div>
                     {type === 'afterSchool' && (
                         <div className="space-y-2">
-                            <Label>담당 가능 요일 (미선택 시 전체 가능)</Label>
+                            <Label>{t('p.admin.bus.components.teacher_management_tab.71')}</Label>
                             <div className="grid grid-cols-5 gap-2">
                                 {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as DayOfWeek[]).map(d => (
                                     <Button 
@@ -186,7 +187,7 @@ const TeacherAddDialog = ({ type, semesterMode = 'regular' }: { type: 'commute' 
 
     const handleSave = async () => {
         if (!name.trim()) {
-            toast({ title: t('error'), description: '교사 이름을 입력해주세요.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.72'), variant: 'destructive' });
             return;
         }
 
@@ -211,7 +212,7 @@ const TeacherAddDialog = ({ type, semesterMode = 'regular' }: { type: 'commute' 
             setName('');
             setDays([]);
         } catch (error) {
-            toast({ title: t('error'), description: '교사 추가 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.73'), variant: 'destructive' });
         } finally {
             setIsSaving(false);
         }
@@ -225,14 +226,14 @@ const TeacherAddDialog = ({ type, semesterMode = 'regular' }: { type: 'commute' 
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-xs px-2.5 whitespace-nowrap">
-                    <Plus className="mr-1.5 h-3.5 w-3.5" /> 개별 추가
+                    <Plus className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.bus.components.teacher_management_tab.74')}
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>새 교사 추가</DialogTitle>
+                    <DialogTitle>{t('p.admin.bus.components.teacher_management_tab.75')}</DialogTitle>
                     <DialogDescription>
-                        새로운 교사 정보를 입력합니다.
+                        {t('p.admin.bus.components.teacher_management_tab.76')}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -242,12 +243,12 @@ const TeacherAddDialog = ({ type, semesterMode = 'regular' }: { type: 'commute' 
                             id="add-name" 
                             value={name} 
                             onChange={(e) => setName(e.target.value)} 
-                            placeholder="교사 이름 입력"
+                            placeholder={t('p.admin.bus.components.teacher_management_tab.77')}
                         />
                     </div>
                     {type === 'afterSchool' && (
                         <div className="space-y-2">
-                            <Label>담당 가능 요일 (미선택 시 전체 가능)</Label>
+                            <Label>{t('p.admin.bus.components.teacher_management_tab.71')}</Label>
                             <div className="grid grid-cols-5 gap-2">
                                 {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as DayOfWeek[]).map(d => (
                                     <Button 
@@ -268,7 +269,7 @@ const TeacherAddDialog = ({ type, semesterMode = 'regular' }: { type: 'commute' 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isSaving}>{t('cancel')}</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? '저장 중...' : t('save')}
+                        {isSaving ? t('c.teacher.inspection.InspectionForm.26') : t('save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -431,7 +432,7 @@ const TeacherAssignmentDialog = ({ targetBus, allRoutes, teachers, assignmentTyp
         });
         toast({
             title: t('success'),
-            description: "현재 요일의 설정을 모든 방과후 요일에 적용했습니다."
+            description: t('p.admin.bus.components.teacher_management_tab.78')
         });
     };
 
@@ -461,20 +462,20 @@ const TeacherAssignmentDialog = ({ targetBus, allRoutes, teachers, assignmentTyp
             <DialogHeader>
                 <DialogTitle>{t('admin.teacher_assignment.change.title')} - {targetBus.name}</DialogTitle>
                 <CardDescription>
-                    {assignmentType === 'commute' ? "평일 하교 노선 담당교사 변경" : 
-                     assignmentType === 'afterSchool' ? (semesterMode === 'vacation' ? "방학 중 방과후 담당교사 변경" : "요일별 방과후 담당교사(1-5주, 6-10주) 변경") : 
-                     "토요일 등하교 담당교사 변경"}
+                    {assignmentType === 'commute' ? t('p.admin.bus.components.teacher_management_tab.79') : 
+                     assignmentType === 'afterSchool' ? (semesterMode === 'vacation' ? t('p.admin.bus.components.teacher_management_tab.80') : t('p.admin.bus.components.teacher_management_tab.81')) : 
+                     t('p.admin.bus.components.teacher_management_tab.82')}
                 </CardDescription>
             </DialogHeader>
 
             {assignmentType === 'afterSchool' && semesterMode !== 'vacation' ? (
                 <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto overscroll-contain font-sans pr-1">
-                    <Label className="text-sm font-bold text-slate-700">요일별 방과후 교사 배정</Label>
+                    <Label className="text-sm font-bold text-slate-700">{t('p.admin.bus.components.teacher_management_tab.83')}</Label>
                     {afterSchoolDays.map(day => (
                         <div key={day} className="space-y-3 pt-3 border-t first:border-t-0">
                             <div className="flex items-center justify-between">
                                 <span className="text-sm font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded font-sans">
-                                    {t(`day_short.${day.toLowerCase()}`)}요일
+                                    {t('p.admin.bus.components.teacher_management_tab.84', { v: t(`day_short.${day.toLowerCase()}`) })}
                                 </span>
                                 <Button 
                                     type="button" 
@@ -483,19 +484,19 @@ const TeacherAssignmentDialog = ({ targetBus, allRoutes, teachers, assignmentTyp
                                     className="h-6 text-[10px] text-slate-500 hover:text-slate-700 font-sans border px-1.5"
                                     onClick={() => handleApplyToAllDays(day)}
                                 >
-                                    이 설정을 모든 요일에 복사
+                                    {t('p.admin.bus.components.teacher_management_tab.85')}
                                 </Button>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="grid gap-1">
-                                    <Label className="text-xs font-semibold text-slate-500">1 ~ 5주 담당 교사</Label>
+                                    <Label className="text-xs font-semibold text-slate-500">{t('p.admin.bus.components.teacher_management_tab.86')}</Label>
                                     <Select 
                                         value={selectedTeachersPerDay[day]?.[0] || 'none'} 
                                         onValueChange={(v) => setTeacherForSlot(day, 0, v)}
                                     >
-                                        <SelectTrigger className="h-9"><SelectValue placeholder="교사 선택" /></SelectTrigger>
+                                        <SelectTrigger className="h-9"><SelectValue placeholder={t('c.academic_calendar_sync_modal.26')} /></SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="none">미지정</SelectItem>
+                                            <SelectItem value="none">{t('c.document_form.166')}</SelectItem>
                                             {teachers
                                                 .filter(t => !t.afterSchoolDays || t.afterSchoolDays.includes(day))
                                                 .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
@@ -505,14 +506,14 @@ const TeacherAssignmentDialog = ({ targetBus, allRoutes, teachers, assignmentTyp
                                     </Select>
                                 </div>
                                 <div className="grid gap-1">
-                                    <Label className="text-xs font-semibold text-slate-500">6 ~ 10주 담당 교사</Label>
+                                    <Label className="text-xs font-semibold text-slate-500">{t('p.admin.bus.components.teacher_management_tab.87')}</Label>
                                     <Select 
                                         value={selectedTeachersPerDay[day]?.[1] || 'none'} 
                                         onValueChange={(v) => setTeacherForSlot(day, 1, v)}
                                     >
-                                        <SelectTrigger className="h-9"><SelectValue placeholder="교사 선택" /></SelectTrigger>
+                                        <SelectTrigger className="h-9"><SelectValue placeholder={t('c.academic_calendar_sync_modal.26')} /></SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="none">미지정</SelectItem>
+                                            <SelectItem value="none">{t('c.document_form.166')}</SelectItem>
                                             {teachers
                                                 .filter(t => !t.afterSchoolDays || t.afterSchoolDays.includes(day))
                                                 .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
@@ -582,12 +583,12 @@ const TeacherBatchEditDaysDialog = ({
                 batch.update(docRef, { afterSchoolDays: days });
             });
             await batch.commit();
-            toast({ title: t('success'), description: `${selectedIds.size}명 교사의 담당 요일이 일괄 변경되었습니다.` });
+            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.88', { size: selectedIds.size }) });
             onSuccess();
             onOpenChange(false);
         } catch (error) {
             console.error(error);
-            toast({ title: t('error'), description: '일괄 변경 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.89'), variant: 'destructive' });
         } finally {
             setIsSaving(false);
         }
@@ -597,14 +598,14 @@ const TeacherBatchEditDaysDialog = ({
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>담당 요일 일괄 변경</DialogTitle>
+                    <DialogTitle>{t('p.admin.bus.components.teacher_management_tab.90')}</DialogTitle>
                     <DialogDescription>
-                        선택한 {selectedIds.size}명 교사의 담당 요일을 일괄 설정합니다. (요일 미선택 시 전체 요일 담당)
+                        {t('p.admin.bus.components.teacher_management_tab.91', { size: selectedIds.size })}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="flex justify-between items-center">
-                        <Label>담당 요일 선택</Label>
+                        <Label>{t('p.admin.bus.components.teacher_management_tab.92')}</Label>
                         <div className="flex gap-2">
                             <Button 
                                 type="button" 
@@ -613,7 +614,7 @@ const TeacherBatchEditDaysDialog = ({
                                 className="h-7 text-[10px] px-2"
                                 onClick={() => setDays(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])}
                             >
-                                전체 선택
+                                {t('select_all')}
                             </Button>
                             <Button 
                                 type="button" 
@@ -622,7 +623,7 @@ const TeacherBatchEditDaysDialog = ({
                                 className="h-7 text-[10px] px-2"
                                 onClick={() => setDays([])}
                             >
-                                전체 해제
+                                {t('deselect_all')}
                             </Button>
                         </div>
                     </div>
@@ -644,7 +645,7 @@ const TeacherBatchEditDaysDialog = ({
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>{t('cancel')}</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? '저장 중...' : t('save')}
+                        {isSaving ? t('c.teacher.inspection.InspectionForm.26') : t('save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -954,13 +955,13 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             XLSX.writeFile(wb, `teacher_template_${teacherAssignmentType}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
     const handleDownloadTeacherList = () => {
         if (currentTeacherPool.length === 0) {
-            toast({ title: t('notice'), description: "다운로드할 교사 데이터가 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.teacher_management_tab.98') });
             return;
         }
         import('xlsx').then(XLSX => {
@@ -975,7 +976,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             XLSX.writeFile(wb, `KIS_Teacher_List_${teacherAssignmentType}_${format(new Date(), 'yyyyMMdd')}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -989,9 +990,9 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                 await clearSaturdayTeachers();
             }
             setSelectedTeacherIds(new Set());
-            toast({ title: t('success'), description: "모든 교사 정보가 삭제되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.100') });
         } catch (error) {
-            toast({ title: t('error'), description: "교사 정보 삭제 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.teacher_management.delete.error'), variant: 'destructive' });
         }
     };
 
@@ -1114,9 +1115,9 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                 }
             });
             await batch.commit();
-            toast({ title: t('success'), description: "교사 배정이 해제되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.101') });
         } catch (error) {
-            toast({ title: t('error'), description: "배정 해제 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.student_management.search.unassign_error'), variant: 'destructive' });
         }
     };
 
@@ -1128,9 +1129,9 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             const batch = writeBatch(db());
             batch.update(doc(db(), 'routes', route.id), { teacherIds: newIds });
             await batch.commit();
-            toast({ title: t('success'), description: `${t(`day_short.${day.toLowerCase()}`)} 요일 배정이 해제되었습니다.` });
+            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.102', { v: t(`day_short.${day.toLowerCase()}`) }) });
         } catch (error) {
-            toast({ title: t('error'), description: '배정 해제 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.student_management.search.unassign_error'), variant: 'destructive' });
         }
     };
 
@@ -1312,7 +1313,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             setPreviousRouteAssignments(null);
             toast({ title: t('success'), description: t('admin.teacher_assignment.undo_success') });
         } catch (error) {
-            toast({ title: t('error'), description: "복구 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.103'), variant: 'destructive' });
         }
     };
 
@@ -1391,7 +1392,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             });
             toast({ title: t('success'), description: `"${bus.name}" 버스의 ${teacherAssignmentType === 'commute' ? '등하교' : teacherAssignmentType === 'afterSchool' ? '방과후' : '토요일'} 배정 제외 상태가 ${newExclude ? '설정' : '해제'}되었습니다.` });
         } catch (error) {
-            toast({ title: t('error'), description: "상태 변경 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.104'), variant: 'destructive' });
         }
     };
 
@@ -1430,7 +1431,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
             XLSX.writeFile(wb, `KIS_Bus_Teacher_Assignments_${categoryName}_${format(new Date(), 'yyyyMMdd')}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     }, [buses, teacherAssignmentType, isBusOperational, t, routes, destinations, getTeachersForBus, afterSchoolRouteType]);
 
@@ -1458,8 +1459,8 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                             <TabsList className="grid grid-cols-4 max-w-xl">
                                 <TabsTrigger value="commute">{t('route_type.commute')}</TabsTrigger>
                                 <TabsTrigger value="afterSchool">{t('route_type.AfterSchool')}</TabsTrigger>
-                                <TabsTrigger value="saturday">토요일</TabsTrigger>
-                                <TabsTrigger value="morningGate">등교 지도</TabsTrigger>
+                                <TabsTrigger value="saturday">{t('day.saturday')}</TabsTrigger>
+                                <TabsTrigger value="morningGate">{t('p.admin.bus.components.teacher_management_tab.109')}</TabsTrigger>
                             </TabsList>
                         </Tabs>
                     )}
@@ -1477,20 +1478,20 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                             <div>
                                 <h3 className="text-lg font-bold text-slate-800 whitespace-nowrap">
                                     {semesterMode === 'vacation' 
-                                        ? "방학 중 방과후 담당 교사 명단" 
-                                        : (teacherAssignmentType === 'commute' ? "등하교 담당 교사 명단" : 
-                                           teacherAssignmentType === 'afterSchool' ? "방과후 담당 교사 명단" : 
-                                           "토요일 담당 교사 명단")}
+                                        ? t('p.admin.bus.components.teacher_management_tab.110') 
+                                        : (teacherAssignmentType === 'commute' ? t('p.admin.bus.components.teacher_management_tab.111') : 
+                                           teacherAssignmentType === 'afterSchool' ? t('p.admin.bus.components.teacher_management_tab.112') : 
+                                           t('p.admin.bus.components.teacher_management_tab.113'))}
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    담당 교사 목록을 확인하고 요일별 배정 및 교사 정보를 관리합니다.
+                                    {t('p.admin.bus.components.teacher_management_tab.114')}
                                 </p>
                             </div>
 
                             {/* 요일 필터 박스 (제목 우측 상단 나란히 배치) */}
                             {teacherAssignmentType === 'afterSchool' && (
                                 <div className="flex items-center gap-2 bg-indigo-50/80 border border-indigo-200/80 p-1.5 rounded-xl shrink-0">
-                                    <span className="text-xs font-bold text-indigo-950 px-1 whitespace-nowrap">요일 필터:</span>
+                                    <span className="text-xs font-bold text-indigo-950 px-1 whitespace-nowrap">{t('p.admin.bus.components.teacher_management_tab.115')}</span>
                                     <div className="flex items-center gap-1">
                                         {afterSchoolFilterDays.map(d => (
                                             <Button 
@@ -1503,7 +1504,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                                 )}
                                                 onClick={() => setAfterSchoolPoolDayFilter(d)}
                                             >
-                                                {d === 'All' ? '전체' : t(`day_short.${d.toLowerCase()}`)}
+                                                {d === 'All' ? t('teacher_page.all_buses') : t(`day_short.${d.toLowerCase()}`)}
                                             </Button>
                                         ))}
                                     </div>
@@ -1514,7 +1515,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                         {/* 2. 버튼 그룹 (7개 버튼 한 줄로 나란히 배치) */}
                         <div className="flex flex-wrap gap-1.5 sm:gap-2 items-center justify-end w-full">
                             <TeacherAddDialog type={teacherAssignmentType} semesterMode={semesterMode} />
-                            <Button variant="outline" size="sm" onClick={handleDownloadTeacherList} className="h-8 text-xs px-2.5 whitespace-nowrap"><Download className="mr-1.5 h-3.5 w-3.5" /> 목록 다운로드</Button>
+                            <Button variant="outline" size="sm" onClick={handleDownloadTeacherList} className="h-8 text-xs px-2.5 whitespace-nowrap"><Download className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.bus.components.bus_registration_tab.17')}</Button>
                             <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="h-8 text-xs px-2.5 whitespace-nowrap"><Download className="mr-1.5 h-3.5 w-3.5" /> {t('admin.teacher_management.template')}</Button>
                             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="h-8 text-xs px-2.5 whitespace-nowrap"><Upload className="mr-1.5 h-3.5 w-3.5" /> {t('batch_upload')}</Button>
                             {teacherAssignmentType === 'afterSchool' && (
@@ -1525,7 +1526,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                     disabled={selectedTeacherIds.size === 0}
                                     className="h-8 text-xs px-2.5 whitespace-nowrap"
                                 >
-                                    요일 일괄 변경
+                                    {t('p.admin.bus.components.teacher_management_tab.116')}
                                 </Button>
                             )}
                             
@@ -1573,8 +1574,8 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                 {teacherValidation.unassigned.length > 0 && (
                                     <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-200/90 w-full shadow-xs">
                                         <div className="flex items-center gap-2 text-amber-900 font-bold mb-1">
-                                            <Badge variant="outline" className="bg-amber-200/90 text-amber-900 border-none font-bold px-2 py-0.5 whitespace-nowrap">미배정</Badge>
-                                            <span className="text-xs sm:text-sm whitespace-nowrap">{teacherValidation.unassigned.length}명의 교사가 버스에 배정되지 않았습니다.</span>
+                                            <Badge variant="outline" className="bg-amber-200/90 text-amber-900 border-none font-bold px-2 py-0.5 whitespace-nowrap">{t('unassigned')}</Badge>
+                                            <span className="text-xs sm:text-sm whitespace-nowrap">{t('p.admin.bus.components.teacher_management_tab.117', { length: teacherValidation.unassigned.length })}</span>
                                         </div>
                                         <p className="text-xs text-amber-800 font-medium leading-relaxed">
                                             {teacherValidation.unassigned.map(t => t.name).join(', ')}
@@ -1584,8 +1585,8 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                 {teacherValidation.doubleAssigned.length > 0 && (
                                     <div className="p-3.5 rounded-xl bg-rose-50/90 border border-rose-200/90 w-full shadow-xs">
                                         <div className="flex items-center gap-2 text-rose-900 font-bold mb-1">
-                                            <Badge variant="outline" className="bg-rose-200/90 text-rose-900 border-none font-bold px-2 py-0.5 whitespace-nowrap">이중배정</Badge>
-                                            <span className="text-xs sm:text-sm whitespace-nowrap">{teacherValidation.doubleAssigned.length}명의 교사가 여러 버스에 중복 배정되었습니다.</span>
+                                            <Badge variant="outline" className="bg-rose-200/90 text-rose-900 border-none font-bold px-2 py-0.5 whitespace-nowrap">{t('p.admin.bus.components.teacher_management_tab.118')}</Badge>
+                                            <span className="text-xs sm:text-sm whitespace-nowrap">{t('p.admin.bus.components.teacher_management_tab.119', { length: teacherValidation.doubleAssigned.length })}</span>
                                         </div>
                                         <div className="flex flex-wrap gap-2 text-xs text-rose-800">
                                             {teacherValidation.doubleAssigned.map((item, idx) => (
@@ -1610,8 +1611,8 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                             />
                                         </TableHead>
                                         <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('admin.teacher_management.teacher_name')}</TableHead>
-                                        {teacherAssignmentType === 'afterSchool' && <TableHead className="whitespace-nowrap font-bold text-slate-700">담당 가능 요일</TableHead>}
-                                        <TableHead className="text-center font-bold text-xs text-orange-600 whitespace-nowrap">재배정 제외</TableHead>
+                                        {teacherAssignmentType === 'afterSchool' && <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.admin.bus.components.teacher_management_tab.120')}</TableHead>}
+                                        <TableHead className="text-center font-bold text-xs text-orange-600 whitespace-nowrap">{t('p.admin.bus.components.teacher_management_tab.121')}</TableHead>
                                         <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">{t('actions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -1631,7 +1632,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                                         <div className="flex gap-1 flex-wrap">
                                                             {teacher.afterSchoolDays?.map(day => (
                                                                 <Badge key={day} variant="outline" className="text-[10px] py-0 whitespace-nowrap">{t(`day_short.${day.toLowerCase()}`)}</Badge>
-                                                            )) || <span className="text-xs text-muted-foreground italic whitespace-nowrap">전체</span>}
+                                                            )) || <span className="text-xs text-muted-foreground italic whitespace-nowrap">{t('teacher_page.all_buses')}</span>}
                                                         </div>
                                                     </TableCell>
                                                 )}
@@ -1653,7 +1654,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                     ) : (
                                         <TableRow>
                                             <TableCell colSpan={teacherAssignmentType === 'afterSchool' ? 4 : 3} className="text-center py-8 text-muted-foreground">
-                                                등록된 교사가 없습니다.
+                                                {t('p.admin.bus.components.teacher_management_tab.122')}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -1666,10 +1667,10 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
 
                 <div className="space-y-4">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <h3 className="text-lg font-semibold">{t('admin.teacher_assignment.title')} (명단 기반)</h3>
+                        <h3 className="text-lg font-semibold">{t('p.admin.bus.components.teacher_management_tab.123', { v: t('admin.teacher_assignment.title') })}</h3>
                         <div className="flex gap-2 w-full md:w-auto flex-wrap">
                             <Button variant="outline" size="sm" onClick={handleDownloadAssignments} className="flex-1 sm:flex-none">
-                                <Download className="mr-2 h-4 w-4"/> 배정 현황 다운로드
+                                <Download className="mr-2 h-4 w-4"/> {' '}{t('p.admin.bus.components.teacher_management_tab.124')}
                             </Button>
                             <Button variant="outline" size="sm" onClick={handleBatchAssignTeachers} className="flex-1 sm:flex-none">
                                 <UserCog className="mr-2 h-4 w-4"/>{t('admin.teacher_assignment.reassign')}
@@ -1701,7 +1702,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>배정 제외</TableHead>
+                                    <TableHead>{t('admin.bus_registration.exclude_assignment')}</TableHead>
                                     <TableHead>{t('admin.bus_registration.bus_number')}</TableHead>
                                     <TableHead>{t('type')}</TableHead>
                                     {teacherAssignmentType === 'afterSchool' && semesterMode !== 'vacation' ? (
@@ -1743,7 +1744,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                                     <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-red-300 text-red-700 bg-red-50">운행없음</Badge>
                                                 )}
                                                 {isActive && isOperational && isUnassigned && (
-                                                    <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-orange-300 text-orange-700 bg-orange-50">교사미배정</Badge>
+                                                    <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-orange-300 text-orange-700 bg-orange-50">{t('p.admin.bus.components.teacher_management_tab.125')}</Badge>
                                                 )}
                                             </TableCell>
                                             <TableCell>
@@ -1751,7 +1752,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                                     <span>{t(`bus_type.${bus.type}`)}</span>
                                                     {isOperational && (
                                                         <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-semibold text-slate-600 bg-slate-50 border-slate-200 whitespace-nowrap">
-                                                            탑승 {getBusPassengerCount(bus.id)}명
+                                                            {t('p.admin.bus.components.teacher_management_tab.126', { v: getBusPassengerCount(bus.id) })}
                                                         </Badge>
                                                     )}
                                                 </div>

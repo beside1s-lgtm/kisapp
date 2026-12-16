@@ -70,6 +70,7 @@ import {
   UserX,
   FileText
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverAdminViewProps {
   currentUserProfile: UserProfile;
@@ -89,6 +90,7 @@ export function HandoverAdminView({
   onOpenViewer,
   onDocumentsChanged,
 }: HandoverAdminViewProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const [documents, setDocuments] = useState<HandoverDocument[]>([]);
@@ -187,7 +189,7 @@ export function HandoverAdminView({
       setAssignments(mergedList);
     } catch (err) {
       console.error('[HandoverAdminView] loadData error:', err);
-      toast({ variant: 'destructive', description: '데이터를 불러오는 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverAdminView.2') });
     } finally {
       setLoading(false);
     }
@@ -203,16 +205,16 @@ export function HandoverAdminView({
     try {
       const result = await routePendingHandoversToSuccessors(year);
       toast({
-        title: '분장표 기준 인수자 연결 완료',
+        title: t('c.handover.HandoverAdminView.3'),
         description:
           result.routedCount > 0
-            ? `제출된 인계서 ${result.routedCount}건의 인수자를 차년도 업무분장표에 맞게 연결했습니다.`
-            : '인수자가 바뀐 인계서가 없습니다. (차년도 업무분장표 기준)',
+            ? t('c.handover.HandoverAdminView.4', { routedCount: result.routedCount })
+            : t('c.handover.HandoverAdminView.5'),
       });
       await reloadAndNotify();
     } catch (err) {
       console.error('route error:', err);
-      toast({ variant: 'destructive', description: '자동 라우팅 처리 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverAdminView.6') });
     } finally {
       setIsRouting(false);
     }
@@ -229,7 +231,7 @@ export function HandoverAdminView({
   // 반려 처리 실행
   const handleConfirmReject = async () => {
     if (!targetRejectRow?.documentId) {
-      toast({ variant: 'destructive', description: '반려할 인수인계 문서 ID가 없습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverAdminView.7') });
       return;
     }
 
@@ -239,14 +241,14 @@ export function HandoverAdminView({
       await rejectHandoverDocument(targetRejectRow.documentId, reason, currentUserProfile.name);
 
       toast({
-        title: '인계서 반려 완료',
-        description: `${targetRejectRow.name} 교사의 인계서가 반려되었습니다. 해당 교사 접속 시 다시 팝업이 노출됩니다.`,
+        title: t('c.handover.HandoverAdminView.9'),
+        description: t('c.handover.HandoverAdminView.10', { name: targetRejectRow.name }),
       });
       setRejectModalOpen(false);
       await reloadAndNotify();
     } catch (err) {
       console.error('reject error:', err);
-      toast({ variant: 'destructive', description: '인계서 반려 처리 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverAdminView.11') });
     } finally {
       setIsRejecting(false);
     }
@@ -301,8 +303,8 @@ export function HandoverAdminView({
           '교무부장'
         );
         toast({
-          title: '수정 요청 완료',
-          description: `${stagingFeedbackDoc.authorName} 교사에게 수정 요청 사유가 전달되었습니다.`,
+          title: t('c.handover.HandoverAdminView.12'),
+          description: t('c.handover.HandoverAdminView.13', { authorName: stagingFeedbackDoc.authorName }),
         });
       } else {
         await rejectHandoverDocument(
@@ -311,8 +313,8 @@ export function HandoverAdminView({
           currentUserProfile.name || '교무부장'
         );
         toast({
-          title: '인계서 반려 완료',
-          description: `${stagingFeedbackDoc.authorName} 교사의 인계서가 반려되었습니다.`,
+          title: t('c.handover.HandoverAdminView.9'),
+          description: t('c.handover.HandoverAdminView.14', { authorName: stagingFeedbackDoc.authorName }),
         });
       }
       setStagingFeedbackOpen(false);
@@ -320,7 +322,7 @@ export function HandoverAdminView({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        description: err?.message || '피드백 처리 중 오류가 발생했습니다.',
+        description: err?.message || t('c.handover.HandoverAdminView.15'),
       });
     } finally {
       setIsSendingStagingFeedback(false);
@@ -361,46 +363,46 @@ export function HandoverAdminView({
       {/* 상단 KPI 현황 카드 (학교 공식 색상: KIS Blue #0E6EB8, Red #C30D23, Gold #CEA320) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
         <Card className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs text-center">
-          <span className="text-[10px] font-bold text-slate-500">전체 대상 교원</span>
-          <div className="text-xl font-black text-slate-900 mt-0.5">{statusStats.total}명</div>
+          <span className="text-[10px] font-bold text-slate-500">{t('c.handover.HandoverAdminView.16')}</span>
+          <div className="text-xl font-black text-slate-900 mt-0.5">{t('c.handover.HandoverAdminView.17', { total: statusStats.total })}</div>
         </Card>
 
         <Card className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl shadow-2xs text-center">
           <span className="text-[10px] font-bold text-emerald-800 flex items-center justify-center gap-1">
             <UserCheck className="w-3 h-3" />
-            제출 완료
+            {t('p.parents.apply.51')}
           </span>
           <div className="text-xl font-black text-emerald-700 mt-0.5">
-            {statusStats.submitted}명 <span className="text-xs font-semibold">({statusStats.rate}%)</span>
+            {t('c.handover.HandoverAdminView.18', { submitted: statusStats.submitted })}{' '} <span className="text-xs font-semibold">({statusStats.rate}%)</span>
           </div>
         </Card>
 
         <Card className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl shadow-2xs text-center">
           <span className="text-[10px] font-bold text-amber-800 flex items-center justify-center gap-1">
             <UserX className="w-3 h-3" />
-            미제출 (작성 대기)
+            {t('c.handover.HandoverAdminView.19')}
           </span>
-          <div className="text-xl font-black text-amber-700 mt-0.5">{statusStats.unsubmitted}명</div>
+          <div className="text-xl font-black text-amber-700 mt-0.5">{t('c.handover.HandoverAdminView.20', { unsubmitted: statusStats.unsubmitted })}</div>
         </Card>
 
         {/* 4번째 카드: 반려 건수 -> 인수자 수신 확인 건수 (제출 N건 중 N건 확인 / N%) */}
         <Card className="p-3 bg-blue-50/70 border border-[#0E6EB8]/30 rounded-xl shadow-2xs text-center">
           <span className="text-[10px] font-bold text-[#0E6EB8] flex items-center justify-center gap-1">
             <CheckCircle2 className="w-3 h-3" />
-            인수자 수신 확인
+            {t('c.handover.HandoverAdminView.21')}
           </span>
           <div className="text-xl font-black text-[#0E6EB8] mt-0.5">
-            {statusStats.checkedCount}건 <span className="text-xs font-semibold">({statusStats.checkedRate}%)</span>
+            {t('c.handover.HandoverAdminView.22', { checkedCount: statusStats.checkedCount })}{' '} <span className="text-xs font-semibold">({statusStats.checkedRate}%)</span>
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
-            제출 {statusStats.submittedDocsCount}건 중 확인 완료
+            {t('c.handover.HandoverAdminView.23', { submittedDocsCount: statusStats.submittedDocsCount })}
           </div>
         </Card>
 
         <Card className="p-3 bg-slate-50/80 border border-slate-200 rounded-xl shadow-2xs text-center col-span-2 sm:col-span-1">
-          <span className="text-[10px] font-bold text-slate-600">확인 대기 / 교감 상신 / 완료</span>
+          <span className="text-[10px] font-bold text-slate-600">{t('c.handover.HandoverAdminView.24')}</span>
           <div className="text-sm font-black text-[#0E6EB8] mt-1">
-            대기 {academicHeadQueueDocs.length} · 상신 {forwardedToVpCount} · 완료 {documents.filter(d => d.status === 'VICE_PRINCIPAL_APPROVED' || d.status === 'ARCHIVED').length}
+            {t('c.handover.HandoverAdminView.25', { length: academicHeadQueueDocs.length, forwardedToVpCount })}{' '} {documents.filter(d => d.status === 'VICE_PRINCIPAL_APPROVED' || d.status === 'ARCHIVED').length}
           </div>
         </Card>
       </div>
@@ -410,10 +412,10 @@ export function HandoverAdminView({
         <div className="space-y-0.5 min-w-0 flex-1">
           <h3 className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#0E6EB8] shrink-0" />
-            <span>교무부장 인수인계 총괄 컨트롤</span>
+            <span>{t('c.handover.HandoverAdminView.26')}</span>
           </h3>
           <p className="text-[11px] text-slate-600 leading-relaxed">
-            전 교원에게 작성 요청 팝업을 활성화하고, 제출 여부 명렬표에서 완료/미제출 현황을 확인 및 필요시 반려할 수 있습니다.
+            {t('c.handover.HandoverAdminView.27')}
           </p>
         </div>
 
@@ -424,8 +426,8 @@ export function HandoverAdminView({
             size="sm"
             onClick={loadData}
             disabled={loading}
-            title="새로고침"
-            aria-label="새로고침"
+            title={t('p.recalled.12')}
+            aria-label={t('p.recalled.12')}
             className="h-8 w-8 p-0 shrink-0 border-[#0E6EB8]/30 text-[#0E6EB8] bg-white hover:bg-blue-50 flex items-center justify-center"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -435,11 +437,11 @@ export function HandoverAdminView({
             type="button"
             size="sm"
             onClick={() => setIsNoticeDialogOpen(true)}
-            title="전 교원 작성 요청 팝업 발송"
+            title={t('c.handover.HandoverAdminView.28')}
             className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
           >
             <BellRing className="w-3.5 h-3.5 shrink-0" />
-            <span>팝업 발송</span>
+            <span>{t('c.handover.fixture.FixtureHandoverMainTab.74')}</span>
           </Button>
 
           <Button
@@ -447,7 +449,7 @@ export function HandoverAdminView({
             size="sm"
             onClick={handleAutoRoute}
             disabled={isRouting}
-            title="차년도 업무분장표 기준으로 제출된 인계서의 인수자를 다시 연결"
+            title={t('c.handover.HandoverAdminView.29')}
             className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#1f5e94] hover:bg-[#184974] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
           >
             {isRouting ? (
@@ -455,7 +457,7 @@ export function HandoverAdminView({
             ) : (
               <GitPullRequest className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>인수자 연결</span>
+            <span>{t('c.handover.HandoverAdminView.30')}</span>
           </Button>
         </div>
       </div>
@@ -472,7 +474,7 @@ export function HandoverAdminView({
           }`}
         >
           <Users className="w-3.5 h-3.5" />
-          <span>인계서 제출 여부 명렬표 ({facultyStatusList.length}명)</span>
+          <span>{t('c.handover.HandoverAdminView.31', { length: facultyStatusList.length })}</span>
         </button>
 
         <button
@@ -485,7 +487,7 @@ export function HandoverAdminView({
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>{year + 1}학년도 업무분장표 (인수자 배정)</span>
+          <span>{t('c.handover.HandoverAdminView.32', { v: year + 1 })}</span>
         </button>
       </div>
 
@@ -515,13 +517,13 @@ export function HandoverAdminView({
             <div className="space-y-0.5">
               <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#0E6EB8]" />
-                <span>전체 교원 인수인계서 제출 여부 명렬표</span>
+                <span>{t('c.handover.HandoverAdminView.33')}</span>
                 <Badge variant="outline" className="text-[10px] ml-1 bg-blue-50 text-[#0E6EB8] border-[#0E6EB8]/30 font-bold">
-                  총 {facultyStatusList.length}명
+                  {t('c.document_form.MobileCirculationDialog.2', { length: facultyStatusList.length })}
                 </Badge>
               </CardTitle>
               <p className="text-[11px] text-slate-500">
-                제출 완료 교원의 문서를 열람하거나, 보완이 필요한 경우 반려하여 다시 작성 팝업이 뜨도록 처리할 수 있습니다.
+                {t('c.handover.HandoverAdminView.34')}
               </p>
             </div>
 
@@ -535,7 +537,7 @@ export function HandoverAdminView({
                     statusFilter === 'ALL' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  전체 ({statusStats.total})
+                  {t('c.handover.HandoverAdminView.35', { total: statusStats.total })}
                 </button>
                 <button
                   type="button"
@@ -544,7 +546,7 @@ export function HandoverAdminView({
                     statusFilter === 'SUBMITTED' ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  완료 ({statusStats.submitted})
+                  {t('c.handover.HandoverAdminView.36', { submitted: statusStats.submitted })}
                 </button>
                 <button
                   type="button"
@@ -553,7 +555,7 @@ export function HandoverAdminView({
                     statusFilter === 'CHECKED' ? 'bg-white text-[#0E6EB8] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  수신확인 ({statusStats.checkedCount})
+                  {t('c.handover.HandoverAdminView.37', { checkedCount: statusStats.checkedCount })}
                 </button>
                 <button
                   type="button"
@@ -562,7 +564,7 @@ export function HandoverAdminView({
                     statusFilter === 'UNCHECKED' ? 'bg-white text-amber-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  미확인대기 ({Math.max(0, statusStats.submitted - statusStats.checkedCount)})
+                  {t('c.handover.HandoverAdminView.38', { Math: Math.max(0, statusStats.submitted - statusStats.checkedCount) })}
                 </button>
                 <button
                   type="button"
@@ -571,7 +573,7 @@ export function HandoverAdminView({
                     statusFilter === 'UNSUBMITTED' ? 'bg-white text-amber-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  미제출 ({statusStats.unsubmitted})
+                  {t('c.handover.HandoverAdminView.39', { unsubmitted: statusStats.unsubmitted })}
                 </button>
                 <button
                   type="button"
@@ -580,7 +582,7 @@ export function HandoverAdminView({
                     statusFilter === 'REJECTED' ? 'bg-white text-[#C30D23] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  반려 ({statusStats.rejected})
+                  {t('c.handover.HandoverAdminView.40', { rejected: statusStats.rejected })}
                 </button>
               </div>
 
@@ -588,7 +590,7 @@ export function HandoverAdminView({
               <div className="relative flex-1 sm:w-44">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                 <Input
-                  placeholder="교사명 / 부서 검색..."
+                  placeholder={t('c.handover.HandoverAdminView.41')}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   className="h-8 text-xs pl-8 bg-white border-slate-300"
@@ -602,21 +604,21 @@ export function HandoverAdminView({
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="sticky top-0 bg-slate-100 z-10 border-b border-slate-200">
                   <tr className="text-[11px] text-slate-600">
-                    <th className="p-2.5 font-bold w-16 text-center">제출 상태</th>
-                    <th className="p-2.5 font-bold w-28">교원 성명</th>
-                    <th className="p-2.5 font-bold w-24">소속 부서</th>
-                    <th className="p-2.5 font-bold w-36">주 업무명</th>
-                    <th className="p-2.5 font-bold w-24">제출 일시</th>
-                    <th className="p-2.5 font-bold w-32">인수자 수신 확인</th>
-                    <th className="p-2.5 font-bold w-28 whitespace-nowrap">비고 / 반려 사유</th>
-                    <th className="p-2.5 font-bold w-28 text-center">관리 액션</th>
+                    <th className="p-2.5 font-bold w-16 text-center">{t('c.handover.HandoverAdminView.42')}</th>
+                    <th className="p-2.5 font-bold w-28">{t('c.handover.HandoverAdminView.43')}</th>
+                    <th className="p-2.5 font-bold w-24">{t('c.teacher.disease.StaffDiseaseForm.31')}</th>
+                    <th className="p-2.5 font-bold w-36">{t('c.handover.HandoverAdminView.44')}</th>
+                    <th className="p-2.5 font-bold w-24">{t('c.handover.HandoverAdminView.45')}</th>
+                    <th className="p-2.5 font-bold w-32">{t('c.handover.HandoverAdminView.21')}</th>
+                    <th className="p-2.5 font-bold w-28 whitespace-nowrap">{t('c.handover.HandoverAdminView.46')}</th>
+                    <th className="p-2.5 font-bold w-28 text-center">{t('c.handover.HandoverAdminView.47')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredStatusList.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="text-center py-8 text-xs text-slate-400">
-                        {loading ? '데이터를 불러오는 중입니다...' : '일치하는 교원 데이터가 없습니다.'}
+                        {loading ? t('loading.data') : t('c.handover.HandoverAdminView.48')}
                       </td>
                     </tr>
                   ) : (
@@ -626,17 +628,17 @@ export function HandoverAdminView({
                         <td className="p-2.5 text-center">
                           {row.status === 'SUBMITTED' && (
                             <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-[10px] px-2 py-0.5 shadow-2xs">
-                              완료
+                              {t('teacher_page.bus_status_completed')}
                             </Badge>
                           )}
                           {row.status === 'SUBMITTED' && (
-                            <div className="mt-1 text-[10px] font-bold text-[#0E6EB8] whitespace-nowrap" title="이 교원이 제출한 업무 인수인계서 건수">
-                              {row.submittedDocCount || 1}건 제출
+                            <div className="mt-1 text-[10px] font-bold text-[#0E6EB8] whitespace-nowrap" title={t('c.handover.HandoverAdminView.50')}>
+                              {t('c.handover.HandoverAdminView.49', { v: row.submittedDocCount || 1 })}
                             </div>
                           )}
                           {row.status === 'UNSUBMITTED' && (
                             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 font-bold text-[10px] px-2 py-0.5">
-                              미제출
+                              {t('c.teacher.disease.StaffDiseaseHistory.20')}
                             </Badge>
                           )}
                           {row.status === 'REJECTED' && (
@@ -648,7 +650,7 @@ export function HandoverAdminView({
                                   : 'bg-[#C30D23]/10 text-[#C30D23] border-[#C30D23]/30'
                               }`}
                             >
-                              {row.rawStatus === 'REVISION_REQUESTED' ? '수정요청' : '반려됨'}
+                              {row.rawStatus === 'REVISION_REQUESTED' ? t('c.handover.HandoverAdminView.51') : t('ui.docstatus.rejected')}
                             </Badge>
                           )}
                         </td>
@@ -664,7 +666,7 @@ export function HandoverAdminView({
 
                         {/* 소속 부서 */}
                         <td className="p-2.5 text-slate-700 font-medium">
-                          {row.dept || <span className="text-slate-400">(미지정)</span>}
+                          {row.dept || <span className="text-slate-400">{t('c.handover.HandoverAdminView.52')}</span>}
                         </td>
 
                         {/* 주 업무명 */}
@@ -695,15 +697,15 @@ export function HandoverAdminView({
                           {row.status === 'SUBMITTED' ? (
                             <div className="space-y-0.5">
                               <div className="font-semibold text-slate-800 text-[11px] truncate max-w-[120px]">
-                                {row.targetSuccessorName || '인수자 미배정'}
+                                {row.targetSuccessorName || t('c.handover.HandoverAdminView.53')}
                               </div>
                               {row.successorChecked ? (
                                 <Badge className="bg-[#0E6EB8] hover:bg-[#0E6EB8] text-white font-bold text-[9px] px-1.5 py-0 shadow-2xs">
-                                  확인 완료 {row.successorCheckedAt ? `(${row.successorCheckedAt.slice(5, 10)})` : ''}
+                                  {t('c.pe.team_balancer.ScoutingReportDialog.10')}{' '} {row.successorCheckedAt ? `(${row.successorCheckedAt.slice(5, 10)})` : ''}
                                 </Badge>
                               ) : (
                                 <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-300 font-medium text-[9px] px-1.5 py-0">
-                                  미확인 (대기)
+                                  {t('c.handover.HandoverAdminView.54')}
                                 </Badge>
                               )}
                             </div>
@@ -719,24 +721,24 @@ export function HandoverAdminView({
                               className={`text-[11px] font-medium truncate max-w-[140px] ${
                                 row.rawStatus === 'REVISION_REQUESTED' ? 'text-orange-700' : 'text-[#C30D23]'
                               }`}
-                              title={row.revisionRequestReason || row.rejectionReason || (row.rawStatus === 'REVISION_REQUESTED' ? '수정 요청' : '반려')}
+                              title={row.revisionRequestReason || row.rejectionReason || (row.rawStatus === 'REVISION_REQUESTED' ? t('c.handover.AcademicHeadStagingCard.28') : t('teacher_afterschool.docs_status_rejected'))}
                             >
-                              {row.revisionRequestReason || row.rejectionReason || (row.rawStatus === 'REVISION_REQUESTED' ? '수정 요청' : '반려')}
+                              {row.revisionRequestReason || row.rejectionReason || (row.rawStatus === 'REVISION_REQUESTED' ? t('c.handover.AcademicHeadStagingCard.28') : t('teacher_afterschool.docs_status_rejected'))}
                             </div>
                           ) : row.status === 'SUBMITTED' ? (
                             <span className="text-[11px] font-semibold text-[#0E6EB8]">
                               {row.documents && row.documents.length > 1
-                                ? `정상 제출 (${row.submittedDocCount || 1}/${row.documents.length})`
+                                ? t('c.handover.HandoverAdminView.55', { v: row.submittedDocCount || 1, length: row.documents.length })
                                 : row.rawStatus === 'SUBMITTED_WAITING_ACADEMIC_HEAD' || row.rawStatus === 'SUBMITTED_WAITING_SUCCESSOR'
-                                ? '확인 대기'
+                                ? t('c.handover.HandoverAdminView.56')
                                 : row.rawStatus === 'READY_FOR_VP_APPROVAL' || row.rawStatus === 'SUCCESSOR_APPROVED'
-                                ? '교감 결재 대기'
+                                ? t('c.afterschool.teacher.EvidenceApprovalCard.14')
                                 : row.rawStatus === 'VICE_PRINCIPAL_APPROVED' || row.rawStatus === 'ARCHIVED'
-                                ? '결재 완료'
-                                : '제출 완료'}
+                                ? t('ui.docstatus.approved')
+                                : t('p.parents.apply.51')}
                             </span>
                           ) : (
-                            <span className="text-[11px] text-amber-600 font-medium">팝업 미확인</span>
+                            <span className="text-[11px] text-amber-600 font-medium">{t('c.handover.HandoverAdminView.57')}</span>
                           )}
                         </td>
 
@@ -752,7 +754,7 @@ export function HandoverAdminView({
                                     size="sm"
                                     onClick={() => onOpenViewer?.(d)}
                                     className="h-6 text-[10px] font-bold text-[#0E6EB8] hover:bg-blue-50 px-1.5"
-                                    title={`${d.primaryDuty} 열람`}
+                                    title={t('c.handover.HandoverAdminView.58', { primaryDuty: d.primaryDuty })}
                                   >
                                     <ExternalLink className="w-3 h-3 mr-0.5" /> {d.primaryDuty.slice(0, 6)}
                                   </Button>
@@ -781,7 +783,7 @@ export function HandoverAdminView({
                                   onClick={() => onOpenViewer?.(row.document!)}
                                   className="h-6 text-[10px] font-bold text-[#0E6EB8] hover:bg-blue-50 px-2"
                                 >
-                                  <ExternalLink className="w-3 h-3 mr-0.5" /> 열람
+                                  <ExternalLink className="w-3 h-3 mr-0.5" /> {' '}{t('c.teacher.homeroom.GradeMaterialsTab.35')}
                                 </Button>
                               )}
 
@@ -793,9 +795,9 @@ export function HandoverAdminView({
                                   size="sm"
                                   onClick={() => openRejectModal(row)}
                                   className="h-6 text-[10px] font-bold text-[#C30D23] border-[#C30D23]/30 hover:bg-rose-50 px-2"
-                                  title="인수인계서 반려하여 다시 작성 팝업이 뜨도록 함"
+                                  title={t('c.handover.HandoverAdminView.59')}
                                 >
-                                  <RotateCcw className="w-3 h-3 mr-0.5" /> 반려
+                                  <RotateCcw className="w-3 h-3 mr-0.5" /> {' '}{t('teacher_afterschool.docs_status_rejected')}
                                 </Button>
                               )}
                             </div>
@@ -840,28 +842,28 @@ export function HandoverAdminView({
           <DialogHeader className="space-y-1.5 pb-2 border-b">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 text-[#C30D23]" />
-              <Badge className="bg-[#C30D23] text-white font-bold text-xs">인수인계서 반려</Badge>
+              <Badge className="bg-[#C30D23] text-white font-bold text-xs">{t('c.handover.HandoverAdminView.60')}</Badge>
             </div>
             <DialogTitle className="text-sm sm:text-base font-bold text-slate-900">
-              {targetRejectRow?.name} 교사의 인계서를 반려하시겠습니까?
+              {t('c.handover.HandoverAdminView.61', { name: targetRejectRow?.name })}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              반려 처리 시 해당 교사의 인계서 상태가 &apos;반려&apos;로 전환되며, 교사가 앱 접속 시 반려 사유와 함께 작성 팝업이 다시 노출됩니다.
+              {t('c.handover.HandoverAdminView.62')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 py-2 text-xs">
             <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 space-y-1">
-              <div><b>인계 대상 업무:</b> {targetRejectRow?.primaryDuty}</div>
-              <div><b>소속 부서:</b> {targetRejectRow?.dept || '미지정'} ({targetRejectRow?.email})</div>
+              <div><b>{t('c.handover.HandoverAdminView.63')}</b> {targetRejectRow?.primaryDuty}</div>
+              <div><b>{t('c.handover.HandoverAdminView.64')}</b> {targetRejectRow?.dept || t('c.document_form.166')} ({targetRejectRow?.email})</div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">반려 사유 (교사에게 표시됨)</Label>
+              <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverAdminView.65')}</Label>
               <Textarea
                 value={rejectionReasonInput}
                 onChange={e => setRejectionReasonInput(e.target.value)}
-                placeholder="예: 2학기 업무 추진 내역 보완 및 전년도 드라이브 폴더 링크 확인 후 재제출 요망"
+                placeholder={t('c.handover.HandoverAdminView.66')}
                 rows={3}
                 className="text-xs bg-white border-slate-300 resize-none"
               />
@@ -876,7 +878,7 @@ export function HandoverAdminView({
               onClick={() => setRejectModalOpen(false)}
               className="h-8 text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -886,7 +888,7 @@ export function HandoverAdminView({
               className="h-8 text-xs font-bold bg-[#C30D23] hover:bg-[#96181c] text-white gap-1"
             >
               {isRejecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-              <span>반려 처리 확정</span>
+              <span>{t('c.handover.HandoverAdminView.67')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -40,6 +40,7 @@ import {
   MessageSquareWarning,
   RotateCcw
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverViewerProps {
   document: HandoverDocument;
@@ -54,6 +55,7 @@ export function HandoverViewer({
   mode = 'view',
   onUpdated,
 }: HandoverViewerProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const [document, setDocument] = useState<HandoverDocument>(propDocument);
@@ -74,14 +76,14 @@ export function HandoverViewer({
       ? registered
       : getTeacherStampSignature(currentUserProfile.name || document.targetSuccessorName || '교사');
 
-    const confirmed = window.confirm('인계 내용을 확인하였으며, 인수자 서명 후 교무부장 확인 단계로 전달하시겠습니까?');
+    const confirmed = window.confirm(t('c.handover.HandoverViewer.1'));
     if (!confirmed) return;
 
     setIsProcessing(true);
     try {
       await approveBySuccessor(document.id, signature, comment, currentUserProfile);
       toast({
-        title: '인수 확인·서명 완료',
+        title: t('c.handover.HandoverViewer.2'),
         description: describeReceiverCheckDone(document),
       });
       onUpdated?.();
@@ -89,8 +91,8 @@ export function HandoverViewer({
       console.error('successor approve error:', err);
       toast({
         variant: 'destructive',
-        title: '처리 실패',
-        description: err.message || '인수 결재 처리 중 오류가 발생했습니다.',
+        title: t('c.teacher.homeroom.ParentConsultationTab.5'),
+        description: err.message || t('c.handover.HandoverViewer.3'),
       });
     } finally {
       setIsProcessing(false);
@@ -102,7 +104,7 @@ export function HandoverViewer({
     const signature = currentUserProfile.signature || '';
     const nextTargetYear = (Number(document.year) || new Date().getFullYear()) + 1;
     const confirmed = window.confirm(
-      `인수인계 내역을 최종 결재하고 ${nextTargetYear}학년도 인수인계 폴더에 자동 저장하시겠습니까?`
+      t('c.handover.HandoverViewer.4', { nextTargetYear })
     );
     if (!confirmed) return;
 
@@ -111,19 +113,19 @@ export function HandoverViewer({
       const result = await approveByVicePrincipal(document.id, signature, comment, currentUserProfile);
       if (result.driveArchived) {
         toast({
-          title: '최종 결재 및 Drive 저장 완료',
-          description: `업무 인수인계서가 최종 승인되어 ${result.targetYear}학년도 인수인계 폴더에 자동 저장되었습니다.`,
+          title: t('c.handover.HandoverViewer.5'),
+          description: t('c.handover.HandoverViewer.6', { targetYear: result.targetYear }),
         });
       } else if (result.archiveError) {
         toast({
           variant: 'destructive',
-          title: '결재 완료 (Drive 저장 일부 실패)',
-          description: `최종 결재는 완료되었으나 ${result.targetYear}학년도 인수인계 폴더 저장 중 오류가 발생했습니다: ${result.archiveError}`,
+          title: t('c.handover.HandoverViewer.7'),
+          description: t('c.handover.HandoverViewer.8', { targetYear: result.targetYear, archiveError: result.archiveError }),
         });
       } else {
         toast({
-          title: '최종 결재 완료',
-          description: '업무 인수인계서가 최종 승인되어 아카이브 보관함에 보관되었습니다.',
+          title: t('c.handover.HandoverViewer.9'),
+          description: t('c.handover.HandoverViewer.10'),
         });
       }
       onUpdated?.();
@@ -131,8 +133,8 @@ export function HandoverViewer({
       console.error('vp approve error:', err);
       toast({
         variant: 'destructive',
-        title: '처리 실패',
-        description: err.message || '교감 결재 처리 중 오류가 발생했습니다.',
+        title: t('c.teacher.homeroom.ParentConsultationTab.5'),
+        description: err.message || t('c.handover.HandoverViewer.11'),
       });
     } finally {
       setIsProcessing(false);
@@ -157,7 +159,7 @@ export function HandoverViewer({
         return <Badge variant="destructive" className="font-bold">{getHandoverStatusLabel(status)}</Badge>;
       case 'VICE_PRINCIPAL_APPROVED':
       case 'ARCHIVED':
-        return <Badge className="bg-emerald-600 text-white font-bold">최종 결재 완료 (아카이브)</Badge>;
+        return <Badge className="bg-emerald-600 text-white font-bold">{t('c.handover.HandoverViewer.12')}</Badge>;
       default:
         return null;
     }
@@ -174,8 +176,8 @@ export function HandoverViewer({
           mode === 'vice_principal' ? '교감' : '교무부장'
         );
         toast({
-          title: '수정 요청 완료',
-          description: `${document.authorName} 교사의 인계서에 수정 요청이 전달되었습니다.`,
+          title: t('c.handover.HandoverAdminView.12'),
+          description: t('c.handover.HandoverViewer.13', { authorName: document.authorName }),
         });
       } else {
         await rejectHandoverDocument(
@@ -184,8 +186,8 @@ export function HandoverViewer({
           currentUserProfile.name || '관리자'
         );
         toast({
-          title: '반려 처리 완료',
-          description: `${document.authorName} 교사의 인계서가 반려 처리되었습니다.`,
+          title: t('c.handover.fixture.FixtureHandoverViewer.7'),
+          description: t('c.handover.HandoverViewer.14', { authorName: document.authorName }),
         });
       }
       setFeedbackOpen(false);
@@ -193,8 +195,8 @@ export function HandoverViewer({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: feedbackMode === 'revision' ? '수정 요청 실패' : '반려 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.',
+        title: feedbackMode === 'revision' ? t('c.handover.HandoverViewer.15') : t('c.document_view.17'),
+        description: err?.message || t('admin.new_applications.acknowledge_error'),
       });
     } finally {
       setIsProcessing(false);
@@ -208,21 +210,21 @@ export function HandoverViewer({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-black text-slate-900 tracking-tight">
-              {document.year}학년도 {document.primaryDuty} 인수인계서
+              {t('c.handover.HandoverViewer.16', { year: document.year, primaryDuty: document.primaryDuty })}
             </span>
             {getStatusBadge(document.status)}
           </div>
           {document.subDuties && document.subDuties.length > 0 && (
             <p className="text-xs text-slate-500">
-              부 업무: <b className="text-slate-700">{document.subDuties.join(', ')}</b>
+              {t('c.handover.HandoverViewer.17')}{' '} <b className="text-slate-700">{document.subDuties.join(', ')}</b>
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-            <span>인계자: <b className="text-slate-800">{document.authorName}</b> ({document.authorEmail})</span>
-            <span>인수자: <b className="text-slate-800">{document.targetSuccessorName || '미배정'}</b></span>
+            <span>{t('c.handover.HandoverViewer.18')}{' '} <b className="text-slate-800">{document.authorName}</b> ({document.authorEmail})</span>
+            <span>{t('c.handover.fixture.FixtureHandoverEditor.76')}{' '} <b className="text-slate-800">{document.targetSuccessorName || t('unassigned')}</b></span>
             {document.submittedAt && (
               <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                <Clock className="w-3 h-3" /> 제출: {document.submittedAt.slice(0, 10)}
+                <Clock className="w-3 h-3" /> {' '}{t('c.handover.HandoverViewer.19', { v: document.submittedAt.slice(0, 10) })}
               </span>
             )}
           </div>
@@ -238,79 +240,79 @@ export function HandoverViewer({
         <CardHeader className="p-4 pb-2 border-b border-slate-100">
           <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            인수인계 결재선 현황
+            {t('c.handover.HandoverViewer.20')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* 1. 인계자 */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-center">
-              <span className="text-[11px] font-bold text-slate-500">인계자 (전임)</span>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.HandoverViewer.21')}</span>
               <div className="font-bold text-xs text-slate-900">{document.authorName}</div>
               <div className="text-[10px] text-slate-400">{document.authorEmail}</div>
               <Badge variant="outline" className="bg-emerald-50 text-emerald-700 text-[10px] border-emerald-200 font-bold">
-                인계 제출 완료
+                {t('c.handover.HandoverViewer.22')}
               </Badge>
             </div>
 
             {/* 2. 교무부장 */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-center">
-              <span className="text-[11px] font-bold text-slate-500">교무부장 (총괄 확인)</span>
-              <div className="font-bold text-xs text-slate-900">{document.academicHeadName || '교무부장'}</div>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.HandoverViewer.23')}</span>
+              <div className="font-bold text-xs text-slate-900">{document.academicHeadName || t('ui.role.교무부장')}</div>
               <div className="text-[10px] text-slate-400">
                 {document.academicHeadReviewedAt ? document.academicHeadReviewedAt.slice(0, 10) : '-'}
               </div>
               {document.academicHeadReviewedAt ? (
                 <Badge variant="outline" className="bg-sky-50 text-sky-700 text-[10px] border-sky-200 font-bold">
-                  확인 및 교감 상신 완료
+                  {t('c.handover.HandoverViewer.24')}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="bg-slate-100 text-slate-500 text-[10px]">
-                  확인 대기
+                  {t('c.handover.HandoverAdminView.56')}
                 </Badge>
               )}
             </div>
 
             {/* 3. 인수자 */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-center">
-              <span className="text-[11px] font-bold text-slate-500">인수자 (후임)</span>
-              <div className="font-bold text-xs text-slate-900">{document.targetSuccessorName || '미배정'}</div>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.HandoverViewer.25')}</span>
+              <div className="font-bold text-xs text-slate-900">{document.targetSuccessorName || t('unassigned')}</div>
               <div className="text-[10px] text-slate-400">{document.targetSuccessorEmail || '-'}</div>
               {document.successorSignature ? (
                 <div className="space-y-1">
                   <Badge variant="outline" className="bg-blue-50 text-blue-700 text-[10px] border-blue-200 font-bold">
-                    인수 확인 서명 완료
+                    {t('c.handover.HandoverViewer.26')}
                   </Badge>
-                  <img src={document.successorSignature} alt="인수자 서명" className="h-6 mx-auto object-contain" />
+                  <img src={document.successorSignature} alt={t('c.handover.fixture.FixtureHandoverViewer.35')} className="h-6 mx-auto object-contain" />
                 </div>
               ) : document.successorChecked ? (
                 <Badge variant="outline" className="bg-amber-50 text-amber-700 text-[10px] border-amber-200 font-bold">
-                  수신 확인 (서명 없음)
+                  {t('c.handover.HandoverViewer.27')}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="bg-slate-100 text-slate-500 text-[10px]">
-                  {document.targetSuccessorName ? '인수자 확인·서명 대기' : '인수자 미정'}
+                  {document.targetSuccessorName ? t('c.handover.HandoverViewer.28') : t('c.handover.HandoverViewer.29')}
                 </Badge>
               )}
             </div>
 
             {/* 4. 교감 */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-center">
-              <span className="text-[11px] font-bold text-slate-500">교감 (최종 승인)</span>
-              <div className="font-bold text-xs text-slate-900">{document.vicePrincipalName || '교감'}</div>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.HandoverViewer.30')}</span>
+              <div className="font-bold text-xs text-slate-900">{document.vicePrincipalName || t('ui.role.교감')}</div>
               <div className="text-[10px] text-slate-400">{document.vicePrincipalEmail || '-'}</div>
               {document.vicePrincipalReviewedAt ? (
                 <div className="space-y-1">
                   <Badge className="bg-emerald-600 text-white text-[10px] font-bold">
-                    최종 결재 완료
+                    {t('c.handover.HandoverViewer.9')}
                   </Badge>
                   {document.vicePrincipalSignature && (
-                    <img src={document.vicePrincipalSignature} alt="교감 서명" className="h-6 mx-auto object-contain" />
+                    <img src={document.vicePrincipalSignature} alt={t('p.teacher.afterschool.evidence_approval.12')} className="h-6 mx-auto object-contain" />
                   )}
                 </div>
               ) : (
                 <Badge variant="outline" className="bg-slate-100 text-slate-500 text-[10px]">
-                  {isHandoverInVpQueue(document.status) ? '교감 결재 대기' : '미상신'}
+                  {isHandoverInVpQueue(document.status) ? t('c.afterschool.teacher.EvidenceApprovalCard.14') : t('c.handover.HandoverViewer.31')}
                 </Badge>
               )}
             </div>
@@ -319,7 +321,7 @@ export function HandoverViewer({
           {document.lastEditedByName && (
             <div className="mt-3 p-2.5 bg-blue-50/70 border border-[#0E6EB8]/30 rounded-xl text-[11px] text-slate-800 flex items-center justify-between gap-2 flex-wrap">
               <span>
-                최근 검토자 직접 수정 이력: <b>{document.lastEditedByRole || '관리자'} {document.lastEditedByName}</b>
+                {t('c.handover.HandoverViewer.32')}{' '} <b>{document.lastEditedByRole || t('role.admin')} {document.lastEditedByName}</b>
               </span>
               {document.lastEditedAt && (
                 <span className="text-[#0E6EB8] font-medium">{document.lastEditedAt.slice(0, 16).replace('T', ' ')}</span>
@@ -334,15 +336,15 @@ export function HandoverViewer({
         <CardHeader className="p-4 pb-2 border-b border-slate-100">
           <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <FolderOpen className="w-4 h-4 text-[#0E6EB8]" />
-            전년도 업무 폴더 및 연락처
+            {t('c.handover.HandoverViewer.33')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 bg-blue-50/50 border border-[#0E6EB8]/20 rounded-xl">
             <div className="space-y-0.5">
-              <span className="text-xs font-bold text-slate-900">전년도 업무 드라이브/스토리지 폴더</span>
+              <span className="text-xs font-bold text-slate-900">{t('c.handover.HandoverViewer.34')}</span>
               <p className="text-[11px] text-[#0E6EB8] truncate max-w-md">
-                {document.folderUrl || '등록된 폴더 링크가 없습니다.'}
+                {document.folderUrl || t('c.handover.HandoverViewer.35')}
               </p>
             </div>
             {document.folderUrl && (
@@ -353,7 +355,7 @@ export function HandoverViewer({
                 className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 shrink-0"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>업무 드라이브 열기</span>
+                <span>{t('c.handover.HandoverViewer.36')}</span>
               </Button>
             )}
           </div>
@@ -362,10 +364,10 @@ export function HandoverViewer({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl">
               <div className="space-y-0.5 min-w-0">
                 <span className="text-xs font-bold text-emerald-950">
-                  {document.archivedTargetYear || (Number(document.year) + 1)}학년도 결재완료 인수인계서 아카이브 (Google Drive)
+                  {t('c.handover.HandoverViewer.37', { v: document.archivedTargetYear || (Number(document.year) + 1) })}
                 </span>
                 <p className="text-[11px] text-emerald-700 truncate max-w-md">
-                  최종 승인된 인수인계서 사본이 다음 학년도 인수인계 폴더에 저장되어 있습니다.
+                  {t('c.handover.HandoverViewer.38')}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
@@ -377,7 +379,7 @@ export function HandoverViewer({
                     className="h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1 shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span>결재완료 파일 열기</span>
+                    <span>{t('c.handover.HandoverViewer.39')}</span>
                   </Button>
                 )}
                 {document.archivedDriveFolderUrl && (
@@ -389,7 +391,7 @@ export function HandoverViewer({
                     className="h-8 text-xs font-bold border-emerald-300 text-emerald-800 bg-white hover:bg-emerald-50 gap-1 shrink-0"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
-                    <span>{document.archivedTargetYear || (Number(document.year) + 1)}년 인수인계 폴더</span>
+                    <span>{t('c.handover.HandoverViewer.40', { v: document.archivedTargetYear || (Number(document.year) + 1) })}</span>
                   </Button>
                 )}
               </div>
@@ -397,29 +399,29 @@ export function HandoverViewer({
           )}
 
           <div className="text-xs text-slate-700">
-            <span className="font-semibold text-slate-500 mr-2">전임자 비상 연락처:</span>
+            <span className="font-semibold text-slate-500 mr-2">{t('c.handover.HandoverViewer.41')}</span>
             <span className="font-bold text-slate-800">{document.contactInfo || document.authorEmail}</span>
           </div>
 
           {document.returningInfo && (
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
-              <span className="text-xs font-bold text-sky-800">귀임 교원 인적 사항 및 재직기간 현황</span>
+              <span className="text-xs font-bold text-sky-800">{t('c.handover.HandoverViewer.42')}</span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-700">
-                <div><span className="font-semibold text-slate-500 mr-2">한국 원소속:</span>{document.returningInfo.koreaOriginalSchool || '-'}</div>
-                <div><span className="font-semibold text-slate-500 mr-2">재직기간:</span>{formatServicePeriod(document.returningInfo) || '-'}</div>
-                <div className="sm:col-span-2"><span className="font-semibold text-slate-500 mr-2">한국 주소:</span>{document.returningInfo.koreaAddress || '-'}</div>
+                <div><span className="font-semibold text-slate-500 mr-2">{t('c.handover.HandoverViewer.43')}</span>{document.returningInfo.koreaOriginalSchool || '-'}</div>
+                <div><span className="font-semibold text-slate-500 mr-2">{t('c.handover.HandoverViewer.44')}</span>{formatServicePeriod(document.returningInfo) || '-'}</div>
+                <div className="sm:col-span-2"><span className="font-semibold text-slate-500 mr-2">{t('c.handover.HandoverViewer.45')}</span>{document.returningInfo.koreaAddress || '-'}</div>
               </div>
               {(document.returningInfo.serviceYears || []).length > 0 && (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[560px] border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700">
-                        <th className="border border-slate-300 px-1 py-1">학년도</th>
-                        <th className="border border-slate-300 px-1 py-1">학년</th>
-                        <th className="border border-slate-300 px-1 py-1">담임학년-반(전담교과)</th>
-                        <th className="border border-slate-300 px-1 py-1">소속부서</th>
-                        <th className="border border-slate-300 px-1 py-1">담당 업무명</th>
-                        <th className="border border-slate-300 px-1 py-1">비고</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('p.field_trip_registry.4')}</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('student.grade')}</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('c.handover.HandoverViewer.46')}</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('c.handover.HandoverViewer.47')}</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('c.handover.HandoverViewer.48')}</th>
+                        <th className="border border-slate-300 px-1 py-1">{t('teacher_afterschool.th_remarks')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -442,7 +444,7 @@ export function HandoverViewer({
 
           {document.generalGuide && (
             <div className="space-y-1 pt-2 border-t border-slate-100">
-              <span className="text-xs font-bold text-slate-700">총괄 인계 사항 및 연간 운영 핵심 팁:</span>
+              <span className="text-xs font-bold text-slate-700">{t('c.handover.HandoverViewer.49')}</span>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
                 {document.generalGuide}
               </div>
@@ -456,13 +458,13 @@ export function HandoverViewer({
         <CardHeader className="p-4 pb-2 border-b border-slate-100 flex flex-row items-center justify-between">
           <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-indigo-600" />
-            연간 업무 진행 이력 및 인계 타임라인 ({(document.items || []).length}건)
+            {t('c.handover.HandoverViewer.50', { length: (document.items || []).length })}
           </CardTitle>
-          <span className="text-[11px] text-slate-400">문서 링크 클릭 시 지정 폴더로 이동합니다.</span>
+          <span className="text-[11px] text-slate-400">{t('c.handover.HandoverViewer.51')}</span>
         </CardHeader>
         <CardContent className="p-4 space-y-3">
           {(document.items || []).length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-4">등록된 인계 항목이 없습니다.</p>
+            <p className="text-xs text-slate-400 text-center py-4">{t('c.handover.HandoverDirectEditDialog.26')}</p>
           ) : (
             <div className="space-y-2.5">
               {[...(document.items || [])].sort(compareHandoverItemsAsc).map(item => {
@@ -500,7 +502,7 @@ export function HandoverViewer({
                         className="h-6 text-[10px] font-bold text-[#0E6EB8] border-[#0E6EB8]/30 bg-white hover:bg-blue-50 px-2 gap-1 shrink-0"
                       >
                         <ExternalLink className="w-3 h-3" />
-                        <span>관련 폴더/문서</span>
+                        <span>{t('c.handover.HandoverViewer.52')}</span>
                       </Button>
                     )}
                   </div>
@@ -524,15 +526,15 @@ export function HandoverViewer({
           <div className="flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-blue-600" />
             <div>
-              <h4 className="font-bold text-xs sm:text-sm text-blue-950">후임자 업무 인수 확인 및 서명</h4>
-              <p className="text-[11px] text-blue-700">인계받은 업무와 전년도 업무 폴더를 확인하고 서명하면 교무부장 확인 단계로 전달됩니다.</p>
+              <h4 className="font-bold text-xs sm:text-sm text-blue-950">{t('c.handover.HandoverViewer.53')}</h4>
+              <p className="text-[11px] text-blue-700">{t('c.handover.HandoverViewer.54')}</p>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">인수 확인 의견 (선택)</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.handover.HandoverViewer.55')}</Label>
             <Textarea
-              placeholder="인수 확인 내용 또는 특이사항을 입력하세요 (예: 전년도 업무 폴더 및 기안 문서 인계 완료 확인)."
+              placeholder={t('c.handover.HandoverViewer.56')}
               value={comment}
               onChange={e => setComment(e.target.value)}
               rows={2}
@@ -548,7 +550,7 @@ export function HandoverViewer({
               className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileCheck2 className="w-3.5 h-3.5" />}
-              <span>인수 확인 및 서명</span>
+              <span>{t('c.handover.HandoverViewer.57')}</span>
             </Button>
           </div>
         </Card>
@@ -561,9 +563,9 @@ export function HandoverViewer({
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#0E6EB8]" />
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-slate-900">교감 최종 결재 및 검토 액션</h4>
+                <h4 className="font-bold text-xs sm:text-sm text-slate-900">{t('c.handover.HandoverViewer.58')}</h4>
                 <p className="text-[11px] text-slate-600">
-                  인수인계 내역을 검토하여 직접 수정, 수정 요청, 반려 또는 최종 결재를 진행합니다.
+                  {t('c.handover.HandoverViewer.59')}
                 </p>
               </div>
             </div>
@@ -578,7 +580,7 @@ export function HandoverViewer({
                 className="h-8 text-xs font-bold bg-white text-[#0E6EB8] border-[#0E6EB8]/30 hover:bg-blue-50 gap-1"
               >
                 <Pencil className="w-3.5 h-3.5" />
-                <span>직접 수정</span>
+                <span>{t('c.handover.HandoverViewer.60')}</span>
               </Button>
               <Button
                 type="button"
@@ -592,7 +594,7 @@ export function HandoverViewer({
                 className="h-8 text-xs font-bold bg-white text-orange-700 border-orange-300 hover:bg-orange-50 gap-1"
               >
                 <MessageSquareWarning className="w-3.5 h-3.5" />
-                <span>수정 요청</span>
+                <span>{t('c.handover.AcademicHeadStagingCard.28')}</span>
               </Button>
               <Button
                 type="button"
@@ -606,15 +608,15 @@ export function HandoverViewer({
                 className="h-8 text-xs font-bold bg-white text-rose-600 border-rose-300 hover:bg-rose-50 gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>반려</span>
+                <span>{t('teacher_afterschool.docs_status_rejected')}</span>
               </Button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">결재 의견 (선택)</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.handover.HandoverViewer.61')}</Label>
             <Textarea
-              placeholder="최종 결재 의견을 입력하세요."
+              placeholder={t('c.handover.HandoverViewer.62')}
               value={comment}
               onChange={e => setComment(e.target.value)}
               rows={2}
@@ -630,7 +632,7 @@ export function HandoverViewer({
               className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
-              <span>최종 결재 및 아카이빙 승인</span>
+              <span>{t('c.handover.HandoverViewer.63')}</span>
             </Button>
           </div>
         </Card>

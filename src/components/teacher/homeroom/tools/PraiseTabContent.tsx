@@ -41,6 +41,7 @@ import type { PraiseWidgetViewMode, PraiseWidgetConfig } from '../seating/Seatin
 import { DEFAULT_PRAISE_WIDGET_CONFIG } from '../seating/SeatingPraiseWidget';
 import { SeatingDisplayToggles, useSeatingDisplayPrefs } from '../seating/SeatingDisplayToggles';
 import { usePraisePoints, changePraisePoints, resetPraisePoints } from '@/lib/services/classPraiseStore';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface PraiseTabContentProps {
   classKey: string;
@@ -57,6 +58,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
   userEmail,
   isFullscreen = false,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   // 자리 배치도의 칭찬 현황 바 / 책상 칭찬 등급 배지 표시
   const [seatingPrefs, setSeatingPrefs] = useSeatingDisplayPrefs(classKey);
@@ -94,8 +96,8 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
       window.dispatchEvent(new Event('kis_praise_widget_config_updated'));
     }
     toast({
-      title: '자리배치도 칭찬 위젯 설정 저장',
-      description: '자리 배치도에서 표시될 기본 칭찬 현황 설정이 변경되었습니다.',
+      title: t('c.teacher.homeroom.tools.PraiseTabContent.1'),
+      description: t('c.teacher.homeroom.tools.PraiseTabContent.2'),
     });
   };
 
@@ -161,8 +163,8 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
       localStorage.setItem(`kis_praise_target_goal_${classKey}`, String(newGoal));
     } catch (e) {}
     toast({
-      title: '칭찬 목표 점수 설정',
-      description: `오늘의 칭찬 목표 점수가 ${newGoal}점으로 설정되었습니다.`,
+      title: t('c.teacher.homeroom.seating.SeatingTabContent.10'),
+      description: t('c.teacher.homeroom.seating.SeatingTabContent.11', { newGoal }),
     });
   };
 
@@ -183,7 +185,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
 
   // 학급 전체 칭찬 초기화
   const handleResetAllPraise = () => {
-    if (confirm('학급 전체 학생의 칭찬 점수를 0점으로 초기화하시겠습니까?')) {
+    if (confirm(t('c.teacher.homeroom.seating.SeatingTabContent.13'))) {
       resetPraisePoints(
         classKey,
         Array.from(
@@ -191,8 +193,8 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
         ).filter(Boolean)
       );
       toast({
-        title: '칭찬 초기화 완료',
-        description: '모든 학생의 칭찬 점수가 0점으로 초기화되었습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.14'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.15'),
       });
     }
   };
@@ -250,8 +252,8 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
               cards={seatingPrefs.praiseCards}
               onBarChange={(v) => setSeatingPrefs({ praiseBar: v })}
               onCardsChange={(v) => setSeatingPrefs({ praiseCards: v })}
-              cardsLabel="책상 등급"
-              cardsTitle="자리 배치도의 책상마다 칭찬 등급 배지를 표시합니다"
+              cardsLabel={t('c.teacher.homeroom.tools.PraiseTabContent.4')}
+              cardsTitle={t('c.teacher.homeroom.tools.PraiseTabContent.5')}
             />
             {/* 자리배치도 칭찬 위젯 기본 설정 팝오버 */}
             <Popover>
@@ -259,10 +261,10 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                 <button
                   type="button"
                   className="flex items-center gap-1.5 h-8 px-2.5 rounded-2xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200/90 shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0"
-                  title="자리 배치도 화면에 표시될 칭찬 현황 위젯의 기본값(학급/분단/팀, 열림 여부)을 설정합니다."
+                  title={t('c.teacher.homeroom.tools.PraiseTabContent.6')}
                 >
                   <Sliders className="w-3.5 h-3.5 text-slate-600" />
-                  <span>자리배치도 위젯 설정</span>
+                  <span>{t('c.teacher.homeroom.tools.PraiseTabContent.7')}</span>
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-80 p-4 bg-white shadow-xl rounded-2xl border border-slate-200 z-[100000]">
@@ -270,13 +272,13 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                   <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100">
                     <Sliders className="w-4 h-4 text-amber-600" />
                     <span className="text-sm font-black text-slate-900">
-                      자리배치도 칭찬 위젯 기본 설정
+                      {t('c.teacher.homeroom.tools.PraiseTabContent.8')}
                     </span>
                   </div>
                   <div className="space-y-2 text-xs">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        기본 표시 칭찬 현황
+                        {t('c.teacher.homeroom.tools.PraiseTabContent.9')}
                       </label>
                       <Select
                         value={widgetConfig.defaultMode}
@@ -289,13 +291,13 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                         </SelectTrigger>
                         <SelectContent className="z-[100000]">
                           <SelectItem value="ALL" className="text-xs font-bold">
-                            학급 전체 칭찬
+                            {t('c.teacher.homeroom.tools.PraiseTabContent.10')}
                           </SelectItem>
                           <SelectItem value="DIVISION" className="text-xs font-bold">
-                            분단별 칭찬
+                            {t('c.teacher.homeroom.seating.PraiseGaugeBar.19')}
                           </SelectItem>
                           <SelectItem value="GROUP" className="text-xs font-bold">
-                            모둠·팀별 칭찬
+                            {t('c.teacher.homeroom.tools.PraiseTabContent.11')}
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -303,7 +305,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
 
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        자리배치도 진입 시 위젯 기본 상태
+                        {t('c.teacher.homeroom.tools.PraiseTabContent.12')}
                       </label>
                       <Select
                         value={widgetConfig.defaultOpen ? 'open' : 'closed'}
@@ -316,17 +318,17 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                         </SelectTrigger>
                         <SelectContent className="z-[100000]">
                           <SelectItem value="closed" className="text-xs font-bold">
-                            기본 접힘 (한 줄 요약 바)
+                            {t('c.teacher.homeroom.tools.PraiseTabContent.13')}
                           </SelectItem>
                           <SelectItem value="open" className="text-xs font-bold">
-                            기본 펼침 (상세 카드 그리드 노출)
+                            {t('c.teacher.homeroom.tools.PraiseTabContent.14')}
                           </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <p className="text-[11px] text-slate-400 pt-1">
-                      💡 여기서 선택한 설정이 [자리 배치] 화면의 칭찬 위젯에 디폴트로 자동 적용됩니다.
+                      {t('c.teacher.homeroom.tools.PraiseTabContent.15')}
                     </p>
                   </div>
                 </div>
@@ -342,22 +344,22 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[#CEA320]" />
             <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-              학생별 칭찬 도장판 ({students.length}명)
+              {t('c.teacher.homeroom.tools.PraiseTabContent.16', { length: students.length })}
             </h3>
             <Badge className="bg-amber-100 text-amber-900 text-xs font-bold border-amber-300">
-              성장 등급 체계 연동
+              {t('c.teacher.homeroom.tools.PraiseTabContent.17')}
             </Badge>
           </div>
 
           <span className="text-xs text-slate-400 hidden sm:inline font-medium">
-            💡 카드를 누르면 상세 칭찬을 줄 수 있고, 우측 [+1] 버튼을 누르면 원터치 칭찬이 부여됩니다.
+            {t('c.teacher.homeroom.tools.PraiseTabContent.18')}
           </span>
         </div>
 
         {students.length === 0 ? (
           <div className="text-center py-12 text-slate-400">
             <Sparkles className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm font-bold">등록된 학생이 없습니다.</p>
+            <p className="text-sm font-bold">{t('c.teacher.homeroom.tools.PraiseTabContent.19')}</p>
           </div>
         ) : (
           <div
@@ -384,7 +386,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                   {/* 상단: 번호 및 보석 티어 배지 */}
                   <div className="flex items-center justify-between gap-1 mb-2">
                     <span className="text-xs font-bold text-slate-500">
-                      {s.studentNum ? `${s.studentNum}번` : ''}
+                      {s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}
                     </span>
                     <Badge className={`text-[10px] px-1.5 py-0 h-4 border-0 ${tier.badgeClass}`}>
                       {tier.name}
@@ -413,7 +415,7 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                   <div className="flex items-center justify-between gap-1.5 mt-2 pt-2 border-t border-slate-200/60">
                     <div className="flex items-center gap-1 font-black text-xs sm:text-sm">
                       <Star className={`w-4 h-4 ${tier.starClass}`} />
-                      <span className={tier.textColor}>{praise}개</span>
+                      <span className={tier.textColor}>{t('c.teacher.homeroom.tools.PraiseTabContent.20', { praise })}</span>
                     </div>
 
                     <motion.button
@@ -424,12 +426,12 @@ export const PraiseTabContent: React.FC<PraiseTabContentProps> = ({
                         e.stopPropagation();
                         handlePraiseChange(sid, 1);
                         toast({
-                          title: `칭찬 도장 +1`,
-                          description: `${s.name} 학생에게 칭찬이 부여되었습니다! (현재 ${praise + 1}개)`,
+                          title: t('c.teacher.homeroom.tools.PraiseTabContent.21'),
+                          description: t('c.teacher.homeroom.tools.PraiseTabContent.22', { name: s.name, v: praise + 1 }),
                         });
                       }}
                       className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#CEA320] hover:bg-[#B0872A] text-white flex items-center justify-center font-black text-xs shadow-md border-b-2 border-[#8E6D21] active:translate-y-0.5 cursor-pointer"
-                      title="원터치 칭찬 +1"
+                      title={t('c.teacher.homeroom.tools.PraiseTabContent.23')}
                     >
                       +1
                     </motion.button>

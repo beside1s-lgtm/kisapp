@@ -3,6 +3,7 @@
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function DesktopFieldTripReportForm({
   originalApplyDoc,
@@ -25,17 +26,18 @@ export function DesktopFieldTripReportForm({
   profile: any;
   submitDate: Date;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="font-serif text-[10pt] text-black">
       {originalApplyDoc && (
         <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl flex justify-between items-center gap-4 mb-6 print:hidden">
           <div>
-            <h5 className="font-bold text-slate-800 text-sm">연동된 체험학습 신청서 정보</h5>
+            <h5 className="font-bold text-slate-800 text-sm">{t('c.parents_apply.DesktopFieldTripReportForm.1')}</h5>
             <p className="text-xs text-muted-foreground mt-0.5">
               {originalApplyDoc.docNo} ({originalApplyDoc.parentFormData?.tripPeriod?.startDate} ~ {originalApplyDoc.parentFormData?.tripPeriod?.endDate})
             </p>
           </div>
-          <Badge className="bg-green-600 text-white border-none font-bold">연동 완료</Badge>
+          <Badge className="bg-green-600 text-white border-none font-bold">{t('c.parents_apply.DesktopFieldTripReportForm.2')}</Badge>
         </div>
       )}
 
@@ -57,42 +59,41 @@ export function DesktopFieldTripReportForm({
         </colgroup>
         <tbody>
           <tr>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">성 명</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">{'성 명'}</th>
             <td className="border border-black py-2.5 px-1 font-bold text-center whitespace-nowrap">
               <input
                 value={watch('studentName') || ''}
                 className={`w-full bg-transparent border-b border-gray-300 focus:border-black focus:outline-none font-bold text-center ${errors.studentName ? 'border-destructive' : ''}`}
-                placeholder="학생명"
+                placeholder={'학생명'}
                 readOnly
               />
             </td>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">학 년 &nbsp; 반 &nbsp; 번</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">{'학 년   반   번'}</th>
             <td className="border border-black py-2.5 px-1 text-center whitespace-nowrap">
               <input
                 value={watch('gradeClassNumber') || ''}
                 className={`w-full bg-transparent border-b border-gray-300 focus:border-black focus:outline-none text-center ${errors.gradeClassNumber ? 'border-destructive' : ''}`}
-                placeholder="예: 4-4-2"
+                placeholder={'예: 4-4-2'}
                 readOnly
               />
             </td>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">휴대폰</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold text-center whitespace-nowrap">{'휴대폰'}</th>
             <td className="border border-black py-2.5 px-1 text-center whitespace-nowrap">
               <input
                 value={watch('phone') || ''}
                 onChange={(e) => setValue('phone', e.target.value, { shouldValidate: true })}
                 className="w-full bg-transparent border-b border-gray-300 focus:border-black focus:outline-none text-center"
-                placeholder="보호자 연락처"
+                placeholder={'보호자 연락처'}
               />
             </td>
           </tr>
           <tr>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold leading-tight whitespace-nowrap">교외체험학습<br/>기간</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold leading-tight whitespace-nowrap">교외체험학습<br/>{'기간'}</th>
             <td colSpan={3} className="border border-black py-2.5 text-left px-3 text-xs">
               <input type="date" value={watchFieldTripStartDate || ''} className="border border-gray-300 rounded px-1.5 py-0.5 focus:border-black focus:outline-none mr-1 opacity-60 font-sans" readOnly /> ~ &nbsp;
-              <input type="date" value={watchFieldTripEndDate || ''} className="border border-gray-300 rounded px-1.5 py-0.5 focus:border-black focus:outline-none mr-1 opacity-60 font-sans" readOnly /> &nbsp;
-              총 ( <input type="number" min="1" value={watchFieldTripTotalDays || 1} className="w-10 text-center border-b border-gray-300 focus:border-black focus:outline-none mr-1 opacity-60 font-bold font-sans" readOnly /> ) 일간
+              <input type="date" value={watchFieldTripEndDate || ''} className="border border-gray-300 rounded px-1.5 py-0.5 focus:border-black focus:outline-none mr-1 opacity-60 font-sans" readOnly /> {' '}{'  총 ('}{' '} <input type="number" min="1" value={watchFieldTripTotalDays || 1} className="w-10 text-center border-b border-gray-300 focus:border-black focus:outline-none mr-1 opacity-60 font-bold font-sans" readOnly /> {' '}{') 일간'}
             </td>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold whitespace-nowrap">학습형태</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold whitespace-nowrap">{'학습형태'}</th>
             <td className="border border-black py-2.5 px-1">
               <select
                 value={watch('tripType')}
@@ -101,9 +102,9 @@ export function DesktopFieldTripReportForm({
               >
                 <option value="가족동반여행">가족동반여행</option>
                 <option value="친인척 방문">친인척 방문</option>
-                <option value="답사·견학 활동">답사·견학 활동</option>
-                <option value="체험활동">체험활동</option>
-                <option value="기타">기타</option>
+                <option value="답사·견학 활동">{'답사·견학 활동'}</option>
+                <option value="체험활동">{'체험활동'}</option>
+                <option value="기타">{'기타'}</option>
               </select>
             </td>
           </tr>
@@ -129,7 +130,7 @@ export function DesktopFieldTripReportForm({
             </td>
           </tr>
           <tr>
-            <th className="border border-black bg-slate-50/50 py-2.5 h-[280px] leading-tight text-[9.5pt] font-bold">교외<br/>체험학습<br/>결과</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 h-[280px] leading-tight text-[9.5pt] font-bold">교외<br/>{'체험학습'}<br/>결과</th>
             <td colSpan={5} className="border border-black py-2.5 text-left px-3 align-top">
               <div className="text-gray-400 text-xs mb-2 select-none font-sans font-normal">* 각 일정별로 느낀 점, 배운 점 등을 글, 그림 등으로 학생이 직접 기록합니다.</div>
               <textarea
@@ -149,10 +150,10 @@ export function DesktopFieldTripReportForm({
                 {format(submitDate, 'yyyy 년 MM 월 dd 일')}
               </div>
               <div className="flex justify-end pr-12 items-center mb-2.5 text-[9.5pt]">
-                <span className="font-bold mr-2">보호자 : </span>
+                <span className="font-bold mr-2">{'보호자 :'}{' '} </span>
                 <span className="min-w-[80px] text-center font-bold mr-2 text-blue-800">{profile?.parentName || '학부모'}</span>
                 <span className="relative inline-block text-center w-8 ml-1">
-                  <span className="font-medium">(인)</span>
+                  <span className="font-medium">{'(인)'}</span>
                   {profile?.parentSignature && (
                     <img
                       src={profile.parentSignature}
@@ -163,7 +164,7 @@ export function DesktopFieldTripReportForm({
                 </span>
               </div>
               <div className="text-center font-black text-[14pt] tracking-widest mt-1.5">
-                호치민시한국국제학교장 귀하
+                {'호치민시한국국제학교장 귀하'}
               </div>
             </td>
           </tr>

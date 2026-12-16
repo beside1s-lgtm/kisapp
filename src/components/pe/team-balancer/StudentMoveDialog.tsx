@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Student, Team } from '@/lib/pe/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 export function StudentMoveDialog({
   studentToMove,
@@ -17,16 +19,17 @@ export function StudentMoveDialog({
   teams: Team[];
   handleMoveStudentToTeam: (studentId: string, sourceTeamId: string, targetTeamId: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={!!studentToMove} onOpenChange={(open) => !open && setStudentToMove(null)}>
       <DialogContent className="max-w-xs p-4">
         <DialogHeader className="pb-2">
           <DialogTitle className="text-sm font-black flex items-center gap-1.5">
             <ArrowRightLeft className="w-4 h-4 text-indigo-600" />
-            팀 변경: {studentToMove?.student.name}
+            {t('c.pe.team_balancer.StudentMoveDialog.1', { name: studentToMove?.student.name })}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            이동할 팀을 선택하세요.
+            {t('c.pe.team_balancer.StudentMoveDialog.2')}
           </DialogDescription>
         </DialogHeader>
 
@@ -50,7 +53,7 @@ export function StudentMoveDialog({
               >
                 <span>{t.name}</span>
                 <span className="text-[10px] text-slate-500 font-normal">
-                  {isCurrent ? "현재 팀" : `${t.members?.length || 0}명`}
+                  {isCurrent ? i18n.t('c.pe.team_balancer.StudentMoveDialog.3') : i18n.t('c.teacher.homeroom.seating.TeamListModal.4', { v: t.members?.length || 0 })}
                 </span>
               </Button>
             );
@@ -59,7 +62,7 @@ export function StudentMoveDialog({
 
         <DialogFooter className="pt-2">
           <Button variant="ghost" size="sm" onClick={() => setStudentToMove(null)} className="w-full text-xs">
-            취소
+            {t('cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>

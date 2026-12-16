@@ -11,12 +11,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { getDb } from "@/lib/firebase"; 
 import { doc, getDoc, Timestamp } from "firebase/firestore";
 import { MainLayout } from "@/components/layout/main-layout";
+import { useTranslation } from '@/hooks/use-translation';
 
 type DocumentPageProps = {
     params: Promise<{ id: string }>;
 };
 
 export default function DocumentPage({ params }: DocumentPageProps) {
+  const { t } = useTranslation();
     const { id } = use(params);
     const { user, profile, loading: authLoading } = useAuth();
 
@@ -30,7 +32,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
             if (authLoading) return;
             if (!user) {
                 setDataLoading(false);
-                setError("로그인이 필요한 서비스입니다.");
+                setError(t('p.documents.id.1'));
                 return;
             }
 
@@ -47,7 +49,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
                 const config = configSnap.exists() ? (configSnap.data() as DocConfig) : {};
 
                 if (!docSnap.exists()) {
-                    setError("문서를 찾을 수 없습니다.");
+                    setError(t('p.documents.id.2'));
                 } else {
                     const data = docSnap.data();
 
@@ -89,7 +91,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
 
                         // 학생/학부모 타인 문서 접근만 차단하고, 교직원·결재자·기안자·관리자는 열람 보장
                         if (!isAdmin && !isRequester && !isApprover && !isStaff) {
-                            setError("이 문서의 열람 권한이 없습니다. (결재권자 및 관리자만 조회 가능)");
+                            setError(t('p.documents.id.3'));
                             return;
                         }
                     }
@@ -99,7 +101,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
                 }
             } catch (err: any) {
                 console.error("View Fetch Error:", err);
-                setError("문서를 불러오는 중 오류가 발생했습니다.");
+                setError(t('p.documents.id.4'));
             } finally {
                 setDataLoading(false);
             }
@@ -110,7 +112,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
 
     if (authLoading || dataLoading) {
         return (
-            <MainLayout title="문서 조회 중..." contentClassName="p-0 flex items-center justify-center">
+            <MainLayout title={t('p.documents.id.5')} contentClassName="p-0 flex items-center justify-center">
                 <div className="flex h-full w-full items-center justify-center p-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
@@ -120,16 +122,16 @@ export default function DocumentPage({ params }: DocumentPageProps) {
 
     if (error || !docData) {
         return (
-            <MainLayout title="접근 불가" contentClassName="p-0 flex items-center justify-center">
+            <MainLayout title={t('p.documents.id.6')} contentClassName="p-0 flex items-center justify-center">
                 <div className="flex h-full w-full items-center justify-center p-8">
                      <Alert variant="destructive" className="max-w-lg">
                         <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>접근 불가</AlertTitle>
+                        <AlertTitle>{t('p.documents.id.6')}</AlertTitle>
                         <AlertDescription>
-                            {error || "문서를 찾을 수 없거나 접근 권한이 없습니다."}
+                            {error || t('p.documents.id.7')}
                             <div className="mt-4">
                                 <Button asChild variant="outline">
-                                   <Link href="/inbox">문서함으로 돌아가기</Link>
+                                   <Link href="/inbox">{t('p.documents.id.8')}</Link>
                                 </Button>
                             </div>
                         </AlertDescription>
@@ -141,7 +143,7 @@ export default function DocumentPage({ params }: DocumentPageProps) {
     
     return (
         <MainLayout 
-            title={docData.title || "결재 문서 조회"} 
+            title={docData.title || t('p.documents.id.9')} 
             contentClassName="p-0 overflow-y-auto overscroll-contain"
         >
             <DocumentView initialDoc={docData} initialConfig={configData} />

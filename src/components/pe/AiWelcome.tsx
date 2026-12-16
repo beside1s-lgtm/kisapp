@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { getPapsGrade, normalizePapsRecord, normalizeCustomRecord } from '@/lib/pe/paps';
 import type { Student, MeasurementItem, MeasurementRecord, ItemStatistics } from '@/lib/pe/types';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 type BriefingData = {
   briefing: string;
@@ -51,6 +52,7 @@ const COLORS = [
 ];
 
 export default function AiWelcome({ title, allStudents, classStudents, items, records, statistics }: AiWelcomeProps) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const [isOpen, setIsOpen] = useState(false);
   const [briefingData, setBriefingData] = useState<BriefingData | null>(null);
@@ -115,7 +117,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
       }
 
       result.analysisDataForAI = { 
-        school: school || '학교',
+        school: school || t('p.inbox.51'),
         totalStudentCount: allStudents?.length || 0,
         paps: papsSampleCount > 0 ? {
             overall: {
@@ -278,7 +280,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
     }
 
     result.analysisDataForAI = {
-        school: school || '학교',
+        school: school || t('p.inbox.51'),
         totalStudentCount: analysisTargetStudents.length,
         ...(classInfo && { classInfo }),
         ...(overallPaps && {
@@ -319,8 +321,8 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
     } catch (error) {
       console.error('Failed to generate dashboard briefing:', error);
       setBriefingData({
-        briefing: '종합 브리핑을 구성하는 중 오류가 발생했습니다.',
-        advice: '측정 기록을 다시 확인해주세요.',
+        briefing: t('c.pe.AiWelcome.1'),
+        advice: t('c.pe.AiWelcome.2'),
       });
     }
   }, [school, hasData, analysisDataForAI, allStudents.length, customChartData, traits, dialogTitle]);
@@ -345,7 +347,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
         {isGenerating ? (
           <span className="flex items-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
-            AI 심층 분석 중...
+            {t('c.pe.AiWelcome.3')}
           </span>
         ) : (
           <span className="flex items-center">
@@ -365,7 +367,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
               <DialogTitle className="text-xl sm:text-3xl font-black font-headline tracking-tighter sm:tracking-tight">{school} {dialogTitle}</DialogTitle>
             </div>
             <DialogDescription className="text-sm sm:text-base font-bold opacity-70">
-              실시간 데이터 기반의 지능형 맞춤 분석 리포트입니다.
+              {t('c.pe.AiWelcome.4')}
             </DialogDescription>
           </DialogHeader>
 
@@ -373,7 +375,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
             {isGenerating ? (
               <div className="flex flex-col items-center justify-center h-full gap-4 py-20">
                 <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 animate-spin text-primary/30" />
-                <p className="text-base sm:text-xl font-bold animate-pulse text-muted-foreground font-headline tracking-tight text-center">데이터 패턴 수집 및 분석 리포트 생성 중...</p>
+                <p className="text-base sm:text-xl font-bold animate-pulse text-muted-foreground font-headline tracking-tight text-center">{t('c.pe.AiWelcome.5')}</p>
               </div>
             ) : briefingData ? (
               <div className="space-y-8 sm:space-y-10">
@@ -384,9 +386,9 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                       <CardHeader className="p-0 pb-4">
                         <CardTitle className="flex items-center gap-2 text-base sm:text-lg font-black text-primary">
                             <BarChart2 className="w-5 h-5" />
-                            PAPS 등급 분포
+                            {t('c.pe.AiIntelligenceCenterDialog.15')}
                         </CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">전체 학생 등급 비율입니다.</CardDescription>
+                        <CardDescription className="text-xs sm:text-sm">{t('c.pe.AiWelcome.6')}</CardDescription>
                       </CardHeader>
                       <CardContent className="p-0">
                         <ResponsiveContainer width="100%" height={260}>
@@ -413,9 +415,9 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                       <CardHeader className="p-0 pb-4">
                         <CardTitle className="flex items-center gap-2 text-base sm:text-lg font-black text-blue-600">
                             <TrendingUp className="w-5 h-5" />
-                            평균 목표 달성도
+                            {t('c.pe.AiWelcome.7')}
                         </CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">수업 목표 대비 수행 수준입니다.</CardDescription>
+                        <CardDescription className="text-xs sm:text-sm">{t('c.pe.AiWelcome.8')}</CardDescription>
                       </CardHeader>
                       <CardContent className="p-0">
                         <ResponsiveContainer width="100%" height={260}>
@@ -439,9 +441,9 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                     <CardHeader className="p-0 pb-4">
                         <CardTitle className="flex items-center gap-2 text-base sm:text-lg font-black text-green-700">
                             <Sparkles className="w-5 h-5" />
-                            최우수 성장 지표
+                            {t('c.pe.AiWelcome.9')}
                         </CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">높은 성취를 보인 3대 핵심 종목입니다.</CardDescription>
+                        <CardDescription className="text-xs sm:text-sm">{t('c.pe.AiWelcome.10')}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 p-0 pt-2">
                         {studentProgress.map((item: any, id: number) => (
@@ -474,7 +476,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                       <div className="p-2 sm:p-3 bg-primary/10 rounded-xl sm:rounded-2xl">
                         <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
                       </div>
-                      <h3 className="text-xl sm:text-3xl font-black font-headline tracking-tighter text-primary">지능형 종합 분석</h3>
+                      <h3 className="text-xl sm:text-3xl font-black font-headline tracking-tighter text-primary">{t('c.pe.AiWelcome.11')}</h3>
                     </div>
                     <div className="relative">
                        <p className="text-base sm:text-xl leading-[1.8] sm:leading-[2.2] font-semibold text-foreground/80 whitespace-pre-wrap italic">
@@ -489,7 +491,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                       <div className="p-2 sm:p-3 bg-blue-500/10 rounded-xl sm:rounded-2xl">
                         <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 dark:text-blue-400" />
                       </div>
-                      <h3 className="text-xl sm:text-3xl font-black font-headline tracking-tighter text-blue-600 dark:text-blue-400">전략적 교수-학습 제언</h3>
+                      <h3 className="text-xl sm:text-3xl font-black font-headline tracking-tighter text-blue-600 dark:text-blue-400">{t('c.pe.AiWelcome.12')}</h3>
                     </div>
                     <div className="relative">
                        <p className="text-base sm:text-xl leading-[1.8] sm:leading-[2.2] font-semibold text-foreground/80 whitespace-pre-wrap">
@@ -502,7 +504,7 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
             ) : (
               <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground py-20">
                 <AlertCircle className="w-16 h-16 sm:w-20 sm:h-20 opacity-20" />
-                <p className="text-lg sm:text-2xl font-black opacity-30 text-center">표시할 분석 데이터가 부족합니다.</p>
+                <p className="text-lg sm:text-2xl font-black opacity-30 text-center">{t('c.pe.AiWelcome.13')}</p>
               </div>
             )}
           </div>
@@ -514,14 +516,14 @@ export default function AiWelcome({ title, allStudents, classStudents, items, re
                 className="w-full sm:w-auto h-12 sm:h-14 sm:px-8 rounded-xl sm:rounded-2xl font-black text-lg sm:text-xl border-primary/20 hover:bg-primary/5 transition-all text-primary"
             >
               <Printer className="w-5 h-5 mr-2" />
-              리포트 인쇄
+              {t('c.pe.AiWelcome.14')}
             </Button>
             <Button 
                 onClick={() => setIsOpen(false)} 
                 size="lg" 
                 className="w-full sm:w-auto h-12 sm:h-14 sm:px-12 rounded-xl sm:rounded-2xl font-black text-lg sm:text-xl shadow-premium hover:scale-105 active:scale-95 transition-all"
             >
-              확인
+              {t('confirm')}
             </Button>
           </div>
         </DialogContent>

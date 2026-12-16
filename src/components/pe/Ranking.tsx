@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Crown, Medal, Trophy } from "lucide-react";
+import { useTranslation } from '@/hooks/use-translation';
 
 type RankedStudent = {
   rank: number;
@@ -47,6 +48,7 @@ interface RankingProps {
 }
 
 function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingProps) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const [hofGrade, setHofGrade] = useState<string>("all");
   
@@ -76,7 +78,7 @@ function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingP
         const student = studentMap.get(rankInfo.studentId);
         return {
           rank: rankInfo.rank,
-          name: student?.name || '알 수 없음',
+          name: student?.name || t('lost_and_found.status.unknown'),
           value: item.recordType === 'level'
             ? `${rankInfo.value}${item.unit} (${getLevelEvaluationLabel(rankInfo.value)})`
             : `${rankInfo.value}${item.unit}`,
@@ -95,12 +97,12 @@ function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingP
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
             <Trophy />
-            명예의 전당
+            {t('p.teacher.pe.5')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-center text-muted-foreground">
-            '종목 관리' 탭에서 측정 주간으로 설정된 종목이 없습니다.
+            {t('c.pe.Ranking.1')}
           </p>
         </CardContent>
       </Card>
@@ -113,22 +115,22 @@ function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingP
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-400 font-black">
               <Trophy className="text-amber-600" />
-              우리 학교 명예의 전당
+              {t('c.pe.Ranking.2')}
             </CardTitle>
             <CardDescription className="text-amber-800 font-bold opacity-90">
-              {hofGrade === 'all' ? '전체 학년' : `${hofGrade}학년`} 1~3위 학생입니다.
+              {hofGrade === 'all' ? t('p.field_trip_registry.9') : t('c.pe.Ranking.4', { hofGrade })} {' '}{t('c.pe.Ranking.3')}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 bg-white/50 dark:bg-black/20 p-1.5 rounded-xl border border-amber-200 dark:border-amber-800 shadow-sm">
-            <span className="text-[10px] font-black text-amber-800 dark:text-amber-400 px-2 uppercase tracking-widest shrink-0">필터</span>
+            <span className="text-[10px] font-black text-amber-800 dark:text-amber-400 px-2 uppercase tracking-widest shrink-0">{t('c.pe.Ranking.5')}</span>
             <Select value={hofGrade} onValueChange={setHofGrade}>
               <SelectTrigger className="w-[120px] h-8 bg-transparent border-none shadow-none focus:ring-0 font-bold text-amber-900 dark:text-amber-200">
-                <SelectValue placeholder="학년 선택" />
+                <SelectValue placeholder={t('p.field_trip_registry.8')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all" className="font-bold">전체 학년</SelectItem>
+                <SelectItem value="all" className="font-bold">{t('p.field_trip_registry.9')}</SelectItem>
                 {grades.map(g => (
-                  <SelectItem key={g} value={g} className="font-bold">{g}학년</SelectItem>
+                  <SelectItem key={g} value={g} className="font-bold">{t('p.field_trip_registry.10', { g })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -149,16 +151,16 @@ function HallOfFame({ allItems, allRecords, allStudents, sportsClubs }: RankingP
                                           {index === 0 && <Crown className="w-4 h-4 text-yellow-500 mr-1.5"/>}
                                           {index === 1 && <Medal className="w-4 h-4 text-slate-400 mr-1.5"/>}
                                           {index === 2 && <Trophy className="w-4 h-4 text-amber-600 mr-1.5"/>}
-                                          {index + 1}위 {student.name}
+                                          {t('c.pe.Ranking.6', { v: index + 1, name: student.name })}
                                       </span>
-                                      <span className="text-[10px] text-muted-foreground ml-5">{student.grade}학년 {student.classNum}반</span>
+                                      <span className="text-[10px] text-muted-foreground ml-5">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: student.grade, classNum: student.classNum })}</span>
                                     </div>
                                     <span className="font-black text-primary">{student.value}</span>
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                       <p className="text-xs text-center text-muted-foreground py-4">기록이 없습니다.</p>
+                       <p className="text-xs text-center text-muted-foreground py-4">{t('c.pe.Ranking.7')}</p>
                     )}
                 </div>
             ))}
@@ -173,6 +175,7 @@ export default function Ranking({
   allRecords,
   sportsClubs,
 }: RankingProps) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
 
   const [selectedGrade, setSelectedGrade] = useState("");
@@ -245,30 +248,29 @@ export default function Ranking({
       <HallOfFame allItems={allItems} allRecords={allRecords} allStudents={allStudents} sportsClubs={sportsClubs} />
       <Card className="bg-transparent shadow-none border-none">
         <CardHeader>
-          <CardTitle>종목별 순위 조회</CardTitle>
+          <CardTitle>{t('c.pe.Ranking.8')}</CardTitle>
           <CardDescription>
-            학년과 종목을 선택하여 전체 학생 순위를 확인합니다. 종목별 우수
-            학생과 부진 학생을 쉽게 파악할 수 있습니다.
+            {t('c.pe.Ranking.9')}
           </CardDescription>
           <div className="flex flex-wrap items-center gap-2 pt-4">
             <Select value={selectedClubId} onValueChange={v => { setSelectedClubId(v); if(v !== 'all') setSelectedGrade(''); }}>
               <SelectTrigger className="w-full sm:w-[150px]">
-                <SelectValue placeholder="클럽 선택" />
+                <SelectValue placeholder={t('c.pe.Ranking.10')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">전체 클럽</SelectItem>
+                <SelectItem value="all">{t('c.pe.Ranking.11')}</SelectItem>
                 {sportsClubs.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
 
             <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); if(v !== '') setSelectedClubId('all'); }}>
               <SelectTrigger className="w-full sm:w-[120px]">
-                <SelectValue placeholder="학년 선택" />
+                <SelectValue placeholder={t('p.field_trip_registry.8')} />
               </SelectTrigger>
               <SelectContent>
                 {grades.map((grade) => (
                   <SelectItem key={grade} value={grade}>
-                    {grade}학년
+                    {t('c.pe.PeTaskRequestDialog.7', { grade })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -280,7 +282,7 @@ export default function Ranking({
               disabled={!selectedGrade}
             >
               <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="종목 선택" />
+                <SelectValue placeholder={t('c.pe.TournamentManagement.27')} />
               </SelectTrigger>
               <SelectContent>
                 {activeItems.map((item) => (
@@ -296,18 +298,18 @@ export default function Ranking({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>등수</TableHead>
-                <TableHead>학년</TableHead>
-                <TableHead>반</TableHead>
-                <TableHead>이름</TableHead>
-                <TableHead>기록</TableHead>
+                <TableHead>{t('c.pe.Ranking.12')}</TableHead>
+                <TableHead>{t('student.grade')}</TableHead>
+                <TableHead>{t('student.class')}</TableHead>
+                <TableHead>{t('student.name')}</TableHead>
+                <TableHead>{t('c.pe.ClassAnalytics.33')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rankedStudents.length > 0 ? (
                 rankedStudents.map((student) => (
                   <TableRow key={student.id}>
-                    <TableCell className="font-bold">{student.rank}등</TableCell>
+                    <TableCell className="font-bold">{t('c.pe.Ranking.13', { rank: student.rank })}</TableCell>
                     <TableCell>{student.grade}</TableCell>
                     <TableCell>{student.classNum}</TableCell>
                     <TableCell>{student.name}</TableCell>
@@ -317,7 +319,7 @@ export default function Ranking({
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center">
-                    조회할 학년과 종목을 선택해주세요.
+                    {t('c.pe.Ranking.14')}
                   </TableCell>
                 </TableRow>
               )}

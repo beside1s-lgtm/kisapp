@@ -33,8 +33,10 @@ import { StudentSearchDialog } from '@/components/volunteer/StudentSearchDialog'
 import { PrintPreviewDialog } from '@/components/volunteer/PrintPreviewDialog';
 import { BatchSubmitDialog } from '@/components/volunteer/BatchSubmitDialog';
 import { RejectDialog } from '@/components/volunteer/RejectDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function TeacherVolunteerPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -255,8 +257,8 @@ export default function TeacherVolunteerPage() {
       startDayOfWeek = days[sDate.getDay()];
       if (start.length === 10 && start < minSelectableDate) {
         toast({
-          title: '신청 불가 날짜 안내',
-          description: `봉사활동 계획서는 무조건 실시 7일 전 제출해야 합니다. (${minSelectableDate}부터 신청 가능)`,
+          title: t('p.parents.volunteer.1'),
+          description: t('p.volunteer.2', { minSelectableDate }),
           variant: 'destructive',
         });
       }
@@ -333,37 +335,37 @@ export default function TeacherVolunteerPage() {
   const handleSubmitGroupPlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !profile) {
-      toast({ title: '오류', description: '로그인이 필요합니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('c.document_form.109'), variant: 'destructive' });
       return;
     }
 
     const validStudents = groupPlanForm.students.filter(s => s.name?.trim());
     if (validStudents.length === 0) {
-      toast({ title: '오류', description: '봉사활동에 참여하는 학생을 최소 1명 이상 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.volunteer.3'), variant: 'destructive' });
       return;
     }
     if (!groupPlanForm.startDate || !groupPlanForm.endDate) {
-      toast({ title: '오류', description: '활동 기간을 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.3'), variant: 'destructive' });
       return;
     }
     if (groupPlanForm.startDate < minSelectableDate) {
       toast({
-        title: '신청 기간 오류',
-        description: `봉사활동 계획서는 무조건 7일 전 제출해야 합니다. (${minSelectableDate}부터 신청 가능하며 신청일로부터 6일 이내는 신청 불가)`,
+        title: t('p.parents.volunteer.4'),
+        description: t('p.parents.volunteer.5', { minSelectableDate }),
         variant: 'destructive',
       });
       return;
     }
     if (groupPlanForm.endDate < groupPlanForm.startDate) {
       toast({
-        title: '신청 기간 오류',
-        description: '종료일은 시작일 이후여야 합니다.',
+        title: t('p.parents.volunteer.4'),
+        description: t('p.parents.volunteer.6'),
         variant: 'destructive',
       });
       return;
     }
     if (!groupPlanForm.institution || !groupPlanForm.location || !groupPlanForm.content) {
-      toast({ title: '오류', description: '대상 기관, 장소, 활동 내용을 모두 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.7'), variant: 'destructive' });
       return;
     }
 
@@ -405,8 +407,8 @@ export default function TeacherVolunteerPage() {
       }, user.uid, profile as any);
 
       toast({
-        title: '상신 완료',
-        description: '봉사활동 단체 계획서가 결재선([담당: 양유정] → [부장: 최선미] → [교감: 신선영 전결])에 상신되었습니다.',
+        title: t('c.document_form.111'),
+        description: t('p.volunteer.5'),
       });
 
       await loadDocuments();
@@ -414,8 +416,8 @@ export default function TeacherVolunteerPage() {
     } catch (error: any) {
       console.error(error);
       toast({
-        title: '신청 실패',
-        description: error.message || '단체 계획서 제출 중 오류가 발생했습니다.',
+        title: t('p.parents.volunteer.11'),
+        description: error.message || t('p.volunteer.6'),
         variant: 'destructive',
       });
     } finally {
@@ -441,7 +443,7 @@ export default function TeacherVolunteerPage() {
   const handleOpenBatchModal = () => {
     const selected = submittedPlans.filter(p => selectedDocIds.includes(p.id));
     if (selected.length === 0) {
-      toast({ title: '선택 필요', description: '수합할 계획서를 1건 이상 선택해 주세요.', variant: 'destructive' });
+      toast({ title: t('p.volunteer.7'), description: t('p.volunteer.8'), variant: 'destructive' });
       return;
     }
 
@@ -524,12 +526,12 @@ export default function TeacherVolunteerPage() {
       );
 
       if (!result.success) {
-        throw new Error(result.error || '수합 기안 실패');
+        throw new Error(result.error || t('p.volunteer.14'));
       }
 
       toast({
-        title: '일괄 기안 상신 완료',
-        description: `총 ${result.totalAggregated}건 (${result.totalStudents}명)의 계획서가 수합 기안문(${result.docNo})으로 결재선([담당] → [부장] → [교감 전결])에 상신되었습니다.`,
+        title: t('p.volunteer.15'),
+        description: t('p.volunteer.16', { totalAggregated: result.totalAggregated, totalStudents: result.totalStudents, docNo: result.docNo }),
       });
 
       setIsBatchModalOpen(false);
@@ -539,8 +541,8 @@ export default function TeacherVolunteerPage() {
     } catch (err: any) {
       console.error(err);
       toast({
-        title: '기안 실패',
-        description: err.message || '일괄 기안 상신 중 오류가 발생했습니다.',
+        title: t('p.volunteer.17'),
+        description: err.message || t('p.volunteer.18'),
         variant: 'destructive',
       });
     } finally {
@@ -551,7 +553,7 @@ export default function TeacherVolunteerPage() {
   const handleRejectSubmission = async () => {
     if (!rejectModalDoc || !user || !profile) return;
     if (!rejectReason.trim()) {
-      toast({ title: '사유 입력 필요', description: '반려 사유를 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('p.teacher.homeroom.28'), description: t('p.volunteer.19'), variant: 'destructive' });
       return;
     }
 
@@ -559,12 +561,12 @@ export default function TeacherVolunteerPage() {
       const result = await rejectVolunteerSubmission(rejectModalDoc.id, rejectReason.trim(), profile as any);
       if (!result.success) throw new Error(result.error);
 
-      toast({ title: '반려 완료', description: '해당 계획서가 반려 처리되었습니다.' });
+      toast({ title: t('p.volunteer.20'), description: t('p.volunteer.21') });
       setRejectModalDoc(null);
       setRejectReason('');
       await loadDocuments();
     } catch (err: any) {
-      toast({ title: '반려 실패', description: err.message || '반려 처리 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.document_view.17'), description: err.message || t('p.volunteer.22'), variant: 'destructive' });
     }
   };
 
@@ -572,11 +574,11 @@ export default function TeacherVolunteerPage() {
   const handleSubmitGroupReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !originalPlanDoc) {
-      toast({ title: '오류', description: '연동된 계획서가 없습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.volunteer.23'), variant: 'destructive' });
       return;
     }
     if (!groupReportForm.institutionName || !groupReportForm.personInCharge) {
-      toast({ title: '오류', description: '확인 기관 정보(기관명, 담당자 성명)를 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.15'), variant: 'destructive' });
       return;
     }
 
@@ -609,12 +611,12 @@ export default function TeacherVolunteerPage() {
       });
 
       if (!res.success) {
-        throw new Error(res.error || '확인서 제출 실패');
+        throw new Error(res.error || t('p.volunteer.24'));
       }
 
       toast({
-        title: '제출 완료',
-        description: '봉사활동 단체 확인서가 성공적으로 등록되었습니다.',
+        title: t('p.parents.apply.51'),
+        description: t('p.volunteer.25'),
       });
 
       await loadDocuments();
@@ -623,8 +625,8 @@ export default function TeacherVolunteerPage() {
     } catch (error: any) {
       console.error(error);
       toast({
-        title: '제출 실패',
-        description: error.message || '단체 확인서 제출 중 오류가 발생했습니다.',
+        title: t('p.parents.apply.53'),
+        description: error.message || t('p.volunteer.26'),
         variant: 'destructive',
       });
     } finally {
@@ -673,7 +675,7 @@ export default function TeacherVolunteerPage() {
   // 엑셀 다운로드 핸들러 (CSV 생성)
   const handleExportCsv = () => {
     if (filteredDocs.length === 0) {
-      toast({ title: '안내', description: '다운로드할 데이터가 없습니다.' });
+      toast({ title: t('p.parents.bus.apply.2'), description: t('c.pe.RecordBrowser.19') });
       return;
     }
 
@@ -716,17 +718,17 @@ export default function TeacherVolunteerPage() {
 
   return (
     <MainLayout
-      title="학생 봉사활동 관리"
+      title={t('p.volunteer.35')}
       rightActions={
         <div className="flex items-center gap-2">
           {(volunteerManagerName || org?.volunteerManager) && (
             <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-200 text-xs py-1">
-              업무 담당: <b>{volunteerManagerName || org?.volunteerManager}</b>
+              {t('p.volunteer.36')}{' '} <b>{volunteerManagerName || org?.volunteerManager}</b>
             </Badge>
           )}
           {isVolunteerManager && (
             <Badge className="bg-primary text-primary-foreground text-xs py-1">
-              관리자 권한
+              {t('p.volunteer.37')}
             </Badge>
           )}
         </div>
@@ -737,17 +739,17 @@ export default function TeacherVolunteerPage() {
         {/* 헤더 안내문 */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b">
           <p className="text-xs text-muted-foreground">
-            학생 봉사활동 계획서 및 확인서 신청·결재, 단체 신청 및 관리대장 업무를 처리합니다.
+            {t('p.volunteer.38')}
           </p>
           <div className="flex sm:hidden items-center gap-2">
             {(volunteerManagerName || org?.volunteerManager) && (
               <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-200 text-[11px] py-0.5">
-                담당: <b>{volunteerManagerName || org?.volunteerManager}</b>
+                {t('c.safety.SafetyDashboardHeader.1')}{' '} <b>{volunteerManagerName || org?.volunteerManager}</b>
               </Badge>
             )}
             {isVolunteerManager && (
               <Badge className="bg-primary text-primary-foreground text-[11px] py-0.5">
-                관리자
+                {t('role.admin')}
               </Badge>
             )}
           </div>
@@ -758,12 +760,12 @@ export default function TeacherVolunteerPage() {
         <TabsList className={`grid ${isVolunteerManager ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'} h-11 bg-muted/60 p-1`}>
           <TabsTrigger value="apply" className="text-xs font-bold flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
-            단체 계획서 신청 (서식3)
+            {t('p.volunteer.39')}
           </TabsTrigger>
           {isVolunteerManager && (
             <TabsTrigger value="batch" className="text-xs font-bold flex items-center gap-1.5 relative">
               <CheckSquare className="w-3.5 h-3.5 text-primary" />
-              계획서 수합·기안
+              {t('p.volunteer.40')}
               {submittedPlans.length > 0 && (
                 <Badge className="ml-1 px-1.5 py-0 h-4 text-[10px] bg-primary text-primary-foreground font-bold">
                   {submittedPlans.length}
@@ -773,15 +775,15 @@ export default function TeacherVolunteerPage() {
           )}
           <TabsTrigger value="report" className="text-xs font-bold flex items-center gap-1.5" disabled={!originalPlanDoc}>
             <FileCheck className="w-3.5 h-3.5" />
-            단체 확인서 제출 (서식4) {originalPlanDoc && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
+            {t('p.volunteer.41')}{' '} {originalPlanDoc && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
           </TabsTrigger>
           <TabsTrigger value="history" className="text-xs font-bold flex items-center gap-1.5">
             <History className="w-3.5 h-3.5" />
-            나의 신청 내역
+            {t('p.volunteer.42')}
           </TabsTrigger>
           <TabsTrigger value="registry" className="text-xs font-bold flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5" />
-            봉사활동 관리대장
+            {t('p.volunteer.43')}
           </TabsTrigger>
         </TabsList>
 

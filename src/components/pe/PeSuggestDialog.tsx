@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "부장 건의 (주간/월간 학사일정 공식 반영 요청)" 모달.
@@ -35,22 +36,23 @@ export function PeSuggestDialog({
   isSubmittingSuggest,
   onSendSuggestion,
 }: PeSuggestDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl p-5 sm:p-6 rounded-2xl">
         <DialogHeader className="border-b pb-3">
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-teal-600" />
-            부장 건의 (주간/월간 학사일정 공식 반영 요청)
+            {t('c.pe.PeSuggestDialog.1')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            결재가 완료된 체육 행사를 교무부장/학년부장에게 건의하여 학교 주간학습안내 및 월간 일정에 공식 등록합니다.
+            {t('c.pe.PeSuggestDialog.2')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2 text-xs">
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">건의 제목</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeSuggestDialog.3')}</Label>
             <Input
               value={suggestTitle}
               onChange={e => setSuggestTitle(e.target.value)}
@@ -59,7 +61,7 @@ export function PeSuggestDialog({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">건의 내용 및 전달 사항</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeSuggestDialog.4')}</Label>
             <Textarea
               value={suggestContent}
               onChange={e => setSuggestContent(e.target.value)}
@@ -78,7 +80,7 @@ export function PeSuggestDialog({
             disabled={isSubmittingSuggest}
             className="text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -88,7 +90,7 @@ export function PeSuggestDialog({
             className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>건의안 전송</span>
+            <span>{t('c.pe.PeSuggestDialog.5')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

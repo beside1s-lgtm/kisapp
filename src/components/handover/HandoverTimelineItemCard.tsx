@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Check, ExternalLink, Pencil, Trash2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverTimelineItemCardProps {
   item: HandoverItem;
@@ -47,6 +48,7 @@ export function HandoverTimelineItemCard({
   onSaveEdit,
   onRemove,
 }: HandoverTimelineItemCardProps) {
+  const { t } = useTranslation();
   const [periodVal, setPeriodVal] = useState(
     normalizeHandoverPeriodLabel(item.period) || HANDOVER_PERIOD_OPTIONS[0]
   );
@@ -73,11 +75,11 @@ export function HandoverTimelineItemCard({
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
           <div className="sm:col-span-4 space-y-1">
             <label className="text-[10px] font-bold text-indigo-900 block">
-              업무 시기
+              {t('c.handover.HandoverTimelineItemCard.1')}
             </label>
             <Select value={periodVal} onValueChange={setPeriodVal}>
               <SelectTrigger className="h-8 text-xs bg-white border-indigo-200 font-semibold">
-                <SelectValue placeholder="업무 시기 선택" />
+                <SelectValue placeholder={t('c.handover.HandoverTimelineItemCard.2')} />
               </SelectTrigger>
               <SelectContent>
                 {periodSelectOptions.map((p) => (
@@ -91,12 +93,12 @@ export function HandoverTimelineItemCard({
 
           <div className="sm:col-span-8 space-y-1">
             <label className="text-[10px] font-bold text-indigo-900 block">
-              제목
+              {t('c.document_form.140')}
             </label>
             <Input
               value={titleVal}
               onChange={(e) => setTitleVal(e.target.value)}
-              placeholder="업무명 또는 문서 제목을 입력하세요"
+              placeholder={t('c.handover.HandoverTimelineItemCard.3')}
               className="h-8 text-xs font-bold bg-white border-indigo-200"
             />
           </div>
@@ -104,13 +106,13 @@ export function HandoverTimelineItemCard({
 
         <div className="space-y-1">
           <label className="text-[10px] font-bold text-indigo-900 block">
-            내용 (주요 인계 사항 및 핵심 팁)
+            {t('c.handover.HandoverTimelineItemCard.4')}
           </label>
           <Textarea
             value={summaryVal}
             onChange={(e) => setSummaryVal(e.target.value)}
             rows={2}
-            placeholder="세부 업무 내용 및 후임자를 위한 주의사항을 입력하세요"
+            placeholder={t('c.handover.HandoverTimelineItemCard.5')}
             className="text-xs bg-white border-indigo-200 min-h-[56px]"
           />
         </div>
@@ -124,7 +126,7 @@ export function HandoverTimelineItemCard({
             className="h-7 px-2.5 text-xs bg-white border-slate-200 text-slate-600 gap-1"
           >
             <X className="w-3 h-3" />
-            <span>취소</span>
+            <span>{t('cancel')}</span>
           </Button>
           <Button
             type="button"
@@ -137,7 +139,7 @@ export function HandoverTimelineItemCard({
             className="h-7 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
           >
             <Check className="w-3 h-3" />
-            <span>저장</span>
+            <span>{t('save')}</span>
           </Button>
         </div>
       </div>
@@ -200,10 +202,10 @@ export function HandoverTimelineItemCard({
             size="sm"
             onClick={() => window.open(item.folderUrl, '_blank')}
             className="h-7 text-[11px] text-indigo-700 border-indigo-200 hover:bg-indigo-50 font-bold px-2 gap-1"
-            title="관련 폴더/문서 열기"
+            title={t('c.handover.HandoverTimelineItemCard.6')}
           >
             <ExternalLink className="w-3 h-3" />
-            <span>폴더/문서</span>
+            <span>{t('c.handover.HandoverTimelineItemCard.7')}</span>
           </Button>
         )}
 
@@ -218,10 +220,10 @@ export function HandoverTimelineItemCard({
                 'text-slate-600 hover:text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50 font-semibold gap-1 shrink-0',
                 compact ? 'h-6 px-1.5 text-[10px]' : 'h-7 px-2 text-[11px]'
               )}
-              title="항목 수정"
+              title={t('c.handover.HandoverTimelineItemCard.8')}
             >
               <Pencil className="w-3 h-3" />
-              <span>수정</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}</span>
             </Button>
             <Button
               type="button"
@@ -232,7 +234,7 @@ export function HandoverTimelineItemCard({
                 'p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0',
                 compact ? 'h-6 w-6' : 'h-7 w-7'
               )}
-              title="항목 제거"
+              title={t('c.handover.HandoverTimelineItemCard.9')}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>

@@ -97,6 +97,8 @@ import { BusUnassignConfirmDialog, type BusUnassignTarget } from '@/components/t
 import { onRoutesUpdate } from '@/lib/kisbus/routes';
 import { onBusesUpdate } from '@/lib/kisbus/buses';
 import type { Route, Bus, DayOfWeek } from '@/lib/kisbus/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 // ─── 학급 키 정렬 및 라벨 포맷 헬퍼 ──────────────────────────────────────────
 
@@ -180,14 +182,14 @@ function formatClassLabel(classKey: string): string {
 
   // 유치원 계열인 경우 '학년'을 붙이지 않고 자연스럽게 표시
   if (g.includes('유치') || g.toUpperCase() === 'K') {
-    return c ? `${g} ${c.replace(/반$/, '')}반` : `${g}반`;
+    return c ? i18n.t('ui.kinder_class', { g, cls: c.replace(/반$/, '') }) : i18n.t('ui.kinder_class_only', { g });
   }
 
   // 숫자 학년인 경우
   const gNum = g.replace(/[^0-9]/g, '');
   const cNum = c.replace(/[^0-9]/g, '');
   if (gNum && cNum) {
-    return `${gNum}학년 ${cNum}반`;
+    return i18n.t('ui.class_label', { grade: gNum, cls: cNum });
   }
   if (gNum) {
     return `${gNum}학년 ${c.replace(/반$/, '')}반`;
@@ -196,6 +198,7 @@ function formatClassLabel(classKey: string): string {
 }
 
 export default function TeacherHomeroomApplyPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -248,10 +251,10 @@ export default function TeacherHomeroomApplyPage() {
     try {
       const resizedBase64 = await resizeStudentPhoto(file);
       setEditStudentForm(prev => ({ ...prev, photoUrl: resizedBase64 }));
-      toast({ title: '사진 규격 최적화 완료', description: '가로세로 2cm 규격으로 자동 압축되었습니다.' });
+      toast({ title: t('p.teacher.homeroom.7'), description: t('p.teacher.homeroom.8') });
     } catch (err) {
       console.error(err);
-      toast({ title: '사진 변환 오류', description: '사진 변환 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.teacher.homeroom.9'), description: t('p.teacher.homeroom.10'), variant: 'destructive' });
     }
   };
 
@@ -270,10 +273,10 @@ export default function TeacherHomeroomApplyPage() {
         photoUrl: editStudentForm.photoUrl
       }, { source: 'homeroom' });
       setIsEditDialogOpen(false);
-      toast({ title: '학생 정보 수정 완료', description: '학생 정보가 성공적으로 반영되었습니다.' });
+      toast({ title: t('p.teacher.homeroom.11'), description: t('p.teacher.homeroom.12') });
     } catch (err) {
       console.error(err);
-      toast({ title: '수정 실패', description: '학생 정보 수정 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.parents_apply.AbsenceEditDialog.24'), description: t('p.teacher.homeroom.13'), variant: 'destructive' });
     }
   };
 
@@ -584,14 +587,14 @@ export default function TeacherHomeroomApplyPage() {
 
       if (res.success) {
         toast({
-          title: '출결 반영 완료',
-          description: `${sName} 학생: [${newStatus === 'ATTEND' ? '출석' : newStatus === 'ABSENT' ? '결석' : newStatus === 'EARLY_LEAVE' ? '조퇴' : '개별하교'}] (스쿨버스/방과후 자동 동기화)`,
+          title: t('p.teacher.homeroom.16'),
+          description: `${sName} 학생: [${newStatus === 'ATTEND' ? t('teacher_afterschool.mark_attend') : newStatus === 'ABSENT' ? t('teacher_afterschool.mark_absent') : newStatus === 'EARLY_LEAVE' ? t('p.teacher.duty.85') : t('p.teacher.homeroom.17')}] (스쿨버스/방과후 자동 동기화)`,
         });
       } else {
         toast({
           variant: 'destructive',
-          title: '출결 반영 실패',
-          description: res.error || '저장 중 오류가 발생했습니다.',
+          title: t('p.teacher.homeroom.18'),
+          description: res.error || t('c.batch_document_print_modal.13'),
         });
       }
     } catch (err) {
@@ -679,42 +682,42 @@ export default function TeacherHomeroomApplyPage() {
   // 제출 및 바로 결재 처리
   const handleSubmitAndApprove = async () => {
     if (!user || !profile) {
-      toast({ variant: 'destructive', title: '로그인 필요', description: '교직원 로그인이 필요합니다.' });
+      toast({ variant: 'destructive', title: t('p.teacher.homeroom.19'), description: t('p.teacher.homeroom.20') });
       return;
     }
 
     if (!selectedStudentId || !studentName) {
-      toast({ variant: 'destructive', title: '학생 선택 필요', description: '대리 작성할 학생을 선택해 주세요.' });
+      toast({ variant: 'destructive', title: t('p.teacher.homeroom.21'), description: t('p.teacher.homeroom.22') });
       return;
     }
 
     if (docCategory === 'field-trip') {
       if (!ftStartDate || !ftEndDate) {
-        toast({ variant: 'destructive', title: '기간 입력 필요', description: '체험학습 시작일과 종료일을 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('p.teacher.homeroom.23'), description: t('p.teacher.homeroom.24') });
         return;
       }
       if (!ftDestination.trim()) {
-        toast({ variant: 'destructive', title: '목적지 입력 필요', description: '방문 장소를 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('p.teacher.homeroom.25'), description: t('p.teacher.homeroom.26') });
         return;
       }
     } else {
       if (!absStartDate || !absEndDate) {
-        toast({ variant: 'destructive', title: '기간 입력 필요', description: '결석 시작일과 종료일을 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('p.teacher.homeroom.23'), description: t('p.teacher.homeroom.27') });
         return;
       }
       if (!absReason.trim()) {
-        toast({ variant: 'destructive', title: '사유 입력 필요', description: '결석 사유를 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('p.teacher.homeroom.28'), description: t('c.parents_apply.AbsenceEditDialog.20') });
         return;
       }
     }
 
     if (!applyDate || !/^\d{4}-\d{2}-\d{2}$/.test(applyDate)) {
-      toast({ variant: 'destructive', title: '문서 작성일 입력 필요', description: '하단 문서 작성일을 지정해 주세요.' });
+      toast({ variant: 'destructive', title: t('p.teacher.homeroom.29'), description: t('p.teacher.homeroom.30') });
       document.getElementById('proxy-apply-date')?.focus();
       return;
     }
     if (applyDate > format(new Date(), 'yyyy-MM-dd')) {
-      toast({ variant: 'destructive', title: '문서 작성일 확인', description: '문서 작성일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+      toast({ variant: 'destructive', title: t('p.teacher.homeroom.31'), description: t('p.teacher.homeroom.32') });
       document.getElementById('proxy-apply-date')?.focus();
       return;
     }
@@ -722,8 +725,8 @@ export default function TeacherHomeroomApplyPage() {
     if (!parentName?.trim() || parentName.trim() === `${studentName} 학부모`) {
       toast({
         variant: 'destructive',
-        title: '학부모 성명 입력 필요',
-        description: '학부모 성명이 등록되어 있지 않습니다. 하단 법적 신청인(보호자) 칸에 실제 학부모 성명을 입력해 주세요.'
+        title: t('p.teacher.homeroom.33'),
+        description: t('p.teacher.homeroom.34')
       });
       return;
     }
@@ -731,8 +734,8 @@ export default function TeacherHomeroomApplyPage() {
     if (!profile.signature) {
       toast({ 
         variant: 'destructive', 
-        title: '서명 필요', 
-        description: '교사 서명이 등록되어 있지 않습니다. 프로필에서 서명을 먼저 등록해 주세요.' 
+        title: t('p.teacher.homeroom.35'), 
+        description: t('p.teacher.homeroom.36') 
       });
       return;
     }
@@ -844,7 +847,7 @@ export default function TeacherHomeroomApplyPage() {
       } as any, user.uid, profile);
 
       if (!createRes.success || !createRes.docId) {
-        throw new Error(createRes.error || '문서 생성에 실패했습니다.');
+        throw new Error(createRes.error || t('p.teacher.homeroom.43'));
       }
 
       const docId = createRes.docId;
@@ -863,7 +866,7 @@ export default function TeacherHomeroomApplyPage() {
 
       const approveRes = await approveDocument(docId, profile, updateData, applyDate);
       if (!approveRes.success) {
-        throw new Error(approveRes.error || '담임 서명 처리에 실패했습니다.');
+        throw new Error(approveRes.error || t('p.teacher.homeroom.44'));
       }
 
       // 3. 출석부(homeroom_daily_attendance) 및 스쿨버스/방과후에 즉시 결석 자동 반영 (전체 신청 기간)
@@ -878,8 +881,8 @@ export default function TeacherHomeroomApplyPage() {
       }
 
       toast({
-        title: '작성 및 결재 완료!',
-        description: `${studentName} 학생의 신청서가 성공적으로 작성되었으며, 담임 서명이 완료되어 다음 결재자에게 상신되었습니다.`
+        title: t('p.teacher.homeroom.46'),
+        description: t('p.teacher.homeroom.47', { studentName })
       });
 
       // 문서 상세 보기로 이동
@@ -888,8 +891,8 @@ export default function TeacherHomeroomApplyPage() {
       console.error('대리 작성 오류:', err);
       toast({
         variant: 'destructive',
-        title: '대리 작성 실패',
-        description: err.message || '처리 중 오류가 발생했습니다.'
+        title: t('p.teacher.homeroom.48'),
+        description: err.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsSubmitting(false);
@@ -898,7 +901,7 @@ export default function TeacherHomeroomApplyPage() {
 
   if (loading) {
     return (
-      <MainLayout title="담임 업무 관리소">
+      <MainLayout title={t('p.teacher.homeroom.49')}>
         <div className="flex h-[50vh] items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -909,13 +912,12 @@ export default function TeacherHomeroomApplyPage() {
   // 학급 담임, 학생출결 담당자, 시스템 설정 담당자가 아닌 경우 접근 차단 안내
   if (availableClassKeys.length === 0 && !homeroomPermissions.canAccess) {
     return (
-      <MainLayout title="담임 업무 관리소">
+      <MainLayout title={t('p.teacher.homeroom.49')}>
         <div className="max-w-xl mx-auto my-12 p-6 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-3">
           <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
-          <h2 className="text-lg font-bold text-amber-900">담임 및 출결 관리 권한이 없습니다</h2>
+          <h2 className="text-lg font-bold text-amber-900">{t('p.teacher.homeroom.50')}</h2>
           <p className="text-xs text-amber-700 leading-relaxed">
-            현재 로그인하신 계정({user?.email})은 학급 담임, 학생출결 담당자, 또는 시스템 설정 담당자로 등록되어 있지 않습니다.
-            조직도 설정을 확인하시거나 관리자에게 문의해 주세요.
+            {t('p.teacher.homeroom.51', { email: user?.email })}
           </p>
         </div>
       </MainLayout>
@@ -926,14 +928,14 @@ export default function TeacherHomeroomApplyPage() {
     <MainLayout 
       title={
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-bold text-slate-800 dark:text-slate-100 truncate">담임 업무</span>
+          <span className="font-bold text-slate-800 dark:text-slate-100 truncate">{t('p.teacher.homeroom.52')}</span>
           {canAccessAllClasses ? (
             <Badge variant="secondary" className="bg-amber-100 text-amber-900 border-amber-200 text-[10px] font-bold px-1.5 py-0.2 shrink-0">
-              전교 권한
+              {t('p.teacher.homeroom.53')}
             </Badge>
           ) : homeroomPermissions.isHomeroomTeacher ? (
             <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 text-[10px] font-semibold px-1.5 py-0.2 shrink-0">
-              학급 담임
+              {t('p.teacher.homeroom.54')}
             </Badge>
           ) : null}
           {selectedClassKey && (
@@ -957,24 +959,24 @@ export default function TeacherHomeroomApplyPage() {
           <TabsList className="grid grid-cols-5 w-full bg-slate-100 p-1 rounded-xl gap-0.5 sm:gap-1 h-auto shadow-2xs">
             <TabsTrigger value="student-info" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold data-[state=active]:shadow-xs">
               <Users className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">출석부</span>
+              <span className="truncate">{t('teacher_afterschool.tab_attendance')}</span>
               <span className="hidden sm:inline text-[11px] opacity-75">({classStudents.length})</span>
             </TabsTrigger>
             <TabsTrigger value="proxy" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold data-[state=active]:shadow-xs">
               <FileText className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">대리작성</span>
+              <span className="truncate">{t('p.teacher.homeroom.55')}</span>
             </TabsTrigger>
             <TabsTrigger value="class-management" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold data-[state=active]:shadow-xs">
               <Edit3 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">학급관리</span>
+              <span className="truncate">{t('p.teacher.homeroom.56')}</span>
             </TabsTrigger>
             <TabsTrigger value="grade-materials" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold data-[state=active]:shadow-xs">
               <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">학년자료</span>
+              <span className="truncate">{t('p.teacher.homeroom.57')}</span>
             </TabsTrigger>
             <TabsTrigger value="consultation" className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-0.5 sm:px-2 text-[10px] sm:text-xs font-bold text-indigo-900 data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs">
               <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">학부모소통</span>
+              <span className="truncate">{t('p.teacher.homeroom.58')}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -985,7 +987,7 @@ export default function TeacherHomeroomApplyPage() {
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Users className="w-4 h-4 text-indigo-600 shrink-0" />
                   <span className="text-sm sm:text-base font-bold text-slate-800 truncate">
-                    {selectedClassKey ? `${formatClassLabel(selectedClassKey)} 출석부` : '출석부'} ({classStudents.length}명)
+                    {selectedClassKey ? t('p.teacher.homeroom.60', { v: formatClassLabel(selectedClassKey) }) : t('teacher_afterschool.tab_attendance')} {' '}{t('p.teacher.homeroom.59', { length: classStudents.length })}
                   </span>
                 </div>
 
@@ -1027,7 +1029,7 @@ export default function TeacherHomeroomApplyPage() {
                     className="h-7 text-xs px-2 font-bold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs cursor-pointer"
                   >
                     <Camera className="w-3 h-3 mr-1" />
-                    <span>사진 등록</span>
+                    <span>{t('p.teacher.homeroom.61')}</span>
                   </Button>
                 </div>
               </div>
@@ -1038,7 +1040,7 @@ export default function TeacherHomeroomApplyPage() {
                   <Search className="w-3 h-3 absolute left-2.5 top-2 text-slate-400" />
                   <Input
                     type="search"
-                    placeholder="우리 반 학생 검색 (이름, 번호)..."
+                    placeholder={t('p.teacher.homeroom.62')}
                     value={studentSearchQuery}
                     onChange={(e) => setStudentSearchQuery(e.target.value)}
                     className="h-7 pl-7 text-xs bg-slate-50/70 border-slate-200 rounded-lg focus-visible:bg-white"
@@ -1057,9 +1059,9 @@ export default function TeacherHomeroomApplyPage() {
                           className="px-3 py-2 text-xs hover:bg-indigo-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-none"
                         >
                           <span className="font-bold text-slate-800">
-                            {st.studentNum ? `${st.studentNum}번 ` : ''}{st.name}
+                            {st.studentNum ? t('p.teacher.homeroom.63', { studentNum: st.studentNum }) : ''}{st.name}
                           </span>
-                          <span className="text-[11px] text-indigo-600 font-medium">위치로 이동</span>
+                          <span className="text-[11px] text-indigo-600 font-medium">{t('p.teacher.homeroom.64')}</span>
                         </div>
                       );
                     })}
@@ -1078,12 +1080,12 @@ export default function TeacherHomeroomApplyPage() {
                   {/* 학급 선택 */}
                   <Select value={selectedClassKey} onValueChange={(val) => { setSelectedClassKey(val); setSelectedStudentId(''); }}>
                     <SelectTrigger className="h-8 sm:h-9 text-xs font-bold bg-white px-2 truncate">
-                      <SelectValue placeholder="학급 선택" />
+                      <SelectValue placeholder={t('p.teacher.homeroom.65')} />
                     </SelectTrigger>
                     <SelectContent>
                       {availableClassKeys.map(key => (
                         <SelectItem key={key} value={key} className="text-xs font-medium">
-                          {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? '(내 학급)' : ''}
+                          {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? t('p.teacher.homeroom.66') : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1092,14 +1094,14 @@ export default function TeacherHomeroomApplyPage() {
                   {/* 학생 선택 */}
                   <Select value={selectedStudentId} onValueChange={handleSelectStudent}>
                     <SelectTrigger className="h-8 sm:h-9 text-xs font-bold bg-white px-2 truncate">
-                      <SelectValue placeholder={classStudents.length === 0 ? "학생 없음" : "학생 선택"} />
+                      <SelectValue placeholder={classStudents.length === 0 ? t('no_students') : t('select_student')} />
                     </SelectTrigger>
                     <SelectContent className="max-h-56">
                       {classStudents.map(st => {
                         const valKey = st.studentId || st.id || st.studentEmail;
                         return (
                           <SelectItem key={valKey} value={valKey} className="text-xs">
-                            {st.studentNum ? `${st.studentNum}번 ` : ''}{st.name}
+                            {st.studentNum ? t('p.teacher.homeroom.63', { studentNum: st.studentNum }) : ''}{st.name}
                           </SelectItem>
                         );
                       })}
@@ -1112,7 +1114,7 @@ export default function TeacherHomeroomApplyPage() {
                   <div className="p-1.5 sm:p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg flex flex-wrap items-center justify-between gap-1 text-xs">
                     <div className="flex items-center gap-1.5">
                       <Badge className="bg-indigo-600 text-white font-bold text-[10px] px-1.5 py-0">
-                        선택됨
+                        {t('p.teacher.homeroom.67')}
                       </Badge>
                       <span className="font-bold text-indigo-950 text-xs">{studentName}</span>
                       <span className="text-indigo-800 text-[11px]">({gradeClassNumber})</span>
@@ -1121,8 +1123,8 @@ export default function TeacherHomeroomApplyPage() {
 
                     {enableCumulative && (
                       <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
-                        <span>체험: <strong className="text-indigo-700 font-bold">{accumulatedFtDays}일</strong></span>
-                        <span>결석: <strong className="text-rose-600 font-bold">{accumulatedAbsDays}일</strong></span>
+                        <span>{t('p.teacher.homeroom.68')}{' '} <strong className="text-indigo-700 font-bold">{t('p.teacher.homeroom.69', { accumulatedFtDays })}</strong></span>
+                        <span>{t('p.teacher.homeroom.70')}{' '} <strong className="text-rose-600 font-bold">{t('p.teacher.homeroom.71', { accumulatedAbsDays })}</strong></span>
                       </div>
                     )}
                   </div>
@@ -1134,11 +1136,11 @@ export default function TeacherHomeroomApplyPage() {
                 <TabsList className="grid grid-cols-2 w-full bg-slate-100 p-1 rounded-xl h-auto shadow-2xs">
                   <TabsTrigger value="field-trip" className="text-xs font-bold py-1.5 gap-1.5 data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-xs">
                     <Backpack className="w-3.5 h-3.5" />
-                    <span>교외체험학습 신청서</span>
+                    <span>{t('parents.apply.tab_fieldtrip')}</span>
                   </TabsTrigger>
                   <TabsTrigger value="absence" className="text-xs font-bold py-1.5 gap-1.5 data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-xs">
                     <CalendarOff className="w-3.5 h-3.5" />
-                    <span>결석계</span>
+                    <span>{t('parents.apply.tab_absence')}</span>
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -1225,19 +1227,19 @@ export default function TeacherHomeroomApplyPage() {
             <div className="flex items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-xs">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-[10px] sm:text-xs shrink-0">
-                  학급 선택
+                  {t('p.teacher.homeroom.65')}
                 </Badge>
-                <span className="hidden sm:inline text-xs text-slate-500">교실 관리(알림장, 숙제, 관찰)할 학급을 선택하세요.</span>
+                <span className="hidden sm:inline text-xs text-slate-500">{t('p.teacher.homeroom.72')}</span>
               </div>
               <div className="w-36 sm:w-48 shrink-0">
                 <Select value={selectedClassKey} onValueChange={(val) => { setSelectedClassKey(val); setSelectedStudentId(''); }}>
                   <SelectTrigger className="h-8 text-xs font-semibold bg-white">
-                    <SelectValue placeholder="학급 선택" />
+                    <SelectValue placeholder={t('p.teacher.homeroom.65')} />
                   </SelectTrigger>
                   <SelectContent className="max-h-64">
                     {availableClassKeys.map(key => (
                       <SelectItem key={key} value={key} className="text-xs font-medium">
-                        {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? '(내 학급)' : ''}
+                        {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? t('p.teacher.homeroom.66') : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1248,7 +1250,7 @@ export default function TeacherHomeroomApplyPage() {
 
           <ClassManagementTab
             classKey={classDataKey}
-            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : '우리 반'}
+            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : t('p.teacher.homeroom.73')}
             students={classStudents}
             userEmail={user?.email || undefined}
           />
@@ -1258,7 +1260,7 @@ export default function TeacherHomeroomApplyPage() {
         <TabsContent value="grade-materials" className="data-[state=active]:flex data-[state=active]:flex-col data-[state=inactive]:hidden m-0 space-y-3 p-0.5">
           <GradeMaterialsTab
             classKey={selectedClassKey}
-            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : '우리 반'}
+            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : t('p.teacher.homeroom.73')}
             userEmail={user?.email || undefined}
           />
         </TabsContent>
@@ -1270,19 +1272,19 @@ export default function TeacherHomeroomApplyPage() {
             <div className="flex items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-xs">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-bold text-[10px] sm:text-xs shrink-0">
-                  학급 선택
+                  {t('p.teacher.homeroom.65')}
                 </Badge>
-                <span className="hidden sm:inline text-xs text-slate-500">학부모 소통을 관리할 학급을 선택하세요.</span>
+                <span className="hidden sm:inline text-xs text-slate-500">{t('p.teacher.homeroom.74')}</span>
               </div>
               <div className="w-36 sm:w-48 shrink-0">
                 <Select value={selectedClassKey} onValueChange={(val) => { setSelectedClassKey(val); setSelectedStudentId(''); }}>
                   <SelectTrigger className="h-8 text-xs font-semibold bg-white">
-                    <SelectValue placeholder="학급 선택" />
+                    <SelectValue placeholder={t('p.teacher.homeroom.65')} />
                   </SelectTrigger>
                   <SelectContent>
                     {availableClassKeys.map(key => (
                       <SelectItem key={key} value={key} className="text-xs font-medium">
-                        {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? '(내 학급)' : ''}
+                        {formatClassLabel(key)} {myHomeroomKeys.includes(key) ? t('p.teacher.homeroom.66') : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1293,7 +1295,7 @@ export default function TeacherHomeroomApplyPage() {
 
           <ParentCommunicationTab
             classKey={classDataKey}
-            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : '우리 반'}
+            classLabel={selectedClassKey ? formatClassLabel(selectedClassKey) : t('p.teacher.homeroom.73')}
             students={classStudents}
             userEmail={user?.email || undefined}
             initialRole="TEACHER"

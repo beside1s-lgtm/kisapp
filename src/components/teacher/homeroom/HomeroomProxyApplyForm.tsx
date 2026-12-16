@@ -26,6 +26,7 @@ import { openFileInNewTab } from '@/lib/utils';
  * 이 컴포넌트는 순수하게 마크업만 담당한다 (동작 변경 없음).
  */
 import type { Attachment } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface HomeroomProxyApplyFormProps {
   docCategory: 'field-trip' | 'absence';
@@ -138,6 +139,7 @@ export function HomeroomProxyApplyForm({
   teacherConfirmationContent = '결석 사유와 동일함을 확인합니다.',
   setTeacherConfirmationContent,
 }: HomeroomProxyApplyFormProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 작성일은 오늘 이후(미래)로 지정할 수 없음
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -155,7 +157,7 @@ export function HomeroomProxyApplyForm({
 
     const availableSlots = 5 - currentAttachments.length;
     if (availableSlots <= 0) {
-      alert('첨부파일은 최대 5개까지만 등록할 수 있습니다.');
+      alert(t('c.parents_apply.AbsenceEditDialog.12'));
       return;
     }
 
@@ -175,7 +177,7 @@ export function HomeroomProxyApplyForm({
         onCertificateChange(merged[0].data, merged[0].name);
       }
     } catch (err: any) {
-      alert(err.message || '파일 처리에 실패했습니다.');
+      alert(err.message || t('p.parents.history.4'));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -205,39 +207,39 @@ export function HomeroomProxyApplyForm({
               {/* 시작일, 종료일 & 수업일수 뱃지 인라인 헤더 */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[11px] sm:text-xs font-bold text-slate-700">신청 기간 및 수업일수 <span className="text-red-500">*</span></Label>
+                  <Label className="text-[11px] sm:text-xs font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomProxyApplyForm.2')}{' '} <span className="text-red-500">*</span></Label>
                   <Badge variant="outline" className="bg-indigo-50/80 border-indigo-200 text-indigo-700 text-[10px] font-bold px-1.5 py-0">
-                    수업 {ftTotalDays}일간 (공휴일/주말 제외)
+                    {t('c.teacher.homeroom.HomeroomProxyApplyForm.3', { ftTotalDays })}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  <DatePickerInput value={ftStartDate} onChange={setFtStartDate} placeholder="시작일 (YYYY-MM-DD)" title="신청 시작일" />
-                  <DatePickerInput value={ftEndDate} onChange={setFtEndDate} placeholder="종료일 (YYYY-MM-DD)" title="신청 종료일" />
+                  <DatePickerInput value={ftStartDate} onChange={setFtStartDate} placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.4')} title={t('c.teacher.homeroom.HomeroomProxyApplyForm.5')} />
+                  <DatePickerInput value={ftEndDate} onChange={setFtEndDate} placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.6')} title={t('c.teacher.homeroom.HomeroomProxyApplyForm.7')} />
                 </div>
               </div>
 
               {/* 학습 형태, 장소, 보호자, 관계 4개 입력칸 1줄 배치 */}
               <div className="grid grid-cols-4 gap-1 sm:gap-2">
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">학습 형태</Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">{t('parents.apply.trip_type')}</Label>
                   <Select value={ftType} onValueChange={setFtType}>
                     <SelectTrigger className="h-7 sm:h-8 text-[11px] sm:text-xs bg-white px-1 sm:px-2 truncate">
-                      <SelectValue placeholder="형태" />
+                      <SelectValue placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.8')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="가족동반여행" className="text-xs">가족동반여행</SelectItem>
-                      <SelectItem value="친인척 방문" className="text-xs">친인척 방문</SelectItem>
-                      <SelectItem value="답사·견학 활동" className="text-xs">답사·견학 활동</SelectItem>
-                      <SelectItem value="체험활동" className="text-xs">체험활동</SelectItem>
-                      <SelectItem value="기타" className="text-xs">기타</SelectItem>
+                      <SelectItem value="가족동반여행" className="text-xs">{t('parents.apply.trip_type_family')}</SelectItem>
+                      <SelectItem value="친인척 방문" className="text-xs">{t('parents.apply.trip_type_relatives')}</SelectItem>
+                      <SelectItem value="답사·견학 활동" className="text-xs">{t('c.teacher.homeroom.HomeroomProxyApplyForm.9')}</SelectItem>
+                      <SelectItem value="체험활동" className="text-xs">{t('c.teacher.homeroom.HomeroomProxyApplyForm.10')}</SelectItem>
+                      <SelectItem value="기타" className="text-xs">{t('ui.abroad_cat.기타')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">장소 <span className="text-red-500">*</span></Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.11')}{' '} <span className="text-red-500">*</span></Label>
                   <Input
-                    placeholder="다낭, 서울 등"
+                    placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.12')}
                     value={ftDestination}
                     onChange={(e) => setFtDestination(e.target.value)}
                     className="h-7 sm:h-8 text-[11px] sm:text-xs bg-white px-1.5"
@@ -245,9 +247,9 @@ export function HomeroomProxyApplyForm({
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">보호자</Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.13')}</Label>
                   <Input
-                    placeholder="성명"
+                    placeholder={t('c.profile_modal.17')}
                     value={ftCompanionName}
                     onChange={(e) => setFtCompanionName(e.target.value)}
                     className="h-7 sm:h-8 text-[11px] sm:text-xs bg-white px-1.5"
@@ -255,9 +257,9 @@ export function HomeroomProxyApplyForm({
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">관계</Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold truncate block text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.14')}</Label>
                   <Input
-                    placeholder="부, 모"
+                    placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.15')}
                     value={ftCompanionRelation}
                     onChange={(e) => setFtCompanionRelation(e.target.value)}
                     className="h-7 sm:h-8 text-[11px] sm:text-xs bg-white px-1.5"
@@ -267,9 +269,9 @@ export function HomeroomProxyApplyForm({
 
               {/* 목적 */}
               <div className="space-y-0.5">
-                <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">체험학습 목적</Label>
+                <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.16')}</Label>
                 <Input
-                  placeholder="예: 현지 문화 탐방 및 가족 유대 강화"
+                  placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.17')}
                   value={ftPurpose}
                   onChange={(e) => setFtPurpose(e.target.value)}
                   className="h-7 sm:h-8 text-xs bg-white px-2"
@@ -278,9 +280,9 @@ export function HomeroomProxyApplyForm({
 
               {/* 구체적 계획 */}
               <div className="space-y-0.5 flex-1 flex flex-col min-h-0">
-                <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">구체적 계획</Label>
+                <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.18')}</Label>
                 <Textarea
-                  placeholder="예: 1일차 유적지 탐방, 2일차 자연 생태 체험 등"
+                  placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.19')}
                   value={ftDetailedPlan}
                   onChange={(e) => setFtDetailedPlan(e.target.value)}
                   rows={2}
@@ -296,45 +298,45 @@ export function HomeroomProxyApplyForm({
               {/* 시작일, 종료일 & 결석일수 뱃지 인라인 헤더 */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[11px] sm:text-xs font-bold text-slate-700">결석 기간 및 일수 <span className="text-red-500">*</span></Label>
+                  <Label className="text-[11px] sm:text-xs font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomProxyApplyForm.20')}{' '} <span className="text-red-500">*</span></Label>
                   <Badge variant="outline" className="bg-rose-50/80 border-rose-200 text-rose-600 text-[10px] font-bold px-1.5 py-0">
-                    결석 {absTotalDays}일간 (공휴일/주말 제외)
+                    {t('c.teacher.homeroom.HomeroomProxyApplyForm.21', { absTotalDays })}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  <DatePickerInput value={absStartDate} onChange={setAbsStartDate} placeholder="시작일 (YYYY-MM-DD)" title="결석 시작일" />
-                  <DatePickerInput value={absEndDate} onChange={setAbsEndDate} placeholder="종료일 (YYYY-MM-DD)" title="결석 종료일" />
+                  <DatePickerInput value={absStartDate} onChange={setAbsStartDate} placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.4')} title={t('c.teacher.homeroom.HomeroomProxyApplyForm.22')} />
+                  <DatePickerInput value={absEndDate} onChange={setAbsEndDate} placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.6')} title={t('c.teacher.homeroom.HomeroomProxyApplyForm.23')} />
                 </div>
               </div>
 
               {/* 결석 종류, 담임 확인 방법 한 줄 나란히 배치 */}
               <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">결석 종류</Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">{t('parents.apply.absence_type')}</Label>
                   <Select value={absType} onValueChange={(val) => setAbsType(val as any)}>
                     <SelectTrigger className="h-7 sm:h-8 text-xs bg-white px-2">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="병결" className="text-xs">병결</SelectItem>
-                      <SelectItem value="미인정" className="text-xs">미인정</SelectItem>
-                      <SelectItem value="기타" className="text-xs">기타</SelectItem>
-                      <SelectItem value="출석인정" className="text-xs">출석인정</SelectItem>
+                      <SelectItem value="병결" className="text-xs">{t('ui.absence_type.병결')}</SelectItem>
+                      <SelectItem value="미인정" className="text-xs">{t('c.document_view.90')}</SelectItem>
+                      <SelectItem value="기타" className="text-xs">{t('ui.abroad_cat.기타')}</SelectItem>
+                      <SelectItem value="출석인정" className="text-xs">{t('c.document_view.91')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">담임 확인 방법</Label>
+                  <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">{t('c.teacher.homeroom.HomeroomProxyApplyForm.24')}</Label>
                   <Select value={teacherConfirmMethod} onValueChange={(val) => setTeacherConfirmMethod(val as any)}>
                     <SelectTrigger className="h-7 sm:h-8 text-xs bg-white px-2">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="전화/문자" className="text-xs">전화/문자</SelectItem>
-                      <SelectItem value="학부모 내교" className="text-xs">학부모 내교</SelectItem>
-                      <SelectItem value="가정방문" className="text-xs">가정방문</SelectItem>
-                      <SelectItem value="기타" className="text-xs">기타</SelectItem>
+                      <SelectItem value="전화/문자" className="text-xs">{t('c.document_view.1')}</SelectItem>
+                      <SelectItem value="학부모 내교" className="text-xs">{t('c.document_view.93')}</SelectItem>
+                      <SelectItem value="가정방문" className="text-xs">{t('c.document_view.94')}</SelectItem>
+                      <SelectItem value="기타" className="text-xs">{t('ui.abroad_cat.기타')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -343,12 +345,12 @@ export function HomeroomProxyApplyForm({
               {/* 담임 확인 내용 (확인서 2번 항목) */}
               <div className="space-y-0.5">
                 <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">
-                  담임 확인 내용 <span className="text-slate-400 font-normal">(확인서 2번 항목)</span>
+                  {t('c.teacher.homeroom.HomeroomProxyApplyForm.25')}{' '} <span className="text-slate-400 font-normal">{t('c.teacher.homeroom.HomeroomProxyApplyForm.26')}</span>
                 </Label>
                 <Input
                   value={teacherConfirmationContent}
                   onChange={(e) => setTeacherConfirmationContent?.(e.target.value)}
-                  placeholder="확인내용을 입력해 주세요 (예: 결석 사유와 동일함을 확인합니다.)"
+                  placeholder={t('c.document_view.96')}
                   className="h-7 sm:h-8 text-xs bg-white px-2.5"
                 />
               </div>
@@ -356,10 +358,10 @@ export function HomeroomProxyApplyForm({
               {/* 결석 사유 */}
               <div className="space-y-1 flex-1 flex flex-col min-h-0">
                 <Label className="text-[10px] sm:text-[11px] font-bold text-slate-600">
-                  결석 사유 <span className="text-red-500">*</span>
+                  {t('parents.apply.absence_reason')}{' '} <span className="text-red-500">*</span>
                   {absType === '병결' && (
                     <span className="text-[10px] font-normal text-indigo-600 ml-1.5">
-                      (질병 분류 선택 및 병명 검색)
+                      {t('c.teacher.homeroom.HomeroomProxyApplyForm.27')}
                     </span>
                   )}
                 </Label>
@@ -420,7 +422,7 @@ export function HomeroomProxyApplyForm({
                             ) : (
                               <img
                                 src={att.data}
-                                alt={`소견서 사진 ${idx + 1}`}
+                                alt={t('c.parents_apply.MobileFormCard.3', { v: idx + 1 })}
                                 className="w-10 h-10 object-cover rounded border border-slate-300"
                               />
                             )}
@@ -433,12 +435,12 @@ export function HomeroomProxyApplyForm({
                                 <FileImage className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               )}
                               <span className="text-xs font-bold text-slate-800 truncate">
-                                {att.name || `증빙서류_${idx + 1}`}
+                                {att.name || t('c.parents_apply.DesktopAbsenceForm.24', { v: idx + 1 })}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[10px] text-emerald-600 font-medium">
-                                {isPdf ? 'PDF 첨부 완료' : '사진 첨부 완료'}
+                                {isPdf ? t('c.teacher.homeroom.HomeroomProxyApplyForm.28') : t('c.teacher.homeroom.HomeroomProxyApplyForm.29')}
                               </span>
                               <button
                                 type="button"
@@ -446,7 +448,7 @@ export function HomeroomProxyApplyForm({
                                 className="text-[10px] text-blue-600 hover:underline font-semibold inline-flex items-center gap-0.5"
                               >
                                 <ExternalLink className="w-2.5 h-2.5" />
-                                새 탭 열기
+                                {t('c.parents_apply.DesktopAbsenceForm.25')}
                               </button>
                             </div>
                           </div>
@@ -456,7 +458,7 @@ export function HomeroomProxyApplyForm({
                             size="sm"
                             onClick={() => handleRemoveAttachment(idx)}
                             className="h-6 w-6 p-0 text-slate-400 hover:text-rose-600 shrink-0"
-                            title="삭제"
+                            title={t('delete')}
                           >
                             <X className="w-3.5 h-3.5" />
                           </Button>
@@ -472,14 +474,14 @@ export function HomeroomProxyApplyForm({
                         className="w-full h-7 text-xs font-bold border-dashed border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100 flex items-center justify-center gap-1"
                       >
                         <Camera className="w-3.5 h-3.5" />
-                        증빙서류 추가 첨부 (+{5 - currentAttachments.length})
+                        {t('c.parents_apply.MobileFormCard.5', { v: 5 - currentAttachments.length })}
                       </Button>
                     )}
                   </div>
                 ) : (
                   <div className="flex items-center justify-between gap-2 bg-slate-50/70 p-2 rounded-lg border border-dashed border-slate-300">
                     <span className="text-[11px] text-slate-500 leading-snug">
-                      {getAbsenceGuidance(absType).evidenceHint} (최대 5개)
+                      {t('c.teacher.homeroom.HomeroomProxyApplyForm.30', { evidenceHint: getAbsenceGuidance(absType).evidenceHint })}
                     </span>
                     <Button
                       type="button"
@@ -489,7 +491,7 @@ export function HomeroomProxyApplyForm({
                       className="h-7 text-xs gap-1 font-semibold shrink-0"
                     >
                       <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                      파일 첨부
+                      {t('c.teacher.homeroom.HomeroomProxyApplyForm.31')}
                     </Button>
                   </div>
                 )}
@@ -507,7 +509,7 @@ export function HomeroomProxyApplyForm({
           {setApplyDate && (
             <div className="flex items-center gap-1.5 flex-wrap">
               <label htmlFor="proxy-apply-date" className="font-bold text-[11px] text-amber-950 whitespace-nowrap">
-                문서 작성일 <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(필수)</span>:
+                {t('c.document_view.83')}{' '} <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">{t('c.document_view.84')}</span>:
               </label>
               <Input
                 id="proxy-apply-date"
@@ -519,32 +521,32 @@ export function HomeroomProxyApplyForm({
                 className={`h-7 w-36 bg-white text-xs font-bold text-blue-900 px-2 ${applyDate ? 'border-blue-200' : 'border-destructive'}`}
               />
               <span className="text-[11px] text-amber-800 font-medium break-keep">
-                {docCategory === 'absence' ? '(결석계·확인서에 기재되는 날짜)' : '(신청서에 기재되는 날짜)'}
+                {docCategory === 'absence' ? t('c.teacher.homeroom.HomeroomProxyApplyForm.32') : t('c.teacher.homeroom.HomeroomProxyApplyForm.33')}
               </span>
             </div>
           )}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-bold text-[11px] text-amber-950">법적 신청인(보호자) <span className="text-red-500">*</span>:</span>
+            <span className="font-bold text-[11px] text-amber-950">{t('c.teacher.homeroom.HomeroomProxyApplyForm.34')}{' '} <span className="text-red-500">*</span>:</span>
             <Input
               value={parentName}
               onChange={(e) => setParentName?.(e.target.value)}
-              placeholder="학부모 성명 직접 입력"
+              placeholder={t('c.teacher.homeroom.HomeroomProxyApplyForm.35')}
               className="h-7 w-36 bg-white border-blue-200 text-xs font-bold text-blue-900 px-2"
             />
             <span className="text-[11px] text-amber-800 font-medium">
-              {parentSignature ? '(등록된 학부모 서명 날인)' : '(입력한 학부모 성명 도장(인) 생성 날인)'}
+              {parentSignature ? t('c.teacher.homeroom.HomeroomProxyApplyForm.36') : t('c.teacher.homeroom.HomeroomProxyApplyForm.37')}
             </span>
           </div>
         </div>
         <span className="text-[10px] text-amber-700 font-normal">
-          ※ 신청서·결석계에는 담임 교사가 아닌 실제 학부모 성명과 서명만 기재됩니다.
+          {t('c.teacher.homeroom.HomeroomProxyApplyForm.38')}
         </span>
       </div>
 
       {/* 제출 액션 버튼 */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 pt-1 shrink-0">
         <p className="text-[10px] text-muted-foreground hidden sm:block">
-          * '작성 및 담임 결재 완료' 시 학부모 명의로 문서가 등록되며, 담임 결재가 즉시 처리됩니다.
+          {t('c.teacher.homeroom.HomeroomProxyApplyForm.39')}
         </p>
         <Button
           size="default"
@@ -555,12 +557,12 @@ export function HomeroomProxyApplyForm({
           {isSubmitting ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              처리 중...
+              {t('processing')}
             </>
           ) : (
             <>
               <CheckCircle2 className="w-3.5 h-3.5" />
-              작성 및 담임 결재 완료
+              {t('c.teacher.homeroom.HomeroomProxyApplyForm.40')}
               <ArrowRight className="w-3.5 h-3.5" />
             </>
           )}

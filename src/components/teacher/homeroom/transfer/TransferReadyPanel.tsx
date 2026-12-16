@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { sendTransferReadyReport } from '@/lib/services/transferChecklistService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface Props {
   student: MasterStudent;
@@ -29,6 +30,7 @@ const formatSentAt = (v: any): string => {
  * 보낸 뒤 항목을 해제하면 표시가 지워지고 다시 보내야 한다.
  */
 export function TransferReadyPanel({ student, masterId, readyProgress, busy, userEmail }: Props) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
   const sentAt = student.transferReadyAt ? formatSentAt(student.transferReadyAt) : '';
@@ -41,15 +43,15 @@ export function TransferReadyPanel({ student, masterId, readyProgress, busy, use
     try {
       const res = await sendTransferReadyReport(masterId, userEmail);
       if (!res.success) {
-        toast({ variant: 'destructive', title: '준비 완료 보내기 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.teacher.homeroom.transfer.TransferReadyPanel.1'), description: res.error });
         return;
       }
       toast({
-        title: '준비 완료를 보냈습니다',
+        title: t('c.teacher.homeroom.transfer.TransferReadyPanel.2'),
         description:
           res.notified > 0
-            ? `학적 담당자 ${res.notified}명에게 알렸습니다. 담당자가 서류를 확인하고 [전학 처리]합니다.`
-            : '준비 완료는 기록했지만 메신저를 보내지 못했습니다. 학적 담당자에게 직접 알려 주세요.',
+            ? t('c.teacher.homeroom.transfer.TransferReadyPanel.3', { notified: res.notified })
+            : t('c.teacher.homeroom.transfer.TransferReadyPanel.4'),
       });
     } finally {
       setSending(false);
@@ -70,21 +72,21 @@ export function TransferReadyPanel({ student, masterId, readyProgress, busy, use
         <p className="flex items-start gap-1.5 text-sm font-bold text-emerald-800 break-keep">
           <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
           <span>
-            학적 담당자에게 준비 완료를 보냈습니다.
+            {t('c.teacher.homeroom.transfer.TransferReadyPanel.5')}
             <span className="block text-[11px] font-medium text-emerald-700">
               {sentAt}
-              {student.transferReadyByName ? ` · ${student.transferReadyByName}` : ''} — 담당자가 서류를 확인한 뒤 [전학 처리]합니다.
+              {student.transferReadyByName ? ` · ${student.transferReadyByName}` : ''} {' '}{t('c.teacher.homeroom.transfer.TransferReadyPanel.6')}
             </span>
           </span>
         </p>
       ) : readyProgress.ready ? (
         <p className="text-sm font-bold text-[#2471B2] break-keep">
-          전출 전 할 일을 모두 마쳤습니다. 학적 담당자에게 준비 완료를 보내 주세요.
+          {t('c.teacher.homeroom.transfer.TransferReadyPanel.7')}
         </p>
       ) : (
         <p className="text-xs text-slate-600 break-keep">
-          전출 전 할 일 <b className="text-slate-800">{remaining}개</b>가 남았습니다. 모두 체크하면 학적 담당자에게{' '}
-          <b className="text-slate-800">준비 완료</b>를 보낼 수 있습니다.
+          {t('c.teacher.homeroom.transfer.TransferReadyPanel.8')}{' '} <b className="text-slate-800">{t('c.teacher.homeroom.transfer.TransferReadyPanel.11', { remaining })}</b>{t('c.teacher.homeroom.transfer.TransferReadyPanel.9', { v: ' ' })}
+          <b className="text-slate-800">{t('c.teacher.homeroom.transfer.TransferReadyPanel.12')}</b>{t('c.teacher.homeroom.transfer.TransferReadyPanel.10')}
         </p>
       )}
       {!sent || readyProgress.ready ? (
@@ -97,10 +99,10 @@ export function TransferReadyPanel({ student, masterId, readyProgress, busy, use
         >
           {sending ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}
           {sending
-            ? '보내는 중…'
+            ? t('c.teacher.homeroom.seating.TransferRequestDialog.20')
             : sent
-              ? '준비 완료 다시 보내기'
-              : `준비 완료 보내기 (${readyProgress.done}/${readyProgress.total})`}
+              ? t('c.teacher.homeroom.transfer.TransferReadyPanel.13')
+              : t('c.teacher.homeroom.transfer.TransferReadyPanel.14', { done: readyProgress.done, total: readyProgress.total })}
         </Button>
       ) : null}
     </div>

@@ -23,6 +23,8 @@ import { useToast } from '@/hooks/use-toast';
 import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { saveDiseaseRecord } from '@/lib/services/healthService';
 import { STAFF_DEPARTMENTS, StaffDepartment } from '@/components/health/disease-surveillance/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 interface StaffDiseaseFormProps {
   userEmail: string;
@@ -60,6 +62,7 @@ export function StaffDiseaseForm({
   defaultPosition,
   onSubmitted,
 }: StaffDiseaseFormProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const now = new Date();
@@ -111,8 +114,8 @@ export function StaffDiseaseForm({
 
     if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: '파일 크기 초과',
-        description: '사진 용량은 최대 5MB까지 첨부 가능합니다.',
+        title: t('c.teacher.disease.StaffDiseaseForm.17'),
+        description: t('c.teacher.disease.StaffDiseaseForm.18'),
         variant: 'destructive',
       });
       return;
@@ -121,7 +124,7 @@ export function StaffDiseaseForm({
     const reader = new FileReader();
     reader.onload = () => {
       setPhotoBase64(reader.result as string);
-      toast({ title: '소견서/진단서 사진 첨부 완료' });
+      toast({ title: t('c.teacher.disease.StaffDiseaseForm.19') });
     };
     reader.readAsDataURL(file);
   };
@@ -137,7 +140,7 @@ export function StaffDiseaseForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast({ title: '교직원 성명을 입력해주세요.', variant: 'destructive' });
+      toast({ title: t('c.teacher.disease.StaffDiseaseForm.20'), variant: 'destructive' });
       return;
     }
 
@@ -173,8 +176,8 @@ export function StaffDiseaseForm({
       });
 
       toast({
-        title: '건강/질병 신고 접수 완료',
-        description: '보건실 감염병 및 질병현황 대장에 등록되었습니다.',
+        title: t('c.teacher.disease.StaffDiseaseForm.22'),
+        description: t('c.teacher.disease.StaffDiseaseForm.23'),
       });
 
       // 폼 초기화
@@ -186,7 +189,7 @@ export function StaffDiseaseForm({
     } catch (err: any) {
       console.error(err);
       toast({
-        title: '신고 등록 실패',
+        title: t('c.teacher.disease.StaffDiseaseForm.24'),
         description: err.message,
         variant: 'destructive',
       });
@@ -201,14 +204,14 @@ export function StaffDiseaseForm({
         <div className="flex items-center gap-2">
           <Activity className="w-5 h-5 text-purple-600" />
           <CardTitle className="text-base font-bold text-foreground">
-            교직원 건강/질병 신고서 작성
+            {t('c.teacher.disease.StaffDiseaseForm.25')}
           </CardTitle>
           <Badge variant="outline" className="bg-white border-purple-300 text-purple-700 font-bold text-[10px]">
-            보건실 자동 연동
+            {t('c.teacher.disease.StaffDiseaseForm.26')}
           </Badge>
         </div>
         <CardDescription className="text-xs">
-          감염병(독감, 코로나 등) 또는 치료가 필요한 질병이 발생한 경우 직접 신고하여 보건실 대장에 등록하고 병가/출근중지 현황을 공유합니다.
+          {t('c.teacher.disease.StaffDiseaseForm.27')}
         </CardDescription>
       </CardHeader>
 
@@ -218,18 +221,18 @@ export function StaffDiseaseForm({
           <div className="p-3 bg-muted/20 border border-border/60 rounded-xl space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <User className="w-4 h-4 text-purple-600" />
-              신고자(교직원) 인적 정보
+              {t('c.teacher.disease.StaffDiseaseForm.28')}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold text-slate-700">
-                  교직원 성명 <span className="text-rose-500">*</span>
+                  {t('c.teacher.disease.StaffDiseaseForm.29')}{' '} <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  placeholder="예: 김선생"
+                  placeholder={t('c.teacher.disease.StaffDiseaseForm.30')}
                   className="h-8 text-xs bg-white"
                   required
                 />
@@ -237,11 +240,11 @@ export function StaffDiseaseForm({
 
               <div className="space-y-1">
                 <Label className="text-[11px] font-semibold text-slate-700">
-                  소속 부서 <span className="text-rose-500">*</span>
+                  {t('c.teacher.disease.StaffDiseaseForm.31')}{' '} <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={department} onValueChange={(val: StaffDepartment) => setDepartment(val)}>
                   <SelectTrigger className="h-8 text-xs bg-white font-bold">
-                    <SelectValue placeholder="소속 부서 선택" />
+                    <SelectValue placeholder={t('c.teacher.disease.StaffDiseaseForm.32')} />
                   </SelectTrigger>
                   <SelectContent>
                     {STAFF_DEPARTMENTS.map(dept => (
@@ -254,24 +257,24 @@ export function StaffDiseaseForm({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-slate-700">직책/직급</Label>
+                <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.33')}</Label>
                 <Input
                   value={position}
                   onChange={e => setPosition(e.target.value)}
-                  placeholder="예: 교사, 부장, 주무관"
+                  placeholder={t('c.teacher.disease.StaffDiseaseForm.34')}
                   className="h-8 text-xs bg-white"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-slate-700">성별</Label>
+                <Label className="text-[11px] font-semibold text-slate-700">{t('student.gender')}</Label>
                 <Select value={gender} onValueChange={(v: '남' | '여') => setGender(v)}>
                   <SelectTrigger className="h-8 text-xs bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="여">여성</SelectItem>
-                    <SelectItem value="남">남성</SelectItem>
+                    <SelectItem value="여">{t('c.teacher.disease.StaffDiseaseForm.35')}</SelectItem>
+                    <SelectItem value="남">{t('c.teacher.disease.StaffDiseaseForm.36')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -282,7 +285,7 @@ export function StaffDiseaseForm({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold text-slate-800">
-                질병 분류 및 병명 선택 <span className="text-rose-500">*</span>
+                {t('c.teacher.disease.StaffDiseaseForm.37')}{' '} <span className="text-rose-500">*</span>
               </Label>
               <div className="flex items-center gap-1">
                 {['감염병', '단순질병', '식중독'].map(cat => (
@@ -304,7 +307,7 @@ export function StaffDiseaseForm({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {cat}
+                    {t(`ui.disease_cat.${cat}`, { defaultValue: cat })}
                   </button>
                 ))}
               </div>
@@ -335,13 +338,13 @@ export function StaffDiseaseForm({
                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                직접 입력...
+                {t('c.teacher.disease.StaffDiseaseForm.38')}
               </button>
             </div>
 
             {diseaseName === '기타' && (
               <Input
-                placeholder="정확한 질병명을 직접 입력해주세요 (예: 급성 기관지염, 인플루엔자 A형 등)"
+                placeholder={t('c.teacher.disease.StaffDiseaseForm.39')}
                 value={customDiseaseName}
                 onChange={e => setCustomDiseaseName(e.target.value)}
                 className="h-8 text-xs"
@@ -353,7 +356,7 @@ export function StaffDiseaseForm({
           {/* 3. 병가(격리) 기간 & 일수 & 현재 상태 */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">시작(진단)일</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.40')}</Label>
               <Input
                 type="date"
                 value={startDate}
@@ -364,7 +367,7 @@ export function StaffDiseaseForm({
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">종료(예정)일</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.41')}</Label>
               <Input
                 type="date"
                 min={startDate}
@@ -376,7 +379,7 @@ export function StaffDiseaseForm({
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">병가 일수</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.42')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -387,20 +390,20 @@ export function StaffDiseaseForm({
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">현재 상태</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.43')}</Label>
               <Select value={status} onValueChange={(v: any) => setStatus(v)}>
                 <SelectTrigger className="h-8 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="isolated">
-                    <span className="font-bold text-rose-600">출근중지 (격리/치료 중)</span>
+                    <span className="font-bold text-rose-600">{t('c.teacher.disease.StaffDiseaseForm.44')}</span>
                   </SelectItem>
                   <SelectItem value="recovered">
-                    <span className="font-bold text-emerald-600">완치 (출근 완료)</span>
+                    <span className="font-bold text-emerald-600">{t('c.teacher.disease.StaffDiseaseForm.45')}</span>
                   </SelectItem>
                   <SelectItem value="observing">
-                    <span className="font-bold text-amber-600">증상 관찰중</span>
+                    <span className="font-bold text-amber-600">{t('c.teacher.disease.StaffDiseaseForm.46')}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -410,18 +413,18 @@ export function StaffDiseaseForm({
           {/* 4. 증상 요약 & 비고 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">주요 증상 요약</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.47')}</Label>
               <Input
-                placeholder="예: 38.3도 발열, 심한 기침, 오한 등"
+                placeholder={t('c.teacher.disease.StaffDiseaseForm.48')}
                 value={symptoms}
                 onChange={e => setSymptoms(e.target.value)}
                 className="h-8 text-xs"
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px] font-semibold text-slate-700">기타 요청/비고</Label>
+              <Label className="text-[11px] font-semibold text-slate-700">{t('c.teacher.disease.StaffDiseaseForm.49')}</Label>
               <Input
-                placeholder="예: 결강 보강 완료, 비대면 재택 처리 등"
+                placeholder={t('c.teacher.disease.StaffDiseaseForm.50')}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 className="h-8 text-xs"
@@ -434,10 +437,10 @@ export function StaffDiseaseForm({
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-indigo-600" />
-                의사소견서 또는 진단서 사진 첨부 (선택)
+                {t('c.teacher.disease.StaffDiseaseForm.51')}
               </Label>
               <span className="text-[11px] text-slate-500">
-                병원 진료 확인서 사진을 첨부하면 보건실에서 즉시 확인 가능합니다.
+                {t('c.teacher.disease.StaffDiseaseForm.52')}
               </span>
             </div>
 
@@ -453,14 +456,14 @@ export function StaffDiseaseForm({
               <div className="relative inline-block border-2 border-indigo-300 rounded-lg overflow-hidden mt-1 max-w-xs">
                 <img
                   src={photoBase64}
-                  alt="소견서 사진 미리보기"
+                  alt={t('c.teacher.disease.StaffDiseaseForm.53')}
                   className="max-h-40 w-auto object-contain bg-slate-900/5"
                 />
                 <button
                   type="button"
                   onClick={handleRemovePhoto}
                   className="absolute top-1 right-1 p-1 bg-rose-600 text-white rounded-full hover:bg-rose-700 shadow-sm"
-                  title="사진 삭제"
+                  title={t('c.teacher.disease.StaffDiseaseForm.54')}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -474,7 +477,7 @@ export function StaffDiseaseForm({
                 className="h-8 text-xs text-indigo-700 border-indigo-200 bg-white hover:bg-indigo-50"
               >
                 <Camera className="w-3.5 h-3.5 mr-1" />
-                사진 찍기 / 소견서 이미지 파일 첨부
+                {t('c.teacher.disease.StaffDiseaseForm.55')}
               </Button>
             )}
           </div>
@@ -487,7 +490,7 @@ export function StaffDiseaseForm({
             className="h-9 px-5 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
           >
             <Send className="w-3.5 h-3.5 mr-1.5" />
-            {isSubmitting ? '신고서 접수 중...' : '건강/질병 신고서 제출'}
+            {isSubmitting ? t('c.teacher.disease.StaffDiseaseForm.56') : t('c.teacher.disease.StaffDiseaseForm.57')}
           </Button>
         </CardFooter>
       </form>

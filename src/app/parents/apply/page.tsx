@@ -201,7 +201,7 @@ function ApplyForm() {
             setValue('relatedApplyDocId', docData.id);
             setValue('reportTitle', `교외체험학습 결과보고서 (${docData.parentFormData.studentName})`);
           } else {
-            toast({ variant: 'destructive', title: '오류', description: '신청서 정보를 불러오지 못했습니다.' });
+            toast({ variant: 'destructive', title: t('error'), description: t('p.parents.apply.20') });
           }
         } catch (err) {
           console.error(err);
@@ -248,7 +248,7 @@ function ApplyForm() {
             setValue('purpose', data.purpose || '');
             setValue('detailedPlan', data.detailedPlan || '');
           }
-          toast({ title: "문서 복사됨", description: "이전 신청서 내용을 불러왔습니다." });
+          toast({ title: t('c.document_form.46'), description: t('p.parents.apply.21') });
         }
       } catch (e) {
         console.error("Clone load error:", e);
@@ -293,17 +293,17 @@ function ApplyForm() {
       holidays.forEach(h => {
         reasonMap[h.reason] = (reasonMap[h.reason] || 0) + 1;
       });
-      const reasonStr = Object.entries(reasonMap).map(([r, count]) => `${r} ${count}일`).join(', ');
-      parts.push(`학교 휴업일 ${holidays.length}일(${reasonStr})`);
+      const reasonStr = Object.entries(reasonMap).map(([r, count]) => t('p.parents.apply.22', { r, count })).join(', ');
+      parts.push(t('p.parents.apply.23', { length: holidays.length, reasonStr }));
     }
     if (vacations.length > 0) {
-      parts.push(`방학 ${vacations.length}일`);
+      parts.push(t('p.parents.apply.24', { length: vacations.length }));
     }
     if (weekends.length > 0) {
-      parts.push(`주말 ${weekends.length}일`);
+      parts.push(t('p.parents.apply.25', { length: weekends.length }));
     }
 
-    return `※ 신청 기간 중 ${parts.join(', ')} 제외 (실제 출석인정 수업일수: ${watchFieldTripTotalDays}일)`;
+    return t('p.parents.apply.26', { parts: parts.join(', '), watchFieldTripTotalDays });
   }, [fieldTripExcludedDays, watchFieldTripTotalDays]);
 
   // 휴업일 제외 요약 텍스트 (결석계)
@@ -319,17 +319,17 @@ function ApplyForm() {
       holidays.forEach(h => {
         reasonMap[h.reason] = (reasonMap[h.reason] || 0) + 1;
       });
-      const reasonStr = Object.entries(reasonMap).map(([r, count]) => `${r} ${count}일`).join(', ');
-      parts.push(`학교 휴업일 ${holidays.length}일(${reasonStr})`);
+      const reasonStr = Object.entries(reasonMap).map(([r, count]) => t('p.parents.apply.22', { r, count })).join(', ');
+      parts.push(t('p.parents.apply.23', { length: holidays.length, reasonStr }));
     }
     if (vacations.length > 0) {
-      parts.push(`방학 ${vacations.length}일`);
+      parts.push(t('p.parents.apply.24', { length: vacations.length }));
     }
     if (weekends.length > 0) {
-      parts.push(`주말 ${weekends.length}일`);
+      parts.push(t('p.parents.apply.25', { length: weekends.length }));
     }
 
-    return `※ 결석 기간 중 ${parts.join(', ')} 제외 (실제 수업일수: ${watchAbsenceTotalDays}일)`;
+    return t('p.parents.apply.27', { parts: parts.join(', '), watchAbsenceTotalDays });
   }, [absenceExcludedDays, watchAbsenceTotalDays]);
 
   // 3.1. 날짜 변경 시 주말(토, 일) 및 학사일정 휴업일(공휴일, 재량휴업일, 방학)을 제외한 실제 수업일수 자동 계산
@@ -441,10 +441,10 @@ function ApplyForm() {
       }
       return null;
     };
-    const msg = getFirstMsg(fieldErrors) || '필수 입력 항목을 모두 확인해주세요.';
+    const msg = getFirstMsg(fieldErrors) || t('p.parents.apply.28');
     toast({
       variant: 'destructive',
-      title: '입력 항목 확인',
+      title: t('p.parents.apply.29'),
       description: msg,
     });
   };
@@ -465,24 +465,24 @@ function ApplyForm() {
     if (isSingleFieldTripOverLimit) {
       toast({
         variant: 'destructive',
-        title: '신청 불가',
-        description: '교외체험학습은 1회 신청 시 최대 10일(주말 제외)까지만 신청 가능합니다.'
+        title: t('p.parents.apply.30'),
+        description: t('p.parents.apply.31')
       });
       return;
     }
     if (isOverFieldTripLimit) {
       toast({
         variant: 'destructive',
-        title: '신청 불가',
-        description: `연간 교외체험학습 허용 일수(${maxFieldTripDays}일)를 초과하여 신청할 수 없습니다.`
+        title: t('p.parents.apply.30'),
+        description: t('p.parents.apply.32', { maxFieldTripDays })
       });
       return;
     }
     if (isOverAbsenceLimit) {
       toast({
         variant: 'destructive',
-        title: '신청 불가',
-        description: `진급 수료 기준 한도 결석일수(${maxAbsenceDays}일)를 초과하여 신청할 수 없습니다.`
+        title: t('p.parents.apply.30'),
+        description: t('p.parents.apply.33', { maxAbsenceDays })
       });
       return;
     }
@@ -498,7 +498,7 @@ function ApplyForm() {
     if (!user || !profile || !pendingData) return;
     
     if (!profile.parentName) {
-      toast({ variant: 'destructive', title: '설정 오류', description: '설정에서 학부모 이름을 등록해 주세요.' });
+      toast({ variant: 'destructive', title: t('p.parents.apply.34'), description: t('p.parents.apply.35') });
       setShowPinModal(false);
       setShowConfirmModal(false);
       return;
@@ -506,7 +506,7 @@ function ApplyForm() {
     
     const shouldVerifyPin = requirePin && !skipPinCheck;
     if (shouldVerifyPin && pinInput.length !== 4) {
-      toast({ variant: 'destructive', title: '입력 오류', description: 'PIN 4자리를 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.apply.36') });
       return;
     }
 
@@ -522,8 +522,8 @@ function ApplyForm() {
         if (proposedSingle > 10) {
           toast({
             variant: 'destructive',
-            title: '제출 불가',
-            description: '교외체험학습은 1회 신청 시 최대 10일(주말 제외)까지만 신청 가능합니다.'
+            title: t('p.parents.apply.37'),
+            description: t('p.parents.apply.31')
           });
           setIsSubmitting(false);
           setShowPinModal(false);
@@ -538,8 +538,8 @@ function ApplyForm() {
         if (proposedTotal > maxFieldTripDays) {
           toast({
             variant: 'destructive',
-            title: '제출 불가',
-            description: `연간 교외체험학습 허용 일수(${maxFieldTripDays}일)를 초과하여 신청할 수 없습니다. (현재 누적: ${latestFtDays}일, 신청: ${data.tripPeriod.totalDays}일)`
+            title: t('p.parents.apply.37'),
+            description: t('p.parents.apply.x1', { maxFieldTripDays, latestFtDays, totalDays: data.tripPeriod.totalDays })
           });
           setIsSubmitting(false);
           setShowPinModal(false);
@@ -554,8 +554,8 @@ function ApplyForm() {
         if (proposedTotal > maxAbsenceDays) {
           toast({
             variant: 'destructive',
-            title: '제출 불가',
-            description: `진급 수료 기준 한도 결석일수(${maxAbsenceDays}일)를 초과하여 신청할 수 없습니다. (현재 누적: ${latestAbsDays}일, 신청: ${data.absencePeriod.totalDays}일)`
+            title: t('p.parents.apply.37'),
+            description: t('p.parents.apply.x2', { maxAbsenceDays, latestAbsDays, totalDays: data.absencePeriod.totalDays })
           });
           setIsSubmitting(false);
           setShowPinModal(false);
@@ -567,7 +567,7 @@ function ApplyForm() {
       if (shouldVerifyPin) {
         const hashedInput = await hashPIN(pinInput);
         if (profile.hashedPin !== hashedInput) {
-          toast({ variant: 'destructive', title: '인증 실패', description: 'PIN 번호가 일치하지 않습니다.' });
+          toast({ variant: 'destructive', title: t('p.parents.apply.40'), description: t('p.parents.apply.41') });
           setIsSubmitting(false);
           return;
         }
@@ -660,7 +660,7 @@ function ApplyForm() {
       }
 
       if (res && !res.success) {
-        throw new Error(res.error || '제출 중 오류가 발생했습니다.');
+        throw new Error(res.error || t('p.parents.apply.50'));
       }
 
       // 신청서(결석계 / 교외체험학습) 접수 즉시 출석부 결석 체크 및 방과후/스쿨버스 자동 연동
@@ -678,8 +678,8 @@ function ApplyForm() {
       }
 
       toast({
-        title: '제출 완료',
-        description: '성공적으로 제출되었습니다.',
+        title: t('p.parents.apply.51'),
+        description: t('p.parents.apply.52'),
       });
       setShowPinModal(false);
       setShowConfirmModal(false);
@@ -688,8 +688,8 @@ function ApplyForm() {
     } catch (error) {
       console.error('Submission error:', error);
       toast({
-        title: '제출 실패',
-        description: error instanceof Error ? error.message : '제출 중 오류가 발생했습니다.',
+        title: t('p.parents.apply.53'),
+        description: error instanceof Error ? error.message : t('p.parents.apply.50'),
         variant: 'destructive'
       });
     } finally {
@@ -704,7 +704,7 @@ function ApplyForm() {
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="text-center space-y-3">
           <Loader2 className="h-10 w-10 text-primary animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground">체험학습 신청서 데이터를 조회하고 있습니다...</p>
+          <p className="text-sm text-muted-foreground">{t('p.parents.apply.54')}</p>
         </div>
       </div>
     );
@@ -864,7 +864,7 @@ function ApplyForm() {
           <div className="mt-8 flex justify-end print:hidden">
             <Button type="submit" disabled={isSubmitting} size="lg" className="w-full sm:w-[200px] font-bold shadow-md hover:shadow-lg transition-all h-12 bg-primary text-primary-foreground">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-              {currentType === 'field-trip-report' ? '결과보고서 제출' : '신청서 제출'}
+              {currentType === 'field-trip-report' ? t('parents.apply.submit_report_btn') : t('nav.apply')}
             </Button>
           </div>
           </div>

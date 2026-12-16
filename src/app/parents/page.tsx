@@ -225,7 +225,7 @@ export default function ParentsDashboard() {
 
   // 2. 스쿨버스 탑승 차량 안내 텍스트 (예: 1호차 탑승 / 미신청)
   const busInfoText = useMemo(() => {
-    if (!profile?.studentName) return '미신청';
+    if (!profile?.studentName) return t('p.parents.2');
     const sName = profile.studentName.trim().toLowerCase();
     const sGrade = String(parseInt(profile.studentGrade || '', 10) || profile.studentGrade || '').trim();
     const sClass = String(parseInt(profile.studentClass || '', 10) || profile.studentClass || '').trim();
@@ -244,14 +244,14 @@ export default function ParentsDashboard() {
 
     if (matchedStudent?.assignedBusId) {
       const bus = buses.find(b => b.id === matchedStudent.assignedBusId);
-      if (bus?.name) return `${bus.name} 탑승`;
+      if (bus?.name) return t('p.parents.3', { name: bus.name });
     }
-    return '미신청';
+    return t('p.parents.2');
   }, [profile, user, busStudents, buses]);
 
   // 3. 방과후학교 수강 과목 안내 텍스트 (예: 월-KIS 배구부 / 미수강)
   const afterschoolInfoText = useMemo(() => {
-    if (!profile?.studentName) return '미수강';
+    if (!profile?.studentName) return t('p.parents.4');
     const sName = profile.studentName.trim().toLowerCase();
     const sGrade = String(parseInt(profile.studentGrade || '', 10) || profile.studentGrade || '').trim();
     const sClass = String(parseInt(profile.studentClass || '', 10) || profile.studentClass || '').trim();
@@ -282,9 +282,9 @@ export default function ParentsDashboard() {
     }).filter(Boolean);
 
     const uniqueCourses = Array.from(new Set(courseTitles));
-    if (uniqueCourses.length === 0) return '미수강';
+    if (uniqueCourses.length === 0) return t('p.parents.4');
     if (uniqueCourses.length === 1) return uniqueCourses[0];
-    return `${uniqueCourses[0]} 외 ${uniqueCourses.length - 1}건`;
+    return t('p.parents.5', { uniqueCourses: uniqueCourses[0], v: uniqueCourses.length - 1 });
   }, [profile, user, afterschoolEnrollments, afterschoolCourses]);
 
   // 4. 학부모 상담 일정 및 신청 상태 판별
@@ -351,7 +351,7 @@ export default function ParentsDashboard() {
           </h1>
           {profile?.studentGrade && profile?.studentClass && (
             <Badge variant="outline" className="bg-indigo-50/80 border-indigo-200 text-indigo-800 text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1 rounded-full shadow-xs">
-              ( {profile.studentGrade}학년 {profile.studentClass}반 {profile.studentNumber ? `${profile.studentNumber}번` : ''}, 담임: {homeroomTeacherName || '미배정'} )
+              {t('p.parents.6', { studentGrade: profile.studentGrade, studentClass: profile.studentClass })}{' '} {profile.studentNumber ? t('p.parents.8', { studentNumber: profile.studentNumber }) : ''}{t('p.parents.7')}{' '} {homeroomTeacherName || t('unassigned')} )
             </Badge>
           )}
         </div>
@@ -378,7 +378,7 @@ export default function ParentsDashboard() {
                 {t('nav.apply') || '신청서 제출'}
               </div>
               <div className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
-                체험학습 · 결석계
+                {t('p.parents.9')}
               </div>
             </div>
           </Link>
@@ -400,7 +400,7 @@ export default function ParentsDashboard() {
                 {t('nav.history') || '제출 내역'}
               </div>
               <div className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
-                결재 진행 · 결과조회
+                {t('p.parents.10')}
               </div>
             </div>
           </Link>
@@ -422,7 +422,7 @@ export default function ParentsDashboard() {
                 {t('nav.bus') || '스쿨버스'}
               </div>
               <div className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
-                탑승 신청 · 좌석 확인
+                {t('p.parents.11')}
               </div>
             </div>
           </Link>
@@ -444,7 +444,7 @@ export default function ParentsDashboard() {
                 {t('nav.afterschool') || '방과후학교'}
               </div>
               <div className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
-                수강 신청 · 출결 확인
+                {t('p.parents.12')}
               </div>
             </div>
           </Link>
@@ -460,14 +460,14 @@ export default function ParentsDashboard() {
               <AlertCircle className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h4 className="font-bold text-sm sm:text-base">보고서 제출 필요 {pendingReports.length}건</h4>
+              <h4 className="font-bold text-sm sm:text-base">{t('p.parents.13', { length: pendingReports.length })}</h4>
               <p className="text-[11px] sm:text-xs text-amber-700 mt-0.5 sm:mt-1 leading-relaxed">
-                승인된 교외체험학습 종료 후 7일 이내에 결과보고서를 제출해야 출석 처리가 최종 완료됩니다.
+                {t('p.parents.14')}
               </p>
             </div>
           </div>
           <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shrink-0 self-end sm:self-auto transition-colors" asChild>
-            <Link href="/parents/history">보고서 작성하러 가기</Link>
+            <Link href="/parents/history">{t('p.parents.15')}</Link>
           </Button>
         </div>
       )}
@@ -481,7 +481,7 @@ export default function ParentsDashboard() {
               <span className="break-words">{profile.studentName ? `${profile.studentName} ` : ''}{t('parents.stats_title') || '학생 출결 및 체험학습 현황'}</span>
             </CardTitle>
             <CardDescription className="text-[11px] sm:text-xs break-words">
-              {t('parents.stats_desc') || '학년도 연간 총 수업일수 기준 한도 설정 현황입니다.'} (수업일수: {config?.annualSchoolDays || 190}일)
+              {t('parents.stats_desc') || '학년도 연간 총 수업일수 기준 한도 설정 현황입니다.'} {' '}{t('p.parents.16', { v: config?.annualSchoolDays || 190 })}
             </CardDescription>
           </CardHeader>
           <CardContent className="p-3.5 sm:p-6 pt-0 sm:pt-0 grid gap-3 sm:gap-6 md:grid-cols-2">
@@ -493,10 +493,10 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex justify-between items-baseline gap-1 flex-wrap">
                 <span className="text-xl sm:text-2xl font-black text-slate-800">
-                  {accumulatedFieldTripDays}일 <span className="text-[11px] sm:text-xs font-normal text-slate-400">사용</span>
+                  {t('p.parents.17', { accumulatedFieldTripDays })}{' '} <span className="text-[11px] sm:text-xs font-normal text-slate-400">{t('p.parents.18')}</span>
                 </span>
                 <span className="text-xs sm:text-sm font-semibold text-slate-500">
-                  최대 {Math.floor((config?.annualSchoolDays || 190) * 0.1)}일 중 {Math.max(Math.floor((config?.annualSchoolDays || 190) * 0.1) - accumulatedFieldTripDays, 0)}일 남음
+                  {t('p.parents.19', { Math: Math.floor((config?.annualSchoolDays || 190) * 0.1), Math2: Math.max(Math.floor((config?.annualSchoolDays || 190) * 0.1) - accumulatedFieldTripDays, 0) })}
                 </span>
               </div>
               {/* 프로그레스바 */}
@@ -516,10 +516,10 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex justify-between items-baseline gap-1 flex-wrap">
                 <span className="text-xl sm:text-2xl font-black text-rose-600">
-                  {accumulatedAbsenceDays}일 <span className="text-[11px] sm:text-xs font-normal text-slate-400">결석</span>
+                  {t('p.parents.20', { accumulatedAbsenceDays })}{' '} <span className="text-[11px] sm:text-xs font-normal text-slate-400">{t('teacher_afterschool.mark_absent')}</span>
                 </span>
                 <span className="text-xs sm:text-sm font-semibold text-slate-500">
-                  최대 {(config?.annualSchoolDays || 190) - Math.ceil((config?.annualSchoolDays || 190) * 2 / 3)}일 허용 중 {Math.max(((config?.annualSchoolDays || 190) - Math.ceil((config?.annualSchoolDays || 190) * 2 / 3)) - accumulatedAbsenceDays, 0)}일 남음
+                  {t('p.parents.21', { v: (config?.annualSchoolDays || 190) - Math.ceil((config?.annualSchoolDays || 190) * 2 / 3), Math: Math.max(((config?.annualSchoolDays || 190) - Math.ceil((config?.annualSchoolDays || 190) * 2 / 3)) - accumulatedAbsenceDays, 0) })}
                 </span>
               </div>
               {/* 프로그레스바 */}
@@ -532,7 +532,7 @@ export default function ParentsDashboard() {
               {accumulatedAbsenceDays >= ((config?.annualSchoolDays || 190) - Math.ceil((config?.annualSchoolDays || 190) * 2 / 3)) * 0.8 && (
                 <p className="text-[10px] sm:text-[11px] text-rose-600 font-semibold flex items-center gap-1 animate-pulse">
                   <AlertCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
-                  <span>수업일수 부족으로 인한 미수료(유급) 위험이 있으니 주의하십시오.</span>
+                  <span>{t('p.parents.22')}</span>
                 </p>
               )}
             </div>
@@ -550,19 +550,19 @@ export default function ParentsDashboard() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="font-bold text-sm sm:text-base text-blue-900">
-                  신청서 결재 진행 중 ({processingDocs.length}건)
+                  {t('p.parents.23', { length: processingDocs.length })}
                 </h4>
                 <Badge variant="outline" className="bg-blue-100/80 border-blue-300 text-blue-800 text-[10px] font-bold px-2 py-0.5">
-                  심사 진행 중
+                  {t('p.parents.24')}
                 </Badge>
               </div>
               <p className="text-[11px] sm:text-xs text-blue-700 mt-0.5 truncate">
-                {processingDocs[0].title || '신청서'} {processingDocs.length > 1 ? `외 ${processingDocs.length - 1}건` : ''} — 담임 및 교무실 결재가 진행되고 있습니다.
+                {processingDocs[0].title || t('nav.apply_short')} {processingDocs.length > 1 ? t('p.parents.26', { v: processingDocs.length - 1 }) : ''} {' '}{t('p.parents.25')}
               </p>
             </div>
           </div>
           <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 font-bold text-xs shrink-0 self-end sm:self-auto cursor-pointer" asChild>
-            <Link href="/parents/history">처리 현황 보기 &rarr;</Link>
+            <Link href="/parents/history">{t('p.parents.27')}</Link>
           </Button>
         </div>
       )}
@@ -575,7 +575,7 @@ export default function ParentsDashboard() {
       }`}>
         {activeApplicationsCount > 0 && (
           <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 bg-indigo-600 text-white text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full animate-pulse">
-            {activeApplicationsCount}건 진행 중
+            {t('p.parents.28', { activeApplicationsCount })}
           </div>
         )}
         <CardHeader className="p-3.5 sm:p-5 pb-2 sm:pb-3">
@@ -585,12 +585,12 @@ export default function ParentsDashboard() {
             }`}>
               <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <span>현행 신청 알림</span>
+            <span>{t('p.parents.29')}</span>
           </CardTitle>
           <CardDescription className="text-xs mt-0.5">
             {activeApplicationsCount > 0
-              ? '현재 접수 중인 학교 주요 신청 및 일정을 안내합니다.'
-              : '현재 진행 중인 정기 신청(상담, 버스, 방과후)이 없습니다.'}
+              ? t('p.parents.30')
+              : t('p.parents.31')}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-3.5 sm:p-5 pt-0 sm:pt-0 space-y-2.5">
@@ -600,7 +600,7 @@ export default function ParentsDashboard() {
               <div className="flex items-center justify-between gap-1 flex-wrap">
                 <span className="font-bold text-emerald-800 flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                  상담 예약 확정
+                  {t('p.parents.32')}
                 </span>
                 <Badge variant="outline" className="bg-emerald-100/70 border-emerald-300 text-emerald-800 text-[10px] font-bold">
                   {myConsultationSlot.date}
@@ -608,7 +608,7 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
                 <p className="text-[11px] sm:text-xs text-emerald-700">
-                  시간: <span className="font-bold text-emerald-900">{myConsultationSlot.timeRange}</span> (담임: {homeroomTeacherName || '담임교사'})
+                  {t('p.parents.33')}{' '} <span className="font-bold text-emerald-900">{myConsultationSlot.timeRange}</span> {' '}{t('p.parents.34')}{' '} {homeroomTeacherName || t('p.parents.35')})
                 </p>
                 <a
                   href={getGoogleCalendarUrl({
@@ -621,10 +621,10 @@ export default function ParentsDashboard() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 hover:text-emerald-900 bg-white/90 hover:bg-white border border-emerald-300 px-2 py-0.5 rounded-md shadow-2xs transition-colors cursor-pointer"
-                  title="구글 캘린더에 바로 등록합니다"
+                  title={t('p.parents.38')}
                 >
                   <CalendarPlus className="w-3 h-3 text-emerald-600" />
-                  <span>캘린더에 등록</span>
+                  <span>{t('p.parents.39')}</span>
                 </a>
               </div>
             </div>
@@ -636,14 +636,14 @@ export default function ParentsDashboard() {
               <div className="flex items-center justify-between gap-1 flex-wrap">
                 <span className="font-bold text-indigo-900 flex items-center gap-1.5">
                   <Clock className="h-4 w-4 text-indigo-600 shrink-0" />
-                  학부모 상담 주간 접수 중
+                  {t('p.parents.40')}
                 </span>
                 <Badge variant="outline" className="bg-indigo-100 border-indigo-200 text-indigo-800 text-[10px] font-bold">
                   ~ {consultationConfig?.endDate}
                 </Badge>
               </div>
               <p className="text-[11px] sm:text-xs text-indigo-700">
-                담임 선생님과의 1:1 상담 일정을 신청해 주세요.
+                {t('p.parents.41')}
               </p>
             </div>
           )}
@@ -653,10 +653,10 @@ export default function ParentsDashboard() {
             <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-2.5 sm:p-3 flex items-center justify-between text-xs sm:text-sm">
               <span className="font-bold text-amber-900 flex items-center gap-1.5">
                 <BusIcon className="h-4 w-4 text-amber-600 shrink-0" />
-                스쿨버스 탑승 신청 기간
+                {t('p.parents.42')}
               </span>
               <Link href="/parents/bus/apply" className="text-[11px] text-amber-700 font-bold hover:underline">
-                신청하기 &rarr;
+                {t('p.parents.43')}
               </Link>
             </div>
           )}
@@ -666,10 +666,10 @@ export default function ParentsDashboard() {
             <div className="rounded-xl bg-violet-50/80 border border-violet-200 p-2.5 sm:p-3 flex items-center justify-between text-xs sm:text-sm">
               <span className="font-bold text-violet-900 flex items-center gap-1.5">
                 <GraduationCap className="h-4 w-4 text-violet-600 shrink-0" />
-                방과후학교 수강 신청 기간
+                {t('p.parents.44')}
               </span>
               <Link href="/parents/afterschool?tab=apply" className="text-[11px] text-violet-700 font-bold hover:underline">
-                신청하기 &rarr;
+                {t('p.parents.43')}
               </Link>
             </div>
           )}
@@ -678,24 +678,24 @@ export default function ParentsDashboard() {
           {showMyConsultationSchedule && myConsultationSlot ? (
             <Button variant="outline" className="w-full font-bold border-emerald-300 text-emerald-800 hover:bg-emerald-50 h-9 sm:h-10 text-xs sm:text-sm shadow-xs cursor-pointer" asChild>
               <Link href="/parents/consultation">
-                {isConsultationApplyActive ? '상담 예약 확인 / 일정 변경' : '상담 예약 상세 일정 확인'}
+                {isConsultationApplyActive ? t('p.parents.45') : t('p.parents.46')}
               </Link>
             </Button>
           ) : isConsultationApplyActive ? (
             <Button className="w-full font-bold bg-indigo-600 hover:bg-indigo-700 text-white h-9 sm:h-10 text-xs sm:text-sm shadow-xs cursor-pointer" asChild>
-              <Link href="/parents/consultation">학부모 상담 신청하기</Link>
+              <Link href="/parents/consultation">{t('p.parents.47')}</Link>
             </Button>
           ) : config?.isBusApplyActive ? (
             <Button className="w-full font-bold bg-amber-600 hover:bg-amber-700 text-white h-9 sm:h-10 text-xs sm:text-sm shadow-xs cursor-pointer" asChild>
-              <Link href="/parents/bus/apply">스쿨버스 탑승 신청하기</Link>
+              <Link href="/parents/bus/apply">{t('p.parents.48')}</Link>
             </Button>
           ) : isAfterschoolActive ? (
             <Button className="w-full font-bold bg-violet-600 hover:bg-violet-700 text-white h-9 sm:h-10 text-xs sm:text-sm shadow-xs cursor-pointer" asChild>
-              <Link href="/parents/afterschool?tab=apply">방과후 수강 신청하기</Link>
+              <Link href="/parents/afterschool?tab=apply">{t('p.parents.49')}</Link>
             </Button>
           ) : (
             <Button variant="secondary" className="w-full font-bold text-muted-foreground h-9 sm:h-10 text-xs sm:text-sm" disabled>
-              진행 중인 신청 없음
+              {t('p.parents.50')}
             </Button>
           )}
         </CardContent>
@@ -707,7 +707,7 @@ export default function ParentsDashboard() {
           <h3 className="text-base sm:text-lg font-bold text-foreground font-headline">
             {t('parents.connected_services') || '연계 교육 서비스'}
           </h3>
-          <span className="text-[11px] text-muted-foreground">신청 및 확인</span>
+          <span className="text-[11px] text-muted-foreground">{t('p.parents.51')}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
@@ -722,7 +722,7 @@ export default function ParentsDashboard() {
                   <div className="p-1 sm:p-1.5 bg-blue-500/15 rounded-lg text-blue-700 shrink-0">
                     <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">상담 신청</span>
+                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">{t('p.parents.52')}</span>
                 </div>
                 <span className="text-[10px] text-blue-700 font-bold group-hover:translate-x-0.5 transition-transform shrink-0">
                   &rarr;
@@ -730,10 +730,10 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex items-baseline justify-between gap-1 flex-wrap">
                 <span className="text-xs sm:text-sm font-black truncate text-blue-800">
-                  담임 상담
+                  {t('p.parents.53')}
                 </span>
                 <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                  예약·일정
+                  {t('p.parents.54')}
                 </span>
               </div>
             </Link>
@@ -750,7 +750,7 @@ export default function ParentsDashboard() {
                   <div className="p-1 sm:p-1.5 bg-sky-500/15 rounded-lg text-sky-700 shrink-0">
                     <HeartHandshake className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">봉사활동</span>
+                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">{t('nav.volunteer')}</span>
                 </div>
                 <span className="text-[10px] text-sky-700 font-bold group-hover:translate-x-0.5 transition-transform shrink-0">
                   &rarr;
@@ -758,10 +758,10 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex items-baseline justify-between gap-1 flex-wrap">
                 <span className="text-xs sm:text-sm font-black truncate text-sky-800">
-                  신청 및 확인
+                  {t('p.parents.51')}
                 </span>
                 <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                  계획서·확인서
+                  {t('p.parents.55')}
                 </span>
               </div>
             </Link>
@@ -778,7 +778,7 @@ export default function ParentsDashboard() {
                   <div className="p-1 sm:p-1.5 bg-rose-500/15 rounded-lg text-rose-700 shrink-0">
                     <Dumbbell className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
-                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">학생 체력</span>
+                  <span className="font-extrabold text-xs sm:text-sm text-foreground truncate">{t('p.parents.56')}</span>
                 </div>
                 <span className="text-[10px] text-rose-700 font-bold group-hover:translate-x-0.5 transition-transform shrink-0">
                   &rarr;
@@ -786,10 +786,10 @@ export default function ParentsDashboard() {
               </div>
               <div className="flex items-baseline justify-between gap-1 flex-wrap">
                 <span className="text-xs sm:text-sm font-black truncate text-rose-800">
-                  체력 결과 확인
+                  {t('p.parents.57')}
                 </span>
                 <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                  PAPS 결과
+                  {t('p.parents.58')}
                 </span>
               </div>
             </Link>

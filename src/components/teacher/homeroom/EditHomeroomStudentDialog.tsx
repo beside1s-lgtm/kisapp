@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "개별 학생 정보 및 사진 수정" 모달.
@@ -38,15 +39,16 @@ export function EditHomeroomStudentDialog({
   onPhotoChange,
   onSave,
 }: EditHomeroomStudentDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px] w-[95vw] max-h-[88vh] overflow-y-auto p-6 rounded-2xl">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-base font-bold flex items-center gap-2">
-            <Edit3 className="h-4 w-4 text-indigo-600 shrink-0" /> 학급 학생 정보 및 사진 수정
+            <Edit3 className="h-4 w-4 text-indigo-600 shrink-0" /> {' '}{t('c.teacher.homeroom.EditHomeroomStudentDialog.1')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            {editStudentForm.studentEmail} 학생의 프로필 사진 및 기본 정보를 수정합니다.
+            {t('c.teacher.homeroom.EditHomeroomStudentDialog.2', { studentEmail: editStudentForm.studentEmail })}
           </DialogDescription>
         </DialogHeader>
 
@@ -54,9 +56,9 @@ export function EditHomeroomStudentDialog({
           {/* 사진 등록 섹션 (가로세로 2cm 규격) */}
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="font-bold text-slate-800 text-xs">학생 프로필 사진 (가로세로 2cm 규격)</span>
+              <span className="font-bold text-slate-800 text-xs">{t('c.teacher.homeroom.EditHomeroomStudentDialog.3')}</span>
               <Badge variant="outline" className="text-[10px] bg-indigo-50 border-indigo-200 text-indigo-700 font-medium px-2 py-0.5">
-                PC 최적 160x160 자동 압축
+                {t('c.teacher.homeroom.EditHomeroomStudentDialog.4')}
               </Badge>
             </div>
             <div className="flex items-center gap-4">
@@ -65,7 +67,7 @@ export function EditHomeroomStudentDialog({
                   <AvatarImage src={editStudentForm.photoUrl} alt={editStudentForm.name || '학생'} className="object-cover rounded-2xl" />
                 ) : (
                   <AvatarFallback className="bg-indigo-50 text-indigo-700 font-bold text-xs rounded-2xl">
-                    사진 없음
+                    {t('c.teacher.homeroom.EditHomeroomStudentDialog.5')}
                   </AvatarFallback>
                 )}
               </Avatar>
@@ -86,7 +88,7 @@ export function EditHomeroomStudentDialog({
                     className="h-8 text-xs px-3 bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold cursor-pointer shadow-2xs"
                   >
                     <Camera className="w-3.5 h-3.5 mr-1" />
-                    사진 업로드
+                    {t('c.teacher.homeroom.EditHomeroomStudentDialog.6')}
                   </Button>
                   {editStudentForm.photoUrl && (
                     <Button
@@ -96,12 +98,12 @@ export function EditHomeroomStudentDialog({
                       onClick={() => setEditStudentForm(prev => ({ ...prev, photoUrl: '' }))}
                       className="h-8 text-xs px-2.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
                     >
-                      사진 삭제
+                      {t('c.teacher.disease.StaffDiseaseForm.54')}
                     </Button>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 leading-tight">
-                  사진을 선택하면 증명사진용 2cm 정사각형으로 자동 압축되어 즉시 적용됩니다.
+                  {t('c.teacher.homeroom.EditHomeroomStudentDialog.7')}
                 </p>
               </div>
             </div>
@@ -110,7 +112,7 @@ export function EditHomeroomStudentDialog({
           {/* 인적사항 입력 필드 */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">학생 이름</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('p.parents.setup.23')}</Label>
               <Input
                 value={editStudentForm.name || ''}
                 onChange={(e) => setEditStudentForm(prev => ({ ...prev, name: e.target.value }))}
@@ -118,7 +120,7 @@ export function EditHomeroomStudentDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">학생 영문 이름</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.parent_settings_dialog.15')}</Label>
               <Input
                 value={editStudentForm.nameEn || ''}
                 onChange={(e) => setEditStudentForm(prev => ({ ...prev, nameEn: e.target.value }))}
@@ -127,16 +129,16 @@ export function EditHomeroomStudentDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">출석 번호</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.EditHomeroomStudentDialog.9')}</Label>
               <Input
                 value={editStudentForm.studentNum || ''}
                 onChange={(e) => setEditStudentForm(prev => ({ ...prev, studentNum: e.target.value }))}
-                placeholder="예: 5"
+                placeholder={t('c.teacher.homeroom.EditHomeroomStudentDialog.10')}
                 className="h-8 text-xs bg-white"
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">성별</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('student.gender')}</Label>
               <Select
                 value={editStudentForm.gender || 'Male'}
                 onValueChange={(val: any) => setEditStudentForm(prev => ({ ...prev, gender: val }))}
@@ -145,13 +147,13 @@ export function EditHomeroomStudentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Male">남학생</SelectItem>
-                  <SelectItem value="Female">여학생</SelectItem>
+                  <SelectItem value="Male">{t('c.teacher.homeroom.seating.StudentDetailModal.47')}</SelectItem>
+                  <SelectItem value="Female">{t('c.teacher.homeroom.seating.StudentDetailModal.46')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1 col-span-2 sm:col-span-1">
-              <Label className="text-xs font-bold text-slate-700">보호자 연락처</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</Label>
               <Input
                 value={editStudentForm.contact || ''}
                 onChange={(e) => setEditStudentForm(prev => ({ ...prev, contact: e.target.value }))}
@@ -162,11 +164,11 @@ export function EditHomeroomStudentDialog({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">거주지 주소 / 스쿨버스 정류장</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.EditHomeroomStudentDialog.11')}</Label>
             <Input
               value={editStudentForm.address || ''}
               onChange={(e) => setEditStudentForm(prev => ({ ...prev, address: e.target.value }))}
-              placeholder="예: 현대아파트 앞"
+              placeholder={t('c.teacher.homeroom.EditHomeroomStudentDialog.12')}
               className="h-8 text-xs bg-white"
             />
           </div>
@@ -180,7 +182,7 @@ export function EditHomeroomStudentDialog({
             onClick={() => onOpenChange(false)}
             className="h-8 text-xs font-medium"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -188,7 +190,7 @@ export function EditHomeroomStudentDialog({
             onClick={onSave}
             className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
           >
-            저장 완료
+            {t('c.teacher.homeroom.EditHomeroomStudentDialog.13')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Edit2, Search } from 'lucide-react';
 import type { HomeroomBehaviorRecord } from '@/lib/types/homeroomClass';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function BehaviorTabContent({
   behaviors,
@@ -21,6 +22,7 @@ export function BehaviorTabContent({
   behaviorCountMap: Record<string, number>;
   handleOpenBehaviorModal: (student: MasterStudent) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Card className="rounded-2xl border-slate-200/80 shadow-xs">
       <CardHeader className="pb-3 border-b border-slate-100">
@@ -28,16 +30,16 @@ export function BehaviorTabContent({
           <div>
             <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
               <Edit2 className="w-4 h-4 text-indigo-600" />
-              <span>학생 행동 관찰 기록</span>
+              <span>{t('c.teacher.homeroom.class_management.BehaviorTabContent.1')}</span>
             </CardTitle>
             <CardDescription className="text-xs text-slate-500">
-              학생 타일을 클릭하면 오늘 관찰한 행동이나 특이사항을 빠르게 기록할 수 있습니다.
+              {t('c.teacher.homeroom.class_management.BehaviorTabContent.2')}
             </CardDescription>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
-              누적 {behaviors.length}건 기록됨
+              {t('c.teacher.homeroom.class_management.BehaviorTabContent.3', { length: behaviors.length })}
             </span>
           </div>
         </div>
@@ -48,7 +50,7 @@ export function BehaviorTabContent({
           <Input
             value={behaviorSearch}
             onChange={(e) => setBehaviorSearch(e.target.value)}
-            placeholder="학생 이름 또는 번호 검색..."
+            placeholder={t('c.teacher.homeroom.seating.reward.AccountListSubTab.11')}
             className="pl-8 h-9 text-xs bg-white"
           />
         </div>
@@ -84,10 +86,10 @@ export function BehaviorTabContent({
                     </span>
                   )}
                   <span className="text-[10px] text-slate-400 font-medium">
-                    {s.studentNum ? `${s.studentNum}번` : ''}
+                    {s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}
                   </span>
                   <span className="text-sm font-extrabold mt-0.5">{s.name}</span>
-                  <span className="text-[10px] text-slate-400 mt-1 font-medium">클릭 시 기록</span>
+                  <span className="text-[10px] text-slate-400 mt-1 font-medium">{t('c.teacher.homeroom.class_management.BehaviorTabContent.4')}</span>
                 </button>
               );
             })}

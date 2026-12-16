@@ -10,6 +10,7 @@ import type { ThisYearDutyCatalogItem } from '@/lib/services/handoverRosterServi
 import { normalizeDutyName } from '@/lib/handover/handoverReceivers';
 import { SourceDutyPicker } from './SourceDutyPicker';
 import { AssigneePicker } from './AssigneePicker';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type RosterFieldError = { field: 'name' | 'assignee' | 'sourceDuties'; message: string } | null;
 
@@ -36,6 +37,7 @@ export function RosterRoleRow({
   onChange: (patch: Partial<NextYearDutyRole>) => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const toggleDuty = (duty: string) => {
     const key = normalizeDutyName(duty);
     const exists = role.sourceDuties.some(d => normalizeDutyName(d) === key);
@@ -48,14 +50,14 @@ export function RosterRoleRow({
       <div className="flex flex-col md:flex-row md:items-start gap-2">
         <div className="md:w-[32%] min-w-0 space-y-1">
           <label htmlFor={`roster-row-${index}-name`} className="text-[10px] font-bold text-slate-500">
-            차년도 업무명 <span className="text-destructive" aria-hidden>*</span><span className="sr-only">(필수)</span>
+            {t('c.handover.next_year_roster.RosterRoleRow.1')}{' '} <span className="text-destructive" aria-hidden>*</span><span className="sr-only">{t('c.document_view.84')}</span>
           </label>
           <Input
             id={`roster-row-${index}-name`}
             value={role.name}
             disabled={disabled}
             onChange={e => onChange({ name: e.target.value })}
-            placeholder="예: 안전교육 담당"
+            placeholder={t('c.handover.next_year_roster.RosterRoleRow.2')}
             aria-invalid={error?.field === 'name' || undefined}
             aria-describedby={error ? errId : undefined}
             className={cn('h-8 text-xs font-bold', error?.field === 'name' && 'border-destructive')}
@@ -63,7 +65,7 @@ export function RosterRoleRow({
         </div>
         <div id={`roster-row-${index}-assignee`} className="md:w-[28%] min-w-0 space-y-1">
           <span className="text-[10px] font-bold text-slate-500">
-            담당자 <span className="text-destructive" aria-hidden>*</span><span className="sr-only">(필수)</span>
+            {t('p.parents.volunteer.64')}{' '} <span className="text-destructive" aria-hidden>*</span><span className="sr-only">{t('c.document_view.84')}</span>
           </span>
           <AssigneePicker
             options={facultyOptions}
@@ -76,11 +78,11 @@ export function RosterRoleRow({
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-bold text-slate-500">
-              넘겨받을 올해 업무 <span className="text-destructive" aria-hidden>*</span><span className="sr-only">(필수)</span>
+              {t('c.handover.next_year_roster.RosterRoleRow.3')}{' '} <span className="text-destructive" aria-hidden>*</span><span className="sr-only">{t('c.document_view.84')}</span>
             </span>
             {receivedDocCount > 0 && (
               <span className="flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 whitespace-nowrap">
-                <FileText className="w-3 h-3" />제출된 인계서 {receivedDocCount}건 받음
+                <FileText className="w-3 h-3" />{t('c.handover.next_year_roster.RosterRoleRow.4', { receivedDocCount })}
               </span>
             )}
           </div>
@@ -89,7 +91,7 @@ export function RosterRoleRow({
               <span key={d} className="inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 break-keep">
                 {d}
                 {!disabled && (
-                  <button type="button" onClick={() => toggleDuty(d)} aria-label={`${d} 빼기`} className="p-0.5 rounded hover:bg-sky-100">
+                  <button type="button" onClick={() => toggleDuty(d)} aria-label={t('c.handover.next_year_roster.RosterRoleRow.5', { d })} className="p-0.5 rounded hover:bg-sky-100">
                     <X className="w-3 h-3" />
                   </button>
                 )}
@@ -111,7 +113,7 @@ export function RosterRoleRow({
             type="button"
             variant="ghost"
             onClick={onRemove}
-            aria-label={`${role.name || '이 줄'} 삭제`}
+            aria-label={`${role.name || t('c.handover.next_year_roster.RosterRoleRow.6')} 삭제`}
             className="h-9 w-9 p-0 shrink-0 self-end md:self-start text-slate-400 hover:text-destructive"
           >
             <Trash2 className="w-4 h-4" />

@@ -36,6 +36,7 @@ import { TransferFormDownloadButton } from './TransferFormDownloadButton';
 import { TransferPapsDownloadButton } from './TransferPapsDownloadButton';
 import { TransferHealthRecordDownload } from './TransferHealthRecordDownload';
 import { TransferCancelButton } from './TransferCancelButton';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface Props {
   open: boolean;
@@ -52,6 +53,7 @@ const keyOf = (s: MasterStudent) => s.studentId || s.id || '';
  * 체크는 바로 저장한다. 전출 전 단계를 모두 마치면 [준비 완료 보내기]로 학적 담당자에게 알린다.
  */
 export function TransferChecklistDialog({ open, onOpenChange, students, userEmail }: Props) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedId, setSelectedId] = useState('');
   /** 저장 중 낙관적 표시 (studentId:key → 값) */
@@ -121,7 +123,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
           delete n[optKey];
           return n;
         });
-        toast({ variant: 'destructive', title: '체크리스트 저장 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.teacher.homeroom.transfer.TransferChecklistDialog.1'), description: res.error });
       }
     } finally {
       setSavingKey('');
@@ -132,9 +134,9 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent hideCloseButton className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-base">전출 처리 체크리스트</DialogTitle>
+          <DialogTitle className="text-base">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.2')}</DialogTitle>
           <DialogDescription className="text-xs break-keep">
-            위에서부터 단계 순서대로 진행하세요. 체크하면 바로 저장되고, 전출 전 할 일을 모두 마치면 맨 아래에서 학적 담당자에게 준비 완료를 보냅니다.
+            {t('c.teacher.homeroom.transfer.TransferChecklistDialog.3')}
           </DialogDescription>
         </DialogHeader>
 
@@ -166,7 +168,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-extrabold text-slate-900">{student.name}</span>
             <span className="text-xs text-slate-500 whitespace-nowrap">
-              {student.grade}학년 {student.classNum}반{student.studentNum ? ` ${student.studentNum}번` : ''}
+              {t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: student.grade, classNum: student.classNum })}{student.studentNum ? t('c.teacher.homeroom.transfer.TransferChecklistDialog.5', { studentNum: student.studentNum }) : ''}
             </span>
             <Badge className="text-[11px] px-1.5 py-0 bg-sky-100 text-sky-800 border border-sky-300 hover:bg-sky-100 whitespace-nowrap">
               {TRANSFER_TYPE_LABEL[type]}
@@ -185,16 +187,16 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
                 {formatTransferDday(dday)}
               </Badge>
             )}
-            {removed && <span className="text-[11px] text-slate-500 whitespace-nowrap">(학급 명단에서 빠짐)</span>}
+            {removed && <span className="text-[11px] text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.6')}</span>}
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-            <dt className="text-slate-500 whitespace-nowrap">예정일</dt>
+            <dt className="text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.7')}</dt>
             <dd className="text-slate-800 tabular-nums">{student.transferPlannedDate || '-'}</dd>
-            <dt className="text-slate-500 whitespace-nowrap">확정일</dt>
-            <dd className="text-slate-800 tabular-nums">{student.transferConfirmedDate || '담당자 미기입'}</dd>
+            <dt className="text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.8')}</dt>
+            <dd className="text-slate-800 tabular-nums">{student.transferConfirmedDate || t('c.teacher.homeroom.transfer.TransferChecklistDialog.9')}</dd>
             {student.transferDestination && (
               <>
-                <dt className="text-slate-500 whitespace-nowrap">가는 학교</dt>
+                <dt className="text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.10')}</dt>
                 <dd className="text-slate-800 break-keep">{student.transferDestination}</dd>
               </>
             )}
@@ -202,7 +204,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
           <div className="flex items-center gap-2">
             <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} className="h-2 flex-1 bg-slate-200" />
             <span className="text-xs font-bold text-slate-700 tabular-nums whitespace-nowrap">
-              {progress.done}/{progress.total} 완료
+              {t('c.teacher.homeroom.transfer.TransferChecklistDialog.11', { done: progress.done, total: progress.total })}
             </span>
           </div>
         </div>
@@ -236,14 +238,14 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {gi + 1}단계 · {g.title}
+                        {t('c.teacher.homeroom.transfer.TransferChecklistDialog.12', { v: gi + 1, title: g.title })}
                       </h3>
                       {done ? (
-                        <span className="text-[11px] font-bold text-emerald-700 whitespace-nowrap">완료</span>
+                        <span className="text-[11px] font-bold text-emerald-700 whitespace-nowrap">{t('teacher_page.bus_status_completed')}</span>
                       ) : isCurrent ? (
-                        <span className="rounded bg-primary px-1.5 text-[11px] font-bold text-primary-foreground whitespace-nowrap">지금 할 일</span>
+                        <span className="rounded bg-primary px-1.5 text-[11px] font-bold text-primary-foreground whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.13')}</span>
                       ) : g.afterTransfer ? (
-                        <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">전출 후</span>
+                        <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.14')}</span>
                       ) : null}
                       {due && !done && (
                         <span
@@ -253,7 +255,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
                           )}
                         >
                           <Clock className="w-3 h-3" />
-                          {due}까지{overdue ? ' (지남)' : ''}
+                          {t('c.teacher.homeroom.transfer.TransferChecklistDialog.15', { due })}{overdue ? t('c.teacher.homeroom.transfer.TransferChecklistDialog.16') : ''}
                         </span>
                       )}
                     </div>
@@ -343,7 +345,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
             }}
           />
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="min-h-11 sm:min-h-10">
-            닫기
+            {t('close')}
           </Button>
         </DialogFooter>
       </DialogContent>

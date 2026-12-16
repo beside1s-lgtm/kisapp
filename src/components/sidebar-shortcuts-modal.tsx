@@ -46,6 +46,7 @@ import {
 } from '@/lib/sidebarShortcuts';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SidebarShortcutsModalProps {
   open: boolean;
@@ -79,6 +80,7 @@ function renderShortcutIcon(iconName: string, className = "w-4 h-4") {
 }
 
 export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsModalProps) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -102,8 +104,8 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
   const handleResetToDefault = () => {
     setSelectedIds(DEFAULT_SHORTCUT_IDS);
     toast({
-      title: '기본값 설정',
-      description: '추천 기본 바로가기로 복원되었습니다.',
+      title: t('c.sidebar_shortcuts_modal.1'),
+      description: t('c.sidebar_shortcuts_modal.2'),
     });
   };
 
@@ -114,18 +116,18 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
   const handleSave = () => {
     saveShortcutIds(selectedIds, user?.email);
     toast({
-      title: '설정 저장 완료',
-      description: `바로가기 ${selectedIds.length}개가 사이드바에 저장되었습니다.`,
+      title: t('c.sidebar_shortcuts_modal.3'),
+      description: t('c.sidebar_shortcuts_modal.4', { length: selectedIds.length }),
     });
     onOpenChange(false);
   };
 
   // 카테고리별 그룹화
   const categories: Array<{ key: ShortcutItem['category']; label: string }> = [
-    { key: 'education', label: '교육활동' },
-    { key: 'approval', label: '전자결재' },
-    { key: 'teacher', label: '교원 서비스' },
-    { key: 'tool', label: '빠른 도구' },
+    { key: 'education', label: t('ui.sidebar.education') },
+    { key: 'approval', label: t('ui.feature_cat.approval') },
+    { key: 'teacher', label: t('ui.feature_cat.teacher') },
+    { key: 'tool', label: t('ui.feature_cat.tool') },
   ];
 
   return (
@@ -137,14 +139,14 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
               <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                 <Pin className="w-4 h-4" />
               </div>
-              사이드바 바로가기 설정
+              {t('ui.header.sidebar_shortcuts')}
             </DialogTitle>
             <Badge variant="secondary" className="font-bold text-xs">
-              선택됨: <b className="text-primary ml-1">{selectedIds.length}</b>개
+              {t('c.sidebar_shortcuts_modal.5')}{' '} <b className="text-primary ml-1">{selectedIds.length}</b>{t('c.sidebar_shortcuts_modal.6')}
             </Badge>
           </div>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
-            자주 사용하는 교육활동 및 결재 메뉴를 선택하여 사이드바에 고정할 수 있습니다.
+            {t('c.sidebar_shortcuts_modal.7')}
           </DialogDescription>
         </DialogHeader>
 
@@ -162,7 +164,7 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
                     {cat.label}
                   </h3>
                   <span className="text-[11px] text-muted-foreground">
-                    {items.filter(i => selectedIds.includes(i.id)).length} / {items.length}개 선택
+                    {items.filter(i => selectedIds.includes(i.id)).length} {' '}{t('c.sidebar_shortcuts_modal.8', { length: items.length })}
                   </span>
                 </div>
 
@@ -218,7 +220,7 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
               className="h-8 text-xs font-semibold text-slate-600"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" />
-              기본값 복원
+              {t('c.dashboard.major_tasks_modal.29')}
             </Button>
             <Button
               type="button"
@@ -227,7 +229,7 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
               onClick={handleClearAll}
               className="h-8 text-xs text-muted-foreground"
             >
-              전체 해제
+              {t('deselect_all')}
             </Button>
           </div>
 
@@ -239,7 +241,7 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
               onClick={() => onOpenChange(false)}
               className="h-8 text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -248,7 +250,7 @@ export function SidebarShortcutsModal({ open, onOpenChange }: SidebarShortcutsMo
               className="h-8 text-xs font-bold bg-primary text-primary-foreground shadow-xs"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
-              저장 및 적용
+              {t('c.sidebar_shortcuts_modal.9')}
             </Button>
           </div>
         </DialogFooter>

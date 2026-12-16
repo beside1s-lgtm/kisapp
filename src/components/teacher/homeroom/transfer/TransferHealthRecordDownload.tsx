@@ -13,6 +13,7 @@ import {
   onTransferHealthRecordTask,
   requestTransferHealthRecord,
 } from '@/lib/services/transferHealthRecordService';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 체크리스트 '건강기록부' 단계: 보건교사가 올린 건강기록부를 받는다.
@@ -20,6 +21,7 @@ import {
  * - 이 기능 전에 신청한 학생처럼 요청이 없으면 [보건교사에게 업로드 요청]으로 보낼 수 있다.
  */
 export function TransferHealthRecordDownload({ student }: { student: MasterStudent }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const taskId = student.transferHealthRecordTaskId || null;
   const [task, setTask] = useState<DepartmentTask | null | undefined>(taskId ? undefined : null);
@@ -44,8 +46,8 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
     setRequesting(false);
     toast(
       res.success
-        ? { title: '보건교사에게 업로드를 요청했습니다', description: '올라오면 여기에서 바로 받을 수 있습니다.' }
-        : { variant: 'destructive', title: '요청 실패', description: res.error }
+        ? { title: t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.1'), description: t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.2') }
+        : { variant: 'destructive', title: t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.3'), description: res.error }
     );
   };
 
@@ -53,7 +55,7 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
     <div className="px-2.5 pb-2 pl-10">
       {task === undefined ? (
         <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> 건강기록부 확인 중…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {' '}{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.4')}
         </p>
       ) : file ? (
         <>
@@ -64,21 +66,21 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
             className="min-h-11 sm:min-h-9 h-auto w-full sm:w-auto justify-start border-emerald-500/50 text-emerald-700 hover:bg-emerald-50 text-xs font-bold"
           >
             <FileDown className="w-4 h-4 mr-1.5 shrink-0" />
-            <span className="truncate">건강기록부 내려받기 ({file.fileName})</span>
+            <span className="truncate">{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.5', { fileName: file.fileName })}</span>
           </Button>
           <p className="mt-1 text-[11px] text-slate-500 break-keep">
-            {file.submitterName ? `${file.submitterName} 선생님이 ` : ''}
-            {file.submittedAt ? `${format(new Date(file.submittedAt), 'M월 d일 HH:mm')}에 ` : ''}올렸습니다.
+            {file.submitterName ? t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.7', { submitterName: file.submitterName }) : ''}
+            {file.submittedAt ? `${format(new Date(file.submittedAt), 'M월 d일 HH:mm')}에 ` : ''}{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.6')}
           </p>
         </>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 whitespace-nowrap">
-            <Clock className="h-3.5 w-3.5" /> 건강기록부: 아직 준비되지 않음
+            <Clock className="h-3.5 w-3.5" /> {' '}{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.9')}
           </span>
           {task ? (
             <span className="text-[11px] text-slate-500 break-keep">
-              보건교사에게 업로드를 요청했습니다{task.deadline ? ` (기한 ${task.deadline})` : ''}.
+              {t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.1')}{task.deadline ? t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.10', { deadline: task.deadline }) : ''}.
             </span>
           ) : (
             <Button
@@ -89,7 +91,7 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
               className="min-h-11 sm:min-h-9 h-auto text-xs font-bold"
             >
               {requesting ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1" />}
-              보건교사에게 업로드 요청
+              {t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.11')}
             </Button>
           )}
         </div>

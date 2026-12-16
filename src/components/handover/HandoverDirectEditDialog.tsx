@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Pencil, Plus, Save } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverDirectEditDialogProps {
   open: boolean;
@@ -57,6 +58,7 @@ export function HandoverDirectEditDialog({
   reviewerRoleLabel = '교감',
   onSaved,
 }: HandoverDirectEditDialogProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const [primaryDuty, setPrimaryDuty] = useState('');
@@ -105,7 +107,7 @@ export function HandoverDirectEditDialog({
 
   const handleAddItem = () => {
     if (!newTitle.trim()) {
-      toast({ variant: 'destructive', description: '추가할 업무 항목 제목을 입력하세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverDirectEditDialog.1') });
       return;
     }
     // 추진 시기(학기 시작 전·1학기 중·…·월별)를 타임라인 그룹과 표시 라벨로 변환 (추진 일자는 지정하지 않음)
@@ -132,7 +134,7 @@ export function HandoverDirectEditDialog({
   const handleSaveAll = async () => {
     if (!document) return;
     if (!primaryDuty.trim()) {
-      toast({ variant: 'destructive', description: '주 업무명은 비워둘 수 없습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverDirectEditDialog.3') });
       return;
     }
     setIsSaving(true);
@@ -150,16 +152,16 @@ export function HandoverDirectEditDialog({
         reviewerRoleLabel
       );
       toast({
-        title: '직접 수정 저장 완료',
-        description: `${updated.authorName} 교사의 "${updated.primaryDuty}" 인수인계서 수정 사항이 저장되었습니다.`,
+        title: t('c.handover.HandoverDirectEditDialog.4'),
+        description: t('c.handover.HandoverDirectEditDialog.5', { authorName: updated.authorName, primaryDuty: updated.primaryDuty }),
       });
       onSaved?.(updated);
       onOpenChange(false);
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '수정 저장 실패',
-        description: err?.message || '인수인계서 직접 수정 중 오류가 발생했습니다.',
+        title: t('c.handover.HandoverDirectEditDialog.6'),
+        description: err?.message || t('c.handover.HandoverDirectEditDialog.7'),
       });
     } finally {
       setIsSaving(false);
@@ -173,24 +175,24 @@ export function HandoverDirectEditDialog({
           <div className="flex items-center gap-2">
             <Badge className="bg-purple-700 hover:bg-purple-700 text-white font-bold text-xs gap-1">
               <Pencil className="w-3 h-3" />
-              <span>{reviewerRoleLabel} 직접 수정</span>
+              <span>{t('c.handover.HandoverDirectEditDialog.8', { reviewerRoleLabel })}</span>
             </Badge>
             <span className="text-xs text-slate-500">
-              작성자: <b className="text-slate-800">{document?.authorName}</b> ({document?.authorDepartment || '소속 미지정'})
+              {t('c.handover.HandoverDirectEditDialog.9')}{' '} <b className="text-slate-800">{document?.authorName}</b> ({document?.authorDepartment || t('c.handover.HandoverDirectEditDialog.10')})
             </span>
           </div>
           <DialogTitle className="text-base font-black text-slate-900">
-            인수인계서 내용 직접 수정 및 보완
+            {t('c.handover.HandoverDirectEditDialog.11')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            수정한 내용은 현재 결재 대기 상태를 유지한 채 즉시 반영되며 수정자 이력이 기록됩니다.
+            {t('c.handover.HandoverDirectEditDialog.12')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">주 업무명</Label>
+              <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverAdminView.44')}</Label>
               <Input
                 value={primaryDuty}
                 onChange={(e) => setPrimaryDuty(e.target.value)}
@@ -198,7 +200,7 @@ export function HandoverDirectEditDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-slate-700">전임자 비상 연락망</Label>
+              <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.13')}</Label>
               <Input
                 value={contactInfo}
                 onChange={(e) => setContactInfo(e.target.value)}
@@ -208,7 +210,7 @@ export function HandoverDirectEditDialog({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold text-slate-700">전년도 업무 드라이브 / 폴더 링크</Label>
+            <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.14')}</Label>
             <Input
               value={folderUrl}
               onChange={(e) => setFolderUrl(e.target.value)}
@@ -218,7 +220,7 @@ export function HandoverDirectEditDialog({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold text-slate-700">총괄 인계 사항 및 운영 노하우</Label>
+            <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.15')}</Label>
             <Textarea
               value={generalGuide}
               onChange={(e) => setGeneralGuide(e.target.value)}
@@ -230,7 +232,7 @@ export function HandoverDirectEditDialog({
           <div className="space-y-2.5 pt-2 border-t border-slate-200">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-extrabold text-slate-800">
-                시기별 업무 인계 타임라인 ({items.length}건)
+                {t('c.handover.HandoverDirectEditDialog.16', { length: items.length })}
               </Label>
               <Button
                 type="button"
@@ -240,7 +242,7 @@ export function HandoverDirectEditDialog({
                 className="h-7 text-[11px] font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1"
               >
                 <Plus className="w-3 h-3" />
-                <span>{showAddForm ? '추가 폼 닫기' : '인계 항목 추가'}</span>
+                <span>{showAddForm ? t('c.handover.HandoverDirectEditDialog.17') : t('c.handover.HandoverDirectEditDialog.18')}</span>
               </Button>
             </div>
 
@@ -248,16 +250,16 @@ export function HandoverDirectEditDialog({
               <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="sm:col-span-2 space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-700">업무명 / 과업 제목</Label>
+                    <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.19')}</Label>
                     <Input
                       value={newTitle}
                       onChange={(e) => setNewTitle(e.target.value)}
-                      placeholder="예: 1학기 평가 계획 최종 확정"
+                      placeholder={t('c.handover.HandoverDirectEditDialog.20')}
                       className="h-8 text-xs bg-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-700">추진 시기</Label>
+                    <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.21')}</Label>
                     <Select value={newPeriod} onValueChange={setNewPeriod}>
                       <SelectTrigger className="h-8 text-xs bg-white">
                         <SelectValue />
@@ -275,7 +277,7 @@ export function HandoverDirectEditDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {newPeriod === '월별' && (
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-slate-700">추진 월</Label>
+                      <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.22')}</Label>
                       <Select value={newMonth} onValueChange={setNewMonth}>
                         <SelectTrigger className="h-8 text-xs bg-white">
                           <SelectValue />
@@ -291,11 +293,11 @@ export function HandoverDirectEditDialog({
                     </div>
                   )}
                   <div className={newPeriod === '월별' ? 'sm:col-span-2 space-y-1' : 'sm:col-span-3 space-y-1'}>
-                    <Label className="text-[11px] font-bold text-slate-700">세부 인계 사항 및 팁</Label>
+                    <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.HandoverDirectEditDialog.23')}</Label>
                     <Input
                       value={newSummary}
                       onChange={(e) => setNewSummary(e.target.value)}
-                      placeholder="인계 시 꼭 참고할 내용을 입력하세요."
+                      placeholder={t('c.handover.HandoverDirectEditDialog.24')}
                       className="h-8 text-xs bg-white"
                     />
                   </div>
@@ -308,7 +310,7 @@ export function HandoverDirectEditDialog({
                     className="h-7 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>타임라인에 반영</span>
+                    <span>{t('c.handover.HandoverDirectEditDialog.25')}</span>
                   </Button>
                 </div>
               </div>
@@ -317,7 +319,7 @@ export function HandoverDirectEditDialog({
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
               {items.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400 border border-dashed rounded-xl">
-                  등록된 인계 항목이 없습니다.
+                  {t('c.handover.HandoverDirectEditDialog.26')}
                 </div>
               ) : (
                 items.map((item) => (
@@ -347,7 +349,7 @@ export function HandoverDirectEditDialog({
             disabled={isSaving}
             className="h-8 text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -357,7 +359,7 @@ export function HandoverDirectEditDialog({
             className="h-8 text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white gap-1.5"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>수정 내용 저장</span>
+            <span>{t('c.handover.HandoverDirectEditDialog.27')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

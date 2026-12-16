@@ -7,6 +7,7 @@ import type { MasterStudent } from '@/lib/types/masterStudent';
 import { ParentConsultationTab } from '../ParentConsultationTab';
 import { ParentNoticeTab } from './ParentNoticeTab';
 import { ParentMessengerTab } from './ParentMessengerTab';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type ParentCommunicationSubTab = 'notice' | 'messenger' | 'consultation';
 
@@ -27,6 +28,7 @@ export const ParentCommunicationTab: React.FC<ParentCommunicationTabProps> = ({
   initialRole = 'TEACHER',
   defaultSubTab = 'consultation',
 }) => {
+  const { t } = useTranslation();
   const [subTab, setSubTab] = useState<ParentCommunicationSubTab>(defaultSubTab);
 
   return (
@@ -43,7 +45,7 @@ export const ParentCommunicationTab: React.FC<ParentCommunicationTabProps> = ({
             className="flex items-center justify-center gap-1.5 py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold whitespace-nowrap rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs cursor-pointer"
           >
             <ClipboardList className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>알림장</span>
+            <span>{t('c.teacher.homeroom.parent_communication.ParentNoticeTab.1')}</span>
           </TabsTrigger>
 
           <TabsTrigger
@@ -51,7 +53,7 @@ export const ParentCommunicationTab: React.FC<ParentCommunicationTabProps> = ({
             className="flex items-center justify-center gap-1.5 py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold whitespace-nowrap rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>메신저</span>
+            <span>{t('c.teacher.homeroom.parent_communication.ParentMessengerTab.1')}</span>
           </TabsTrigger>
 
           <TabsTrigger
@@ -59,7 +61,7 @@ export const ParentCommunicationTab: React.FC<ParentCommunicationTabProps> = ({
             className="flex items-center justify-center gap-1.5 py-2 px-3 sm:px-4 text-xs sm:text-sm font-bold whitespace-nowrap rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs cursor-pointer"
           >
             <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>학부모상담</span>
+            <span>{t('c.teacher.homeroom.parent_communication.ParentCommunicationTab.1')}</span>
           </TabsTrigger>
         </TabsList>
       </div>

@@ -26,6 +26,7 @@ import {
   DEFAULT_REWARD_ITEMS,
 } from '@/lib/services/praiseRewardService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RewardItemSettingSubTabProps {
   classKey: string;
@@ -45,6 +46,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
   rewardItems,
   onRefresh,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // 추가/수정 모달 상태
@@ -88,7 +90,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
 
   const handleSaveItem = () => {
     if (!name.trim()) {
-      toast({ title: '보상 이름을 입력해주세요.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.5'), variant: 'destructive' });
       return;
     }
 
@@ -113,8 +115,8 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
     setEditingItem(null);
     onRefresh();
     toast({
-      title: isNew ? '보상 항목 추가 완료' : '보상 항목 수정 완료',
-      description: `[${newItem.name}] (${newItem.cost}P) 보상이 저장되었습니다.`,
+      title: isNew ? t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.6') : t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.7'),
+      description: t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.8', { name: newItem.name, cost: newItem.cost }),
     });
   };
 
@@ -127,21 +129,21 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
   };
 
   const handleDeleteItem = (id: string, itemName: string) => {
-    if (confirm(`[${itemName}] 보상 항목을 삭제하시겠습니까?`)) {
+    if (confirm(t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.9', { itemName }))) {
       const updated = rewardItems.filter((r) => r.id !== id);
       saveRewardItems(classKey, updated);
       onRefresh();
-      toast({ title: '보상 항목 삭제 완료' });
+      toast({ title: t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.10') });
     }
   };
 
   const handleResetToDefault = () => {
-    if (confirm('보상 목록을 기본 추천 목록(7개)으로 초기화하시겠습니까?')) {
+    if (confirm(t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.11'))) {
       saveRewardItems(classKey, DEFAULT_REWARD_ITEMS);
       onRefresh();
       toast({
-        title: '기본 보상 목록 복원 완료',
-        description: '자리 선택권, 숙제 면제권 등 기본 보상으로 복원되었습니다.',
+        title: t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.12'),
+        description: t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.13'),
       });
     }
   };
@@ -151,7 +153,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
       {/* ─── 툴바 ─── */}
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500 font-bold">
-          학생들이 모은 포인트로 교환할 수 있는 보상 목록을 설정합니다.
+          {t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.14')}
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
@@ -162,7 +164,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
             className="text-xs text-slate-500 hover:text-slate-800 h-8 gap-1"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>기본값 복원</span>
+            <span>{t('c.dashboard.major_tasks_modal.29')}</span>
           </Button>
           <Button
             type="button"
@@ -171,7 +173,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
             className="h-8 px-2.5 text-xs font-black bg-[#0E6EB8] hover:bg-[#1E629D] text-white rounded-xl gap-1 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>새 보상 추가</span>
+            <span>{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.15')}</span>
           </Button>
         </div>
       </div>
@@ -180,7 +182,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
       <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
         {rewardItems.length === 0 ? (
           <div className="py-10 text-center text-xs text-slate-400 border rounded-2xl bg-white">
-            등록된 보상이 없습니다. [새 보상 추가] 또는 [기본값 복원]을 눌러보세요.
+            {t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.16')}
           </div>
         ) : (
           rewardItems.map((item) => (
@@ -222,7 +224,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
                       : 'bg-slate-200 text-slate-600 border-slate-300'
                   }`}
                 >
-                  {item.isEnabled ? '활성' : '숨김'}
+                  {item.isEnabled ? t('admin.notifications.status_active') : t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.17')}
                 </button>
 
                 {/* 수정 / 삭제 */}
@@ -256,14 +258,14 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
           <DialogHeader className="pb-2 border-b border-slate-100">
             <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
               <Gift className="w-5 h-5 text-amber-600" />
-              <span>{isNew ? '새 보상 등록' : '보상 수정'}</span>
+              <span>{isNew ? t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.18') : t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.19')}</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
             <div className="grid grid-cols-4 gap-2">
               <div className="space-y-1 col-span-1">
-                <label className="font-bold text-slate-700 block">아이콘</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.20')}</label>
                 <Input
                   type="text"
                   value={icon}
@@ -273,20 +275,20 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
                 />
               </div>
               <div className="space-y-1 col-span-3">
-                <label className="font-bold text-slate-700 block">보상 명칭</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.21')}</label>
                 <Input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="h-9 text-xs font-black"
-                  placeholder="예: 자리 1일 선택권"
+                  placeholder={t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.22')}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">필요 포인트 (P)</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.23')}</label>
                 <Input
                   type="number"
                   min="1"
@@ -297,7 +299,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">카테고리</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.24')}</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as RewardCategory)}
@@ -312,13 +314,13 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-slate-700 block">보상 설명</label>
+              <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.25')}</label>
               <Input
                 type="text"
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 className="h-9 text-xs"
-                placeholder="예: 원하는 자리에 하루 동안 앉을 수 있어요"
+                placeholder={t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.26')}
               />
             </div>
           </div>
@@ -331,7 +333,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
               onClick={() => setEditingItem(null)}
               className="rounded-xl text-xs h-9"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -340,7 +342,7 @@ export const RewardItemSettingSubTab: React.FC<RewardItemSettingSubTabProps> = (
               className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
-              저장
+              {t('save')}
             </Button>
           </DialogFooter>
         </DialogContent>

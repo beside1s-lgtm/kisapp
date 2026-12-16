@@ -95,9 +95,20 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // student_health_records 학생 건강기록부 컬렉션 보안 규칙 (전체 하위 문서 포괄)
+    // 보건교사 및 학생 건강 업무 담당자 확인 함수 (student_health_records 개인정보보호)
+    function isHealthRecordAuthorized() {
+      return isSignedIn() &&
+        getEmail() != '' &&
+        exists(/databases/$(database)/documents/settings/orgStructure) &&
+        (
+          getEmail() in get(/databases/$(database)/documents/settings/orgStructure).data.get('healthAuthorizedEmails', []) ||
+          getEmail() in get(/databases/$(database)/documents/settings/orgStructure).data.get('healthTeachers', [])
+        );
+    }
+
+    // student_health_records 학생 건강기록부 컬렉션 보안 규칙 (오직 보건교사/건강업무 담당자만 접근 가능)
     match /student_health_records/{document=**} {
-      allow read, write: if true;
+      allow read, write: if isHealthRecordAuthorized();
     }
 
     // health_disease_surveillance 학생 감염병 및 질병 현황 관리 보안 규칙 (전체 하위 문서 포괄)
@@ -291,6 +302,19 @@ service cloud.firestore {
     // 보결 강사 및 결강/보결 기록 저장
     match /afterschool_substitutes/{id} {
       allow read, write: if true;
+    }
+
+    // --- [한글학교] 학기 설정 + 하위 컬렉션 (students·instructors·classes·attendance·posts·evaluations·awards) ---
+    // 외부 신청 학생의 연락처·주소가 있으므로 교직원 계정(users 문서가 있고 학생·학부모가 아닌 계정)만 읽고 쓴다.
+    // 학부모 수강 신청·강사 신청은 서버 API(Admin SDK)가 접수하므로 이 규칙의 영향을 받지 않는다.
+    function isKoreanSchoolStaff() {
+      return isSignedIn() &&
+        getEmail() != '' &&
+        exists(/databases/$(database)/documents/users/$(getEmail())) &&
+        !(get(/databases/$(database)/documents/users/$(getEmail())).data.get('role', '') in ['학부모', '학생', 'parent', 'student']);
+    }
+    match /korean_school_terms/{document=**} {
+      allow read, write: if isKoreanSchoolStaff();
     }
 
     // --- [부서 업무 및 주간 일정 관련 규칙] ---

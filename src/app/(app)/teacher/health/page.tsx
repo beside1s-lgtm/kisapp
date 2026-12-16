@@ -6,8 +6,8 @@ import { getAllMasterStudents } from '@/lib/services/masterStudentService';
 import { getPeItems, getPeRecords } from '@/lib/services/peService';
 import { getAllHealthStudentRecords } from '@/lib/services/healthService';
 import type { Student, MeasurementItem, MeasurementRecord } from '@/lib/pe/types';
-import { getOrgStructure } from '@/lib/services/settingsService';
-import { checkHealthAccessPermission } from '@/lib/services/permissionService';
+import { getOrgStructure, saveOrgStructure } from '@/lib/services/settingsService';
+import { checkHealthAccessPermission, checkHealthRecordAccessPermission, getHealthAuthorizedEmails } from '@/lib/services/permissionService';
 import type { OrgStructure } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { HeartPulse, RefreshCw, Loader2, ShieldCheck, Stethoscope, ShieldAlert, Home } from 'lucide-react';
@@ -21,6 +21,7 @@ import { ClipboardList, Activity, PlaneTakeoff } from 'lucide-react';
 import { TransferHealthRecordTab } from '@/components/health/transfer-health-record/TransferHealthRecordTab';
 import { getHealthRecordFile, onTransferHealthRecordTasks } from '@/lib/services/transferHealthRecordService';
 import type { DepartmentTask } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 function HealthDashboardSkeleton() {
   return (
@@ -37,6 +38,7 @@ function HealthDashboardSkeleton() {
 }
 
 export default function TeacherHealthPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const school = 'KISH';
   const router = useRouter();
@@ -70,11 +72,36 @@ export default function TeacherHealthPage() {
     return checkHealthAccessPermission(user?.email, profile, org);
   }, [user?.email, profile, org]);
 
-  const CACHE_KEY = `health_dash_cache_v3_${school}`;
+  // 개인 민감정보(건강기록부) 조회/수정은 오직 보건 교사 및 학생 건강 업무 담당자만 허용
+  const hasHealthRecordPermission = useMemo(() => {
+    return checkHealthRecordAccessPermission(user?.email, org);
+  }, [user?.email, org]);
+
+  useEffect(() => {
+    if (!isOrgLoading && hasHealthPermission && !hasHealthRecordPermission && activeTab === 'records') {
+      setActiveTab('diseases');
+    }
+  }, [isOrgLoading, hasHealthPermission, hasHealthRecordPermission, activeTab]);
+
+  // Firestore 보안 규칙(student_health_records)과 실시간 일치를 위해 보건/건강 담당자 이메일 목록 백그라운드 동기화
+  useEffect(() => {
+    if (isOrgLoading || !org || !hasHealthRecordPermission) return;
+    const expected = getHealthAuthorizedEmails(org).sort();
+    const current: string[] = Array.isArray((org as any).healthAuthorizedEmails)
+      ? [...(org as any).healthAuthorizedEmails].sort()
+      : [];
+    if (JSON.stringify(expected) !== JSON.stringify(current)) {
+      saveOrgStructure({ healthAuthorizedEmails: expected } as any).catch(() => {});
+    }
+  }, [isOrgLoading, org, hasHealthRecordPermission]);
+
+  const CACHE_KEY = `health_dash_cache_v6_${school}`;
 
   const loadData = useCallback(async (force = false) => {
-    // 1. 캐시 복원
-    if (!force) {
+    if (isOrgLoading || !hasHealthPermission) return;
+
+    // 1. 캐시 복원 (건강기록부 민감정보 권한자만 캐시 사용)
+    if (!force && hasHealthRecordPermission) {
       try {
         const cached = sessionStorage.getItem(CACHE_KEY);
         if (cached) {
@@ -98,6 +125,13 @@ export default function TeacherHealthPage() {
         getPeItems(school),
       ]);
 
+      const peUuidToMasterIdMap = new Map<string, string>();
+      masterList.forEach(s => {
+        const masterId = s.id || s.studentId;
+        if ((s as any).peStudentId) peUuidToMasterIdMap.set((s as any).peStudentId, masterId);
+        peUuidToMasterIdMap.set(masterId, masterId);
+      });
+
       const baseStudents: Student[] = masterList.map(s => ({
         id: s.id || s.studentId,
         school: '호치민시한국국제학교',
@@ -109,6 +143,7 @@ export default function TeacherHealthPage() {
         accessCode: (s as any).studentCode || '',
         personalCode: (s as any).studentCode || '',
         photoUrl: (s as any).photoUrl || '',
+        peStudentId: (s as any).peStudentId || '',
         officialSchoolName: '호치민시한국국제학교',
       }));
 
@@ -117,38 +152,94 @@ export default function TeacherHealthPage() {
       setItems(peItems);
       setIsLoading(false);
 
-      // 2단계: 건강기록부 상세 맵 및 PAPS 측정 기록 백그라운드 비동기 스트리밍 병합
+      // 2단계: 건강기록부 상세 맵(보건교사/건강담당자 전용) 및 PAPS 측정 기록 백그라운드 비동기 스트리밍 병합
       Promise.all([
-        getAllHealthStudentRecords(),
+        hasHealthRecordPermission ? getAllHealthStudentRecords() : Promise.resolve({} as Record<string, Partial<Student>>),
         getPeRecords(school),
-      ]).then(([healthRecordsMap, peRecords]) => {
+      ]).then(([healthRecordsMap, rawPeRecords]) => {
+        const peRecords = rawPeRecords.map(r => ({
+          ...r,
+          studentId: peUuidToMasterIdMap.get(r.studentId) || r.studentId,
+        }));
         setRecords(peRecords);
+
+        // 통합학생계정의 academicHistory(진급 누적) Map 구성
+        const masterMap = new Map(masterList.map(m => [m.id || m.studentId, m]));
+
         setStudents(prev => {
           const merged = prev.map(s => {
             const hData = healthRecordsMap[s.id] || {};
+            const master = masterMap.get(s.id);
+
+            // 재학이력 병합: 기존 저장/이관된 schoolHistory + 통합학생계정 진급 누적 academicHistory + 현재 학년
+            const combinedHistory = [...(hData.schoolHistory || [])];
+
+            // 1) 통합학생계정 진급 누적 이력(academicHistory) 병합
+            (master?.academicHistory || []).forEach(ah => {
+              const ahGrade = String(ah.grade || '').trim();
+              if (!ahGrade) return;
+              const exists = combinedHistory.some(
+                h => String(h.grade).trim() === ahGrade && String(h.classNum).trim() === String(ah.classNum || '').trim()
+              );
+              if (!exists) {
+                combinedHistory.push({
+                  schoolName: hData.officialSchoolName || '호치민시한국국제학교',
+                  grade: ahGrade,
+                  classNum: String(ah.classNum || ''),
+                  studentNum: String(ah.studentNum || ''),
+                  teacherName: '',
+                });
+              }
+            });
+
+            // 2) 현재 재학 중인 통합학생계정 학년/반/번호가 이력에 없으면 자동 추가
+            if (s.grade) {
+              const curGrade = String(s.grade).trim();
+              const curClass = String(s.classNum || '').trim();
+              const hasCurrent = combinedHistory.some(
+                h => String(h.grade).trim() === curGrade && String(h.classNum).trim() === curClass
+              );
+              if (!hasCurrent) {
+                combinedHistory.push({
+                  schoolName: hData.officialSchoolName || '호치민시한국국제학교',
+                  grade: curGrade,
+                  classNum: curClass,
+                  studentNum: String(s.studentNum || '').trim(),
+                  teacherName: hData.teacherName || '',
+                });
+              }
+            }
+
+            // 학년 오름차순 정렬 (1학년 -> 12학년)
+            combinedHistory.sort((a, b) => (parseInt(a.grade) || 0) - (parseInt(b.grade) || 0));
+
             return {
               ...s,
               residentRegistrationNumber: hData.residentRegistrationNumber,
-              guardianName: hData.guardianName,
+              guardianName: hData.guardianName || master?.parentName || '',
               bloodType: hData.bloodType,
               officialSchoolName: hData.officialSchoolName || '호치민시한국국제학교',
               teacherName: hData.teacherName,
-              schoolHistory: hData.schoolHistory || [],
+              schoolHistory: combinedHistory,
               preSchoolImmunizations: hData.preSchoolImmunizations || {},
               postSchoolImmunizations: hData.postSchoolImmunizations || [],
               healthExams: hData.healthExams || {},
               otherExams: hData.otherExams || [],
+              legacyGrowth: hData.legacyGrowth || {},
+              legacyAbility: hData.legacyAbility || {},
             };
           });
 
-          // 캐시 갱신
-          try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
-              students: merged,
-              items: peItems,
-              records: peRecords,
-            }));
-          } catch (e) {}
+          // 캐시 갱신 (건강기록부 열람 권한자만 캐시 저장)
+          if (hasHealthRecordPermission) {
+            try {
+              sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                students: merged,
+                items: peItems,
+                records: peRecords,
+              }));
+            } catch (e) {}
+          }
 
           return merged;
         });
@@ -162,11 +253,16 @@ export default function TeacherHealthPage() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [school, CACHE_KEY]);
+  }, [school, CACHE_KEY, isOrgLoading, hasHealthPermission, hasHealthRecordPermission]);
 
   useEffect(() => {
+    if (isOrgLoading) return;
+    if (!hasHealthPermission) {
+      setIsLoading(false);
+      return;
+    }
     loadData();
-  }, [loadData]);
+  }, [isOrgLoading, hasHealthPermission, loadData]);
 
   if (isLoading || isOrgLoading) {
     return <HealthDashboardSkeleton />;
@@ -181,16 +277,16 @@ export default function TeacherHealthPage() {
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-base sm:text-lg font-black text-slate-900">학생 건강기록부(보건실) 접근 권한 필요</h2>
+            <h2 className="text-base sm:text-lg font-black text-slate-900">{t('p.teacher.health.2')}</h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-              현재 계정({user?.email || '알 수 없음'})에는 보건실 및 학생 건강기록부 관리 권한이 부여되어 있지 않습니다.
+              {t('p.teacher.pe.14')}{user?.email || t('lost_and_found.status.unknown')}{t('p.teacher.health.3')}
             </p>
           </div>
           <div className="bg-slate-50 rounded-xl p-3 text-left text-xs text-slate-600 space-y-1 border border-slate-200/70 max-w-md mx-auto">
-            <p className="font-bold text-slate-800">권한 부여 안내:</p>
-            <p>1. 관리자 메뉴의 [설정] &gt; [업무 담당 설정] 탭으로 이동</p>
-            <p>2. [보건교사 / 학생 건강] 직책에 본인 계정을 배정</p>
-            <p>3. 또는 소속 부서 관리에서 [보건교사] 업무 담당자로 배정</p>
+            <p className="font-bold text-slate-800">{t('p.teacher.pe.16')}</p>
+            <p>{t('p.teacher.pe.17')}</p>
+            <p>{t('p.teacher.health.4')}</p>
+            <p>{t('p.teacher.health.5')}</p>
           </div>
           <div className="pt-2 flex justify-center gap-2">
             <Button
@@ -200,7 +296,7 @@ export default function TeacherHealthPage() {
               className="text-xs font-bold"
             >
               <Home className="w-3.5 h-3.5 mr-1" />
-              메인으로 이동
+              {t('p.teacher.pe.20')}
             </Button>
           </div>
         </div>
@@ -220,13 +316,13 @@ export default function TeacherHealthPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-900">학생 건강기록부 및 보건 관리</h1>
+                <h1 className="text-base sm:text-lg font-black text-slate-900">{t('p.teacher.health.6')}</h1>
                 <Badge variant="outline" className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border-emerald-200">
-                  보건실 전용
+                  {t('p.teacher.health.7')}
                 </Badge>
               </div>
               <p className="text-xs text-slate-500 font-medium">
-                등록 학생 {students.length}명 · PAPS 신체능력 실시간 연동 · 법정 예방접종 및 감염병 현황 관리
+                {t('p.teacher.health.8', { length: students.length })}
               </p>
             </div>
           </div>
@@ -240,7 +336,7 @@ export default function TeacherHealthPage() {
               className="h-8 px-2.5 text-xs text-slate-700 border-slate-200"
             >
               <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
-              새로고침
+              {t('p.recalled.12')}
             </Button>
           </div>
         </div>
@@ -257,7 +353,7 @@ export default function TeacherHealthPage() {
             }`}
           >
             <ClipboardList className="w-4 h-4" />
-            학생 건강기록부 관리
+            {t('p.teacher.health.9')}
           </button>
 
           <button
@@ -270,7 +366,7 @@ export default function TeacherHealthPage() {
             }`}
           >
             <Activity className="w-4 h-4" />
-            감염병 및 질병현황
+            {t('p.teacher.health.10')}
           </button>
 
           <button
@@ -283,7 +379,7 @@ export default function TeacherHealthPage() {
             }`}
           >
             <PlaneTakeoff className="w-4 h-4" />
-            전출생 건강기록부
+            {t('p.teacher.health.11')}
             {transferPendingCount > 0 && (
               <span className="rounded-full bg-[#B01E23] px-1.5 text-[11px] leading-5 text-white">{transferPendingCount}</span>
             )}
@@ -292,12 +388,24 @@ export default function TeacherHealthPage() {
 
         {/* 3. 탭별 메인 컨텐츠 */}
         {activeTab === 'records' ? (
-          <HealthRecordManagement
-            students={students}
-            items={items}
-            records={records}
-            onUpdate={() => loadData(true)}
-          />
+          hasHealthRecordPermission ? (
+            <HealthRecordManagement
+              students={students}
+              items={items}
+              records={records}
+              onUpdate={() => loadData(true)}
+            />
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">{t('p.teacher.health.12')}</h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+                {t('p.teacher.health.13')}{' '} <strong>{t('p.teacher.health.15')}</strong>{t('p.teacher.health.14')}
+              </p>
+            </div>
+          )
         ) : activeTab === 'diseases' ? (
           <DiseaseSurveillanceManagement
             students={students}

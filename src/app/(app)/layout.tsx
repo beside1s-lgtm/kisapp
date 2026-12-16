@@ -11,6 +11,7 @@ import { AppFooter } from '@/components/layout/app-footer';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { KOREAN_SCHOOL_INSTRUCTOR_ROLE, KOREAN_SCHOOL_PATH } from '@/lib/korean-school/constants';
 import { SidebarProvider } from '@/components/layout/sidebar-context';
 import { InspectionPopupWatcher } from '@/components/safety/inspection/InspectionPopupWatcher';
 import { HandoverPopupWatcher } from '@/components/handover/HandoverPopupWatcher';
@@ -68,6 +69,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         pathname.startsWith('/attendance/share/');
       if (!isAllowed) {
         router.replace('/teacher/afterschool');
+      }
+    } else if (!loading && user && profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) {
+      // 한글학교 전용 강사 계정(본교 비재직·중등 강사): 한글학교 담임 화면만 허용
+      if (!pathname.startsWith(KOREAN_SCHOOL_PATH)) {
+        router.replace(KOREAN_SCHOOL_PATH);
       }
     }
   }, [user, loading, isParent, profile?.role, router, pathname]);

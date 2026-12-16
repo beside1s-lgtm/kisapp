@@ -72,6 +72,7 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useTranslation } from '@/hooks/use-translation';
 
 const nextPowerOfTwo = (n: number): number => {
   if (n <= 0) return 1;
@@ -222,6 +223,7 @@ export default function TournamentManagement({
   teams, 
   allStudents = [] 
 }: TournamentManagementProps) {
+  const { t } = useTranslation();
   const allTeamGroups = propTeamGroups || teams || [];
   const handleUpdate = onTournamentUpdate || onTeamsUpdate || (() => {});
   const { user } = useAuth(); const school = 'KISH';
@@ -252,7 +254,7 @@ export default function TournamentManagement({
 
   const handleCreateTournament = async () => {
     if (!school || !tournamentName || !selectedTeamGroupId) {
-      toast({ variant: 'destructive', title: '입력 부족', description: '이름, 종목, 팀 그룹을 모두 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.pe.TournamentManagement.1'), description: t('c.pe.TournamentManagement.2') });
       return;
     }
     
@@ -285,11 +287,11 @@ export default function TournamentManagement({
       setTournaments([newT, ...tournaments]);
       setCurrentTournament(newT);
       setSelectedTournamentId(newT.id);
-      toast({ title: "대회 생성 완료" });
+      toast({ title: t('c.pe.TournamentManagement.4') });
       handleUpdate();
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '대회 생성 실패' });
+      toast({ variant: 'destructive', title: t('c.pe.TournamentManagement.5') });
     } finally { setIsLoading(false); }
   };
 
@@ -312,11 +314,11 @@ export default function TournamentManagement({
       setTournaments(prev => prev.filter(t => t.id !== selectedTournamentId));
       setCurrentTournament(null);
       setSelectedTournamentId('');
-      toast({ title: "대회 삭제 완료" });
+      toast({ title: t('c.pe.TournamentManagement.6') });
       handleUpdate();
     } catch (error) {
       console.error("Failed to delete tournament:", error);
-      toast({ variant: 'destructive', title: "삭제 실패" });
+      toast({ variant: 'destructive', title: t('p.inbox.29') });
     } finally {
       setIsLoading(false);
     }
@@ -349,7 +351,7 @@ export default function TournamentManagement({
       const scoreB = (match.scoresB || [0]).reduce((a, b) => a + b, 0);
       
       if (scoreA === scoreB && currentTournament.type === 'tournament') {
-        toast({ variant: 'destructive', title: '무승부 불가', description: '토너먼트에서는 반드시 승자가 결정되어야 합니다.' });
+        toast({ variant: 'destructive', title: t('c.pe.TournamentManagement.7'), description: t('c.pe.TournamentManagement.8') });
         setIsUpdatingMatch(false);
         return;
       }
@@ -375,9 +377,9 @@ export default function TournamentManagement({
 
       await updateTournament(school, currentTournament.id, { matches: newMatches });
       setCurrentTournament({ ...currentTournament, matches: newMatches });
-      toast({ title: '경기 결과 저장 완료' });
+      toast({ title: t('c.pe.TournamentManagement.9') });
     } catch (e) {
-      toast({ variant: 'destructive', title: '저장 실패' });
+      toast({ variant: 'destructive', title: t('c.document_form.10') });
     } finally {
       setIsUpdatingMatch(false);
     }
@@ -395,24 +397,24 @@ export default function TournamentManagement({
       });
       await updateTournament(school, currentTournament.id, { matches: newMatches });
       setCurrentTournament({ ...currentTournament, matches: newMatches });
-      toast({ title: '경기 정보 초기화 완료' });
+      toast({ title: t('c.pe.TournamentManagement.10') });
     } finally {
       setIsUpdatingMatch(false);
     }
   };
 
   const getTeamName = (teamId: string | null) => {
-    if (!teamId) return '미정';
-    return currentTournament?.teams.find(t => t.id === teamId)?.name || '알 수 없음';
+    if (!teamId) return t('c.pe.TournamentManagement.11');
+    return currentTournament?.teams.find(t => t.id === teamId)?.name || t('lost_and_found.status.unknown');
   };
 
   const sportDisplayMap: Record<string, string> = {
-    soccer: '축구',
-    basketball: '농구',
-    volleyball: '배구',
-    baseball: '야구',
-    dodgeball: '피구',
-  etc: '일반'
+    soccer: t('c.pe.TournamentManagement.12'),
+    basketball: t('c.pe.TournamentManagement.13'),
+    volleyball: t('c.pe.TournamentManagement.14'),
+    baseball: t('c.pe.TournamentManagement.15'),
+    dodgeball: t('c.pe.TournamentManagement.16'),
+  etc: t('c.document_form.163')
 };
 
 function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], teams: Team[], getTeamName: (id: string | null) => string }) {
@@ -489,34 +491,34 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
     <div className="space-y-6">
       <Card className="bg-transparent shadow-none border-none">
         <CardHeader>
-          <CardTitle>대회 관리 및 실시간 기록</CardTitle>
-          <CardDescription>종목별 대회를 생성하고, 경기 현장에서 바로 결과를 입력하여 대진표를 관리합니다.</CardDescription>
+          <CardTitle>{t('c.pe.TournamentManagement.17')}</CardTitle>
+          <CardDescription>{t('c.pe.TournamentManagement.18')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex flex-wrap gap-2 items-center p-4 border rounded-md bg-muted/50">
             <Select onValueChange={handleLoadTournament} value={selectedTournamentId}>
-              <SelectTrigger className="flex-1 min-w-[200px]"><SelectValue placeholder="진행 중인 대회 선택" /></SelectTrigger>
+              <SelectTrigger className="flex-1 min-w-[200px]"><SelectValue placeholder={t('c.pe.TournamentManagement.19')} /></SelectTrigger>
               <SelectContent>{tournaments.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => { setCurrentTournament(null); setSelectedTournamentId(''); setTournamentName(''); }}><RefreshCw className="mr-2 h-4 w-4" />새 대회 생성</Button>
+            <Button variant="outline" onClick={() => { setCurrentTournament(null); setSelectedTournamentId(''); setTournamentName(''); }}><RefreshCw className="mr-2 h-4 w-4" />{t('c.pe.TournamentManagement.20')}</Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" disabled={!selectedTournamentId || isLoading}>
                   <Trash2 className="mr-2 h-4 w-4" />
-                  대회 삭제
+                  {t('c.pe.TournamentManagement.21')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>정말로 이 대회를 삭제하시겠습니까?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('c.pe.TournamentManagement.22')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    대회 정보와 모든 경기 기록이 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.
+                    {t('c.pe.TournamentManagement.23')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>취소</AlertDialogCancel>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={handleDeleteTournament} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                    삭제
+                    {t('delete')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -525,40 +527,40 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
 
           {!currentTournament && (
             <div className="space-y-4 p-4 border rounded-md bg-card animate-in fade-in slide-in-from-top-2">
-              <h3 className="font-bold text-lg">새로운 대회 만들기</h3>
+              <h3 className="font-bold text-lg">{t('c.pe.TournamentManagement.24')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-2">
-                  <Label>대회 이름</Label>
-                  <Input value={tournamentName} onChange={e => setTournamentName(e.target.value)} placeholder="예: 5학년 배구 리그" />
+                  <Label>{t('c.pe.TournamentManagement.25')}</Label>
+                  <Input value={tournamentName} onChange={e => setTournamentName(e.target.value)} placeholder={t('c.pe.TournamentManagement.26')} />
                 </div>
                 <div className="space-y-2">
-                  <Label>종목 선택</Label>
+                  <Label>{t('c.pe.TournamentManagement.27')}</Label>
                   <Select value={selectedSport} onValueChange={v => setSelectedSport(v as any)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="soccer">축구</SelectItem>
-                      <SelectItem value="basketball">농구</SelectItem>
-                      <SelectItem value="volleyball">배구</SelectItem>
-                      <SelectItem value="baseball">야구</SelectItem>
-                      <SelectItem value="dodgeball">피구</SelectItem>
-                      <SelectItem value="etc">기타</SelectItem>
+                      <SelectItem value="soccer">{t('c.pe.TournamentManagement.12')}</SelectItem>
+                      <SelectItem value="basketball">{t('c.pe.TournamentManagement.13')}</SelectItem>
+                      <SelectItem value="volleyball">{t('c.pe.TournamentManagement.14')}</SelectItem>
+                      <SelectItem value="baseball">{t('c.pe.TournamentManagement.15')}</SelectItem>
+                      <SelectItem value="dodgeball">{t('c.pe.TournamentManagement.16')}</SelectItem>
+                      <SelectItem value="etc">{t('ui.abroad_cat.기타')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>대회 방식</Label>
+                  <Label>{t('c.pe.TournamentManagement.28')}</Label>
                   <Select value={tournamentType} onValueChange={v => setTournamentType(v as any)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="tournament">토너먼트 (승자진출)</SelectItem>
-                      <SelectItem value="league">리그 (풀리그)</SelectItem>
+                      <SelectItem value="tournament">{t('c.pe.TournamentManagement.29')}</SelectItem>
+                      <SelectItem value="league">{t('c.pe.TournamentManagement.30')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>참가 팀 그룹</Label>
+                  <Label>{t('c.pe.TournamentManagement.31')}</Label>
                   <Select value={selectedTeamGroupId} onValueChange={setSelectedTeamGroupId}>
-                    <SelectTrigger><SelectValue placeholder="팀 그룹 선택" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('c.pe.TournamentManagement.32')} /></SelectTrigger>
                     <SelectContent>
                       {allTeamGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.description}</SelectItem>)}
                     </SelectContent>
@@ -568,11 +570,11 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline"><CalendarIcon className="mr-2 h-4 w-4" />{tournamentDate ? format(tournamentDate, 'yyyy-MM-dd') : '날짜 선택'}</Button>
+                    <Button variant="outline"><CalendarIcon className="mr-2 h-4 w-4" />{tournamentDate ? format(tournamentDate, 'yyyy-MM-dd') : t('c.pe.TournamentManagement.33')}</Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0"><CalendarComponent mode="single" selected={tournamentDate} onSelect={setTournamentDate} initialFocus /></PopoverContent>
                 </Popover>
-                <Button onClick={handleCreateTournament} disabled={isLoading} className="px-8">대회 생성 및 대진표 확정</Button>
+                <Button onClick={handleCreateTournament} disabled={isLoading} className="px-8">{t('c.pe.TournamentManagement.34')}</Button>
               </div>
             </div>
           )}
@@ -586,7 +588,7 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
               <Badge variant="outline" className="mb-1">{(sportDisplayMap as Record<string, string>)[currentTournament.sport || 'etc']}</Badge>
               <div className="flex items-center gap-3">
                 <h2 className="text-2xl font-black text-primary flex items-center gap-2">
-                  <TrophyIcon className="h-6 w-6 text-yellow-500" /> {currentTournament.name} 경기 관리
+                  <TrophyIcon className="h-6 w-6 text-yellow-500" /> {t('c.pe.TournamentManagement.35', { name: currentTournament.name })}
                 </h2>
                 <EditTournamentTeamsDialog 
                   tournament={currentTournament} 
@@ -598,10 +600,10 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
                   }} 
                 />
               </div>
-              <p className="text-sm text-muted-foreground font-medium">경기 점수를 입력하고 결과를 확정하세요. 각 경기의 [기록지] 버튼을 통해 상세 데이터를 기록할 수 있습니다.</p>
+              <p className="text-sm text-muted-foreground font-medium">{t('c.pe.TournamentManagement.36')}</p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />대진표 인쇄</Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />{t('c.pe.TournamentManagement.37')}</Button>
             </div>
           </div>
 
@@ -609,7 +611,7 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
             <div className="mb-12 space-y-4">
                <div className="flex items-center gap-2 mb-2">
                  <Swords className="h-5 w-5 text-primary" />
-                 <h3 className="font-black text-lg">시각적 대진표 (Tournament Tree)</h3>
+                 <h3 className="font-black text-lg">{t('c.pe.TournamentManagement.38')}</h3>
                </div>
                <TournamentBracket 
                   matches={currentTournament.matches} 
@@ -621,7 +623,7 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
 
           <div className="flex items-center gap-2 mb-6">
             <CalendarIcon className="h-5 w-5 text-primary" />
-            <h3 className="font-black text-lg">전체 경기 기록 및 관리</h3>
+            <h3 className="font-black text-lg">{t('c.pe.TournamentManagement.39')}</h3>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -631,8 +633,8 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
                 m.status === 'completed' ? "bg-muted/30 border-muted" : "border-primary/10 hover:border-primary/30"
               )}>
                 <div className="bg-muted/50 p-2 text-[10px] font-black uppercase tracking-widest flex justify-between items-center border-b">
-                  <span>{currentTournament.type === 'tournament' ? `라운드 ${m.round} - 경기 ${m.matchNumber}` : `경기 ${m.matchNumber}`}</span>
-                  {m.status === 'completed' && <Badge className="h-4 text-[8px] bg-green-600">종료</Badge>}
+                  <span>{currentTournament.type === 'tournament' ? t('c.pe.TournamentManagement.40', { round: m.round, matchNumber: m.matchNumber }) : t('c.pe.TournamentManagement.41', { matchNumber: m.matchNumber })}</span>
+                  {m.status === 'completed' && <Badge className="h-4 text-[8px] bg-green-600">{t('teacher_afterschool.status_closed')}</Badge>}
                 </div>
                 <CardContent className="p-4 space-y-4">
                   <div className="space-y-3">
@@ -667,12 +669,12 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
 
                   <div className="flex gap-2 pt-2 border-t mt-4">
                     {m.status === 'completed' ? (
-                      <Button variant="ghost" size="sm" className="flex-1 text-xs" onClick={() => handleResetMatch(m.id)} disabled={isUpdatingMatch}>수정하기</Button>
+                      <Button variant="ghost" size="sm" className="flex-1 text-xs" onClick={() => handleResetMatch(m.id)} disabled={isUpdatingMatch}>{t('c.pe.TournamentManagement.42')}</Button>
                     ) : (
-                      <Button variant="default" size="sm" className="flex-1 text-xs font-bold" onClick={() => handleCompleteMatch(m.id)} disabled={isUpdatingMatch || !m.teamAId || !m.teamBId}>경기 종료</Button>
+                      <Button variant="default" size="sm" className="flex-1 text-xs font-bold" onClick={() => handleCompleteMatch(m.id)} disabled={isUpdatingMatch || !m.teamAId || !m.teamBId}>{t('c.pe.TournamentManagement.43')}</Button>
                     )}
                     <Button variant="outline" size="sm" asChild className="px-2">
-                      <Link href={`/teacher/match/${(currentTournament.sport || 'etc').toLowerCase()}/${m.id}`} title="상세 기록지 입력">
+                      <Link href={`/teacher/match/${(currentTournament.sport || 'etc').toLowerCase()}/${m.id}`} title={t('c.pe.TournamentManagement.44')}>
                         <FileSpreadsheet className="h-4 w-4" />
                       </Link>
                     </Button>
@@ -688,6 +690,7 @@ function TournamentBracket({ matches, teams, getTeamName }: { matches: Match[], 
 }
 
 function EditTournamentTeamsDialog({ tournament, onUpdate }: { tournament: Tournament, onUpdate: (updatedTeams: Team[]) => void }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [editedTeams, setEditedTeams] = useState<Team[]>([]);
 
@@ -711,24 +714,24 @@ function EditTournamentTeamsDialog({ tournament, onUpdate }: { tournament: Tourn
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-1.5 font-bold">
           <Pencil className="h-3.5 w-3.5" />
-          팀 이름 수정
+          {t('c.pe.TournamentManagement.45')}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>참가 팀 이름 수정</DialogTitle>
+          <DialogTitle>{t('c.pe.TournamentManagement.46')}</DialogTitle>
           <DialogDescription>
-            대진표와 기록지에 표시될 팀 이름을 자유롭게 수정하세요.
+            {t('c.pe.TournamentManagement.47')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4 max-h-[400px] overflow-y-auto pr-2">
           {editedTeams.map((team, idx) => (
             <div key={team.id} className="flex items-center gap-3">
-              <Badge variant="secondary" className="shrink-0 w-12 justify-center">팀 {idx + 1}</Badge>
+              <Badge variant="secondary" className="shrink-0 w-12 justify-center">{t('c.pe.TournamentManagement.48', { v: idx + 1 })}</Badge>
               <Input 
                 value={team.name} 
                 onChange={(e) => handleNameChange(team.id, e.target.value)}
-                placeholder="팀 이름 입력"
+                placeholder={t('c.pe.TournamentManagement.49')}
                 className="font-bold"
               />
             </div>
@@ -736,11 +739,11 @@ function EditTournamentTeamsDialog({ tournament, onUpdate }: { tournament: Tourn
         </div>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">취소</Button>
+            <Button variant="outline">{t('cancel')}</Button>
           </DialogClose>
           <Button onClick={handleSave} className="gap-2">
             <Save className="h-4 w-4" />
-            저장하기
+            {t('c.pe.TournamentManagement.50')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -26,6 +26,7 @@ import {
   getSavedClassTeams,
 } from '@/lib/types/teams';
 import { EditTeamModal } from './EditTeamModal';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface TeamGeneratorTabProps {
   students: MasterStudent[];
@@ -51,6 +52,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
   classKey = 'default_class',
   isFullscreen = false,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // 팀 나누기 기준: 'BY_COUNT'(팀 개수) vs 'BY_SIZE'(팀당 인원수)
@@ -120,8 +122,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
   const handleGenerateTeams = () => {
     if (students.length === 0) {
       toast({
-        title: '나눌 학생이 없습니다',
-        description: '학급에 등록된 학생이 없습니다.',
+        title: t('c.teacher.homeroom.tools.TeamGeneratorTab.1'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.21'),
         variant: 'destructive',
       });
       return;
@@ -178,8 +180,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
     persistTeams(newTeams);
 
     toast({
-      title: '👥 모둠/팀 생성 완료!',
-      description: `총 ${students.length}명의 학생이 ${teamCount}개 팀으로 나누어졌으며, 자리배치 색상과 실시간 동기화되었습니다.`,
+      title: t('c.teacher.homeroom.tools.TeamGeneratorTab.2'),
+      description: t('c.teacher.homeroom.tools.TeamGeneratorTab.3', { length: students.length, teamCount }),
     });
   };
 
@@ -202,8 +204,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
     const targetTeam = teams.find((t) => t.id === teamId);
     if (targetTeam && targetTeam.members.length > 0) {
       toast({
-        title: '👑 팀장 선정 완료',
-        description: `${targetTeam.name}의 팀장이 새로 선정되었습니다!`,
+        title: t('c.teacher.homeroom.tools.TeamGeneratorTab.4'),
+        description: t('c.teacher.homeroom.tools.TeamGeneratorTab.5', { name: targetTeam.name }),
       });
     }
   };
@@ -232,8 +234,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
 
     persistTeams(newTeams);
     toast({
-      title: '팀 설정 변경 완료',
-      description: `[${updated.name}] 팀의 이름과 색상이 저장되어 자리배치도에 반영되었습니다.`,
+      title: t('c.teacher.homeroom.tools.TeamGeneratorTab.6'),
+      description: t('c.teacher.homeroom.tools.TeamGeneratorTab.7', { name: updated.name }),
     });
   };
 
@@ -255,8 +257,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
 
     navigator.clipboard.writeText(text).then(() => {
       toast({
-        title: '팀 명단 복사 완료',
-        description: '클립보드에 복사되었습니다.',
+        title: t('c.teacher.homeroom.tools.TeamGeneratorTab.11'),
+        description: t('c.teacher.homeroom.tools.TeamGeneratorTab.12'),
       });
     });
   };
@@ -268,8 +270,8 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
     const popup = window.open('', '_blank', 'width=900,height=750');
     if (!popup) {
       toast({
-        title: '팝업 차단됨',
-        description: '인쇄 팝업을 허용해주세요.',
+        title: t('c.document_view.41'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.35'),
         variant: 'destructive',
       });
       return;
@@ -345,7 +347,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
           {/* 모드 선택: 팀 개수 vs 팀당 인원수 */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs sm:text-sm font-black text-slate-800 whitespace-nowrap">
-              나누기 방식:
+              {t('c.teacher.homeroom.tools.TeamGeneratorTab.15')}
             </span>
             <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200/80">
               <motion.button
@@ -358,7 +360,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                팀 개수로 나누기
+                {t('c.teacher.homeroom.tools.TeamGeneratorTab.16')}
               </motion.button>
               <motion.button
                 type="button"
@@ -370,7 +372,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                팀당 인원수로 나누기
+                {t('c.teacher.homeroom.tools.TeamGeneratorTab.17')}
               </motion.button>
             </div>
           </div>
@@ -382,14 +384,14 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
               onChange={(e) => setGenderBalance(e.target.checked)}
               className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
             />
-            <span>남녀 성별 균등 배분</span>
+            <span>{t('c.teacher.homeroom.tools.TeamGeneratorTab.18')}</span>
           </label>
         </div>
 
         {/* 숫자 칩 선택 */}
         <div>
           <label className="text-xs font-bold text-slate-600 mb-2 block whitespace-nowrap">
-            {splitMode === 'BY_COUNT' ? '생성할 팀 개수 선택:' : '팀당 목표 인원수 선택:'}
+            {splitMode === 'BY_COUNT' ? t('c.teacher.homeroom.tools.TeamGeneratorTab.19') : t('c.teacher.homeroom.tools.TeamGeneratorTab.20')}
           </label>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {[2, 3, 4, 5, 6, 7, 8].map((num) => (
@@ -406,7 +408,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                     : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-300'
                 }`}
               >
-                {splitMode === 'BY_COUNT' ? `${num}개 팀` : `${num}명씩`}
+                {splitMode === 'BY_COUNT' ? t('c.teacher.homeroom.tools.TeamGeneratorTab.21', { num }) : t('c.teacher.homeroom.tools.TeamGeneratorTab.22', { num })}
               </motion.button>
             ))}
           </div>
@@ -423,7 +425,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
             className="flex items-center gap-2.5 h-12 px-7 rounded-2xl bg-[#C30D23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white font-black text-xs sm:text-sm shadow-md transition-all select-none whitespace-nowrap break-keep active:border-b-0 active:translate-y-1"
           >
             <Sparkles className="w-4 h-4 text-white" />
-            <span>모둠/팀 생성하기</span>
+            <span>{t('c.teacher.homeroom.tools.TeamGeneratorTab.23')}</span>
           </motion.button>
 
           {teams.length > 0 && (
@@ -436,7 +438,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                 className="flex items-center gap-1.5 h-9 px-3.5 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border-b-4 border-slate-300 transition-all select-none whitespace-nowrap"
               >
                 <Copy className="w-3.5 h-3.5 text-slate-500" />
-                <span>명단 복사</span>
+                <span>{t('c.teacher.homeroom.tools.TeamGeneratorTab.24')}</span>
               </motion.button>
               <motion.button
                 type="button"
@@ -446,7 +448,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                 className="flex items-center gap-1.5 h-9 px-3.5 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border-b-4 border-slate-300 transition-all select-none whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-500" />
-                <span>A4 인쇄</span>
+                <span>{t('p.parents.volunteer.82')}</span>
               </motion.button>
             </div>
           )}
@@ -485,14 +487,14 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                         whileHover={{ scale: 1.15 }}
                         whileTap={{ scale: 0.9 }}
                         onClick={() => setEditingTeam(team)}
-                        title="팀 이름 및 테마 색상 변경"
+                        title={t('c.teacher.homeroom.tools.TeamGeneratorTab.25')}
                         className="p-1 rounded-lg hover:bg-black/10 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                       >
                         <Pencil className="w-3.5 h-3.5 text-slate-600" />
                       </motion.button>
                     </div>
                     <span className="text-[11px] text-slate-600 font-bold whitespace-nowrap block mt-0.5">
-                      총 {team.members.length}명 (남 {boyCount} · 여 {girlCount})
+                      {t('c.teacher.homeroom.tools.TeamGeneratorTab.26', { length: team.members.length, boyCount, girlCount })}
                     </span>
                   </div>
                   <motion.button
@@ -503,7 +505,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                     className="flex items-center gap-1 h-7 px-2.5 text-[11px] font-black bg-[#CEA320] hover:bg-[#B0872A] text-white border-b-2 border-[#8E6D21] rounded-xl shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <Crown className="w-3.5 h-3.5 text-white fill-white" />
-                    <span>팀장 뽑기</span>
+                    <span>{t('c.teacher.homeroom.tools.TeamGeneratorTab.27')}</span>
                   </motion.button>
                 </div>
 
@@ -552,7 +554,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           {isLeader && (
                             <span className="flex items-center gap-0.5 text-[9px] font-black bg-[#CEA320] text-white px-1.5 py-0.2 rounded-full whitespace-nowrap">
-                              👑 팀장
+                              {t('c.teacher.homeroom.tools.TeamGeneratorTab.28')}
                             </span>
                           )}
                           <span
@@ -560,7 +562,7 @@ export const TeamGeneratorTab: React.FC<TeamGeneratorTabProps> = ({
                               isMale ? 'bg-blue-100 text-[#0E6EB8]' : 'bg-rose-100 text-[#C30D23]'
                             }`}
                           >
-                            {isMale ? '남' : '여'}
+                            {isMale ? t('p.parents.bus.apply.21') : t('p.parents.bus.apply.22')}
                           </span>
                         </div>
                       </div>

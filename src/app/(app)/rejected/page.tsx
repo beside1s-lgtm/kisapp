@@ -26,8 +26,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function RejectedPage() {
+  const { t } = useTranslation();
     const { user, profile } = useAuth();
     const { toast } = useToast();
     const router = useRouter();
@@ -53,7 +55,7 @@ export default function RejectedPage() {
             setSelectedDocIds(new Set());
         } catch (err) {
             console.error("Failed to fetch rejected docs:", err);
-            toast({ title: "오류", description: "반려 문서 목록을 불러오지 못했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.rejected.1'), variant: "destructive" });
         } finally {
             setLoading(false);
         }
@@ -122,8 +124,8 @@ export default function RejectedPage() {
 
             if (successCount > 0) {
                 toast({
-                    title: "삭제 완료",
-                    description: `${successCount}건의 반려 문서가 삭제되었습니다.`
+                    title: t('p.recalled.2'),
+                    description: t('p.rejected.2', { successCount })
                 });
                 setDocs(prev => prev.filter(d => !targets.includes(d.id)));
                 setSelectedDocIds(new Set());
@@ -131,16 +133,16 @@ export default function RejectedPage() {
 
             if (failCount > 0) {
                 toast({
-                    title: "일부 삭제 실패",
-                    description: `${failCount}건의 문서를 삭제하지 못했습니다. (권한 확인 필요)`,
+                    title: t('p.recalled.4'),
+                    description: t('p.rejected.3', { failCount }),
                     variant: "destructive"
                 });
             }
         } catch (err: any) {
             console.error("Batch delete error:", err);
             toast({
-                title: "삭제 오류",
-                description: err.message || "문서 삭제 중 오류가 발생했습니다.",
+                title: t('p.rejected.4'),
+                description: err.message || t('p.recalled.6'),
                 variant: "destructive"
             });
         } finally {
@@ -168,17 +170,17 @@ export default function RejectedPage() {
                         size="icon" 
                         onClick={() => router.back()} 
                         className="h-9 w-9 rounded-xl hover:bg-slate-100 shrink-0"
-                        title="뒤로 가기"
+                        title={t('p.recalled.10')}
                     >
                         <ArrowLeft className="h-5 w-5 text-slate-600" />
                     </Button>
                     <div>
                         <h1 className="font-headline text-2xl sm:text-3xl font-bold flex items-center gap-2.5 text-rose-600">
                             <XCircle className="h-6 w-6 text-rose-500 shrink-0" />
-                            반려 문서함
+                            {t('ui.feature.rejected')}
                         </h1>
                         <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">
-                            결재선에서 반려된 문서 목록입니다. 반려 사유를 확인하고 수정 후 즉시 재기안할 수 있습니다.
+                            {t('p.rejected.5')}
                         </p>
                     </div>
                 </div>
@@ -192,7 +194,7 @@ export default function RejectedPage() {
                         disabled={loading}
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        새로고침
+                        {t('p.recalled.12')}
                     </Button>
                 </div>
             </div>
@@ -212,11 +214,11 @@ export default function RejectedPage() {
                             ) : (
                                 <Square className="h-4 w-4 text-muted-foreground" />
                             )}
-                            전체 선택 ({selectedDocIds.size}/{docs.length})
+                            {t('p.rejected.6', { size: selectedDocIds.size, length: docs.length })}
                         </Button>
                         {selectedDocIds.size > 0 && (
                             <span className="text-xs text-muted-foreground font-semibold">
-                                {selectedDocIds.size}개 선택됨
+                                {t('p.rejected.7', { size: selectedDocIds.size })}
                             </span>
                         )}
                     </div>
@@ -234,7 +236,7 @@ export default function RejectedPage() {
                             className="h-8 text-xs font-bold gap-1.5 shadow-sm"
                         >
                             <Trash2 className="h-3.5 w-3.5" />
-                            선택 삭제 ({selectedDocIds.size})
+                            {t('p.recalled.15', { size: selectedDocIds.size })}
                         </Button>
                     </div>
                 </div>
@@ -245,9 +247,9 @@ export default function RejectedPage() {
                 <Card className="border-2 border-dashed">
                     <CardContent className="py-16 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
                         <XCircle className="h-12 w-12 text-muted-foreground/40" />
-                        <div className="text-base font-semibold">반려된 문서가 없습니다.</div>
+                        <div className="text-base font-semibold">{t('p.rejected.8')}</div>
                         <p className="text-xs text-muted-foreground/80 max-w-sm">
-                            상신한 문서 중 결재자로부터 반려된 문서가 이곳에 보관됩니다.
+                            {t('p.rejected.9')}
                         </p>
                     </CardContent>
                 </Card>
@@ -274,14 +276,14 @@ export default function RejectedPage() {
                                             <Checkbox
                                                 checked={isSelected}
                                                 onCheckedChange={() => handleToggleSelect(d.id)}
-                                                aria-label={`선택 ${d.title}`}
+                                                aria-label={t('p.rejected.10', { title: d.title })}
                                             />
                                         </div>
                                         
                                         <div className="space-y-2 flex-1 min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge variant="destructive" className="font-bold text-[11px] px-2 py-0.5">
-                                                    반려됨
+                                                    {t('parents.history.badge_rejected')}
                                                 </Badge>
                                                 {d.docNo && d.docNo !== '미채번' && !d.docNo.includes('진행 중') && (
                                                     <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
@@ -306,7 +308,7 @@ export default function RejectedPage() {
                                                     <MessageSquare className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                                                     <div className="space-y-0.5 min-w-0">
                                                         <span className="font-bold text-red-700">
-                                                            {rejectApprover ? `[${rejectApprover.role} ${rejectApprover.approverName || rejectApprover.name}] 반려 사유:` : '반려 사유:'}
+                                                            {rejectApprover ? t('p.rejected.11', { role: rejectApprover.role, v: rejectApprover.approverName || rejectApprover.name }) : t('parents.history.reject_reason')}
                                                         </span>
                                                         <p className="whitespace-pre-wrap font-medium text-red-950 break-words">{rejectComment}</p>
                                                     </div>
@@ -316,12 +318,12 @@ export default function RejectedPage() {
                                             <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                                                 <span className="flex items-center gap-1">
                                                     <User className="h-3.5 w-3.5" />
-                                                    기안자: {d.requesterName} ({d.requesterRole})
+                                                    {t('p.rejected.12', { requesterName: d.requesterName, requesterRole: d.requesterRole })}
                                                 </span>
                                                 {d.attachments && d.attachments.length > 0 && (
                                                     <span className="flex items-center gap-1 text-slate-500">
                                                         <FileText className="h-3.5 w-3.5" />
-                                                        첨부 {d.attachments.length}건
+                                                        {t('p.rejected.13', { length: d.attachments.length })}
                                                     </span>
                                                 )}
                                             </div>
@@ -337,7 +339,7 @@ export default function RejectedPage() {
                                             className="h-8 text-xs font-bold gap-1 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                                         >
                                             <Edit3 className="h-3.5 w-3.5" />
-                                            수정 및 재기안
+                                            {t('p.rejected.14')}
                                         </Button>
 
                                         <Button
@@ -350,7 +352,7 @@ export default function RejectedPage() {
                                             className="h-8 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
                                         >
                                             <Trash2 className="h-3.5 w-3.5" />
-                                            삭제
+                                            {t('delete')}
                                         </Button>
 
                                         <Button asChild variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground">
@@ -372,23 +374,23 @@ export default function RejectedPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2 text-destructive">
                             <AlertTriangle className="h-5 w-5" />
-                            반려 문서 삭제 확인
+                            {t('p.rejected.15')}
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>
                             <div className="space-y-2 pt-2 text-xs text-muted-foreground">
                                 <div>
                                     {singleDeleteTargetId 
-                                        ? "이 반려 문서를 정말로 영구 삭제하시겠습니까?" 
-                                        : `선택하신 ${selectedDocIds.size}건의 반려 문서를 정말로 영구 삭제하시겠습니까?`}
+                                        ? t('p.rejected.16') 
+                                        : t('p.rejected.17', { size: selectedDocIds.size })}
                                 </div>
                                 <div className="bg-muted p-2 rounded">
-                                    ※ 삭제된 문서는 복구할 수 없으며, 감사 로그에 삭제 기록이 남습니다.
+                                    {t('p.rejected.18')}
                                 </div>
                             </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isDeleting}>취소</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isDeleting}>{t('cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={(e) => {
                                 e.preventDefault();
@@ -398,7 +400,7 @@ export default function RejectedPage() {
                             className="bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold"
                         >
                             {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-                            영구 삭제
+                            {t('afterschool.admin.delete')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

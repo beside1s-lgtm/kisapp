@@ -16,6 +16,8 @@ import {
   uploadTransferHealthRecord,
 } from '@/lib/services/transferHealthRecordService';
 import { openFileInNewTab } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 /** 건강기록부는 엑셀로 받는다 (스캔본 PDF도 허용) */
@@ -25,7 +27,7 @@ type Filter = 'pending' | 'all';
 
 const fmtAt = (iso?: string) => {
   try {
-    return iso ? format(parseISO(iso), 'M월 d일 HH:mm') : '';
+    return iso ? format(parseISO(iso), i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.1')) : '';
   } catch {
     return '';
   }
@@ -37,6 +39,7 @@ const fmtAt = (iso?: string) => {
  * 메신저 팝업에서 올려도 같은 요청에 저장되어 여기서도 '제출 완료'로 바뀐다.
  */
 export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>('pending');
@@ -73,7 +76,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
   const upload = async (t: DepartmentTask, file: File | undefined) => {
     if (!file) return;
     if (file.size > MAX_BYTES) {
-      toast({ variant: 'destructive', title: '파일이 너무 큽니다', description: '50MB 이하 파일을 올려 주세요.' });
+      toast({ variant: 'destructive', title: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.2'), description: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.3') });
       return;
     }
     setBusyId(t.id);
@@ -81,12 +84,12 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
     setBusyId(null);
     if (inputs.current[t.id]) inputs.current[t.id]!.value = '';
     if (!res.success) {
-      toast({ variant: 'destructive', title: '업로드 실패', description: res.error || '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: i18n.t('c.document_form.97'), description: res.error || i18n.t('p.teacher.inspection.9') });
       return;
     }
     toast({
-      title: '건강기록부를 올렸습니다',
-      description: `${transferStudentLabel(t.transferHealthRecord)} 학생 담임이 전출 체크리스트에서 내려받을 수 있습니다.`,
+      title: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.4'),
+      description: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.5', { v: transferStudentLabel(t.transferHealthRecord) }),
     });
   };
 
@@ -94,17 +97,16 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-lg font-black text-slate-900">전출생 건강기록부</h2>
+          <h2 className="text-lg font-black text-slate-900">{t('p.teacher.health.11')}</h2>
           <p className="mt-1 text-sm text-slate-600 break-keep">
-            담임이 전출을 신청하면 요청이 이곳과 메신저 팝업으로 옵니다. 학생의 <b>건강기록부 엑셀 파일</b>을 올리면 담임이 전출
-            체크리스트에서 내려받아 출력합니다. 메신저 팝업에서 올려도 됩니다.
+            {t('c.health.transfer_health_record.TransferHealthRecordTab.6')}{' '} <b>{t('c.health.transfer_health_record.TransferHealthRecordTab.8')}</b>{t('c.health.transfer_health_record.TransferHealthRecordTab.7')}
           </p>
         </div>
-        <div role="radiogroup" aria-label="목록 보기" className="flex shrink-0 gap-1 rounded-xl bg-slate-100 p-1">
+        <div role="radiogroup" aria-label={t('c.health.transfer_health_record.TransferHealthRecordTab.9')} className="flex shrink-0 gap-1 rounded-xl bg-slate-100 p-1">
           {(
             [
-              ['pending', `올릴 것 ${pendingCount}`],
-              ['all', `전체 ${tasks.length}`],
+              ['pending', t('c.health.transfer_health_record.TransferHealthRecordTab.10', { pendingCount })],
+              ['all', t('c.health.transfer_health_record.TransferHealthRecordTab.11', { length: tasks.length })],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -127,7 +129,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 py-14 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
           <p className="mt-2 text-sm font-semibold text-slate-600">
-            {filter === 'pending' ? '올릴 건강기록부가 없습니다.' : '받은 요청이 없습니다.'}
+            {filter === 'pending' ? t('c.health.transfer_health_record.TransferHealthRecordTab.12') : t('c.health.transfer_health_record.TransferHealthRecordTab.13')}
           </p>
         </div>
       ) : (
@@ -149,15 +151,15 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                     <div className="flex flex-wrap items-center gap-2">
                       {closed ? (
                         <Badge variant="outline" className="whitespace-nowrap border-slate-300 bg-slate-100 text-slate-600">
-                          <XCircle className="mr-1 h-3 w-3" /> 전출 취소됨
+                          <XCircle className="mr-1 h-3 w-3" /> {' '}{i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.14')}
                         </Badge>
                       ) : file ? (
                         <Badge variant="outline" className="whitespace-nowrap border-emerald-300 bg-emerald-50 text-emerald-800">
-                          <CheckCircle2 className="mr-1 h-3 w-3" /> 제출 완료
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> {' '}{i18n.t('p.parents.apply.51')}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="whitespace-nowrap border-red-300 bg-red-100 text-[#B01E23]">
-                          <Clock className="mr-1 h-3 w-3" /> 업로드 대기
+                          <Clock className="mr-1 h-3 w-3" /> {' '}{i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.15')}
                         </Badge>
                       )}
                       <span className="text-base font-black text-slate-900">{transferStudentLabel(info)}</span>
@@ -167,22 +169,22 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                     </div>
                     <dl className="grid grid-cols-1 gap-x-5 gap-y-0.5 text-xs text-slate-600 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="flex gap-1">
-                        <dt className="font-semibold text-slate-500">전출 예정일</dt>
-                        <dd className="text-slate-800">{info?.transferDate || '미정'}</dd>
+                        <dt className="font-semibold text-slate-500">{i18n.t('c.teacher.homeroom.seating.TransferRequestDialog.8')}</dt>
+                        <dd className="text-slate-800">{info?.transferDate || i18n.t('c.pe.TournamentManagement.11')}</dd>
                       </div>
                       <div className="flex min-w-0 gap-1">
-                        <dt className="shrink-0 font-semibold text-slate-500">가는 곳</dt>
-                        <dd className="truncate text-slate-800">{info?.destination || '미기재'}</dd>
+                        <dt className="shrink-0 font-semibold text-slate-500">{i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.16')}</dt>
+                        <dd className="truncate text-slate-800">{info?.destination || i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.17')}</dd>
                       </div>
                       <div className="flex gap-1">
-                        <dt className="font-semibold text-slate-500">담임</dt>
+                        <dt className="font-semibold text-slate-500">{i18n.t('ui.role.담임')}</dt>
                         <dd className="text-slate-800">{info?.homeroomName || t.creatorName || '-'}</dd>
                       </div>
                       <div className="flex gap-1">
-                        <dt className="font-semibold text-slate-500">올릴 기한</dt>
+                        <dt className="font-semibold text-slate-500">{i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.18')}</dt>
                         <dd className={overdue ? 'font-bold text-[#B01E23]' : 'text-slate-800'}>
                           {t.deadline || '-'}
-                          {overdue ? ' (지남)' : ''}
+                          {overdue ? i18n.t('c.teacher.homeroom.transfer.TransferChecklistDialog.16') : ''}
                         </dd>
                       </div>
                     </dl>
@@ -203,7 +205,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                         type="file"
                         accept={ACCEPT}
                         className="hidden"
-                        aria-label={`${info?.studentName || ''} 건강기록부 파일 선택`}
+                        aria-label={i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.19', { v: info?.studentName || '' })}
                         onChange={(e) => upload(t, e.target.files?.[0])}
                       />
                       {file && (
@@ -213,7 +215,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                           className="h-11 gap-1.5 font-semibold"
                           onClick={() => openFileInNewTab(file.fileUrl, file.fileName)}
                         >
-                          <Download className="h-4 w-4" /> 열기
+                          <Download className="h-4 w-4" /> {' '}{i18n.t('c.document_form.DriveFilingHandoverCard.7')}
                         </Button>
                       )}
                       <Button
@@ -230,7 +232,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                         ) : (
                           <FileSpreadsheet className="h-4 w-4" />
                         )}
-                        {busy ? '올리는 중...' : file ? '다시 올리기' : '엑셀 파일 올리기'}
+                        {busy ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.20') : file ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.21') : i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.22')}
                       </Button>
                     </div>
                   )}

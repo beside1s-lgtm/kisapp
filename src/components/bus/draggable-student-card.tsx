@@ -30,6 +30,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
     routeType,
     dayOfWeek,
 }) => {
+  const { t } = useTranslation();
   const { i18n } = useTranslation();
   
   let destinationId: string | null | undefined = null;
@@ -46,7 +47,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
     suggestedDestName = student.suggestedAfterSchoolDestinations?.[dayOfWeek];
   }
 
-  const studentDestinationName = destinations.find(d => d.id === destinationId)?.name || suggestedDestName || '미지정';
+  const studentDestinationName = destinations.find(d => d.id === destinationId)?.name || suggestedDestName || t('c.document_form.166');
   
   const formatStudentName = (student: Student) => {
     const grade = student.grade.toUpperCase();
@@ -92,7 +93,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         <div className="flex items-center gap-1 flex-wrap">
             <span className="text-sm font-medium">{formatStudentName(student)}</span>
             {student.siblingGroupId && (
-                <span className="flex items-center gap-0.5 text-[10px] font-bold text-primary bg-primary/10 px-1 rounded border border-primary/20" title="형제/자매">
+                <span className="flex items-center gap-0.5 text-[10px] font-bold text-primary bg-primary/10 px-1 rounded border border-primary/20" title={t('c.bus.draggable_student_card.1')}>
                     <Users className="w-2.5 h-2.5" /> O
                 </span>
             )}
@@ -102,8 +103,8 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 </span>
             )}
             {showReturnAfterSchoolBadge && (
-                <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0 rounded border border-amber-300 whitespace-nowrap" title="방과후 종료 후 하교 버스로 원상 복귀 예정">
-                    종료후복귀
+                <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0 rounded border border-amber-300 whitespace-nowrap" title={t('c.bus.draggable_student_card.3')}>
+                    {t('c.bus.draggable_student_card.2')}
                 </span>
             )}
         </div>

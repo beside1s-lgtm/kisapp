@@ -37,6 +37,8 @@ import { InspectionItemsSection } from './InspectionItemsSection';
 import { InspectionReceiptSection } from './InspectionReceiptSection';
 import { InspectionSheets } from './InspectionSheets';
 import { FieldError } from './InspectionFieldBits';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 export function createEmptyInspection(holder: string, witness?: { email: string; name: string } | null): InspectionData {
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -44,7 +46,7 @@ export function createEmptyInspection(holder: string, witness?: { email: string;
     projectName: '',
     vendors: [emptyVendor(today)],
     inspectionDate: today,
-    inspectorPosition: '교사',
+    inspectorPosition: i18n.t('ui.role.교사'),
     items: [emptyItem()],
     totalAmount: 0,
     photos: [],
@@ -53,7 +55,7 @@ export function createEmptyInspection(holder: string, witness?: { email: string;
     payments: [emptyPayment(holder, 0)],
     witnessName: witness?.name || '',
     witnessEmail: witness?.email || '',
-    witnessPosition: '교감',
+    witnessPosition: i18n.t('ui.role.교감'),
   };
 }
 
@@ -82,9 +84,11 @@ export function InspectionForm({
   /** 내 검수조서에서 [이어 쓰기]로 연 임시 저장본 id (저장 시 덮어쓰기, 상신 시 삭제) */
   draftId?: string | null;
   defaultHolder: string;
-  onSubmitted: () => void;
+  /** 상신 완료 — 만든 결재 문서 id·문서번호·내용 (한글학교 예산 등 연동 화면에서 연결용) */
+  onSubmitted: (result: { docId: string; docNo?: string; data: InspectionData }) => void;
   onDraftsChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [data, setData] = useState<InspectionData>(() => initialData || createEmptyInspection(defaultHolder, witness));
   const [errors, setErrors] = useState<InspectionErrors>({});
@@ -110,10 +114,10 @@ export function InspectionForm({
     setPayees(next);
     try {
       await saveInspectionPayees(myEmail, next);
-      toast({ title: save ? '자주 쓰는 입금자에 저장했습니다.' : '자주 쓰는 입금자에서 뺐습니다.' });
+      toast({ title: save ? t('c.teacher.inspection.InspectionForm.1') : t('c.teacher.inspection.InspectionForm.2') });
     } catch {
       setPayees(prev);
-      toast({ variant: 'destructive', title: '입금자 목록을 저장하지 못했습니다.', description: '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.3'), description: t('p.teacher.inspection.9') });
     }
   };
 
@@ -125,12 +129,12 @@ export function InspectionForm({
       setDraftSavedAt(new Date().toISOString());
       onDraftsChanged();
       if (res.where === 'server') {
-        toast({ title: '임시 저장했습니다.', description: '[내 검수조서] 탭에서 어느 기기로든 이어 쓸 수 있습니다.' });
+        toast({ title: t('c.teacher.inspection.InspectionForm.4'), description: t('c.teacher.inspection.InspectionForm.5') });
       } else {
-        toast({ title: '이 기기에만 임시 저장했습니다.', description: '서버 연결이 안 돼 이 브라우저에 보관했습니다. 다음에 목록을 열 때 서버로 옮깁니다.' });
+        toast({ title: t('c.teacher.inspection.InspectionForm.6'), description: t('c.teacher.inspection.InspectionForm.7') });
       }
     } catch {
-      toast({ variant: 'destructive', title: '임시 저장 실패', description: '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.8'), description: t('p.teacher.inspection.9') });
     } finally {
       setSavingDraft(false);
     }
@@ -167,11 +171,11 @@ export function InspectionForm({
     const max = kind === 'photo' ? MAX_INSPECTION_PHOTOS : MAX_RECEIPT_PHOTOS;
     const room = max - current;
     if (room <= 0) {
-      toast({ variant: 'destructive', title: `사진은 최대 ${max}장까지 올릴 수 있습니다.` });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.9', { max }) });
       return;
     }
     const picked = files.slice(0, room);
-    if (files.length > room) toast({ title: `최대 ${max}장까지만 올렸습니다.` });
+    if (files.length > room) toast({ title: t('c.teacher.inspection.InspectionForm.10', { max }) });
 
     if (kind === 'photo') setUploadingItemId(itemId || null);
     else setReceiptUploading(true);
@@ -189,7 +193,7 @@ export function InspectionForm({
         return next;
       });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '사진 올리기 실패', description: e?.message || '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.11'), description: e?.message || t('p.teacher.inspection.9') });
     } finally {
       setUploadingItemId(null);
       setReceiptUploading(false);
@@ -216,15 +220,16 @@ export function InspectionForm({
       const el = document.getElementById(`insp-${firstKey}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el?.focus({ preventScroll: true });
-      toast({ variant: 'destructive', title: '입력 내용을 확인해 주세요.', description: found[firstKey] });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.12'), description: found[firstKey] });
       return;
     }
     if (!witness) return;
     setSubmitting(true);
     try {
       const res = await submitInspection({ data, profile, witness });
-      if (!res.success) throw new Error(res.error || '상신하지 못했습니다.');
-      toast({ title: '상신 완료', description: `교감(${witness.name}) 선생님께 결재를 요청했습니다.` });
+      if (!res.success) throw new Error(res.error || t('c.teacher.inspection.InspectionForm.13'));
+      const submitted = { docId: String((res as { docId?: string }).docId || ''), docNo: (res as { docNo?: string }).docNo, data };
+      toast({ title: t('c.document_form.111'), description: t('c.teacher.inspection.InspectionForm.14', { name: witness.name }) });
       setData(createEmptyInspection(defaultHolder, witness));
       if (draftId) await deleteInspectionDraft(myEmail, profile.uid, draftId).catch(() => {});
       setDraftId(null);
@@ -232,9 +237,9 @@ export function InspectionForm({
       onDraftsChanged();
       setValidateLive(false);
       setErrors({});
-      onSubmitted();
+      onSubmitted(submitted);
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '상신 실패', description: e?.message || '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('p.teacher.duty.57'), description: e?.message || t('p.teacher.inspection.9') });
     } finally {
       setSubmitting(false);
     }
@@ -247,13 +252,13 @@ export function InspectionForm({
       <Card className="border-slate-200 shadow-xs">
         <CardContent className="space-y-8 p-4 sm:p-6">
           <div>
-            <SectionTitle no={1} title="기본 정보" />
+            <SectionTitle no={1} title={t('c.teacher.inspection.InspectionForm.15')} />
             <InspectionBasicSection data={data} errors={errors} onChange={patch} />
           </div>
           <div>
-            <SectionTitle no={2} title="검수 내역" />
+            <SectionTitle no={2} title={t('c.teacher.inspection.InspectionForm.16')} />
             <p className="-mt-1 mb-3 text-xs font-semibold text-[#B01E23]">
-              ※ 품목 금액 200만동 이상은 검수 사진 필수
+              {t('c.teacher.inspection.InspectionForm.17')}
               <span className="ml-2 font-normal text-slate-500">{PHOTO_LIMIT_HINT}</span>
             </p>
             <InspectionItemsSection
@@ -265,7 +270,7 @@ export function InspectionForm({
             />
           </div>
           <div>
-            <SectionTitle no={3} title="영수증" />
+            <SectionTitle no={3} title={t('c.teacher.inspection.InspectionForm.18')} />
             <InspectionReceiptSection
               data={data}
               errors={errors}
@@ -284,19 +289,19 @@ export function InspectionForm({
       <Card className="border-slate-200 shadow-xs">
         <CardContent className="space-y-2 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-md bg-slate-100 px-2 py-1 font-bold text-slate-700">검수자</span>
+            <span className="rounded-md bg-slate-100 px-2 py-1 font-bold text-slate-700">{t('c.teacher.inspection.InspectionForm.19')}</span>
             <span className="font-bold">{profile.name}</span>
             {profile.signature ? (
-              <span className="text-xs font-semibold text-emerald-700">서명 등록됨</span>
+              <span className="text-xs font-semibold text-emerald-700">{t('c.teacher.inspection.InspectionForm.20')}</span>
             ) : (
               <Button id="insp-signature" type="button" size="sm" variant="outline" className="h-9 gap-1 border-destructive text-destructive" onClick={() => setProfileModalOpen(true)}>
-                <PenLine className="h-4 w-4" /> 서명 등록
+                <PenLine className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionForm.21')}
               </Button>
             )}
             <ArrowRight className="h-4 w-4 text-slate-400" />
-            <span className="rounded-md bg-slate-100 px-2 py-1 font-bold text-slate-700">입회자</span>
+            <span className="rounded-md bg-slate-100 px-2 py-1 font-bold text-slate-700">{t('c.teacher.inspection.InspectionForm.22')}</span>
             <span id="insp-witness" tabIndex={-1} className="font-bold">
-              {witness ? `${witness.name} 교감` : '교감 미지정'}
+              {witness ? t('c.teacher.inspection.InspectionForm.23', { name: witness.name }) : t('c.teacher.inspection.InspectionForm.24')}
             </span>
           </div>
           <FieldError message={errors.signature || errors.witness} />
@@ -305,27 +310,27 @@ export function InspectionForm({
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
         {draftSavedAt && (
-          <span className="text-center text-xs text-slate-500 sm:mr-1">{format(new Date(draftSavedAt), 'HH:mm')} 임시 저장됨</span>
+          <span className="text-center text-xs text-slate-500 sm:mr-1">{t('c.teacher.inspection.InspectionForm.25', { v: format(new Date(draftSavedAt), 'HH:mm') })}</span>
         )}
         <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={handleSaveDraft} disabled={busy || savingDraft}>
           {savingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {savingDraft ? '저장 중...' : '임시 저장'}
+          {savingDraft ? t('c.teacher.inspection.InspectionForm.26') : t('c.teacher.inspection.InspectionForm.27')}
         </Button>
         <Button type="button" variant="outline" className="h-11 gap-1.5 font-bold" onClick={() => setPreviewOpen(true)} disabled={busy}>
-          <Eye className="h-4 w-4" /> 미리보기
+          <Eye className="h-4 w-4" /> {' '}{t('c.document_view.EvidenceAttachmentSection.16')}
         </Button>
         <Button type="button" className="h-11 gap-1.5 px-6 font-bold" onClick={handleSubmit} disabled={busy}>
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {submitting ? '상신 중...' : '교감 결재 요청'}
+          {submitting ? t('c.teacher.inspection.InspectionForm.28') : t('c.teacher.inspection.InspectionForm.29')}
         </Button>
       </div>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-h-[92vh] max-w-[calc(210mm+3rem)] overflow-y-auto overscroll-contain p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>출력 미리보기</DialogTitle>
+            <DialogTitle>{t('c.teacher.inspection.InspectionForm.30')}</DialogTitle>
           </DialogHeader>
-          <p className="text-xs text-slate-600">교감 결재가 끝나면 입회자 서명이 들어가고, 목록에서 [출력] 한 번으로 모두 인쇄됩니다.</p>
+          <p className="text-xs text-slate-600">{t('c.teacher.inspection.InspectionForm.31')}</p>
           <InspectionSheets input={previewInput} />
           <DialogFooter className="gap-2">
             <Button
@@ -333,14 +338,14 @@ export function InspectionForm({
               className="h-10 gap-1.5 font-bold"
               onClick={() => {
                 if (!printInspection(previewInput)) {
-                  toast({ variant: 'destructive', title: '인쇄 창을 열지 못했습니다.', description: '브라우저의 팝업 차단을 해제해 주세요.' });
+                  toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionForm.32'), description: t('c.teacher.inspection.InspectionForm.33') });
                 }
               }}
             >
-              <Printer className="h-4 w-4" /> 출력
+              <Printer className="h-4 w-4" /> {' '}{t('c.document_view.56')}
             </Button>
             <Button type="button" variant="outline" className="h-10" onClick={() => setPreviewOpen(false)}>
-              닫기
+              {t('close')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -355,7 +360,7 @@ export function InspectionForm({
             delete next.signature;
             return next;
           });
-          toast({ title: '서명 등록 완료' });
+          toast({ title: t('c.document_view.99') });
         }}
       />
     </div>

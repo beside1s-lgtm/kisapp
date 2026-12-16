@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import jsQR from 'jsqr';
 import { AlertCircle } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * QR 스캐너용 카메라 피드 (teacher/bus/page.tsx에서 순수 이동).
@@ -11,6 +12,7 @@ import { AlertCircle } from 'lucide-react';
  * 독립 컴포넌트였기 때문에 그대로 파일만 옮긴 것이다 (동작 변경 없음).
  */
 export function QrCameraFeed({ onScan }: { onScan: (data: string) => void }) {
+  const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationRef = useRef<number | null>(null);
@@ -109,8 +111,8 @@ export function QrCameraFeed({ onScan }: { onScan: (data: string) => void }) {
     return (
       <div className="text-red-400 text-xs text-center p-4">
         <AlertCircle className="w-8 h-8 mx-auto mb-2 text-red-500" />
-        <p>카메라 접근 권한이 차단되었거나 지원되지 않습니다.</p>
-        <p className="opacity-80 mt-1">(HTTPS 보안 프로토콜을 확인해주세요.)</p>
+        <p>{t('c.bus.qr_camera_feed.1')}</p>
+        <p className="opacity-80 mt-1">{t('c.bus.qr_camera_feed.2')}</p>
       </div>
     );
   }

@@ -8,6 +8,7 @@ import { getUncheckedFixturesForSuccessor } from '@/lib/services/fixtureHandover
 import { CURRENT_SCHOOL_YEAR } from '@/lib/services/handoverService';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { WriteWindowStatus } from './WriteWindowStatus';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 메신저 작성 전용 창 — 비품 인계서 인수 확인·서명 (/handover-write?type=fixture-receive)
@@ -19,6 +20,7 @@ type ViewState =
   | { kind: 'edit'; docs: FixtureHandoverDocument[] };
 
 export function FixtureReceiveWriteView({ profile }: { profile: UserProfile }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const allCheckedRef = useRef(false);
   const email = profile.email;
@@ -45,9 +47,9 @@ export function FixtureReceiveWriteView({ profile }: { profile: UserProfile }) {
 
   if (view.kind === 'error') return <WriteWindowStatus kind="error" errorMessage={view.message} onReopen={resolve} />;
   if (view.kind === 'done') {
-    return <WriteWindowStatus kind="done" doneTitle="확인할 비품 인계서가 없습니다." doneDesc="받은 비품 인계서를 모두 확인·서명했습니다." />;
+    return <WriteWindowStatus kind="done" doneTitle={t('c.handover.messenger_write.FixtureReceiveWriteView.1')} doneDesc={t('c.handover.messenger_write.FixtureReceiveWriteView.2')} />;
   }
-  if (view.kind !== 'edit') return <WriteWindowStatus kind={view.kind} onReopen={resolve} reopenLabel="다시 열기" />;
+  if (view.kind !== 'edit') return <WriteWindowStatus kind={view.kind} onReopen={resolve} reopenLabel={t('c.handover.messenger_write.DutyReceiveWriteView.3')} />;
 
   return (
     <div className="min-h-screen w-full bg-slate-50">

@@ -16,8 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import * as XLSX from 'xlsx';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function ParentsRegistryPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const [allDocs, setAllDocs] = useState<ApprovalDoc[]>([]);
   const [filteredDocs, setFilteredDocs] = useState<ApprovalDoc[]>([]);
@@ -204,13 +206,13 @@ export default function ParentsRegistryPage() {
     if (doc.parentFormData?.type === 'absence') {
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-100">
-          결석계 ({doc.parentFormData?.absenceType || '병결'})
+          {t('p.parents.registry.12')}{doc.parentFormData?.absenceType || t('parents.apply.absence_type_illness')})
         </span>
       );
     }
     return (
       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-100">
-        체험학습 ({doc.parentFormData?.tripType || '여행'})
+        {t('p.parents.registry.13')}{doc.parentFormData?.tripType || t('p.parents.registry.14')})
       </span>
     );
   };
@@ -218,7 +220,7 @@ export default function ParentsRegistryPage() {
   const getPeriodText = (doc: ApprovalDoc) => {
     const isAbsence = doc.parentFormData?.type === 'absence';
     const period = isAbsence ? doc.parentFormData?.absencePeriod : doc.parentFormData?.tripPeriod;
-    return period ? `${period.startDate} ~ ${period.endDate} (${period.totalDays}일)` : '';
+    return period ? t('p.teacher.registry.12', { startDate: period.startDate, endDate: period.endDate, totalDays: period.totalDays }) : '';
   };
 
   const getReasonText = (doc: ApprovalDoc) => {
@@ -231,7 +233,7 @@ export default function ParentsRegistryPage() {
       <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center bg-muted/10">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm font-semibold text-muted-foreground">내역을 불러오는 중입니다...</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t('p.parents.registry.15')}</p>
         </div>
       </div>
     );
@@ -242,12 +244,12 @@ export default function ParentsRegistryPage() {
       {/* 타이틀 및 다운로드 헤더 */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-5">
         <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">출결 및 체험학습 내역 조회</h2>
-          <p className="text-sm text-gray-500 mt-1">학부모가 제출하여 승인이 완료된 학생들의 결석계와 체험학습 신청 내역을 조회합니다.</p>
+          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">{t('p.parents.registry.16')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('p.parents.registry.17')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchDocuments} className="h-10">
-            <RefreshCw className="h-4 w-4 mr-2" /> 새로고침
+            <RefreshCw className="h-4 w-4 mr-2" /> {' '}{t('p.recalled.12')}
           </Button>
           <Button
             onClick={handleDownloadXlsx}
@@ -255,7 +257,7 @@ export default function ParentsRegistryPage() {
             size="sm"
             className="h-10 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
           >
-            <Download className="h-4 w-4 mr-2" /> 엑셀 다운로드
+            <Download className="h-4 w-4 mr-2" /> {' '}{t('teacher_afterschool.btn_save_excel')}
           </Button>
         </div>
       </div>
@@ -264,22 +266,22 @@ export default function ParentsRegistryPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 bg-white rounded-xl border shadow-sm">
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Search className="h-3 w-3" /> 구분
+            <Search className="h-3 w-3" /> {' '}{t('p.parents.registry.2')}
           </label>
           <Select value={tempCategoryFilter} onValueChange={setTempCategoryFilter}>
             <SelectTrigger className="w-full h-10 border-gray-200 focus:ring-primary focus:border-primary rounded-lg text-sm bg-white">
-              <SelectValue placeholder="구분 선택" />
+              <SelectValue placeholder={t('p.teacher.duty.78')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="전체">전체</SelectItem>
-              <SelectItem value="결석계">결석계</SelectItem>
-              <SelectItem value="체험학습">체험학습</SelectItem>
+              <SelectItem value="전체">{t('teacher_page.all_buses')}</SelectItem>
+              <SelectItem value="결석계">{t('parents.apply.tab_absence')}</SelectItem>
+              <SelectItem value="체험학습">{t('p.parents.registry.8')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Calendar className="h-3 w-3" /> 시작일
+            <Calendar className="h-3 w-3" /> {' '}{t('teacher_page.group_leader_management.start_date')}
           </label>
           <Input
             type="date"
@@ -290,7 +292,7 @@ export default function ParentsRegistryPage() {
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Calendar className="h-3 w-3" /> 종료일
+            <Calendar className="h-3 w-3" /> {' '}{t('teacher_page.group_leader_management.end_date')}
           </label>
           <Input
             type="date"
@@ -301,12 +303,12 @@ export default function ParentsRegistryPage() {
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-4">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Search className="h-3 w-3" /> 학생 검색 (학년/반/번호/이름)
+            <Search className="h-3 w-3" /> {' '}{t('p.parents.registry.18')}
           </label>
           <div className="relative">
             <Input
               type="text"
-              placeholder="학년, 반, 번호 또는 학생명 검색..."
+              placeholder={t('p.parents.registry.19')}
               value={tempSearchTerm}
               onChange={(e) => setTempSearchTerm(e.target.value)}
               className="w-full h-10 pl-10 border-gray-200 focus:ring-primary focus:border-primary rounded-lg text-sm"
@@ -319,7 +321,7 @@ export default function ParentsRegistryPage() {
             onClick={handleSearch}
             className="w-full h-10 font-bold bg-primary hover:bg-primary/90 text-white rounded-lg shadow-sm"
           >
-            <Search className="h-4 w-4 mr-2" /> 조회
+            <Search className="h-4 w-4 mr-2" /> {' '}{t('p.inbox.133')}
           </Button>
         </div>
       </div>
@@ -327,9 +329,9 @@ export default function ParentsRegistryPage() {
       {/* 결과 건수 안내 */}
       <div className="flex items-center justify-between text-sm text-gray-500 px-1">
         <div>
-          총 <span className="font-semibold text-gray-900">{filteredDocs.length}</span> 건의 출결 내역이 검색되었습니다.
+          {t('p.attendance_registry.3')}{' '} <span className="font-semibold text-gray-900">{filteredDocs.length}</span> {' '}{t('p.parents.registry.20')}
         </div>
-        {isPending && <span className="text-xs text-primary animate-pulse font-semibold">필터링 적용 중...</span>}
+        {isPending && <span className="text-xs text-primary animate-pulse font-semibold">{t('p.teacher.registry.20')}</span>}
       </div>
 
       {/* 테이블 목록 */}
@@ -338,21 +340,21 @@ export default function ParentsRegistryPage() {
           <table className="w-full min-w-[900px] border-collapse text-left text-sm text-gray-500">
             <thead className="bg-gray-50 text-xs font-semibold text-gray-700 uppercase border-b">
               <tr>
-                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">학년</th>
-                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">반</th>
-                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">번호</th>
-                <th scope="col" className="px-6 py-4 font-bold w-[12%]">이름</th>
-                <th scope="col" className="px-6 py-4 font-bold w-[20%]">구분</th>
-                <th scope="col" className="px-6 py-4 font-bold w-[22%]">기간</th>
-                <th scope="col" className="px-6 py-4 font-bold w-[18%]">사유 / 목적</th>
-                <th scope="col" className="px-6 py-4 font-bold w-[10%]">최종결재일</th>
+                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">{t('student.grade')}</th>
+                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">{t('student.class')}</th>
+                <th scope="col" className="px-4 py-4 font-bold text-center w-[6%]">{t('student.number')}</th>
+                <th scope="col" className="px-6 py-4 font-bold w-[12%]">{t('student.name')}</th>
+                <th scope="col" className="px-6 py-4 font-bold w-[20%]">{t('p.parents.registry.2')}</th>
+                <th scope="col" className="px-6 py-4 font-bold w-[22%]">{t('p.parents.registry.4')}</th>
+                <th scope="col" className="px-6 py-4 font-bold w-[18%]">{t('p.parents.registry.21')}</th>
+                <th scope="col" className="px-6 py-4 font-bold w-[10%]">{t('p.parents.registry.7')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 border-t border-gray-100">
               {filteredDocs.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center text-gray-400 font-medium">
-                    조회 조건에 부합하는 출결/체험학습 신청 내역이 없습니다.
+                    {t('p.parents.registry.22')}
                   </td>
                 </tr>
               ) : (

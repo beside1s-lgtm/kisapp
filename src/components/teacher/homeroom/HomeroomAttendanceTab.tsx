@@ -14,6 +14,7 @@ import type { HomeroomAttendanceStatus } from '@/lib/services/homeroomAttendance
 import type { DayOfWeek } from '@/lib/kisbus/types';
 import { formatTransferDday, getTransferDday, TRANSFER_TYPE_LABEL } from '@/lib/services/studentTransferService';
 import { useTransferRequestActions } from '@/components/teacher/homeroom/transfer/useTransferRequestActions';
+import { useTranslation } from '@/hooks/use-translation';
 
 /** '오늘 출결' 드롭다운의 전출 메뉴 값 (출결 상태가 아니라 동작) */
 const TRANSFER_VALUE = '__TRANSFER__';
@@ -21,13 +22,14 @@ const TRANSFER_CANCEL_VALUE = '__TRANSFER_CANCEL__';
 
 /** 전출 신청 학생 배지 (예정일까지 명단에 남는 동안 표시) */
 function TransferDdayBadge({ student }: { student: MasterStudent }) {
+  const { t } = useTranslation();
   if (student.transferPending !== true) return null;
   const dday = formatTransferDday(getTransferDday(student));
   return (
     <Badge
       variant="outline"
       className="bg-rose-50 text-rose-800 border-rose-300 text-[9px] px-1 py-0 h-4 font-bold shrink-0 whitespace-nowrap"
-      title={`전출 예정일 ${student.transferPlannedDate || '-'}${student.transferConfirmedDate ? ` · 확정일 ${student.transferConfirmedDate}` : ''}`}
+      title={`전출 예정일 ${student.transferPlannedDate || '-'}${student.transferConfirmedDate ? t('c.teacher.homeroom.HomeroomAttendanceTab.1', { transferConfirmedDate: student.transferConfirmedDate }) : ''}`}
     >
       {TRANSFER_TYPE_LABEL[student.transferType || 'transfer']} {dday}
     </Badge>
@@ -75,6 +77,7 @@ export function HomeroomAttendanceTab({
   classKey = '',
   userEmail,
 }: HomeroomAttendanceTabProps) {
+  const { t } = useTranslation();
   const { transferring, openRequest, cancelRequest, dialog: transferDialog } = useTransferRequestActions({
     classKey,
     userEmail,
@@ -122,12 +125,12 @@ export function HomeroomAttendanceTab({
                           {student.name}
                         </span>
                         <span className="text-[10px] text-slate-400 font-normal">
-                          {student.gender === 'Female' ? '여' : '남'}
+                          {student.gender === 'Female' ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                         </span>
                         <TransferDdayBadge student={student} />
                         {isAuto && (
                           <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 text-[9px] px-1 py-0 h-4 font-bold shrink-0">
-                            {att?.source === 'auto_field_trip' ? '체험' : '결석'}
+                            {att?.source === 'auto_field_trip' ? t('c.teacher.homeroom.HomeroomAttendanceTab.2') : t('teacher_afterschool.mark_absent')}
                           </Badge>
                         )}
                       </div>
@@ -148,14 +151,14 @@ export function HomeroomAttendanceTab({
                           if (todayBus) {
                             return (
                               <span className="bg-blue-50 text-blue-800 border border-blue-200 rounded px-1 text-[9px] font-semibold">
-                                버스: {todayBus.busNo}
+                                {t('c.teacher.homeroom.HomeroomAttendanceTab.3', { busNo: todayBus.busNo })}
                               </span>
                             );
                           }
                           if (bSum?.regularBusName) {
                             return (
                               <span className="bg-sky-50 text-sky-800 border border-sky-200 rounded px-1 text-[9px] font-semibold">
-                                등교: {bSum.regularBusName}
+                                {t('c.teacher.homeroom.HomeroomAttendanceTab.4', { regularBusName: bSum.regularBusName })}
                               </span>
                             );
                           }
@@ -177,12 +180,12 @@ export function HomeroomAttendanceTab({
                         currentStatus === 'EARLY_LEAVE' && "bg-amber-500 hover:bg-amber-600 text-white border-amber-600",
                         currentStatus === 'INDIVIDUAL_DISMISSAL' && "bg-purple-600 hover:bg-purple-700 text-white border-purple-700"
                       )}
-                      title="탭하여 출석/결석/조퇴/개별하교 순환 변경"
+                      title={t('c.teacher.homeroom.HomeroomAttendanceTab.5')}
                     >
-                      {currentStatus === 'ATTEND' && '출석'}
-                      {currentStatus === 'ABSENT' && '결석'}
-                      {currentStatus === 'EARLY_LEAVE' && '조퇴'}
-                      {currentStatus === 'INDIVIDUAL_DISMISSAL' && '개별하교'}
+                      {currentStatus === 'ATTEND' && t('teacher_afterschool.mark_attend')}
+                      {currentStatus === 'ABSENT' && t('teacher_afterschool.mark_absent')}
+                      {currentStatus === 'EARLY_LEAVE' && t('p.teacher.duty.85')}
+                      {currentStatus === 'INDIVIDUAL_DISMISSAL' && t('p.teacher.homeroom.17')}
                     </button>
 
                     <Button
@@ -191,7 +194,7 @@ export function HomeroomAttendanceTab({
                       size="icon"
                       className="h-7 w-7 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg shrink-0"
                       onClick={() => onEditStudent(student)}
-                      title="정보 수정"
+                      title={t('c.teacher.homeroom.HomeroomAttendanceTab.6')}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </Button>
@@ -201,7 +204,7 @@ export function HomeroomAttendanceTab({
             })
           ) : (
             <div className="p-8 text-center text-xs text-slate-500">
-              담당 학급에 등록된 학생이 없습니다.
+              {t('c.teacher.homeroom.HomeroomAttendanceTab.7')}
             </div>
           )}
         </div>
@@ -211,14 +214,14 @@ export function HomeroomAttendanceTab({
           <Table>
             <TableHeader className="bg-slate-100">
               <TableRow>
-                <TableHead className="w-[60px] whitespace-nowrap font-bold text-slate-700">번호</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700">학생 이름</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700 min-w-[130px]">오늘 출결</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700">학생 계정 이메일</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700">보호자 연락처</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700">방과후 수강 현황</TableHead>
-                <TableHead className="whitespace-nowrap font-bold text-slate-700">스쿨버스 노선</TableHead>
-                <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">관리</TableHead>
+                <TableHead className="w-[60px] whitespace-nowrap font-bold text-slate-700">{t('student.number')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.parents.setup.23')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700 min-w-[130px]">{t('c.teacher.homeroom.HomeroomAttendanceTab.8')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.9')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.11')}</TableHead>
+                <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.12')}</TableHead>
+                <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">{t('c.document_form.155')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -240,7 +243,7 @@ export function HomeroomAttendanceTab({
                       )}
                     >
                       <TableCell className="whitespace-nowrap font-medium text-slate-700">
-                        {student.studentNum ? `${student.studentNum}번` : '-'}
+                        {student.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: student.studentNum }) : '-'}
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
@@ -259,7 +262,7 @@ export function HomeroomAttendanceTab({
                               <TransferDdayBadge student={student} />
                             </span>
                             <span className="text-[10px] text-slate-400 font-normal">
-                              {student.gender === 'Female' ? '여' : '남'}
+                              {student.gender === 'Female' ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                             </span>
                           </div>
                         </div>
@@ -292,24 +295,24 @@ export function HomeroomAttendanceTab({
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="ATTEND" className="text-xs font-bold text-emerald-700">
-                                출석
+                                {t('teacher_afterschool.mark_attend')}
                               </SelectItem>
                               <SelectItem value="ABSENT" className="text-xs font-bold text-rose-700">
-                                결석
+                                {t('teacher_afterschool.mark_absent')}
                               </SelectItem>
                               <SelectItem value="EARLY_LEAVE" className="text-xs font-bold text-amber-700">
-                                조퇴
+                                {t('p.teacher.duty.85')}
                               </SelectItem>
                               <SelectItem value="INDIVIDUAL_DISMISSAL" className="text-xs font-bold text-purple-700">
-                                개별하교
+                                {t('p.teacher.homeroom.17')}
                               </SelectItem>
                               <SelectSeparator />
                               <SelectItem value={TRANSFER_VALUE} className="text-xs font-bold text-slate-600">
-                                {student.transferPending === true ? '전출 신청 수정' : '전출 신청'}
+                                {student.transferPending === true ? t('c.teacher.homeroom.HomeroomAttendanceTab.13') : t('c.teacher.homeroom.HomeroomAttendanceTab.14')}
                               </SelectItem>
                               {student.transferPending === true && (
                                 <SelectItem value={TRANSFER_CANCEL_VALUE} className="text-xs font-bold text-rose-700">
-                                  전출 신청 취소
+                                  {t('c.teacher.homeroom.HomeroomAttendanceTab.15')}
                                 </SelectItem>
                               )}
                             </SelectContent>
@@ -318,10 +321,10 @@ export function HomeroomAttendanceTab({
                           {isAuto && (
                             <Badge
                               variant="outline"
-                              title={att?.reason || '결재 승인 문서'}
+                              title={att?.reason || t('c.teacher.homeroom.HomeroomAttendanceTab.16')}
                               className="bg-rose-100 text-rose-800 border-rose-200 text-[10px] px-1 py-0 font-bold shrink-0"
                             >
-                              {att?.source === 'auto_field_trip' ? '체험학습' : '결석계'}
+                              {att?.source === 'auto_field_trip' ? t('p.parents.registry.8') : t('parents.apply.tab_absence')}
                             </Badge>
                           )}
                         </div>
@@ -352,7 +355,7 @@ export function HomeroomAttendanceTab({
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 italic whitespace-nowrap">미수강</span>
+                          <span className="text-xs text-slate-400 italic whitespace-nowrap">{t('p.parents.4')}</span>
                         )}
                       </TableCell>
                       <TableCell className="whitespace-normal min-w-[150px] max-w-[220px]">
@@ -373,7 +376,7 @@ export function HomeroomAttendanceTab({
                           const DAY_ORDER: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
                           if (!hasMorningBus && !hasAfternoonBus && !hasAfterschoolBuses && !bSum?.assignedBusName) {
-                            return <span className="text-xs text-slate-400 italic whitespace-nowrap">자가 귀가</span>;
+                            return <span className="text-xs text-slate-400 italic whitespace-nowrap">{t('c.teacher.homeroom.HomeroomAttendanceTab.17')}</span>;
                           }
 
                           return (
@@ -381,7 +384,7 @@ export function HomeroomAttendanceTab({
                               {/* 등교 버스 (정규) */}
                               {hasMorningBus && (
                                 <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-200 text-[11px] font-semibold py-0.5 px-2 w-fit">
-                                  <span className="font-bold text-sky-950 mr-1">[등교]</span>
+                                  <span className="font-bold text-sky-950 mr-1">{t('c.teacher.homeroom.HomeroomAttendanceTab.18')}</span>
                                   <span>{bSum!.regularBusName}</span>
                                 </Badge>
                               )}
@@ -395,7 +398,7 @@ export function HomeroomAttendanceTab({
                                     key={day}
                                     variant="outline"
                                     className="bg-blue-50 text-blue-800 border-blue-200 text-[11px] font-semibold py-0.5 px-2 w-fit cursor-pointer hover:bg-red-50 hover:border-red-300 hover:text-red-700 transition-colors"
-                                    title={`${dayLabel}요일 하교 버스 해제/유지 선택`}
+                                    title={t('c.teacher.homeroom.HomeroomAttendanceTab.19', { dayLabel })}
                                     onClick={() => onBusUnassignRequest({
                                       studentId: sid,
                                       studentName: student.nameKo || student.name || '',
@@ -405,7 +408,7 @@ export function HomeroomAttendanceTab({
                                       busNo: info.busNo,
                                     })}
                                   >
-                                    <span className="font-bold text-blue-950 mr-1">[하교 {dayLabel}]</span>
+                                    <span className="font-bold text-blue-950 mr-1">{t('c.teacher.homeroom.HomeroomAttendanceTab.20', { dayLabel })}</span>
                                     <span>{info.busNo}</span>
                                   </Badge>
                                 );
@@ -413,7 +416,7 @@ export function HomeroomAttendanceTab({
                               {/* 방과후 버스 */}
                               {afterschoolBuses.map((asb, idx) => (
                                 <Badge key={idx} variant="outline" className="bg-amber-50 text-amber-900 border-amber-200 text-[11px] font-semibold py-0.5 px-2 w-fit">
-                                  <span className="font-bold text-amber-950 mr-1">[방과후 {asb.day}]</span>
+                                  <span className="font-bold text-amber-950 mr-1">{t('c.teacher.homeroom.HomeroomAttendanceTab.21', { day: asb.day })}</span>
                                   <span>{asb.busName}</span>
                                 </Badge>
                               ))}
@@ -435,7 +438,7 @@ export function HomeroomAttendanceTab({
                           className="h-7 text-xs px-2.5 text-indigo-700 hover:bg-indigo-50 border-indigo-200 cursor-pointer font-medium"
                           onClick={() => onEditStudent(student)}
                         >
-                          <Edit3 className="h-3.5 w-3.5 mr-1" /> 정보 수정
+                          <Edit3 className="h-3.5 w-3.5 mr-1" /> {' '}{t('c.teacher.homeroom.HomeroomAttendanceTab.6')}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -444,7 +447,7 @@ export function HomeroomAttendanceTab({
               ) : (
                 <TableRow>
                   <TableCell colSpan={8} className="h-28 text-center text-slate-500 whitespace-nowrap">
-                    담당 학급에 등록된 학생이 없습니다.
+                    {t('c.teacher.homeroom.HomeroomAttendanceTab.7')}
                   </TableCell>
                 </TableRow>
               )}

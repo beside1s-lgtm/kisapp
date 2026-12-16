@@ -63,6 +63,7 @@ import { isMaleStudent, isFemaleStudent } from '@/lib/services/seatingService';
 import { ViewOptionsPopover } from './ViewOptionsPopover';
 import { CountdownOverlay } from './CountdownOverlay';
 import { getSavedClassTeams, type ClassTeamData } from '@/lib/types/teams';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SeatingTabContentProps {
   classKey: string;
@@ -90,6 +91,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
   onCloseTeamBar,
   homeworkOverlay,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // ─── 칭찬·숙제 탭의 [배치도에서 확인] 설정 (현황 바 / 책상 표시)
@@ -154,8 +156,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     const activeStudentSlots = currentSlots.filter((s) => s.isActive && s.studentId);
     if (activeStudentSlots.length === 0) {
       toast({
-        title: '뽑을 학생이 없습니다',
-        description: '자리배치도에 배치된 학생이 없습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.1'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.2'),
         variant: 'destructive',
       });
       return;
@@ -176,8 +178,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
 
     if (candidateSlots.length === 0) {
       toast({
-        title: '선택 조건에 맞는 학생이 없습니다',
-        description: '모든 학생이 이미 뽑혔거나 성별 조건에 맞는 학생이 없습니다. 이력을 초기화해주세요.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.3'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.4'),
         variant: 'destructive',
       });
       return;
@@ -212,8 +214,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     const activeStudentSlots = currentSlots.filter((s) => s.isActive && s.studentId);
     if (activeStudentSlots.length === 0) {
       toast({
-        title: '팀을 나눌 학생이 없습니다',
-        description: '자리배치도에 배치된 학생이 없습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.5'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.2'),
         variant: 'destructive',
       });
       return;
@@ -303,8 +305,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
         setIsTeamResultModalOpen(true);
 
         toast({
-          title: '🎨 팀 나누기 완료 & 색상 반영!',
-          description: `총 ${activeStudents.length}명의 학생이 ${teamCount}개 팀으로 편성되었으며, 자리배치도 책상에 팀 색상이 실시간 반영되었습니다.`,
+          title: t('c.teacher.homeroom.seating.SeatingTabContent.7'),
+          description: t('c.teacher.homeroom.seating.SeatingTabContent.8', { length: activeStudents.length, teamCount }),
         });
       }
     }, 110);
@@ -371,8 +373,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     } catch (e) {}
     setIsDirty(true);
     toast({
-      title: '칭찬 목표 점수 설정',
-      description: `오늘의 칭찬 목표 점수가 ${newGoal}점으로 설정되었습니다.`,
+      title: t('c.teacher.homeroom.seating.SeatingTabContent.10'),
+      description: t('c.teacher.homeroom.seating.SeatingTabContent.11', { newGoal }),
     });
   };
 
@@ -655,7 +657,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
 
   // 학급 전체 칭찬 포인트 초기화
   const handleResetAllPraise = () => {
-    if (confirm('학급 전체 학생의 칭찬 점수를 0점으로 초기화하시겠습니까?')) {
+    if (confirm(t('c.teacher.homeroom.seating.SeatingTabContent.13'))) {
       resetPraisePoints(
         classKey,
         Array.from(
@@ -667,8 +669,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
         ).filter(Boolean)
       );
       toast({
-        title: '칭찬 초기화 완료',
-        description: '모든 학생의 칭찬 점수가 0점으로 초기화되었습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.14'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.15'),
       });
     }
   };
@@ -717,8 +719,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
   const handleStartMove = (slot: DeskSlot) => {
     setMovingSourceSlot(slot);
     toast({
-      title: '자리 이동 모드',
-      description: `[${slot.studentNum ? `${slot.studentNum}번 ` : ''}${slot.studentName}] 학생을 옮길 위치(빈 자리 또는 다른 학생 자리)를 클릭하세요.`,
+      title: t('c.teacher.homeroom.seating.SeatingTabContent.16'),
+      description: t('ui.seat_move_hint', { who: `${slot.studentNum ? t('p.teacher.homeroom.63', { studentNum: slot.studentNum }) : ''}${slot.studentName}` }),
     });
   };
 
@@ -796,10 +798,10 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     setIsDirty(true);
 
     toast({
-      title: '자리 이동 완료',
+      title: t('c.teacher.homeroom.seating.SeatingTabContent.17'),
       description: tgtName
-        ? `[${srcName}] ↔ [${tgtName}] 자리가 맞교환되었습니다.`
-        : `[${srcName}] 학생이 선택한 자리로 이동했습니다.`,
+        ? t('c.teacher.homeroom.seating.SeatingTabContent.18', { srcName, tgtName })
+        : t('c.teacher.homeroom.seating.SeatingTabContent.19', { srcName }),
     });
   };
 
@@ -807,8 +809,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
   const handleStartRandomSeating = () => {
     if (students.length === 0) {
       toast({
-        title: '배정할 학생 없음',
-        description: '학급에 등록된 학생이 없습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.20'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.21'),
         variant: 'destructive',
       });
       return;
@@ -873,8 +875,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     }
 
     toast({
-      title: '랜덤 자리 배정 완료',
-      description: '사전 고정 좌석을 제외한 모든 학생의 자리가 새롭게 배정되었습니다!',
+      title: t('c.teacher.homeroom.seating.SeatingTabContent.22'),
+      description: t('c.teacher.homeroom.seating.SeatingTabContent.23'),
     });
   };
 
@@ -904,14 +906,14 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
       await loadPlans();
 
       toast({
-        title: '자리배치도 저장 완료',
-        description: `"${currentTitle}"가 성공적으로 저장되었습니다.`,
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.24'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.25', { currentTitle }),
       });
     } catch (err) {
       console.error(err);
       toast({
-        title: '저장 실패',
-        description: '자리배치도를 저장하는 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.26'),
         variant: 'destructive',
       });
     }
@@ -920,18 +922,18 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
   // 자리배치도 삭제
   const handleDeletePlan = async () => {
     if (!selectedPlanId) return;
-    if (!confirm(`"${currentTitle}" 자리배치도를 정말 삭제하시겠습니까?`)) return;
+    if (!confirm(t('c.teacher.homeroom.seating.SeatingTabContent.27', { currentTitle }))) return;
 
     try {
       await deleteSeatingPlan(classKey, selectedPlanId);
       toast({
-        title: '자리배치도 삭제 완료',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.28'),
       });
       await loadPlans();
     } catch (err) {
       console.error(err);
       toast({
-        title: '삭제 실패',
+        title: t('p.inbox.29'),
         variant: 'destructive',
       });
     }
@@ -971,8 +973,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
 
     navigator.clipboard.writeText(text).then(() => {
       toast({
-        title: '명단 복사 완료',
-        description: '자리배치 텍스트가 클립보드에 복사되었습니다.',
+        title: t('c.teacher.homeroom.seating.SeatingTabContent.33'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.34'),
       });
     });
   };
@@ -982,8 +984,8 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
     const popup = window.open('', '_blank', 'width=900,height=750');
     if (!popup) {
       toast({
-        title: '팝업 차단됨',
-        description: '인쇄 팝업을 허용해주세요.',
+        title: t('c.document_view.41'),
+        description: t('c.teacher.homeroom.seating.SeatingTabContent.35'),
         variant: 'destructive',
       });
       return;
@@ -1094,14 +1096,14 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
               </span>
               <Badge className="bg-[#0E6EB8]/90 text-white font-black text-[9px] px-1.5 py-0.2 rounded-full whitespace-nowrap shrink-0">
                 {currentConfig.layoutType === 'ROW'
-                  ? `분단형 (${currentConfig.rowConfig.rowType}열, ${currentConfig.rowConfig.divisionCount}분단)`
+                  ? t('c.teacher.homeroom.seating.SeatingTabContent.40', { rowType: currentConfig.rowConfig.rowType, divisionCount: currentConfig.rowConfig.divisionCount })
                   : currentConfig.layoutType === 'GROUP'
-                  ? `모둠형 (${currentConfig.groupConfig.groupSize}인)`
-                  : '자유형'}
+                  ? t('c.teacher.homeroom.seating.SeatingTabContent.41', { groupSize: currentConfig.groupConfig.groupSize })
+                  : t('c.teacher.homeroom.seating.SeatingTabContent.42')}
               </Badge>
               {isDirty && (
                 <Badge variant="outline" className="text-[8px] font-black bg-amber-50 text-amber-700 border border-amber-300 rounded-full px-1 py-0 shrink-0">
-                  미저장
+                  {t('c.teacher.homeroom.seating.SeatingTabContent.43')}
                 </Badge>
               )}
             </div>
@@ -1111,11 +1113,11 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
               onClick={() => setIsToolbarOpen(true)}
-              title="자리배치 설정 리본 메뉴 펼치기"
+              title={t('c.teacher.homeroom.seating.SeatingTabContent.44')}
               className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 border border-slate-300/80 cursor-pointer shadow-2xs transition-colors shrink-0"
             >
               <Settings className="w-3 h-3 text-slate-500" />
-              <span className="text-[11px] hidden sm:inline">설정 리본</span>
+              <span className="text-[11px] hidden sm:inline">{t('c.teacher.homeroom.seating.SeatingTabContent.45')}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-600" />
             </motion.button>
           </div>
@@ -1136,11 +1138,11 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   <FolderOpen className="w-4 h-4 text-[#0E6EB8] shrink-0" />
                   <Select value={selectedPlanId || '__new__'} onValueChange={handleSelectPlan}>
                     <SelectTrigger className="h-8 sm:h-9 text-xs font-bold border-2 border-slate-200 bg-slate-50/80 rounded-2xl focus:ring-[#0E6EB8] w-[155px] sm:w-[175px] px-2.5 shrink-0 whitespace-nowrap break-keep [&>span]:truncate">
-                      <SelectValue placeholder="배치도 선택..." />
+                      <SelectValue placeholder={t('c.teacher.homeroom.seating.SeatingTabContent.46')} />
                     </SelectTrigger>
                     <SelectContent className="rounded-2xl border-2 border-slate-200 shadow-lg z-[100000]">
                       <SelectItem value="__new__" className="text-xs font-black text-[#0E6EB8]">
-                        + 새 배치도 만들기
+                        {t('c.teacher.homeroom.seating.SeatingTabContent.47')}
                       </SelectItem>
                       {plans.map((p) => (
                         <SelectItem key={p.id} value={p.id} className="text-xs font-medium">
@@ -1154,10 +1156,10 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                 {/* 자리배치정보 배지 */}
                 <Badge className="bg-[#0E6EB8] text-white font-black text-xs px-2.5 py-1 rounded-2xl shadow-2xs whitespace-nowrap shrink-0 ml-0.5 sm:ml-1">
                   {currentConfig.layoutType === 'ROW'
-                    ? `분단형 (${currentConfig.rowConfig.rowType}열, ${currentConfig.rowConfig.divisionCount}분단)`
+                    ? t('c.teacher.homeroom.seating.SeatingTabContent.40', { rowType: currentConfig.rowConfig.rowType, divisionCount: currentConfig.rowConfig.divisionCount })
                     : currentConfig.layoutType === 'GROUP'
-                    ? `모둠형 (${currentConfig.groupConfig.groupSize}인 모둠)`
-                    : '자유형'}
+                    ? t('c.teacher.homeroom.seating.SeatingTabContent.48', { groupSize: currentConfig.groupConfig.groupSize })
+                    : t('c.teacher.homeroom.seating.SeatingTabContent.42')}
                 </Badge>
 
                 {/* 대형 설정 모달 오픈 */}
@@ -1170,7 +1172,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   className="flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-2xl text-xs font-black bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-b-4 border-slate-300 transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5 text-slate-500" />
-                  <span>대형 설정</span>
+                  <span>{t('c.teacher.homeroom.seating.SeatingTabContent.49')}</span>
                 </motion.button>
 
                 {/* 보기 설정 드롭다운 */}
@@ -1189,12 +1191,12 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   className="flex items-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-2xl text-xs font-black bg-[#CEA320] hover:bg-[#B0872A] text-white border-b-4 border-[#8E6D21] shadow-md transition-all select-none whitespace-nowrap break-keep shrink-0 cursor-pointer active:translate-y-0.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-white animate-spin" />
-                  <span>랜덤 자리 배정</span>
+                  <span>{t('c.teacher.homeroom.seating.SeatingTabContent.50')}</span>
                 </motion.button>
 
                 {isDirty && (
                   <Badge variant="outline" className="text-[10px] font-black bg-amber-50 text-amber-700 border-2 border-amber-300 rounded-full px-2 py-0.5 shrink-0">
-                    수정됨 (미저장)
+                    {t('c.teacher.homeroom.seating.SeatingTabContent.51')}
                   </Badge>
                 )}
               </div>
@@ -1208,7 +1210,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   whileTap={{ scale: 0.95, y: 1 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={handleCopyClipboard}
-                  title="학생 명단 복사"
+                  title={t('c.teacher.homeroom.seating.SeatingTabContent.52')}
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-b-4 border-slate-300 transition-all select-none shrink-0 cursor-pointer shadow-xs"
                 >
                   <Copy className="w-3.5 h-3.5 text-slate-600" />
@@ -1221,7 +1223,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   whileTap={{ scale: 0.95, y: 1 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={handlePrintA4}
-                  title="A4 규격 인쇄"
+                  title={t('c.teacher.homeroom.seating.SeatingTabContent.53')}
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-b-4 border-slate-300 transition-all select-none shrink-0 cursor-pointer shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5 text-slate-600" />
@@ -1235,7 +1237,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                     whileTap={{ scale: 0.95, y: 1 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                     onClick={handleDeletePlan}
-                    title="이 배치도 삭제"
+                    title={t('c.teacher.homeroom.seating.SeatingTabContent.54')}
                     className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-rose-50 hover:bg-rose-100/80 text-[#C30D23] border-b-4 border-[#C30D23]/30 transition-all select-none shrink-0 cursor-pointer shadow-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5 text-[#C30D23]" />
@@ -1249,7 +1251,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   whileTap={{ scale: 0.95, y: 1 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={handleSavePlan}
-                  title="배치도 저장하기"
+                  title={t('c.teacher.homeroom.seating.SeatingTabContent.55')}
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-[#0E6EB8] hover:bg-[#1E629D] text-white border-b-4 border-[#1A5384] shadow-sm transition-all select-none shrink-0 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5 text-white" />
@@ -1262,7 +1264,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                   onClick={() => setIsToolbarOpen(false)}
-                  title="설정 리본 메뉴 접기"
+                  title={t('c.teacher.homeroom.seating.SeatingTabContent.56')}
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 transition-all select-none shrink-0 cursor-pointer shadow-xs ml-0.5"
                 >
                   <ChevronUp className="w-4 h-4 text-slate-700" />
@@ -1279,7 +1281,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
           <div className="flex items-center gap-2 font-bold text-blue-900">
             <Eye className="w-4 h-4 text-blue-600 animate-pulse" />
             <span>
-              한 명씩 자리 공개 중... ({revealedCount} / {currentSlots.filter((s) => s.isActive).length}석)
+              {t('c.teacher.homeroom.seating.SeatingTabContent.57', { revealedCount })}{' '} {currentSlots.filter((s) => s.isActive).length}{t('c.teacher.homeroom.seating.SeatingTabContent.58')}
             </span>
           </div>
           <Button
@@ -1289,7 +1291,7 @@ export const SeatingTabContent: React.FC<SeatingTabContentProps> = ({
             onClick={() => setRevealedCount(undefined)}
             className="h-7 text-xs font-bold text-blue-700 bg-white hover:bg-blue-50 border-blue-300"
           >
-            한 번에 전체 공개
+            {t('c.teacher.homeroom.seating.SeatingTabContent.59')}
           </Button>
         </div>
       )}

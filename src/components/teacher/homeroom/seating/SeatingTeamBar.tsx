@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface TeamSplitOptions {
   method: 'GENDER_BALANCE' | 'RANDOM' | 'NUMBER_ORDER';
@@ -46,6 +47,7 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
   hasExistingTeams,
   existingTeamCount,
 }) => {
+  const { t } = useTranslation();
   const [method, setMethod] = useState<'GENDER_BALANCE' | 'RANDOM' | 'NUMBER_ORDER'>('GENDER_BALANCE');
   const [teamCount, setTeamCount] = useState<number>(4);
 
@@ -70,13 +72,13 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
                 <Users className="w-4 h-4" />
               </div>
               <span className="text-xs sm:text-sm font-black text-slate-900 tracking-tight shrink-0">
-                팀 나누기
+                {t('c.teacher.homeroom.seating.SeatingTeamBar.1')}
               </span>
             </div>
 
             {/* 나누기 방식 드롭다운 */}
             <div className="flex items-center gap-1 shrink-0">
-              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">방식:</span>
+              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">{t('c.teacher.homeroom.seating.SeatingTeamBar.2')}</span>
               <Select
                 value={method}
                 onValueChange={(val: any) => setMethod(val)}
@@ -87,13 +89,13 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
                 </SelectTrigger>
                 <SelectContent className="z-[99999]">
                   <SelectItem value="GENDER_BALANCE" className="text-xs font-bold">
-                    남녀 성별 균형
+                    {t('c.teacher.homeroom.seating.SeatingTeamBar.3')}
                   </SelectItem>
                   <SelectItem value="RANDOM" className="text-xs font-bold">
-                    완전 무작위
+                    {t('c.teacher.homeroom.seating.SeatingTeamBar.4')}
                   </SelectItem>
                   <SelectItem value="NUMBER_ORDER" className="text-xs font-bold">
-                    번호 지그재그
+                    {t('c.teacher.homeroom.seating.SeatingTeamBar.5')}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -101,7 +103,7 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
 
             {/* 생성할 팀 수 드롭다운 */}
             <div className="flex items-center gap-1 shrink-0">
-              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">팀 수:</span>
+              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">{t('c.teacher.homeroom.seating.SeatingTeamBar.6')}</span>
               <Select
                 value={String(teamCount)}
                 onValueChange={(val) => setTeamCount(Number(val))}
@@ -113,7 +115,7 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
                 <SelectContent className="z-[99999]">
                   {[2, 3, 4, 5, 6, 8].map((n) => (
                     <SelectItem key={n} value={String(n)} className="text-xs font-bold">
-                      {n}개 팀
+                      {t('c.teacher.homeroom.seating.SeatingTeamBar.7', { n })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -122,7 +124,7 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
 
             {/* 인원수 안내 배지 */}
             <Badge className="bg-rose-100 text-[#C30D23] border border-rose-200 text-[10px] font-bold px-1.5 py-0.5 h-6 shrink-0">
-              팀당 약 {approxPerTeam}명 ({totalStudentsCount}명 기준)
+              {t('c.teacher.homeroom.seating.SeatingTeamBar.8', { approxPerTeam, totalStudentsCount })}
             </Badge>
 
             {/* 팀별 명단 보기 메뉴 버튼 */}
@@ -131,13 +133,13 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
               onClick={onOpenTeamList}
               disabled={isTeaming}
               className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-white hover:bg-rose-100/70 text-slate-700 border border-rose-300 shadow-2xs transition-colors cursor-pointer shrink-0"
-              title="현재 팀별 명단 보기 및 팀 이름/색상 편집"
+              title={t('c.teacher.homeroom.seating.SeatingTeamBar.9')}
             >
               <ClipboardList className="w-3.5 h-3.5 text-[#C30D23]" />
-              <span>팀별 명단 보기</span>
+              <span>{t('c.teacher.homeroom.seating.SeatingTeamBar.10')}</span>
               {hasExistingTeams && (
                 <span className="text-[10px] bg-rose-200 text-[#C30D23] px-1 py-0.2 rounded-full font-black">
-                  {existingTeamCount}팀
+                  {t('c.teacher.homeroom.seating.SeatingTeamBar.11', { existingTeamCount })}
                 </span>
               )}
             </button>
@@ -154,14 +156,14 @@ export const SeatingTeamBar: React.FC<SeatingTeamBarProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 border-b-4 border-red-900 shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               <Zap className={`w-3.5 h-3.5 ${isTeaming ? 'animate-bounce' : ''}`} />
-              <span>{isTeaming ? '자리 색상 셔플 중...' : '⚡ 팀 나누기 실행'}</span>
+              <span>{isTeaming ? t('c.teacher.homeroom.seating.SeatingTeamBar.12') : t('c.teacher.homeroom.seating.SeatingTeamBar.13')}</span>
             </motion.button>
 
             <button
               type="button"
               onClick={onClose}
               disabled={isTeaming}
-              title="팀 나누기 탭 바 닫기"
+              title={t('c.teacher.homeroom.seating.SeatingTeamBar.14')}
               className="w-7 h-7 rounded-xl flex items-center justify-center bg-white hover:bg-slate-100 text-slate-500 border border-slate-300 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />

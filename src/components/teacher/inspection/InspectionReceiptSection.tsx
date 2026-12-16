@@ -21,6 +21,7 @@ import {
 } from '@/lib/inspection/inspectionRules';
 import { cn } from '@/lib/utils';
 import { errorClass, FieldError, PhotoPickButton, PhotoThumb } from './InspectionFieldBits';
+import { useTranslation } from '@/hooks/use-translation';
 
 const MODES: { value: InspectionReceiptMode; label: string; icon: React.ReactNode }[] = [
   { value: 'photo', label: '사진 올리기', icon: <ImagePlus className="h-4 w-4" /> },
@@ -49,12 +50,13 @@ export function InspectionReceiptSection({
   /** 체크: 목록에 저장 / 해제: 목록에서 빼기 */
   onTogglePayee: (payee: InspectionPayee, save: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const updatePayment = (id: string, patch: Partial<InspectionPayment>) =>
     onChange({ payments: data.payments.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
 
   return (
     <section className="space-y-4">
-      <div role="radiogroup" aria-label="영수증 첨부 방식" className="grid grid-cols-2 gap-2 sm:max-w-md">
+      <div role="radiogroup" aria-label={t('c.teacher.inspection.InspectionReceiptSection.3')} className="grid grid-cols-2 gap-2 sm:max-w-md">
         {MODES.map((m) => {
           const active = data.receiptMode === m.value;
           return (
@@ -89,7 +91,7 @@ export function InspectionReceiptSection({
             {data.receiptPhotos.length < MAX_RECEIPT_PHOTOS && (
               <PhotoPickButton
                 id="insp-receiptPhotos"
-                label="영수증 사진"
+                label={t('c.teacher.inspection.InspectionReceiptSection.4')}
                 busy={uploading}
                 invalid={!!errors.receiptPhotos}
                 onFiles={onAddReceipts}
@@ -101,7 +103,7 @@ export function InspectionReceiptSection({
           <FieldError message={errors.receiptPhotos} />
         </div>
       ) : (
-        <p className="text-sm text-slate-600">출력 후 빈칸에 영수증을 붙이세요.</p>
+        <p className="text-sm text-slate-600">{t('c.teacher.inspection.InspectionReceiptSection.5')}</p>
       )}
 
       <div className="space-y-2">
@@ -112,9 +114,9 @@ export function InspectionReceiptSection({
             <div key={p.id}>
               <div className="grid grid-cols-6 gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_9rem_2.5rem]">
                 <div className="col-span-3 sm:col-span-1 sm:order-1">
-                  <Label className="text-xs font-bold text-slate-600">카드종류</Label>
+                  <Label className="text-xs font-bold text-slate-600">{t('c.teacher.inspection.InspectionReceiptSection.6')}</Label>
                   <Select value={p.method} onValueChange={(v) => updatePayment(p.id, { method: v })}>
-                    <SelectTrigger aria-label="카드종류" className="mt-1 h-10">
+                    <SelectTrigger aria-label={t('c.teacher.inspection.InspectionReceiptSection.6')} className="mt-1 h-10">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -128,14 +130,14 @@ export function InspectionReceiptSection({
                 </div>
                 <div className="col-span-3 sm:col-span-1 sm:order-3">
                   <Label htmlFor={`insp-payment-${p.id}-amount`} className="text-xs font-bold text-slate-600">
-                    사용액(동) *{' '}
-                    {idx === data.payments.length - 1 && <span className="font-normal text-slate-500">자동</span>}
+                    {t('c.teacher.inspection.InspectionReceiptSection.7', { v: ' ' })}
+                    {idx === data.payments.length - 1 && <span className="font-normal text-slate-500">{t('c.teacher.inspection.InspectionReceiptSection.8')}</span>}
                   </Label>
                   {idx === data.payments.length - 1 ? (
                     <div
                       id={`insp-payment-${p.id}-amount`}
                       tabIndex={-1}
-                      aria-label="사용액 (자동 계산)"
+                      aria-label={t('c.teacher.inspection.InspectionReceiptSection.9')}
                       className={`mt-1 flex h-10 items-center justify-end rounded-md border bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900 ${
                         amountErr ? 'border-destructive' : 'border-slate-200'
                       }`}
@@ -155,7 +157,7 @@ export function InspectionReceiptSection({
                 </div>
                 <div className="col-span-5 sm:col-span-1 sm:order-2">
                   <Label htmlFor={`insp-payment-${p.id}-holder`} className="text-xs font-bold text-slate-600">
-                    카드 명의자(입금자) * <span className="font-normal text-slate-500">개인카드는 이름·계좌 (줄바꿈 가능)</span>
+                    {t('c.teacher.inspection.InspectionReceiptSection.10')}{' '} <span className="font-normal text-slate-500">{t('c.teacher.inspection.InspectionReceiptSection.11')}</span>
                   </Label>
                   <Textarea
                     id={`insp-payment-${p.id}-holder`}
@@ -174,13 +176,13 @@ export function InspectionReceiptSection({
                           if (picked) updatePayment(p.id, { holder: picked.holder, ...(picked.method ? { method: picked.method } : {}) });
                         }}
                       >
-                        <SelectTrigger aria-label="자주 쓰는 입금자 불러오기" className="h-10 w-auto min-w-0 max-w-full gap-1 text-xs font-semibold text-primary">
-                          <SelectValue placeholder={`자주 쓰는 입금자 (${payees.length})`} />
+                        <SelectTrigger aria-label={t('c.teacher.inspection.InspectionReceiptSection.12')} className="h-10 w-auto min-w-0 max-w-full gap-1 text-xs font-semibold text-primary">
+                          <SelectValue placeholder={t('c.teacher.inspection.InspectionReceiptSection.13', { length: payees.length })} />
                         </SelectTrigger>
                         <SelectContent className="max-w-[min(90vw,32rem)]">
                           {payees.map((pe, i) => (
                             <SelectItem key={`${i}-${pe.holder}`} value={String(i)} className="whitespace-normal break-all">
-                              <span className="mr-1 text-xs text-slate-500">[{pe.method || '카드종류 없음'}]</span>
+                              <span className="mr-1 text-xs text-slate-500">[{pe.method || t('c.teacher.inspection.InspectionReceiptSection.14')}]</span>
                               {pe.holder.replace(/\n/g, ' ')}
                             </SelectItem>
                           ))}
@@ -193,7 +195,7 @@ export function InspectionReceiptSection({
                           checked={payees.some((pe) => samePayee(pe, p))}
                           onCheckedChange={(v) => onTogglePayee({ method: p.method, holder: p.holder }, v === true)}
                         />
-                        자주 쓰는 입금자로 저장
+                        {t('c.teacher.inspection.InspectionReceiptSection.15')}
                       </label>
                     )}
                   </div>
@@ -204,7 +206,7 @@ export function InspectionReceiptSection({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`${idx + 1}번 결제 삭제`}
+                      aria-label={t('c.teacher.inspection.InspectionReceiptSection.16', { v: idx + 1 })}
                       className="h-10 w-10 text-slate-500"
                       onClick={() => onChange({ payments: data.payments.filter((x) => x.id !== p.id) })}
                     >
@@ -227,10 +229,10 @@ export function InspectionReceiptSection({
             onChange({ payments: [...data.payments, emptyPayment(defaultHolder, 0)] });
           }}
         >
-          <Plus className="h-4 w-4" /> 결제 추가
+          <Plus className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionReceiptSection.17')}
         </Button>
         <p className="text-xs text-slate-500 break-keep">
-          ※ 사용액 합계는 검수 내역 최종 금액(세금 포함)과 같아야 합니다. 마지막 결제 사용액은 나머지 금액으로 자동 계산됩니다.
+          {t('c.teacher.inspection.InspectionReceiptSection.18')}
         </p>
       </div>
     </section>

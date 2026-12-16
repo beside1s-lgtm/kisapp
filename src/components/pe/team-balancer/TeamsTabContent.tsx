@@ -13,6 +13,8 @@ import {
 import { Shuffle, Sliders, Sparkles, BarChart2, Crown, ArrowRightLeft, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Student, Team } from '@/lib/pe/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 export function TeamsTabContent({
   teams,
@@ -51,6 +53,7 @@ export function TeamsTabContent({
   handleRenameTeam: (teamId: string, newName: string) => void;
   leftoverStudents: Student[];
 }) {
+  const { t } = useTranslation();
   return (
     <div className="w-full h-full flex flex-col min-h-0 overflow-hidden p-1.5 sm:p-2 space-y-1.5">
       {teams.length === 0 ? (
@@ -58,11 +61,11 @@ export function TeamsTabContent({
           <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
             <Shuffle className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-black text-slate-800 mb-1">아직 편성된 팀이 없습니다</h3>
+          <h3 className="text-sm font-black text-slate-800 mb-1">{t('c.pe.team_balancer.TeamsTabContent.1')}</h3>
           <p className="text-xs text-slate-500 mb-4">
-            대상: <span className="font-bold text-slate-700">{selectedClassSummary}</span> ({targetStudents.length}명)
+            {t('c.pe.team_balancer.TeamsTabContent.2')}{' '} <span className="font-bold text-slate-700">{selectedClassSummary}</span> {' '}{t('p.teacher.homeroom.59', { length: targetStudents.length })}
             <br />
-            종목: <span className="font-bold text-slate-700">{selectedItemNames.join(', ') || '미선택'}</span>
+            {t('c.pe.team_balancer.TeamsTabContent.3')}{' '} <span className="font-bold text-slate-700">{selectedItemNames.join(', ') || t('c.pe.team_balancer.TeamsTabContent.4')}</span>
           </p>
           <div className="flex gap-2">
             <Button
@@ -72,7 +75,7 @@ export function TeamsTabContent({
               className="h-8 text-xs font-bold"
             >
               <Sliders className="w-3.5 h-3.5 mr-1" />
-              조건 설정하기
+              {t('c.pe.team_balancer.TeamsTabContent.5')}
             </Button>
             <Button
               size="sm"
@@ -81,7 +84,7 @@ export function TeamsTabContent({
               className="h-8 text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Sparkles className="w-3.5 h-3.5 mr-1" />
-              팀 자동 편성 실행
+              {t('c.pe.team_balancer.TeamsTabContent.6')}
             </Button>
           </div>
         </div>
@@ -90,7 +93,7 @@ export function TeamsTabContent({
           {/* 팀 요약 & 서브 필터 바 */}
           <div className="flex items-center justify-between gap-1 px-2 py-1 bg-white rounded-lg border border-slate-200 text-xs shrink-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-bold text-slate-500">평균 편차:</span>
+              <span className="text-[10px] font-bold text-slate-500">{t('c.pe.team_balancer.TeamsTabContent.7')}</span>
               <Badge
                 variant={scoreDeviation <= 3 ? 'default' : 'secondary'}
                 className={cn(
@@ -98,12 +101,12 @@ export function TeamsTabContent({
                   scoreDeviation <= 3 ? "bg-emerald-600" : "bg-amber-500 text-white"
                 )}
               >
-                {scoreDeviation}점 {scoreDeviation <= 3 ? '(우수)' : '(보통)'}
+                {t('c.pe.team_balancer.TeamsTabContent.8', { scoreDeviation })}{' '} {scoreDeviation <= 3 ? t('c.pe.team_balancer.TeamsTabContent.9') : t('c.pe.team_balancer.TeamsTabContent.10')}
               </Badge>
               <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-600">
                 {teamOverallAverages.map((t) => (
                   <span key={t.teamId} className="font-bold">
-                    {t.name}: <span className="text-indigo-600">{t.avg}점</span>({t.count}명)
+                    {t.name}: <span className="text-indigo-600">{i18n.t('c.pe.team_balancer.TeamsTabContent.12', { avg: t.avg })}</span>{i18n.t('c.pe.team_balancer.TeamsTabContent.11', { count: t.count })}
                   </span>
                 ))}
               </div>
@@ -119,10 +122,10 @@ export function TeamsTabContent({
                   "h-6 px-1.5 text-[10px] font-bold rounded",
                   showRadar ? "bg-indigo-50 text-indigo-700" : "text-slate-500"
                 )}
-                title="스파이더웹 차트 토글"
+                title={t('c.pe.team_balancer.TeamsTabContent.14')}
               >
                 <BarChart2 className="w-3 h-3 mr-0.5" />
-                차트 {showRadar ? 'ON' : 'OFF'}
+                {t('c.pe.team_balancer.TeamsTabContent.13')}{' '} {showRadar ? 'ON' : 'OFF'}
               </Button>
 
               {/* 3팀 이상일 때 탭 스위처 */}
@@ -136,7 +139,7 @@ export function TeamsTabContent({
                       selectedTeamTab === 'all' ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"
                     )}
                   >
-                    전체
+                    {t('teacher_page.all_buses')}
                   </button>
                   {teams.map((t, idx) => (
                     <button
@@ -148,7 +151,7 @@ export function TeamsTabContent({
                         selectedTeamTab === t.id ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"
                       )}
                     >
-                      {idx + 1}팀
+                      {i18n.t('c.pe.team_balancer.TeamsTabContent.15', { v: idx + 1 })}
                     </button>
                   ))}
                 </div>
@@ -187,15 +190,15 @@ export function TeamsTabContent({
                             value={t.name}
                             onChange={(e) => handleRenameTeam(t.id, e.target.value)}
                             className="h-6 text-[11px] font-black bg-transparent border-none p-0 focus-visible:ring-0 shadow-none text-slate-800 truncate"
-                            placeholder="팀 이름"
+                            placeholder={i18n.t('c.teacher.homeroom.tools.EditTeamModal.2')}
                           />
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <Badge variant="outline" className="text-[10px] font-black px-1 py-0 bg-white text-indigo-700 border-indigo-200">
-                            평균 {tAvg?.avg || 0}점
+                            {i18n.t('c.pe.team_balancer.TeamsTabContent.16', { v: tAvg?.avg || 0 })}
                           </Badge>
                           <span className="text-[10px] font-bold text-slate-400">
-                            {t.members?.length || 0}명
+                            {i18n.t('c.teacher.homeroom.seating.TeamListModal.4', { v: t.members?.length || 0 })}
                           </span>
                         </div>
                       </div>
@@ -238,13 +241,13 @@ export function TeamsTabContent({
                                 {isCaptainCandidate && (
                                   <span className="text-[8px] font-black px-1 py-0 bg-amber-100 text-amber-800 rounded border border-amber-300 flex items-center gap-0.5 shrink-0">
                                     <Crown className="w-2.5 h-2.5 text-amber-600" />
-                                    주장
+                                    {i18n.t('c.pe.team_balancer.TeamsTabContent.17')}
                                   </span>
                                 )}
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 <span className="text-[10px] font-bold text-slate-600">
-                                  {score}점
+                                  {i18n.t('c.pe.team_balancer.StudentsTabContent.5', { score })}
                                 </span>
                                 <ArrowRightLeft className="w-2.5 h-2.5 text-slate-300 group-hover:text-indigo-600" />
                               </div>
@@ -263,7 +266,7 @@ export function TeamsTabContent({
             <div className="px-2 py-1 bg-amber-50 rounded-lg border border-amber-200 flex items-center gap-1.5 text-xs shrink-0">
               <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span className="text-[11px] font-bold text-amber-900">
-                잔여 학생 {leftoverStudents.length}명: {leftoverStudents.map((s) => s.name).join(', ')}
+                {t('c.pe.team_balancer.TeamsTabContent.18', { length: leftoverStudents.length })}{' '} {leftoverStudents.map((s) => s.name).join(', ')}
               </span>
             </div>
           )}

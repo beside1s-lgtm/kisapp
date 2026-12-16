@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import type { DeskSlot, SeatingConfig } from '@/lib/types/seating';
 import { getSavedClassTeams, type ClassTeamData, TEAM_COLOR_PALETTES } from '@/lib/types/teams';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type PraiseWidgetViewMode = 'ALL' | 'DIVISION' | 'GROUP';
 
@@ -47,6 +48,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
   classKey = 'default_class',
   targetGoal = 50,
 }) => {
+  const { t } = useTranslation();
   // 1. 위젯 디폴트 설정 로드 (칭찬 탭에서 설정 가능)
   const [widgetConfig, setWidgetConfig] = useState<PraiseWidgetConfig>(() => {
     if (typeof window !== 'undefined' && classKey) {
@@ -116,7 +118,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
     return Array.from(divMap.entries())
       .map(([divNum, stat]) => ({
         id: divNum,
-        label: `${divNum}분단`,
+        label: t('c.teacher.homeroom.seating.SeatingBoardView.12', { divNum }),
         praiseTotal: stat.praiseTotal,
         studentCount: stat.studentCount,
         avg: stat.studentCount > 0 ? (stat.praiseTotal / stat.studentCount).toFixed(1) : '0',
@@ -169,7 +171,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
     return Array.from(grpMap.entries())
       .map(([gId, stat]) => ({
         id: gId,
-        label: `${gId}모둠`,
+        label: t('c.teacher.homeroom.seating.SeatingBoardView.13', { gId }),
         theme: undefined,
         praiseTotal: stat.praiseTotal,
         studentCount: stat.studentCount,
@@ -201,7 +203,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
             <Trophy className="w-4 h-4" />
           </div>
           <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight shrink-0">
-            칭찬 현황
+            {t('c.teacher.homeroom.seating.SeatingPraiseWidget.1')}
           </span>
 
           {/* 학급 / 분단 / 모둠 선택 드롭다운 */}
@@ -216,19 +218,19 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
               <SelectItem value="ALL" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
-                  학급 전체
+                  {t('c.teacher.homeroom.seating.PraiseGaugeBar.18')}
                 </span>
               </SelectItem>
               <SelectItem value="DIVISION" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                  분단별 칭찬
+                  {t('c.teacher.homeroom.seating.PraiseGaugeBar.19')}
                 </span>
               </SelectItem>
               <SelectItem value="GROUP" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Grid className="w-3.5 h-3.5 text-purple-600" />
-                  모둠·팀별 칭찬
+                  {t('c.teacher.homeroom.tools.PraiseTabContent.11')}
                 </span>
               </SelectItem>
             </SelectContent>
@@ -236,7 +238,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
 
           {/* 총 칭찬 점수 및 달성률 */}
           <span className="text-xs font-black text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full min-w-0 truncate">
-            총 {totalClassPraise}점 / 목표 {targetGoal}점 ({pct}%)
+            {t('c.teacher.homeroom.seating.SeatingPraiseWidget.2', { totalClassPraise, targetGoal, pct })}
           </span>
         </div>
 
@@ -256,10 +258,10 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            title={isOpen ? '칭찬 현황 접기' : '칭찬 상세 현황 펼치기'}
+            title={isOpen ? t('c.teacher.homeroom.seating.SeatingPraiseWidget.3') : t('c.teacher.homeroom.seating.SeatingPraiseWidget.4')}
             className="flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg border border-slate-200 transition-colors cursor-pointer shrink-0"
           >
-            <span>{isOpen ? '접기' : '상세보기'}</span>
+            <span>{isOpen ? t('c.teacher.homeroom.seating.SeatingPraiseWidget.5') : t('c.teacher.homeroom.seating.SeatingPraiseWidget.6')}</span>
             {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -279,26 +281,26 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
             {viewMode === 'ALL' && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="p-2 sm:p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-center">
-                  <div className="text-[10px] font-bold text-slate-500">학급 총 칭찬</div>
-                  <div className="text-base sm:text-lg font-black text-amber-700">{totalClassPraise}점</div>
+                  <div className="text-[10px] font-bold text-slate-500">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.7')}</div>
+                  <div className="text-base sm:text-lg font-black text-amber-700">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.8', { totalClassPraise })}</div>
                 </div>
                 <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-center">
-                  <div className="text-[10px] font-bold text-slate-500">목표 달성도</div>
+                  <div className="text-[10px] font-bold text-slate-500">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.9')}</div>
                   <div className="text-base sm:text-lg font-black text-blue-700">{pct}%</div>
                 </div>
                 <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center">
-                  <div className="text-[10px] font-bold text-slate-500">학생당 평균</div>
+                  <div className="text-[10px] font-bold text-slate-500">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.10')}</div>
                   <div className="text-base sm:text-lg font-black text-emerald-700">
                     {slots.filter((s) => s.studentId).length > 0
                       ? (totalClassPraise / slots.filter((s) => s.studentId).length).toFixed(1)
                       : 0}
-                    점
+                    {t('c.teacher.homeroom.seating.PraiseGaugeBar.28')}
                   </div>
                 </div>
                 <div className="p-2 sm:p-2.5 rounded-xl bg-purple-50/70 border border-purple-200 text-center">
-                  <div className="text-[10px] font-bold text-slate-500">칭찬받은 학생</div>
+                  <div className="text-[10px] font-bold text-slate-500">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.11')}</div>
                   <div className="text-base sm:text-lg font-black text-purple-700">
-                    {slots.filter((s) => s.studentId && (s.praisePoints || 0) > 0).length}명
+                    {slots.filter((s) => s.studentId && (s.praisePoints || 0) > 0).length}{t('afterschool.teacher.person_count')}
                   </div>
                 </div>
               </div>
@@ -326,7 +328,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                           <span className="text-xs font-black text-slate-800">{d.label}</span>
                           {isTop && <Crown className="w-3 h-3 text-[#CEA320] fill-[#CEA320]" />}
                         </div>
-                        <span className="text-xs font-black text-[#8E6D21] font-mono">{d.praiseTotal}점</span>
+                        <span className="text-xs font-black text-[#8E6D21] font-mono">{t('c.teacher.homeroom.seating.PraiseGaugeBar.32', { praiseTotal: d.praiseTotal })}</span>
                       </div>
                       <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
                         <div
@@ -335,8 +337,8 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                         />
                       </div>
                       <div className="flex items-center justify-between text-[9px] text-slate-500 font-bold">
-                        <span>{d.studentCount}명</span>
-                        <span>평균 {d.avg}점</span>
+                        <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.33', { studentCount: d.studentCount })}</span>
+                        <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.34', { avg: d.avg })}</span>
                       </div>
                     </div>
                   );
@@ -349,7 +351,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
               <div>
                 {groupStatsList.length === 0 ? (
                   <div className="p-3 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
-                    현재 설정된 모둠이나 팀이 없습니다. 상단 [팀 나누기]에서 팀을 생성하시면 실시간 연동됩니다.
+                    {t('c.teacher.homeroom.seating.SeatingPraiseWidget.12')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -373,7 +375,7 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                               {isTop && <Crown className="w-3 h-3 text-[#CEA320] fill-[#CEA320] shrink-0" />}
                             </div>
                             <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
-                              {g.praiseTotal}점
+                              {t('c.teacher.homeroom.seating.PraiseGaugeBar.32', { praiseTotal: g.praiseTotal })}
                             </span>
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
@@ -383,8 +385,8 @@ export const SeatingPraiseWidget: React.FC<SeatingPraiseWidgetProps> = ({
                             />
                           </div>
                           <div className="flex items-center justify-between text-[9px] text-slate-500 font-bold">
-                            <span>{g.studentCount}명</span>
-                            <span>평균 {g.avg}점</span>
+                            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.33', { studentCount: g.studentCount })}</span>
+                            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.34', { avg: g.avg })}</span>
                           </div>
                         </div>
                       );

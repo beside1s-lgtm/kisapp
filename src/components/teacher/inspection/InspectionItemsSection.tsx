@@ -22,6 +22,7 @@ import {
   type InspectionErrors,
 } from '@/lib/inspection/inspectionRules';
 import { errorClass, FieldError, PhotoPickButton, PhotoThumb } from './InspectionFieldBits';
+import { useTranslation } from '@/hooks/use-translation';
 
 // 데스크톱 한 줄: 품명 | 모델명 | 단위 | 계약 | 검수 | 단가 | 금액 | 사진 | 삭제
 const ROW_GRID =
@@ -41,6 +42,7 @@ export function InspectionItemsSection({
   onChange: (patch: Partial<InspectionData>) => void;
   onAddPhotos: (itemId: string, files: File[]) => void;
 }) {
+  const { t } = useTranslation();
   const invoice = computeInvoice(data);
   const [rateText, setRateText] = React.useState(data.taxRate ? formatRate(data.taxRate) : '');
   // 다시 쓰기 등으로 세율이 밖에서 바뀌면 입력칸도 맞춘다
@@ -79,14 +81,14 @@ export function InspectionItemsSection({
       </datalist>
 
       <div className={`hidden ${ROW_GRID} text-xs font-bold text-slate-600`}>
-        <span>품명 *</span>
-        <span>모델명·규격</span>
-        <span>단위</span>
-        <span>계약 수량</span>
-        <span>검수 수량</span>
-        <span>단가(동) *</span>
-        <span>금액(동)</span>
-        <span>사진</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.1')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.2')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.3')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.4')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.5')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.6')}</span>
+        <span>{t('c.teacher.inspection.InspectionItemsSection.7')}</span>
+        <span>{t('lost_and_found.photo')}</span>
         <span />
       </div>
 
@@ -102,7 +104,7 @@ export function InspectionItemsSection({
               <div className={`grid grid-cols-6 gap-2 ${ROW_GRID}`}>
                 <div className="col-span-6 md:col-span-1">
                   <Label htmlFor={`insp-${k('name')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    {idx + 1}. 품명 *
+                    {t('c.teacher.inspection.InspectionItemsSection.8', { v: idx + 1 })}
                   </Label>
                   <Input
                     id={`insp-${k('name')}`}
@@ -114,19 +116,19 @@ export function InspectionItemsSection({
                 </div>
                 <div className="col-span-4 md:col-span-1">
                   <Label htmlFor={`insp-${k('model')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    모델명·규격
+                    {t('c.teacher.inspection.InspectionItemsSection.2')}
                   </Label>
                   <Input id={`insp-${k('model')}`} value={it.model || ''} onChange={(e) => updateItem(it.id, { model: e.target.value })} className="h-10" />
                 </div>
                 <div className="col-span-2 md:col-span-1">
                   <Label htmlFor={`insp-${k('unit')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    단위
+                    {t('c.teacher.inspection.InspectionItemsSection.3')}
                   </Label>
                   <Input id={`insp-${k('unit')}`} list="insp-unit-list" value={it.unit || ''} onChange={(e) => updateItem(it.id, { unit: e.target.value })} className="h-10" />
                 </div>
                 <div className="col-span-3 md:col-span-1">
                   <Label htmlFor={`insp-${k('qty')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    계약 수량
+                    {t('c.teacher.inspection.InspectionItemsSection.4')}
                   </Label>
                   <Input
                     id={`insp-${k('qty')}`}
@@ -139,7 +141,7 @@ export function InspectionItemsSection({
                 </div>
                 <div className="col-span-3 md:col-span-1">
                   <Label htmlFor={`insp-${k('inspected')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    검수 수량
+                    {t('c.teacher.inspection.InspectionItemsSection.5')}
                   </Label>
                   <Input
                     id={`insp-${k('inspected')}`}
@@ -151,7 +153,7 @@ export function InspectionItemsSection({
                 </div>
                 <div className="col-span-3 md:col-span-1">
                   <Label htmlFor={`insp-${k('price')}`} className="text-xs font-bold text-slate-600 md:sr-only">
-                    단가(동) *
+                    {t('c.teacher.inspection.InspectionItemsSection.6')}
                   </Label>
                   <Input
                     id={`insp-${k('price')}`}
@@ -163,9 +165,9 @@ export function InspectionItemsSection({
                   />
                 </div>
                 <div className="col-span-3 md:col-span-1">
-                  <span className="text-xs font-bold text-slate-600 md:sr-only">금액(동)</span>
+                  <span className="text-xs font-bold text-slate-600 md:sr-only">{t('c.teacher.inspection.InspectionItemsSection.7')}</span>
                   <div
-                    aria-label={`${idx + 1}번 품목 금액`}
+                    aria-label={t('c.teacher.inspection.InspectionItemsSection.9', { v: idx + 1 })}
                     className="flex h-10 items-center justify-end rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900"
                   >
                     {formatVnd(it.amount)}
@@ -174,7 +176,7 @@ export function InspectionItemsSection({
                 <div className="col-span-5 flex items-center gap-2 md:col-span-1">
                   <PhotoPickButton
                     id={`insp-${k('photo')}`}
-                    label="사진"
+                    label={t('lost_and_found.photo')}
                     count={photos.length}
                     busy={uploadingItemId === it.id}
                     invalid={!!photoErr}
@@ -182,10 +184,10 @@ export function InspectionItemsSection({
                   />
                   {needPhoto &&
                     (photos.length > 0 ? (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-label="사진 첨부됨" />
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-label={t('c.teacher.inspection.InspectionItemsSection.10')} />
                     ) : (
                       <span className="whitespace-nowrap rounded-md bg-[#B01E23] px-1.5 py-0.5 text-[11px] font-bold text-white">
-                        사진 필수
+                        {t('c.teacher.inspection.InspectionItemsSection.11')}
                       </span>
                     ))}
                 </div>
@@ -195,7 +197,7 @@ export function InspectionItemsSection({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`${idx + 1}번 품목 삭제`}
+                      aria-label={t('c.teacher.inspection.InspectionItemsSection.12', { v: idx + 1 })}
                       className="h-10 w-10 text-slate-500"
                       onClick={() => removeItem(it.id)}
                     >
@@ -206,7 +208,7 @@ export function InspectionItemsSection({
               </div>
               <FieldError message={errors[k('name')] || errors[k('qty')] || errors[k('price')] || photoErr} />
               {qtyDiffers && !errors[k('qty')] && (
-                <p className="mt-1 text-xs font-semibold text-amber-700">검수 수량이 계약 수량과 다릅니다.</p>
+                <p className="mt-1 text-xs font-semibold text-amber-700">{t('c.teacher.inspection.InspectionItemsSection.13')}</p>
               )}
               {photos.length > 0 && (
                 <div className="mt-2 flex gap-3 overflow-x-auto overscroll-x-contain pb-1 pt-2">
@@ -233,7 +235,7 @@ export function InspectionItemsSection({
             className="h-10 gap-1 font-semibold"
             onClick={() => onChange({ items: [...data.items, emptyItem()] })}
           >
-            <Plus className="h-4 w-4" /> 품목 추가
+            <Plus className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionItemsSection.14')}
           </Button>
           <label className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-slate-700">
             <Checkbox
@@ -246,14 +248,14 @@ export function InspectionItemsSection({
                   onChange({ taxEnabled: true, taxRate: 8 });
                 } else onChange({ taxEnabled: on });
               }}
-              aria-label="세금 적용"
+              aria-label={t('c.teacher.inspection.InspectionItemsSection.15')}
             />
-            세금 적용
+            {t('c.teacher.inspection.InspectionItemsSection.15')}
           </label>
           {data.taxEnabled && (
             <div className="flex items-center gap-1">
               <Label htmlFor="insp-taxRate" className="sr-only">
-                적용 세율(%)
+                {t('c.teacher.inspection.InspectionItemsSection.16')}
               </Label>
               <Input
                 id="insp-taxRate"
@@ -275,19 +277,19 @@ export function InspectionItemsSection({
           {invoice.taxEnabled && (
             <>
               <div className="flex justify-between gap-4 text-slate-600">
-                <dt>공급가액</dt>
-                <dd className="tabular-nums">{formatVnd(invoice.supply)} 동</dd>
+                <dt>{t('c.teacher.inspection.InspectionItemsSection.17')}</dt>
+                <dd className="tabular-nums">{t('c.teacher.inspection.InspectionItemsSection.18', { v: formatVnd(invoice.supply) })}</dd>
               </div>
               <div className="flex justify-between gap-4 text-slate-600">
-                <dt>세금 ({formatRate(invoice.rate)}%)</dt>
-                <dd className="tabular-nums">{formatVnd(invoice.tax)} 동</dd>
+                <dt>{t('c.teacher.inspection.InspectionItemsSection.19', { v: formatRate(invoice.rate) })}</dt>
+                <dd className="tabular-nums">{t('c.teacher.inspection.InspectionItemsSection.18', { v: formatVnd(invoice.tax) })}</dd>
               </div>
             </>
           )}
           <div className="flex items-baseline justify-between gap-4 font-bold text-slate-800">
-            <dt>{invoice.taxEnabled ? '최종 금액' : '합계'}</dt>
+            <dt>{invoice.taxEnabled ? t('c.teacher.inspection.InspectionItemsSection.20') : t('c.teacher.inspection.InspectionItemsSection.21')}</dt>
             <dd>
-              <span className="text-lg tabular-nums text-primary">{formatVnd(invoice.grand)}</span> 동
+              <span className="text-lg tabular-nums text-primary">{formatVnd(invoice.grand)}</span> {' '}{t('c.teacher.inspection.InspectionItemsSection.22')}
             </dd>
           </div>
         </dl>

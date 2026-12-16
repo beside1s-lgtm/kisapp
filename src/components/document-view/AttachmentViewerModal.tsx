@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ExternalLink, Download, FileText, Image as ImageIcon, X } from 'lucide-react';
 import { openFileInNewTab } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface EvidenceAttachmentItem {
   name: string;
@@ -33,6 +34,7 @@ export function AttachmentViewerModal({
   attachment,
   onDownload,
 }: AttachmentViewerModalProps) {
+  const { t } = useTranslation();
   if (!attachment) return null;
 
   const isPdf = attachment.type === 'pdf';
@@ -53,7 +55,7 @@ export function AttachmentViewerModal({
                 {attachment.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 font-mono mt-0.5">
-                {attachment.formattedSize ? `파일 용량: ${attachment.formattedSize}` : '첨부 증빙서류 원본 뷰어'}
+                {attachment.formattedSize ? t('c.document_view.AttachmentViewerModal.1', { formattedSize: attachment.formattedSize }) : t('c.document_view.AttachmentViewerModal.2')}
               </DialogDescription>
             </div>
           </div>
@@ -67,7 +69,7 @@ export function AttachmentViewerModal({
               className="h-8 text-xs font-semibold gap-1 text-slate-700 hover:text-slate-900"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">새 탭에서 열기</span>
+              <span className="hidden sm:inline">{t('c.document_view.EvidenceAttachmentSection.17')}</span>
             </Button>
             {onDownload && (
               <Button
@@ -78,7 +80,7 @@ export function AttachmentViewerModal({
                 className="h-8 text-xs font-semibold gap-1 bg-primary text-white"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">다운로드</span>
+                <span className="hidden sm:inline">{t('c.document_view.EvidenceAttachmentSection.18')}</span>
               </Button>
             )}
           </div>
@@ -106,7 +108,7 @@ export function AttachmentViewerModal({
             <div className="text-center p-8 space-y-3">
               <FileText className="w-12 h-12 text-slate-400 mx-auto" />
               <p className="text-sm font-semibold text-slate-700">
-                미리보기를 지원하지 않는 파일 형식입니다.
+                {t('c.document_view.AttachmentViewerModal.3')}
               </p>
               {onDownload && (
                 <Button
@@ -116,7 +118,7 @@ export function AttachmentViewerModal({
                   className="gap-1.5"
                 >
                   <Download className="w-4 h-4" />
-                  파일 다운로드
+                  {t('c.document_view.AttachmentViewerModal.4')}
                 </Button>
               )}
             </div>

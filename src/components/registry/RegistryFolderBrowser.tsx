@@ -10,6 +10,7 @@ import {
   type RegistryDeptGroup,
   type RegistryFolderSummary,
 } from '@/lib/drive/registryFolderUtils';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RegistryFolderBrowserProps {
   totalDocsCount: number;
@@ -40,6 +41,7 @@ export function RegistryFolderBrowser({
   hasMoreDocs = false,
   onLoadAllDocs,
 }: RegistryFolderBrowserProps) {
+  const { t } = useTranslation();
   const [showEmptyFolders, setShowEmptyFolders] = useState(false);
 
   const activeFolderObj = useMemo(
@@ -74,12 +76,12 @@ export function RegistryFolderBrowser({
         <div className="flex items-center gap-2 min-w-0">
           <FolderOpen className="h-4 w-4 text-indigo-600 shrink-0" />
           <span className="font-bold text-xs sm:text-sm text-slate-800">
-            편철 폴더(문서함)별 조회
+            {t('c.registry.RegistryFolderBrowser.1')}
           </span>
           {isLoadingAllDocs && (
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
               <Loader2 className="w-3 h-3 animate-spin" />
-              <span>전체 편철 문서 불러오는 중...</span>
+              <span>{t('c.registry.RegistryFolderBrowser.2')}</span>
             </span>
           )}
         </div>
@@ -93,7 +95,7 @@ export function RegistryFolderBrowser({
               onClick={onLoadAllDocs}
               className="h-7 px-2.5 text-[11px] font-semibold bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
             >
-              미로드 문서 포함 전체 불러오기
+              {t('c.registry.RegistryFolderBrowser.3')}
             </Button>
           )}
 
@@ -106,7 +108,7 @@ export function RegistryFolderBrowser({
               className="h-7 px-2.5 text-[11px] font-bold bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50 gap-1"
             >
               <ExternalLink className="w-3 h-3" />
-              <span>Drive 폴더 열기</span>
+              <span>{t('c.registry.RegistryFolderBrowser.4')}</span>
             </Button>
           )}
 
@@ -122,7 +124,7 @@ export function RegistryFolderBrowser({
               className="h-7 px-2 text-[11px] font-semibold text-slate-600 hover:text-slate-900 gap-1"
             >
               <X className="w-3 h-3" />
-              <span>폴더 필터 해제</span>
+              <span>{t('c.registry.RegistryFolderBrowser.5')}</span>
             </Button>
           )}
         </div>
@@ -142,7 +144,7 @@ export function RegistryFolderBrowser({
               : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
           }`}
         >
-          <span>전체</span>
+          <span>{t('teacher_page.all_buses')}</span>
           <Badge
             variant="secondary"
             className={`px-1.5 py-0 text-[10px] font-bold ${
@@ -222,7 +224,7 @@ export function RegistryFolderBrowser({
                       ? 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400 hover:text-indigo-800'
                       : 'bg-white/50 text-slate-400 border-slate-200 hover:text-slate-600'
                 }`}
-                title={`${folder.label} (${folder.count}건)`}
+                title={t('p.registry.27', { label: folder.label, count: folder.count })}
               >
                 <Folder
                   className={`w-3 h-3 shrink-0 ${
@@ -255,7 +257,7 @@ export function RegistryFolderBrowser({
               onClick={() => setShowEmptyFolders(true)}
               className="text-[11px] font-medium text-slate-500 hover:text-indigo-700 underline underline-offset-2 px-1.5 py-0.5 cursor-pointer"
             >
-              문서 없는 폴더 {hiddenEmptyCount}개 더 보기
+              {t('c.registry.RegistryFolderBrowser.6', { hiddenEmptyCount })}
             </button>
           )}
           {showEmptyFolders && selectedDeptName === REGISTRY_DEPT_ALL && (
@@ -264,7 +266,7 @@ export function RegistryFolderBrowser({
               onClick={() => setShowEmptyFolders(false)}
               className="text-[11px] font-medium text-slate-500 hover:text-indigo-700 underline underline-offset-2 px-1.5 py-0.5 cursor-pointer"
             >
-              빈 폴더 숨기기
+              {t('c.registry.RegistryFolderBrowser.7')}
             </button>
           )}
         </div>

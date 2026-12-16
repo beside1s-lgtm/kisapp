@@ -26,8 +26,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function RecalledPage() {
+  const { t } = useTranslation();
     const { user, profile } = useAuth();
     const { toast } = useToast();
     const router = useRouter();
@@ -53,7 +55,7 @@ export default function RecalledPage() {
             setSelectedDocIds(new Set());
         } catch (err) {
             console.error("Failed to fetch recalled docs:", err);
-            toast({ title: "오류", description: "회수 문서 목록을 불러오지 못했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.recalled.1'), variant: "destructive" });
         } finally {
             setLoading(false);
         }
@@ -118,14 +120,14 @@ export default function RecalledPage() {
 
             if (successCount > 0) {
                 toast({
-                    title: "삭제 완료",
-                    description: `${successCount}건의 회수 문서가 성공적으로 삭제되었습니다.`
+                    title: t('p.recalled.2'),
+                    description: t('p.recalled.3', { successCount })
                 });
             }
             if (failCount > 0) {
                 toast({
-                    title: "일부 삭제 실패",
-                    description: `${failCount}건의 문서는 삭제 권한이 없거나 처리 중 오류가 발생했습니다.`,
+                    title: t('p.recalled.4'),
+                    description: t('p.recalled.5', { failCount }),
                     variant: "destructive"
                 });
             }
@@ -133,7 +135,7 @@ export default function RecalledPage() {
             await loadDocuments();
         } catch (err) {
             console.error("Delete error:", err);
-            toast({ title: "오류", description: "문서 삭제 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.recalled.6'), variant: "destructive" });
         } finally {
             setIsDeleting(false);
             setIsDeleteDialogOpen(false);
@@ -145,14 +147,14 @@ export default function RecalledPage() {
     const handleBatchRedraft = () => {
         const selectedArr = Array.from(selectedDocIds);
         if (selectedArr.length === 0) {
-            toast({ title: "알림", description: "재기안할 문서를 선택해 주세요." });
+            toast({ title: t('notice'), description: t('p.recalled.7') });
             return;
         }
         if (selectedArr.length === 1) {
             router.push(`/edit/${selectedArr[0]}`);
         } else {
             // 여러 개 선택 시 첫 번째 문서로 이동하며 안내
-            toast({ title: "재기안 안내", description: `선택하신 ${selectedArr.length}건 중 첫 번째 문서의 재기안(수정) 화면으로 이동합니다.` });
+            toast({ title: t('p.recalled.8'), description: t('p.recalled.9', { length: selectedArr.length }) });
             router.push(`/edit/${selectedArr[0]}`);
         }
     };
@@ -175,17 +177,17 @@ export default function RecalledPage() {
                         size="icon" 
                         onClick={() => router.back()} 
                         className="h-9 w-9 rounded-xl hover:bg-slate-100 shrink-0"
-                        title="뒤로 가기"
+                        title={t('p.recalled.10')}
                     >
                         <ArrowLeft className="h-5 w-5 text-slate-600" />
                     </Button>
                     <div>
                         <h1 className="font-headline text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5 text-slate-900">
                             <Undo2 className="h-6 w-6 text-primary" />
-                            회수 문서함
+                            {t('ui.feature.recalled')}
                         </h1>
                         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                            내가 상신 후 회수한 문서 목록입니다. 문서를 수정하여 재상신하거나 불필요한 문서를 삭제할 수 있습니다.
+                            {t('p.recalled.11')}
                         </p>
                     </div>
                 </div>
@@ -196,7 +198,7 @@ export default function RecalledPage() {
                     className="self-start sm:self-auto h-8 gap-1.5 text-xs font-semibold rounded-xl"
                 >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    새로고침
+                    {t('p.recalled.12')}
                 </Button>
             </div>
 
@@ -210,10 +212,10 @@ export default function RecalledPage() {
                                 onCheckedChange={handleToggleAll}
                                 className="h-4 w-4"
                             />
-                            <span className="text-xs font-bold text-slate-700">전체 선택</span>
+                            <span className="text-xs font-bold text-slate-700">{t('select_all')}</span>
                         </label>
                         <Badge variant="secondary" className="text-xs font-semibold bg-white border">
-                            {selectedDocIds.size} / {docs.length}개 선택됨
+                            {t('p.recalled.13', { size: selectedDocIds.size, length: docs.length })}
                         </Badge>
                     </div>
 
@@ -228,7 +230,7 @@ export default function RecalledPage() {
                             className="h-8 text-xs font-bold gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
                         >
                             <Edit3 className="h-3.5 w-3.5" />
-                            <span>재기안</span>
+                            <span>{t('p.recalled.14')}</span>
                         </Button>
                         <Button
                             type="button"
@@ -242,7 +244,7 @@ export default function RecalledPage() {
                             className="h-8 text-xs font-bold gap-1.5 shadow-xs"
                         >
                             <Trash2 className="h-3.5 w-3.5" />
-                            <span>선택 삭제 ({selectedDocIds.size})</span>
+                            <span>{t('p.recalled.15', { size: selectedDocIds.size })}</span>
                         </Button>
                     </div>
                 </div>
@@ -252,8 +254,8 @@ export default function RecalledPage() {
             {docs.length === 0 ? (
                 <div className="text-center py-20 text-muted-foreground border-2 border-dashed rounded-2xl bg-slate-50/50">
                     <Undo2 className="h-10 w-10 mx-auto text-slate-300 mb-3" />
-                    <p className="font-bold text-slate-600">회수된 문서가 없습니다.</p>
-                    <p className="text-xs text-slate-400 mt-1">상신 후 회수한 문서는 이곳에 보관됩니다.</p>
+                    <p className="font-bold text-slate-600">{t('p.recalled.16')}</p>
+                    <p className="text-xs text-slate-400 mt-1">{t('p.recalled.17')}</p>
                 </div>
             ) : (
                 <div className="space-y-3">
@@ -282,19 +284,19 @@ export default function RecalledPage() {
                                             {/* 태그 및 문서 번호 */}
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <Badge variant="outline" className="border-orange-400 text-orange-600 bg-orange-50/50 text-[11px] font-bold py-0">
-                                                    회수됨
+                                                    {t('parents.history.badge_recalled')}
                                                 </Badge>
                                                 <span className="text-xs text-muted-foreground font-mono">
-                                                    {doc.docNo || '문서번호 없음'}
+                                                    {doc.docNo || t('c.document_list.8')}
                                                 </span>
                                                 {doc.category === 'family' && (
                                                     <Badge variant="outline" className="text-[10px] border-emerald-500 text-emerald-600 py-0">
-                                                        가정통신문
+                                                        {t('c.document_list.10')}
                                                     </Badge>
                                                 )}
                                                 {doc.docType === 'teacher-afterschool' && (
                                                     <Badge variant="outline" className="text-[10px] border-purple-500 text-purple-600 py-0">
-                                                        방과후
+                                                        {t('nav.afterschool_short')}
                                                     </Badge>
                                                 )}
                                             </div>
@@ -333,7 +335,7 @@ export default function RecalledPage() {
                                             className="h-8 text-xs font-bold gap-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                                         >
                                             <Edit3 className="h-3.5 w-3.5" />
-                                            <span>재기안</span>
+                                            <span>{t('p.recalled.14')}</span>
                                         </Button>
                                         <Button
                                             type="button"
@@ -346,7 +348,7 @@ export default function RecalledPage() {
                                             className="h-8 text-xs font-bold gap-1 text-red-500 hover:bg-red-50 hover:text-red-600"
                                         >
                                             <Trash2 className="h-3.5 w-3.5" />
-                                            <span>삭제</span>
+                                            <span>{t('delete')}</span>
                                         </Button>
                                     </div>
                                 </CardContent>
@@ -362,24 +364,24 @@ export default function RecalledPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2 text-red-600 font-extrabold text-lg">
                             <AlertTriangle className="h-5 w-5 shrink-0" />
-                            <span>회수 문서 삭제</span>
+                            <span>{t('p.recalled.18')}</span>
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>
                             <div className="text-xs text-slate-600 space-y-2">
                                 <div>
                                     {singleDeleteTargetId
-                                        ? "선택한 회수 문서를 영구적으로 삭제하시겠습니까?"
-                                        : `선택하신 ${selectedDocIds.size}건의 회수 문서를 영구적으로 일괄 삭제하시겠습니까?`}
+                                        ? t('p.recalled.19')
+                                        : t('p.recalled.20', { size: selectedDocIds.size })}
                                 </div>
                                 <div className="text-red-500 font-medium">
-                                    ※ 삭제된 문서는 복구할 수 없습니다.
+                                    {t('p.recalled.21')}
                                 </div>
                             </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2">
                         <AlertDialogCancel disabled={isDeleting} className="text-xs">
-                            취소
+                            {t('cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={(e) => {
@@ -392,10 +394,10 @@ export default function RecalledPage() {
                             {isDeleting ? (
                                 <>
                                     <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                    삭제 중...
+                                    {t('p.recalled.22')}
                                 </>
                             ) : (
-                                "삭제하기"
+                                t('p.recalled.23')
                             )}
                         </AlertDialogAction>
                     </AlertDialogFooter>

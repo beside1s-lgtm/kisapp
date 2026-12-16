@@ -62,6 +62,7 @@ import { startClassStateSync, startTeacherPrefsSync } from '@/lib/services/class
 import { buildClassRecordExport, downloadHtml } from '@/lib/services/homeroomClassExport';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
 import { ClassRecordExportDialog, type ClassRecordExportOptions } from './class-management/ClassRecordExportDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface ClassManagementTabProps {
   classKey: string;
@@ -76,6 +77,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
   students,
   userEmail,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const systemYear = useSystemAcademicYear();
   const [isExporting, setIsExporting] = useState(false);
@@ -103,10 +105,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
       });
       setExportOpen(false);
       downloadHtml(html, fileName);
-      toast({ title: '학급 기록 내보내기 완료', description: `${fileName} 파일을 내려받았습니다. 안전한 곳에 보관해 주세요.` });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.1'), description: t('c.teacher.homeroom.ClassManagementTab.2', { fileName }) });
     } catch (err: any) {
       console.error(err);
-      toast({ variant: 'destructive', title: '내보내기 실패', description: err?.message || '학급 기록을 읽지 못했습니다.' });
+      toast({ variant: 'destructive', title: t('c.teacher.homeroom.ClassManagementTab.3'), description: err?.message || t('c.teacher.homeroom.ClassManagementTab.4') });
     } finally {
       setIsExporting(false);
     }
@@ -267,7 +269,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
       }
     } catch (err) {
       console.error(err);
-      toast({ title: '불러오기 실패', description: '알림장 내역을 가져오는 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.7'), description: t('c.teacher.homeroom.ClassManagementTab.8'), variant: 'destructive' });
     } finally {
       setIsLoadingMemos(false);
     }
@@ -277,8 +279,8 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     setMemoContent(memo.content);
     setIsMemoHistoryOpen(false);
     toast({
-      title: '칠판 알림장 불러오기 완료',
-      description: `${memo.date} 일자의 알림장 내용이 적용되었습니다. 필요 시 수정 후 [저장]을 누르세요.`,
+      title: t('c.teacher.homeroom.ClassManagementTab.9'),
+      description: t('c.teacher.homeroom.ClassManagementTab.10', { date: memo.date }),
     });
   };
 
@@ -286,10 +288,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const content = contentToSave !== undefined ? contentToSave : memoContent;
     try {
       await saveDailyMemo(classKey, todayStr, content, userEmail);
-      toast({ title: '메모 저장 완료', description: '오늘의 학급 알림장이 안전하게 저장되었습니다.' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.11'), description: t('c.teacher.homeroom.ClassManagementTab.12') });
     } catch (err) {
       console.error(err);
-      toast({ title: '저장 실패', description: '메모 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.document_form.10'), description: t('c.teacher.homeroom.ClassManagementTab.13'), variant: 'destructive' });
     }
   };
 
@@ -304,10 +306,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
       const newId = await addHomework(classKey, newHwTitle.trim(), selectedHwDate, dateWithDay, userEmail);
       setNewHwTitle('');
       setSelectedHwId(newId);
-      toast({ title: '숙제 등록 완료', description: `'${newHwTitle}' 숙제가 ${selectedHwDate} 일자에 추가되었습니다.` });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.14'), description: t('c.teacher.homeroom.ClassManagementTab.15', { newHwTitle, selectedHwDate }) });
     } catch (err) {
       console.error(err);
-      toast({ title: '등록 실패', description: '숙제 등록 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.parents.setup.11'), description: t('c.teacher.homeroom.ClassManagementTab.16'), variant: 'destructive' });
     }
   };
 
@@ -334,7 +336,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     try {
       await batchSetHomeworkCheck(classKey, hwId, studentList, targetChecked, todayStr);
       toast({
-        title: targetChecked ? '전체 완료 처리' : '전체 해제 완료',
+        title: targetChecked ? t('c.teacher.homeroom.ClassManagementTab.17') : t('c.teacher.homeroom.ClassManagementTab.18'),
         description: `모든 학생의 숙제 상태가 ${targetChecked ? '완료' : '미완료'}로 변경되었습니다.`,
       });
     } catch (err) {
@@ -343,13 +345,13 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
   };
 
   const handleDeleteHomework = async (hwId: string) => {
-    if (!confirm('정말 이 숙제를 삭제하시겠습니까? 관련된 체크 내역도 함께 삭제됩니다.')) return;
+    if (!confirm(t('c.teacher.homeroom.ClassManagementTab.20'))) return;
     try {
       await deleteHomework(classKey, hwId);
-      toast({ title: '숙제 삭제 완료' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.21') });
     } catch (err) {
       console.error(err);
-      toast({ title: '삭제 실패', variant: 'destructive' });
+      toast({ title: t('p.inbox.29'), variant: 'destructive' });
     }
   };
 
@@ -361,14 +363,14 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
         setSelectedHwId(nextActive ? nextActive.id : null);
       }
       toast({
-        title: isConfirmed ? '숙제 확인(아카이브) 완료' : '숙제 복원 완료',
+        title: isConfirmed ? t('c.teacher.homeroom.ClassManagementTab.22') : t('c.teacher.homeroom.ClassManagementTab.23'),
         description: isConfirmed
-          ? '해당 숙제가 확인 완료되어 보관함(아카이브)으로 이동했습니다.'
-          : '해당 숙제가 다시 활성 숙제 목록으로 복원되었습니다.',
+          ? t('c.teacher.homeroom.ClassManagementTab.24')
+          : t('c.teacher.homeroom.ClassManagementTab.25'),
       });
     } catch (err) {
       console.error(err);
-      toast({ title: '처리 실패', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ParentConsultationTab.5'), variant: 'destructive' });
     }
   };
 
@@ -377,10 +379,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     try {
       await updateHomework(classKey, editingHw.id, editHwTitle.trim());
       setEditingHw(null);
-      toast({ title: '숙제 수정 완료' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.26') });
     } catch (err) {
       console.error(err);
-      toast({ title: '수정 실패', variant: 'destructive' });
+      toast({ title: t('c.parents_apply.AbsenceEditDialog.24'), variant: 'destructive' });
     }
   };
 
@@ -406,21 +408,21 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
       );
       setIsBehaviorModalOpen(false);
       setBehaviorInput('');
-      toast({ title: '행동 관찰 기록 저장 완료', description: `${selectedStudentForBehavior.name} 학생의 관찰 기록이 저장되었습니다.` });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.27'), description: t('c.teacher.homeroom.ClassManagementTab.28', { name: selectedStudentForBehavior.name }) });
     } catch (err) {
       console.error(err);
-      toast({ title: '기록 저장 실패', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.29'), variant: 'destructive' });
     }
   };
 
   const handleDeleteBehavior = async (recordId: string) => {
-    if (!confirm('해당 관찰 기록을 삭제하시겠습니까?')) return;
+    if (!confirm(t('c.teacher.homeroom.ClassManagementTab.30'))) return;
     try {
       await deleteBehaviorRecord(classKey, recordId);
-      toast({ title: '기록 삭제 완료' });
+      toast({ title: t('c.teacher.homeroom.seating.StudentDetailModal.32') });
     } catch (err) {
       console.error(err);
-      toast({ title: '삭제 실패', variant: 'destructive' });
+      toast({ title: t('p.inbox.29'), variant: 'destructive' });
     }
   };
 
@@ -436,10 +438,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const sid = selectedStudentForReview.studentId || selectedStudentForReview.id || '';
     try {
       await saveConsultation(classKey, sid, selectedStudentForReview.name, consultInput, userEmail);
-      toast({ title: '상담 메모 저장 완료' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.31') });
     } catch (err) {
       console.error(err);
-      toast({ title: '저장 실패', variant: 'destructive' });
+      toast({ title: t('c.document_form.10'), variant: 'destructive' });
     }
   };
 
@@ -447,7 +449,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const sid = student.studentId || student.id || '';
     const studentRecs = behaviors.filter((b) => b.studentId === sid).sort((a, b) => a.date.localeCompare(b.date));
     if (studentRecs.length === 0) {
-      toast({ title: '복사할 기록 없음', description: '등록된 관찰 기록이 없습니다.' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.32'), description: t('c.teacher.homeroom.ClassManagementTab.33') });
       return;
     }
 
@@ -455,7 +457,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const fullText = `[${student.name} 행동 관찰 기록]\n${lines}`;
 
     navigator.clipboard.writeText(fullText).then(() => {
-      toast({ title: '클립보드 복사 완료', description: '생활기록부/상담일지에 붙여넣을 수 있습니다.' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.35'), description: t('c.teacher.homeroom.ClassManagementTab.36') });
     });
   };
 
@@ -463,7 +465,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const sid = student.studentId || student.id || '';
     const studentRecs = behaviors.filter((b) => b.studentId === sid).sort((a, b) => a.date.localeCompare(b.date));
     if (studentRecs.length === 0) {
-      toast({ title: '분석할 기록 없음', description: '관찰 기록이 최소 1건 이상 있어야 합니다.' });
+      toast({ title: t('c.teacher.homeroom.ClassManagementTab.37'), description: t('c.teacher.homeroom.ClassManagementTab.38') });
       return;
     }
 
@@ -472,8 +474,8 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
 
     navigator.clipboard.writeText(prompt).then(() => {
       toast({
-        title: '🤖 AI 분석용 프롬프트 복사 완료',
-        description: 'Claude, ChatGPT, Gemini에 붙여넣어 생활기록부 종합의견 초안을 바로 확인하세요!',
+        title: t('c.teacher.homeroom.ClassManagementTab.40'),
+        description: t('c.teacher.homeroom.ClassManagementTab.41'),
       });
     });
   };
@@ -491,7 +493,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, '행동기록');
     XLSX.writeFile(wb, `${classLabel}_행동관찰기록_${todayStr}.xlsx`);
-    toast({ title: '엑셀 다운로드 완료' });
+    toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16') });
   };
 
   const handleExportHomeworkExcel = () => {
@@ -501,7 +503,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     }
 
     if (targetHws.length === 0) {
-      toast({ title: '내보낼 데이터 없음', description: '선택된 기간의 숙제가 없습니다.' });
+      toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.5'), description: t('c.teacher.homeroom.ClassManagementTab.45') });
       return;
     }
 
@@ -524,7 +526,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, '숙제현황');
     XLSX.writeFile(wb, `${classLabel}_숙제제출현황_${todayStr}.xlsx`);
-    toast({ title: '엑셀 다운로드 완료' });
+    toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16') });
   };
 
   // 숙제 개별 제출자 카운트 계산 헬퍼
@@ -730,9 +732,9 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xl font-black text-slate-800 tracking-tight whitespace-nowrap">{classLabel} 학급 교실 관리</span>
+            <span className="text-xl font-black text-slate-800 tracking-tight whitespace-nowrap">{t('c.teacher.homeroom.ClassManagementTab.48', { classLabel })}</span>
             <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-bold text-xs whitespace-nowrap">
-              재적 {students.length}명
+              {t('c.teacher.homeroom.ClassManagementTab.49', { length: students.length })}
             </Badge>
             <Button
               variant="outline"
@@ -740,10 +742,10 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
               onClick={() => setExportOpen(true)}
               disabled={isExporting}
               className="h-7 text-xs font-bold gap-1 rounded-lg px-2 cursor-pointer whitespace-nowrap"
-              title="알림장·숙제·관찰·상담·자리배치·칭찬 기록을 보관용 HTML 파일로 내려받습니다"
+              title={t('c.teacher.homeroom.ClassManagementTab.50')}
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>{isExporting ? '내보내는 중…' : '학급 기록 내보내기(보관용)'}</span>
+              <span>{isExporting ? t('c.teacher.homeroom.ClassManagementTab.51') : t('c.teacher.homeroom.ClassManagementTab.52')}</span>
             </Button>
             <ClassRecordExportDialog
               open={exportOpen}
@@ -755,7 +757,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             />
           </div>
           <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-            칠판 알림 메모, 과제 원터치 체크 및 전자칠판 프레젠테이션, 관찰 기록과 상담 메모를 총괄합니다.
+            {t('c.teacher.homeroom.ClassManagementTab.53')}
           </p>
         </div>
 
@@ -775,7 +777,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             }`}
           >
             <Sparkles className={`w-3.5 h-3.5 shrink-0 ${subTab === 'seating' || subTab === 'memo' || subTab === 'homework' ? 'text-amber-300' : 'text-[#CEA320]'}`} />
-            <span>수업 도구</span>
+            <span>{t('c.teacher.homeroom.ClassManagementTab.54')}</span>
           </Button>
 
           <Button
@@ -785,7 +787,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             className={`h-7 sm:h-8 text-xs font-bold gap-1 rounded-lg px-2 sm:px-3 whitespace-nowrap cursor-pointer ${subTab === 'behavior' ? 'bg-white text-emerald-700 shadow-xs hover:bg-white' : 'text-slate-600'}`}
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" />
-            <span>행동 관찰</span>
+            <span>{t('c.teacher.homeroom.ClassManagementTab.55')}</span>
             {behaviors.length > 0 && (
               <span className="ml-0.5 px-1.5 py-0.2 bg-indigo-100 text-indigo-800 text-[10px] rounded-full">
                 {behaviors.length}
@@ -800,7 +802,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             className={`h-7 sm:h-8 text-xs font-bold gap-1 rounded-lg px-2 sm:px-3 whitespace-nowrap cursor-pointer ${subTab === 'review' ? 'bg-white text-emerald-700 shadow-xs hover:bg-white' : 'text-slate-600'}`}
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-            <span>기록·상담</span>
+            <span>{t('c.teacher.homeroom.ClassManagementTab.56')}</span>
           </Button>
 
           <Button
@@ -810,7 +812,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             className={`h-7 sm:h-8 text-xs font-bold gap-1 rounded-lg px-2 sm:px-3 whitespace-nowrap cursor-pointer ${subTab === 'matrix' ? 'bg-white text-emerald-700 shadow-xs hover:bg-white' : 'text-slate-600'}`}
           >
             <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-            <span>월별 현황</span>
+            <span>{t('c.teacher.homeroom.ClassManagementTab.57')}</span>
           </Button>
 
           <Button
@@ -820,7 +822,7 @@ export const ClassManagementTab: React.FC<ClassManagementTabProps> = ({
             className={`h-7 sm:h-8 text-xs font-bold gap-1 rounded-lg px-2 sm:px-3 whitespace-nowrap cursor-pointer ${subTab === 'materials' ? 'bg-white text-indigo-700 shadow-xs hover:bg-white' : 'text-slate-600'}`}
           >
             <FolderOpen className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span>자료 공유</span>
+            <span>{t('c.teacher.homeroom.ClassManagementTab.58')}</span>
           </Button>
         </div>
       </div>

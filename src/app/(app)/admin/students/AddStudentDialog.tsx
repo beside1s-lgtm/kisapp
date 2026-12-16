@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Combobox } from '@/components/ui/combobox';
 import { extractEnglishNameFromEmail } from '@/lib/services/masterStudentService';
 import type { NewMasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "개별 계정 추가" 모달.
@@ -42,36 +43,37 @@ export function AddStudentDialog({
   destinationOptions,
   onCreateStudent,
 }: AddStudentDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" className="h-8 text-xs px-2.5 font-bold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">
-          <Plus className="mr-1.5 h-3.5 w-3.5" /> 개별 계정 추가
+          <Plus className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.students.AddStudentDialog.1')}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[680px] w-[96vw] max-h-[88vh] overflow-y-auto overflow-x-hidden p-6 sm:p-7 rounded-2xl">
         <DialogHeader className="pb-1">
-          <DialogTitle className="text-lg font-bold">새 학생 마스터 계정 등록</DialogTitle>
+          <DialogTitle className="text-lg font-bold">{t('p.admin.students.AddStudentDialog.2')}</DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            학생 이메일 계정(2023kangdongyun@kshcm.net) 기반으로 등록합니다.
+            {t('p.admin.students.AddStudentDialog.3')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-2 text-sm">
           {/* 학생 사진 등록 섹션 (가로세로 2cm 최적화) */}
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between flex-wrap gap-1">
-              <span className="font-bold text-slate-800 text-xs">학생 사진 등록 (가로세로 2cm 최적화)</span>
+              <span className="font-bold text-slate-800 text-xs">{t('p.admin.students.AddStudentDialog.4')}</span>
               <Badge variant="outline" className="text-[10px] bg-indigo-50 border-indigo-200 text-indigo-700 font-medium px-1.5 py-0">
-                PC 최적 해상도 160x160 자동 압축
+                {t('p.admin.students.AddStudentDialog.5')}
               </Badge>
             </div>
             <div className="flex items-center gap-3.5">
               <Avatar className="rounded-2xl border-2 border-indigo-200 shadow-2xs shrink-0 bg-white" style={{ width: '2cm', height: '2cm' }}>
                 {newStudent.photoUrl ? (
-                  <AvatarImage src={newStudent.photoUrl} alt={newStudent.name || '학생'} className="object-cover rounded-2xl" />
+                  <AvatarImage src={newStudent.photoUrl} alt={newStudent.name || t('c.teacher.homeroom.tools.EditTeamModal.8')} className="object-cover rounded-2xl" />
                 ) : (
                   <AvatarFallback className="bg-indigo-50 text-indigo-700 font-bold text-xs rounded-2xl">
-                    사진 없음
+                    {t('c.teacher.homeroom.EditHomeroomStudentDialog.5')}
                   </AvatarFallback>
                 )}
               </Avatar>
@@ -92,7 +94,7 @@ export function AddStudentDialog({
                     className="h-7 text-xs px-2.5 bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold cursor-pointer"
                   >
                     <Camera className="w-3.5 h-3.5 mr-1" />
-                    사진 선택
+                    {t('lost_and_found.select_photo')}
                   </Button>
                   {newStudent.photoUrl && (
                     <Button
@@ -102,21 +104,21 @@ export function AddStudentDialog({
                       onClick={() => setNewStudent(prev => ({ ...prev, photoUrl: '' }))}
                       className="h-7 text-xs px-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
                     >
-                      삭제
+                      {t('delete')}
                     </Button>
                   )}
                 </div>
                 <p className="text-[10.5px] text-slate-500 leading-snug">
-                  선택한 사진을 2cm 정사각형으로 리사이징하여 용량을 최소화합니다.
+                  {t('p.admin.students.AddStudentDialog.6')}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold">학생 이메일 계정 (학부모 겸용)</Label>
+            <Label className="text-xs font-bold">{t('p.admin.students.AddStudentDialog.7')}</Label>
             <Input
-              placeholder="예: 2023kangdongyun@kshcm.net"
+              placeholder={t('p.admin.students.AddStudentDialog.8')}
               value={newStudent.studentEmail}
               onChange={e => {
                 const val = e.target.value;
@@ -130,17 +132,17 @@ export function AddStudentDialog({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs font-bold">학생 이름</Label>
+              <Label className="text-xs font-bold">{t('p.parents.setup.23')}</Label>
               <Input
-                placeholder="예: 강동윤"
+                placeholder={t('p.admin.students.AddStudentDialog.9')}
                 value={newStudent.name}
                 onChange={e => setNewStudent(prev => ({ ...prev, name: e.target.value }))}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold">학생 영문 이름 (선택)</Label>
+              <Label className="text-xs font-bold">{t('p.admin.students.AddStudentDialog.10')}</Label>
               <Input
-                placeholder="예: Kang Dong-yun"
+                placeholder={t('p.admin.students.AddStudentDialog.11')}
                 value={newStudent.nameEn || ''}
                 onChange={e => setNewStudent(prev => ({ ...prev, nameEn: e.target.value }))}
               />
@@ -148,52 +150,52 @@ export function AddStudentDialog({
           </div>
           <div className="grid grid-cols-4 gap-2">
             <div>
-              <Label className="text-xs">학년</Label>
+              <Label className="text-xs">{t('student.grade')}</Label>
               <Input value={newStudent.grade} onChange={e => setNewStudent(prev => ({ ...prev, grade: e.target.value }))} />
             </div>
             <div>
-              <Label className="text-xs">반</Label>
+              <Label className="text-xs">{t('student.class')}</Label>
               <Input value={newStudent.classNum} onChange={e => setNewStudent(prev => ({ ...prev, classNum: e.target.value }))} />
             </div>
             <div>
-              <Label className="text-xs">번호</Label>
+              <Label className="text-xs">{t('student.number')}</Label>
               <Input value={newStudent.studentNum || ''} onChange={e => setNewStudent(prev => ({ ...prev, studentNum: e.target.value }))} />
             </div>
             <div>
-              <Label className="text-xs">성별</Label>
+              <Label className="text-xs">{t('student.gender')}</Label>
               <Select
                 value={newStudent.gender || 'Male'}
                 onValueChange={(val: 'Male' | 'Female') => setNewStudent(prev => ({ ...prev, gender: val }))}
               >
                 <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="성별" />
+                  <SelectValue placeholder={t('student.gender')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Male">남학생</SelectItem>
-                  <SelectItem value="Female">여학생</SelectItem>
+                  <SelectItem value="Male">{t('c.teacher.homeroom.seating.StudentDetailModal.47')}</SelectItem>
+                  <SelectItem value="Female">{t('c.teacher.homeroom.seating.StudentDetailModal.46')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">보호자 연락처</Label>
+            <Label className="text-xs">{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</Label>
             <Input placeholder="010-0000-0000" value={newStudent.contact} onChange={e => setNewStudent(prev => ({ ...prev, contact: e.target.value }))} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-slate-700 font-bold">등하교 목적지 (스쿨버스 정류장)</Label>
-              <span className="text-[10px] text-indigo-600 font-medium">📍 정류장 검색 선택</span>
+              <Label className="text-xs text-slate-700 font-bold">{t('p.parents.setup.24')}</Label>
+              <span className="text-[10px] text-indigo-600 font-medium">{t('p.admin.students.EditStudentDialog.8')}</span>
             </div>
             <Combobox
               options={destinationOptions}
               value={newStudent.address || null}
               onSelect={(val) => setNewStudent(prev => ({ ...prev, address: val || '' }))}
-              placeholder="스쿨버스 정류장/목적지 검색 (예: Hung Vuong KFC, Sky 1,2...)"
+              placeholder={t('p.admin.students.EditStudentDialog.9')}
             />
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={onCreateStudent} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold">등록하기</Button>
+          <Button onClick={onCreateStudent} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold">{t('p.admin.students.AddStudentDialog.12')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

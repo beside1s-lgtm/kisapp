@@ -14,6 +14,8 @@ import {
   TransferRequestDialog,
   type TransferRequestFormValue,
 } from '@/components/teacher/homeroom/seating/TransferRequestDialog';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /** 전출 신청·수정·취소 대상 학생 */
 export interface TransferTarget {
@@ -39,6 +41,7 @@ interface Options {
  * 반환된 dialog를 화면에 한 번만 렌더링하면 된다.
  */
 export function useTransferRequestActions({ classKey, userEmail, container, onSubmitted }: Options) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const gradeClass = useMemo(() => normalizeGradeClassKey(classKey), [classKey]);
   const [target, setTarget] = useState<TransferTarget | null>(null);
@@ -65,8 +68,8 @@ export function useTransferRequestActions({ classKey, userEmail, container, onSu
       const res = await cancelStudentTransfer(t.masterId, userEmail);
       toast(
         res.success
-          ? { title: '전출 신청 취소 완료', description: `${t.studentName} 학생의 전출 신청을 취소했습니다. 학적 담당자에게 알림이 갑니다.` }
-          : { variant: 'destructive', title: '전출 신청 취소 실패', description: res.error }
+          ? { title: i18n.t('c.teacher.homeroom.transfer.useTransferRequestActions.1'), description: i18n.t('c.teacher.homeroom.transfer.useTransferRequestActions.2', { studentName: t.studentName }) }
+          : { variant: 'destructive', title: i18n.t('c.teacher.homeroom.transfer.useTransferRequestActions.3'), description: res.error }
       );
     } finally {
       setTransferring(false);
@@ -77,7 +80,7 @@ export function useTransferRequestActions({ classKey, userEmail, container, onSu
     if (!target || transferring) return;
     const { masterId, studentName } = target;
     if (!masterId) {
-      toast({ variant: 'destructive', title: '전출 신청 불가', description: '통합 학생 계정이 연결되지 않은 학생입니다. 학생 계정 관리에서 처리해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.teacher.homeroom.transfer.useTransferRequestActions.4'), description: t('c.teacher.homeroom.transfer.useTransferRequestActions.5') });
       setTarget(null);
       return;
     }
@@ -95,33 +98,33 @@ export function useTransferRequestActions({ classKey, userEmail, container, onSu
         reason: value.reason,
       });
       if (!res.success) {
-        toast({ variant: 'destructive', title: '전출 신청 실패', description: res.error || '저장 중 오류가 발생했습니다.' });
+        toast({ variant: 'destructive', title: t('c.teacher.homeroom.transfer.useTransferRequestActions.6'), description: res.error || t('c.batch_document_print_modal.13') });
         return;
       }
       const typeLabel = TRANSFER_TYPE_LABEL[value.type];
       toast({
-        title: wasPending ? `${typeLabel} 신청 수정 완료` : `${typeLabel} 신청 완료`,
+        title: wasPending ? t('c.teacher.homeroom.transfer.useTransferRequestActions.7', { typeLabel }) : t('c.teacher.homeroom.transfer.useTransferRequestActions.8', { typeLabel }),
         description:
           (res.notified > 0
-            ? `학적 담당자 ${res.notified}명에게 알렸습니다. `
-            : '담당자에게 알리지 못했으니 학적 담당자에게 직접 알려 주세요. ') +
-          `${studentName} 학생은 ${value.plannedDate}까지 학급 명단에 남습니다. 상단 [전출 처리 진행]에서 체크리스트를 확인하세요.`,
+            ? t('c.teacher.homeroom.transfer.useTransferRequestActions.9', { notified: res.notified })
+            : t('c.teacher.homeroom.transfer.useTransferRequestActions.10')) +
+          t('c.teacher.homeroom.transfer.useTransferRequestActions.11', { studentName, plannedDate: value.plannedDate }),
         ...(wasPending
           ? {}
           : {
               action: (
                 <ToastAction
-                  altText="전출 신청 취소"
+                  altText={t('c.teacher.homeroom.HomeroomAttendanceTab.15')}
                   onClick={async () => {
                     const undo = await cancelStudentTransfer(masterId, userEmail);
                     toast(
                       undo.success
-                        ? { title: '전출 신청 취소 완료', description: `${studentName} 학생의 전출 신청을 취소했습니다.` }
-                        : { variant: 'destructive', title: '전출 신청 취소 실패', description: undo.error }
+                        ? { title: t('c.teacher.homeroom.transfer.useTransferRequestActions.1'), description: t('c.teacher.homeroom.transfer.useTransferRequestActions.12', { studentName }) }
+                        : { variant: 'destructive', title: t('c.teacher.homeroom.transfer.useTransferRequestActions.3'), description: undo.error }
                     );
                   }}
                 >
-                  취소
+                  {t('cancel')}
                 </ToastAction>
               ),
             }),

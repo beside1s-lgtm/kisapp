@@ -100,9 +100,15 @@ export function onOrgStructureUpdate(callback: (org: Partial<import('@/lib/types
   }, (err) => console.error("onOrgStructureUpdate error:", err));
 }
 
+import { getHealthAuthorizedEmails } from '@/lib/services/permissionService';
+
 export async function saveOrgStructure(payload: Partial<import('@/lib/types').OrgStructure>) {
   try {
     const cleaned = cleanUndefined(payload);
+    // Firestore 보안 규칙(student_health_records) 검증용 보건/건강 업무 담당자 이메일(소문자) 동기화
+    if (cleaned.healthTeachers || cleaned.customDutyRoles || cleaned.departments) {
+      (cleaned as any).healthAuthorizedEmails = getHealthAuthorizedEmails(cleaned);
+    }
     await setDoc(doc(getSettingsCol(), 'orgStructure'), cleaned, { merge: true });
     return { success: true };
   } catch (error: any) {

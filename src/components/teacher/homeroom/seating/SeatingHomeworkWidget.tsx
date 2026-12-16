@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ClipboardCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface SeatingHomeworkItem {
   id: string;
@@ -38,6 +39,7 @@ interface SeatingHomeworkWidgetProps {
 const openKey = (classKey: string) => `kis_seating_hw_widget_open_${classKey}`;
 
 export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ items, classKey = 'default_class' }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   useEffect(() => {
     try {
@@ -66,13 +68,13 @@ export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ it
           <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white shadow-xs shrink-0">
             <ClipboardCheck className="w-4 h-4" />
           </div>
-          <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight shrink-0">과제 현황</span>
+          <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight shrink-0">{t('c.teacher.homeroom.seating.SeatingHomeworkWidget.1')}</span>
           <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full min-w-0 truncate">
-            과제 {items.length}개 · 평균 달성률 {avgPct}%
+            {t('c.teacher.homeroom.seating.SeatingHomeworkWidget.2', { length: items.length, avgPct })}
           </span>
           {items.length > 0 && (
             <span className="hidden sm:inline text-[11px] font-bold text-slate-500 shrink-0">
-              전원 제출 {allDoneCount}/{items.length}
+              {t('c.teacher.homeroom.seating.SeatingHomeworkWidget.3', { allDoneCount, length: items.length })}
             </span>
           )}
         </div>
@@ -89,10 +91,10 @@ export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ it
           <button
             type="button"
             onClick={toggle}
-            title={isOpen ? '과제 현황 접기' : '과제별 달성률 펼치기'}
+            title={isOpen ? t('c.teacher.homeroom.seating.SeatingHomeworkWidget.4') : t('c.teacher.homeroom.seating.SeatingHomeworkWidget.5')}
             className="flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg border border-slate-200 transition-colors cursor-pointer shrink-0"
           >
-            <span>{isOpen ? '접기' : '상세보기'}</span>
+            <span>{isOpen ? t('c.teacher.homeroom.seating.SeatingPraiseWidget.5') : t('c.teacher.homeroom.seating.SeatingPraiseWidget.6')}</span>
             {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -109,7 +111,7 @@ export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ it
           >
             {items.length === 0 ? (
               <div className="p-3 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
-                확인할 숙제가 없습니다. [숙제]에서 숙제를 추가하면 여기에 달성률이 표시됩니다.
+                {t('c.teacher.homeroom.seating.SeatingHomeworkWidget.6')}
               </div>
             ) : (
               /* 과제 수와 관계없이 한 줄: 각 카드가 남는 너비를 똑같이 나눠 좌우를 꽉 채움 */
@@ -119,7 +121,7 @@ export const SeatingHomeworkWidget: React.FC<SeatingHomeworkWidgetProps> = ({ it
                   return (
                     <div
                       key={h.id}
-                      title={`${h.no}. ${h.title} (${h.date}) — ${h.doneCount}/${h.totalCount}명 제출`}
+                      title={t('c.teacher.homeroom.seating.SeatingHomeworkWidget.7', { no: h.no, title: h.title, date: h.date, doneCount: h.doneCount, totalCount: h.totalCount })}
                       className={`flex-1 min-w-0 basis-0 p-1.5 sm:p-2 rounded-xl border shadow-2xs ${
                         done ? 'bg-emerald-50/90 border-emerald-300' : 'bg-white border-slate-200'
                       }`}

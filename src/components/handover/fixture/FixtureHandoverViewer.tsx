@@ -34,6 +34,7 @@ import {
   RotateCcw,
   Clock
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface FixtureHandoverViewerProps {
   document: FixtureHandoverDocument;
@@ -62,6 +63,7 @@ export function FixtureHandoverViewer({
   hideBackButton = false,
   onStatusUpdated
 }: FixtureHandoverViewerProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -86,15 +88,15 @@ export function FixtureHandoverViewer({
         currentUserProfile.email || ''
       );
       toast({
-        title: '수신 확인 완료',
-        description: '비품 수신 확인이 완료되어 교무부장 확인 대기열로 이동했습니다.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.67'),
+        description: t('c.handover.fixture.FixtureHandoverViewer.1')
       });
       if (onStatusUpdated) onStatusUpdated();
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '확인 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.9'),
+        description: err?.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsProcessing(false);
@@ -114,15 +116,15 @@ export function FixtureHandoverViewer({
         currentUserProfile.email || ''
       );
       toast({
-        title: '교감 결재 상신 완료',
-        description: '교무부장 확인이 완료되어 교감 최종 결재 대기열로 상신되었습니다.'
+        title: t('c.handover.fixture.FixtureHandoverViewer.2'),
+        description: t('c.handover.fixture.FixtureHandoverViewer.3')
       });
       if (onStatusUpdated) onStatusUpdated();
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '상신 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.14'),
+        description: err?.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsProcessing(false);
@@ -142,15 +144,15 @@ export function FixtureHandoverViewer({
         currentUserProfile.email || ''
       );
       toast({
-        title: '입회 확인 완료',
-        description: '비품 인계서의 교감 입회 확인이 최종 승인되었습니다.'
+        title: t('c.handover.fixture.FixtureHandoverViewer.4'),
+        description: t('c.handover.fixture.FixtureHandoverViewer.5')
       });
       if (onStatusUpdated) onStatusUpdated();
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '확인 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.9'),
+        description: err?.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsProcessing(false);
@@ -159,25 +161,25 @@ export function FixtureHandoverViewer({
 
   // 4. 반려 처리 핸들러
   const handleReject = async () => {
-    const reason = window.prompt('반려 사유를 입력하세요 (작성 교사에게 표시됩니다):');
+    const reason = window.prompt(t('c.handover.fixture.FixtureHandoverViewer.6'));
     if (reason === null) return;
     if (!reason.trim()) {
-      alert('반려 사유를 입력해주세요.');
+      alert(t('c.afterschool.teacher.AdminControlRoom.5'));
       return;
     }
     setIsProcessing(true);
     try {
       await rejectFixtureDocument(docItem.id, reason.trim(), currentUserProfile.name || '');
       toast({
-        title: '반려 처리 완료',
-        description: '비품 인계서가 반려되어 작성 교사가 수정할 수 있도록 처리되었습니다.'
+        title: t('c.handover.fixture.FixtureHandoverViewer.7'),
+        description: t('c.handover.fixture.FixtureHandoverViewer.8')
       });
       if (onStatusUpdated) onStatusUpdated();
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '반려 실패',
-        description: err?.message || '반려 중 오류가 발생했습니다.'
+        title: t('c.document_view.17'),
+        description: err?.message || t('c.handover.fixture.FixtureHandoverViewer.9')
       });
     } finally {
       setIsProcessing(false);
@@ -187,12 +189,12 @@ export function FixtureHandoverViewer({
   // 5. 인계자 문서 회수 핸들러 (제출 후 수정이 필요할 때 DRAFT로 복귀)
   const handleRecall = async () => {
     if (isLocked) {
-      alert('2026학년도 학년 말 인수인계가 최종 마감(잠금)되어 회수할 수 없습니다.');
+      alert(t('c.handover.fixture.FixtureHandoverViewer.10'));
       return;
     }
     if (
       !window.confirm(
-        '제출한 비품 인계서를 회수하시겠습니까?\n\n회수 시 후임자 확인 및 교무부장 대기 상태가 초기화되어 작성 중(임시저장) 상태로 변경되며, 내용을 수정한 후 다시 제출하실 수 있습니다.'
+        t('c.handover.fixture.FixtureHandoverMainTab.2')
       )
     ) {
       return;
@@ -201,8 +203,8 @@ export function FixtureHandoverViewer({
     try {
       await recallFixtureDocument(docItem.id);
       toast({
-        title: '비품 인계서 회수 완료',
-        description: '비품 인계서가 회수되었습니다. 수정 후 다시 제출해주세요.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.3'),
+        description: t('c.handover.fixture.FixtureHandoverMainTab.4')
       });
       if (onRecall) {
         onRecall(docItem);
@@ -212,8 +214,8 @@ export function FixtureHandoverViewer({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '회수 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.'
+        title: t('c.handover.fixture.FixtureHandoverMainTab.5'),
+        description: err?.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsProcessing(false);
@@ -226,14 +228,14 @@ export function FixtureHandoverViewer({
         return (
           <Badge className="bg-emerald-600 text-white font-bold gap-1 text-xs">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>교감 확인 완료</span>
+            <span>{t('c.handover.fixture.FixtureHandoverList.23')}</span>
           </Badge>
         );
       case 'READY_FOR_VP_APPROVAL':
         return (
           <Badge className="bg-[#CEA320] text-white font-bold gap-1 text-xs">
             <Clock className="w-3.5 h-3.5" />
-            <span>교감 결재 대기</span>
+            <span>{t('c.afterschool.teacher.EvidenceApprovalCard.14')}</span>
           </Badge>
         );
       case 'SUBMITTED_WAITING_ACADEMIC_HEAD':
@@ -241,27 +243,27 @@ export function FixtureHandoverViewer({
         return (
           <Badge className="bg-[#0E6EB8] text-white font-bold gap-1 text-xs">
             <Clock className="w-3.5 h-3.5" />
-            <span>교무부장 확인 대기</span>
+            <span>{t('c.handover.fixture.FixtureHandoverList.24')}</span>
           </Badge>
         );
       case 'SUBMITTED_WAITING_SUCCESSOR':
         return (
           <Badge className="bg-amber-500 text-white font-bold gap-1 text-xs">
             <Clock className="w-3.5 h-3.5" />
-            <span>후임 인수자 확인 대기</span>
+            <span>{t('c.handover.fixture.FixtureHandoverViewer.11')}</span>
           </Badge>
         );
       case 'REJECTED':
         return (
           <Badge className="bg-[#C30D23] text-white font-bold gap-1 text-xs">
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>반려됨</span>
+            <span>{t('ui.docstatus.rejected')}</span>
           </Badge>
         );
       default:
         return (
           <Badge variant="outline" className="text-slate-600 border-slate-300 font-bold text-xs">
-            <span>임시 저장 (작성 중)</span>
+            <span>{t('c.handover.fixture.FixtureHandoverViewer.12')}</span>
           </Badge>
         );
     }
@@ -281,16 +283,16 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1 text-slate-700 hover:bg-slate-100"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>목록으로</span>
+              <span>{t('c.handover.fixture.FixtureHandoverEditor.23')}</span>
             </Button>
           )}
           <div>
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span>{isClass ? `${docItem.grade}학년 ${docItem.classNum}반 학급 비품 인계, 인수서` : `${docItem.roomName} 특별실 비품 인계서`}</span>
+              <span>{isClass ? t('c.handover.fixture.FixtureHandoverViewer.13', { grade: docItem.grade, classNum: docItem.classNum }) : t('c.handover.fixture.FixtureHandoverMainTab.39', { roomName: docItem.roomName })}</span>
               {getStatusBadge()}
             </h2>
             <p className="text-xs text-slate-500">
-              인계 학년도: {docItem.year}학년도 → 인수 학년도: {docItem.targetNextYear}학년도 | 인계일: {docItem.handoverDate}
+              {t('c.handover.fixture.FixtureHandoverViewer.14', { year: docItem.year, targetNextYear: docItem.targetNextYear, handoverDate: docItem.handoverDate })}
             </p>
           </div>
         </div>
@@ -304,7 +306,7 @@ export function FixtureHandoverViewer({
             className="h-8 text-xs font-bold gap-1.5 text-[#0E6EB8] border-[#0E6EB8]/30 bg-blue-50/50 hover:bg-blue-50"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>A4 원클릭 인쇄</span>
+            <span>{t('c.handover.fixture.FixtureHandoverMainTab.42')}</span>
           </Button>
 
           {/* 회수하여 수정하기 버튼: 인계자 본인이며 교감 최종 승인 전이고 DRAFT가 아닐 때 (마감 잠금 아닐 때만) */}
@@ -318,7 +320,7 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1.5 text-[#C30D23] border-[#C30D23]/30 bg-rose-50/30 hover:bg-rose-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>회수하여 수정하기</span>
+              <span>{t('c.handover.fixture.FixtureHandoverMainTab.44')}</span>
             </Button>
           )}
 
@@ -335,7 +337,7 @@ export function FixtureHandoverViewer({
                 className="h-8 text-xs font-bold gap-1.5 text-slate-700 border-slate-300 hover:bg-slate-50"
               >
                 <Edit className="w-3.5 h-3.5" />
-                <span>수정하기</span>
+                <span>{t('c.pe.TournamentManagement.42')}</span>
               </Button>
             )}
 
@@ -349,7 +351,7 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              <span>비품 수신 확인 완료</span>
+              <span>{t('c.handover.fixture.FixtureHandoverMainTab.7')}</span>
             </Button>
           )}
 
@@ -363,7 +365,7 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              <span>교무부장 확인 완료 및 교감 상신</span>
+              <span>{t('c.handover.fixture.FixtureHandoverViewer.15')}</span>
             </Button>
           )}
 
@@ -377,7 +379,7 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs"
             >
               {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
-              <span>교감 입회 확인(최종 결재)</span>
+              <span>{t('c.handover.fixture.FixtureHandoverViewer.16')}</span>
             </Button>
           )}
 
@@ -392,7 +394,7 @@ export function FixtureHandoverViewer({
               className="h-8 text-xs font-bold gap-1 text-[#C30D23] border-[#C30D23]/30 hover:bg-rose-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>반려</span>
+              <span>{t('teacher_afterschool.docs_status_rejected')}</span>
             </Button>
           )}
         </div>
@@ -406,9 +408,9 @@ export function FixtureHandoverViewer({
               {isClass ? <School className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
             </div>
             <div>
-              <span className="text-[11px] font-bold text-slate-500">대상 구분 / 명칭</span>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.fixture.FixtureHandoverViewer.17')}</span>
               <p className="text-sm font-bold text-slate-900">
-                {isClass ? `${docItem.grade}학년 ${docItem.classNum}반 (학급)` : `${docItem.roomName} (특별실)`}
+                {isClass ? t('c.handover.fixture.FixtureHandoverViewer.18', { grade: docItem.grade, classNum: docItem.classNum }) : t('c.handover.fixture.FixtureHandoverViewer.19', { roomName: docItem.roomName })}
               </p>
             </div>
           </CardContent>
@@ -420,9 +422,9 @@ export function FixtureHandoverViewer({
               <User className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[11px] font-bold text-slate-500">인계자 및 인수자</span>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.fixture.FixtureHandoverViewer.20')}</span>
               <p className="text-sm font-bold text-slate-900">
-                인계: {docItem.authorName} | 인수: {docItem.successorName || '미정'}
+                {t('c.handover.fixture.FixtureHandoverViewer.21', { authorName: docItem.authorName })}{' '} {docItem.successorName || t('c.pe.TournamentManagement.11')}
               </p>
             </div>
           </CardContent>
@@ -434,9 +436,9 @@ export function FixtureHandoverViewer({
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[11px] font-bold text-slate-500">입회자 (교감) 확인</span>
+              <span className="text-[11px] font-bold text-slate-500">{t('c.handover.fixture.FixtureHandoverViewer.22')}</span>
               <p className="text-sm font-bold text-slate-900">
-                {displayVpName} {docItem.approvedAt ? '(확인완료)' : '(대기중)'}
+                {displayVpName} {docItem.approvedAt ? t('c.handover.fixture.FixtureHandoverViewer.23') : t('c.handover.fixture.FixtureHandoverViewer.24')}
               </p>
             </div>
           </CardContent>
@@ -447,14 +449,14 @@ export function FixtureHandoverViewer({
       <Card className="border-slate-200 shadow-2xs">
         <CardHeader className="py-3.5 px-5 bg-slate-50/70 border-b border-slate-200">
           <CardTitle className="text-xs font-bold text-slate-800">
-            인계・인수 비품 품목 ({docItem.items?.length || 0}개)
+            {t('c.handover.fixture.FixtureHandoverViewer.25', { v: docItem.items?.length || 0 })}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-5">
           <FixtureItemTable
             items={docItem.items || []}
             onChange={() => {}}
-            windowsPassword={docItem.windowsPassword || '없음'}
+            windowsPassword={docItem.windowsPassword || t('none')}
             onWindowsPasswordChange={() => {}}
             readOnly={true}
           />
@@ -467,10 +469,10 @@ export function FixtureHandoverViewer({
           <CardTitle className="text-xs font-bold text-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>인계・인수 결재 서명 날인 현황</span>
+              <span>{t('c.handover.fixture.FixtureHandoverViewer.26')}</span>
             </span>
             <span className="text-[11px] font-normal text-slate-500">
-              ※ 제출 시 인계자 서명 날인 ➔ 수신 확인 시 인수자 서명 날인 ➔ 입회 시 교감 서명 날인
+              {t('c.handover.fixture.FixtureHandoverViewer.27')}
             </span>
           </CardTitle>
         </CardHeader>
@@ -479,66 +481,66 @@ export function FixtureHandoverViewer({
             {/* 1. 인계자 서명 */}
             <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/40 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600">인계자 ({docItem.authorRole || '교사'})</span>
+                <span className="text-xs font-bold text-slate-600">{t('c.handover.fixture.FixtureHandoverViewer.28')}{docItem.authorRole || t('ui.role.교사')})</span>
                 <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-bold">
-                  서명 날인 완료
+                  {t('c.handover.fixture.FixtureHandoverViewer.29')}
                 </Badge>
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-sm font-bold text-slate-900">{docItem.authorName}</span>
                 <img
                   src={docItem.authorSignature || getTeacherStampSignature(docItem.authorName)}
-                  alt="인계자 서명"
+                  alt={t('c.handover.fixture.FixtureHandoverViewer.30')}
                   className="h-9 max-w-[80px] object-contain border border-slate-200/50 rounded bg-white p-0.5 shadow-2xs"
                 />
               </div>
-              <p className="text-[10px] text-slate-400">제출일: {docItem.submittedAt ? docItem.submittedAt.split('T')[0] : docItem.handoverDate}</p>
+              <p className="text-[10px] text-slate-400">{t('c.handover.fixture.FixtureHandoverViewer.31')}{' '} {docItem.submittedAt ? docItem.submittedAt.split('T')[0] : docItem.handoverDate}</p>
             </div>
 
             {/* 2. 인수자 서명 */}
             <div className={`border rounded-xl p-4 space-y-2 ${docItem.successorChecked ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/40'}`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600">인수자 ({docItem.successorRole || '교사'})</span>
+                <span className="text-xs font-bold text-slate-600">{t('c.handover.fixture.FixtureHandoverViewer.32')}{docItem.successorRole || t('ui.role.교사')})</span>
                 {docItem.successorChecked ? (
                   <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-bold">
-                    수신 서명 완료
+                    {t('c.handover.fixture.FixtureHandoverViewer.33')}
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 text-[10px] font-bold">
-                    확인 대기중
+                    {t('c.handover.fixture.FixtureHandoverViewer.34')}
                   </Badge>
                 )}
               </div>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-sm font-bold text-slate-900">{docItem.successorName || '미정'}</span>
+                <span className="text-sm font-bold text-slate-900">{docItem.successorName || t('c.pe.TournamentManagement.11')}</span>
                 {docItem.successorChecked ? (
                   <img
                     src={docItem.successorSignature || getTeacherStampSignature(docItem.successorName || '교사')}
-                    alt="인수자 서명"
+                    alt={t('c.handover.fixture.FixtureHandoverViewer.35')}
                     className="h-9 max-w-[80px] object-contain border border-emerald-200/50 rounded bg-white p-0.5 shadow-2xs"
                   />
                 ) : (
                   <span className="text-xs text-slate-400 font-bold px-3 py-1 bg-white rounded border border-dashed border-slate-300">
-                    (서명 대기)
+                    {t('c.handover.fixture.FixtureHandoverViewer.36')}
                   </span>
                 )}
               </div>
               <p className="text-[10px] text-slate-400">
-                {docItem.successorCheckedAt ? `확인일시: ${docItem.successorCheckedAt.split('T')[0]}` : '수신 확인 전'}
+                {docItem.successorCheckedAt ? t('c.handover.fixture.FixtureHandoverViewer.37', { v: docItem.successorCheckedAt.split('T')[0] }) : t('c.handover.fixture.FixtureHandoverViewer.38')}
               </p>
             </div>
 
             {/* 3. 입회자 (교감) 서명 */}
             <div className={`border rounded-xl p-4 space-y-2 ${docItem.status === 'APPROVED' ? 'border-blue-200 bg-blue-50/30' : 'border-slate-200 bg-slate-50/40'}`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600">입회자 ({docItem.vicePrincipalRole || '교감'})</span>
+                <span className="text-xs font-bold text-slate-600">{t('c.handover.fixture.FixtureHandoverViewer.39')}{docItem.vicePrincipalRole || t('ui.role.교감')})</span>
                 {docItem.status === 'APPROVED' ? (
                   <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-[10px] font-bold">
-                    입회 승인 완료
+                    {t('c.handover.fixture.FixtureHandoverViewer.40')}
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="text-slate-600 border-slate-300 bg-slate-100 text-[10px] font-bold">
-                    입회 대기중
+                    {t('c.handover.fixture.FixtureHandoverViewer.41')}
                   </Badge>
                 )}
               </div>
@@ -547,17 +549,17 @@ export function FixtureHandoverViewer({
                 {docItem.status === 'APPROVED' ? (
                   <img
                     src={docItem.vicePrincipalSignature || getTeacherStampSignature(displayVpName)}
-                    alt="교감 서명"
+                    alt={t('p.teacher.afterschool.evidence_approval.12')}
                     className="h-9 max-w-[80px] object-contain border border-blue-200/50 rounded bg-white p-0.5 shadow-2xs"
                   />
                 ) : (
                   <span className="text-xs text-slate-400 font-bold px-3 py-1 bg-white rounded border border-dashed border-slate-300">
-                    (입회 대기)
+                    {t('c.handover.fixture.FixtureHandoverViewer.42')}
                   </span>
                 )}
               </div>
               <p className="text-[10px] text-slate-400">
-                {docItem.approvedAt ? `승인일시: ${docItem.approvedAt.split('T')[0]}` : '최종 결재 대기'}
+                {docItem.approvedAt ? t('c.handover.fixture.FixtureHandoverViewer.43', { v: docItem.approvedAt.split('T')[0] }) : t('c.handover.fixture.FixtureHandoverViewer.44')}
               </p>
             </div>
           </div>

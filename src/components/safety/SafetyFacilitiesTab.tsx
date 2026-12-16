@@ -11,6 +11,7 @@ import { Search, Wrench, ShieldCheck, AlertTriangle, AlertCircle, MapPin, CheckC
 import type { SafetyFacilityItem, SafetyStatus } from '@/lib/safety/types';
 import { updateFacilityStatus } from '@/lib/services/safetyService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SafetyFacilitiesTabProps {
   facilities: SafetyFacilityItem[];
@@ -20,6 +21,7 @@ interface SafetyFacilitiesTabProps {
 const CATEGORIES = ['전체', '소방/비상대피', '보행/통학로', '놀이/체육', 'CCTV/보안', '전기/가스'] as const;
 
 export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesTabProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedCategory, setSelectedCategory] = useState<string>('전체');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -44,15 +46,15 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
     try {
       await updateFacilityStatus(id, newStatus);
       toast({
-        title: '시설물 점검 상태 갱신',
-        description: '시설물 점검 결과가 저장되었습니다.',
+        title: t('c.safety.SafetyFacilitiesTab.6'),
+        description: t('c.safety.SafetyFacilitiesTab.7'),
       });
       onRefresh();
     } catch (e) {
       toast({
         variant: 'destructive',
-        title: '오류 발생',
-        description: '시설물 상태 변경에 실패했습니다.',
+        title: t('c.document_form.91'),
+        description: t('c.safety.SafetyFacilitiesTab.8'),
       });
     } finally {
       setUpdatingId(null);
@@ -65,21 +67,21 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
             <ShieldCheck className="w-3 h-3 mr-1 text-emerald-600" />
-            정상
+            {t('c.pe.RecordInput.71')}
           </Badge>
         );
       case 'WARNING':
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-amber-50 text-amber-700 border-amber-300">
             <AlertTriangle className="w-3 h-3 mr-1 text-amber-600" />
-            점검/보수 요망
+            {t('c.safety.SafetyFacilitiesTab.9')}
           </Badge>
         );
       case 'DANGER':
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-rose-50 text-rose-700 border-rose-300">
             <AlertCircle className="w-3 h-3 mr-1 text-rose-600" />
-            사용 금지/위험
+            {t('c.safety.SafetyFacilitiesTab.10')}
           </Badge>
         );
     }
@@ -112,7 +114,7 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
           <div className="relative flex-1 lg:w-56">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
-              placeholder="시설명, 위치, 담당자 검색"
+              placeholder={t('c.safety.SafetyFacilitiesTab.11')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="h-8 pl-8 text-xs bg-slate-50 border-slate-200"
@@ -121,13 +123,13 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
 
           <Select value={selectedStatus} onValueChange={setSelectedStatus}>
             <SelectTrigger className="h-8 text-xs w-28 bg-white border-slate-200">
-              <SelectValue placeholder="상태 전체" />
+              <SelectValue placeholder={t('c.safety.SafetyPatrolTab.5')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="text-xs">상태 전체</SelectItem>
-              <SelectItem value="SAFE" className="text-xs">정상</SelectItem>
-              <SelectItem value="WARNING" className="text-xs">보수 요망</SelectItem>
-              <SelectItem value="DANGER" className="text-xs">위험</SelectItem>
+              <SelectItem value="all" className="text-xs">{t('c.safety.SafetyPatrolTab.5')}</SelectItem>
+              <SelectItem value="SAFE" className="text-xs">{t('c.pe.RecordInput.71')}</SelectItem>
+              <SelectItem value="WARNING" className="text-xs">{t('c.safety.SafetyFacilitiesTab.12')}</SelectItem>
+              <SelectItem value="DANGER" className="text-xs">{t('c.safety.SafetyPatrolTab.6')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -140,20 +142,20 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
             <Table>
               <TableHeader className="bg-slate-50/80 border-b border-slate-200">
                 <TableRow>
-                  <TableHead className="w-32 text-xs font-bold text-slate-700">분류</TableHead>
-                  <TableHead className="text-xs font-bold text-slate-700">시설물 명칭</TableHead>
-                  <TableHead className="w-32 text-xs font-bold text-slate-700">설치 위치</TableHead>
-                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">점검 주기</TableHead>
-                  <TableHead className="w-28 text-center text-xs font-bold text-slate-700">최근 점검일</TableHead>
-                  <TableHead className="w-32 text-center text-xs font-bold text-slate-700">점검 상태</TableHead>
-                  <TableHead className="w-48 text-xs font-bold text-slate-700">비고 및 조치사항</TableHead>
+                  <TableHead className="w-32 text-xs font-bold text-slate-700">{t('c.pe.student_record_lookup.StudentRecordLookup.27')}</TableHead>
+                  <TableHead className="text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.13')}</TableHead>
+                  <TableHead className="w-32 text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.14')}</TableHead>
+                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.15')}</TableHead>
+                  <TableHead className="w-28 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.16')}</TableHead>
+                  <TableHead className="w-32 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.17')}</TableHead>
+                  <TableHead className="w-48 text-xs font-bold text-slate-700">{t('c.safety.SafetyFacilitiesTab.18')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredFacilities.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-10 text-xs text-slate-400">
-                      등록된 시설물이 없습니다.
+                      {t('c.safety.SafetyFacilitiesTab.19')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -189,9 +191,9 @@ export function SafetyFacilitiesTab({ facilities, onRefresh }: SafetyFacilitiesT
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="SAFE" className="text-xs font-bold text-emerald-700">정상</SelectItem>
-                            <SelectItem value="WARNING" className="text-xs font-bold text-amber-700">보수 요망</SelectItem>
-                            <SelectItem value="DANGER" className="text-xs font-bold text-rose-700">위험(조치)</SelectItem>
+                            <SelectItem value="SAFE" className="text-xs font-bold text-emerald-700">{t('c.pe.RecordInput.71')}</SelectItem>
+                            <SelectItem value="WARNING" className="text-xs font-bold text-amber-700">{t('c.safety.SafetyFacilitiesTab.12')}</SelectItem>
+                            <SelectItem value="DANGER" className="text-xs font-bold text-rose-700">{t('c.safety.SafetyFacilitiesTab.20')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>

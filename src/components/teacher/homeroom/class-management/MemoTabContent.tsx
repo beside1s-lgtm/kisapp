@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, Save, FolderOpen, Maximize2, Type, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface MemoTabContentProps {
   todayDisplay: string;
@@ -24,6 +25,7 @@ export function MemoTabContent({
   setIsMemoFullscreenOpen,
   isFullscreen = false,
 }: MemoTabContentProps) {
+  const { t } = useTranslation();
   // 전체화면 모드 시 칠판 테마 (초록 분필 칠판 vs 화이트보드)
   const [boardTheme, setBoardTheme] = useState<'chalk' | 'white'>('chalk');
   // 글씨 크기 단계 (1: 보통, 2: 크게, 3: 특대)
@@ -80,7 +82,7 @@ export function MemoTabContent({
                 isFullscreen && boardTheme === 'chalk' ? 'text-emerald-100' : 'text-slate-900'
               }`}
             >
-              {todayDisplay} 오늘의 칠판 알림
+              {t('c.teacher.homeroom.class_management.MemoTabContent.1', { todayDisplay })}
             </CardTitle>
           </div>
 
@@ -97,7 +99,7 @@ export function MemoTabContent({
               <button
                 type="button"
                 onClick={() => setBoardTheme('chalk')}
-                title="흑판 분필 모드 (초록)"
+                title={t('c.teacher.homeroom.class_management.MemoTabContent.2')}
                 className={`w-6 h-6 rounded-full transition-all flex items-center justify-center border ${
                   boardTheme === 'chalk'
                     ? 'bg-[#15281E] border-emerald-400 ring-2 ring-emerald-400/60 shadow-sm scale-110'
@@ -109,7 +111,7 @@ export function MemoTabContent({
               <button
                 type="button"
                 onClick={() => setBoardTheme('white')}
-                title="화이트보드 모드 (화이트)"
+                title={t('c.teacher.homeroom.class_management.MemoTabContent.3')}
                 className={`w-6 h-6 rounded-full transition-all flex items-center justify-center border ${
                   boardTheme === 'white'
                     ? 'bg-white border-[#0E6EB8] ring-2 ring-[#0E6EB8]/60 shadow-sm scale-110'
@@ -126,7 +128,7 @@ export function MemoTabContent({
               whileHover={{ scale: 1.05, y: -1 }}
               whileTap={{ scale: 0.95, y: 1 }}
               onClick={handleOpenMemoHistory}
-              title="지난 알림 불러오기"
+              title={t('c.teacher.homeroom.class_management.MemoTabContent.4')}
               className="w-9 h-9 rounded-2xl flex items-center justify-center bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-b-4 border-slate-300 transition-all select-none shadow-xs shrink-0 cursor-pointer"
             >
               <FolderOpen className="w-4 h-4 text-[#0E6EB8]" />
@@ -138,7 +140,7 @@ export function MemoTabContent({
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95, y: 1 }}
               onClick={onSave}
-              title="칠판 내용 저장하기"
+              title={t('c.teacher.homeroom.class_management.MemoTabContent.5')}
               className={`w-9 h-9 rounded-2xl flex items-center justify-center select-none border-b-4 transition-all shadow-sm shrink-0 cursor-pointer ${
                 saveSuccess
                   ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-800 text-white'
@@ -159,7 +161,7 @@ export function MemoTabContent({
                 whileHover={{ scale: 1.05, y: -1 }}
                 whileTap={{ scale: 0.95, y: 1 }}
                 onClick={() => setIsMemoFullscreenOpen(true)}
-                title="단독 대형 팝업 창으로 칠판 열기"
+                title={t('c.teacher.homeroom.class_management.MemoTabContent.6')}
                 className="w-9 h-9 rounded-2xl flex items-center justify-center bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white select-none transition-all shadow-xs shrink-0 cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4 text-white" />
@@ -198,7 +200,7 @@ export function MemoTabContent({
               isFullscreen && boardTheme === 'chalk' ? 'text-emerald-400/80' : 'text-slate-400'
             }`}
           >
-            💡 상단 우측 전체화면 아이콘을 누르면 브라우저 전체화면으로 대형 칠판이 꽉 차게 확장됩니다.
+            {t('c.teacher.homeroom.class_management.MemoTabContent.8')}
           </p>
 
           <div className="flex items-center gap-3 shrink-0 ml-auto">
@@ -212,7 +214,7 @@ export function MemoTabContent({
             >
               <span className="text-[11px] font-black px-2 flex items-center gap-1 select-none">
                 <Type className="w-3.5 h-3.5" />
-                크기
+                {t('c.teacher.homeroom.class_management.MemoTabContent.9')}
               </span>
               <button
                 type="button"
@@ -223,7 +225,7 @@ export function MemoTabContent({
                     : 'hover:bg-slate-200/50'
                 }`}
               >
-                보통
+                {t('c.teacher.homeroom.class_management.MemoTabContent.10')}
               </button>
               <button
                 type="button"
@@ -234,7 +236,7 @@ export function MemoTabContent({
                     : 'hover:bg-slate-200/50'
                 }`}
               >
-                크게
+                {t('c.teacher.homeroom.class_management.MemoTabContent.11')}
               </button>
               <button
                 type="button"
@@ -245,7 +247,7 @@ export function MemoTabContent({
                     : 'hover:bg-slate-200/50'
                 }`}
               >
-                특대
+                {t('c.teacher.homeroom.class_management.MemoTabContent.12')}
               </button>
             </div>
 
@@ -255,7 +257,7 @@ export function MemoTabContent({
                 isFullscreen && boardTheme === 'chalk' ? 'text-emerald-300' : 'text-slate-500'
               }`}
             >
-              글자 수: {memoContent.length}자
+              {t('c.teacher.homeroom.class_management.MemoTabContent.13', { length: memoContent.length })}
             </span>
           </div>
         </div>

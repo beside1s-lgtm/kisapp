@@ -219,17 +219,17 @@ export const AfterSchoolInquiryDialog = ({
                 <div className="flex items-center justify-between gap-2">
                     <DialogTitle className="text-base sm:text-lg font-extrabold text-slate-900 whitespace-nowrap truncate flex items-center gap-2">
                         <Search className="h-5 w-5 text-indigo-600 flex-shrink-0" />
-                        <span>방과후 명단 조회</span>
+                        <span>{t('c.bus.after_school_inquiry_dialog.5')}</span>
                     </DialogTitle>
                     <Badge 
                         variant={!isOperating ? 'outline' : (isVacationMode ? 'destructive' : 'secondary')}
                         className="text-[10px] font-bold px-2 py-0.5 shrink-0"
                     >
-                        {!isOperating ? '운영 종료' : (isVacationMode ? '방학 중' : '학기 중')}
+                        {!isOperating ? t('afterschool.admin.stage_closed') : (isVacationMode ? t('c.afterschool.teacher.StudentManagement.8') : t('p.parents.bus.student.student_page_content.3'))}
                     </Badge>
                 </div>
                 <DialogDescription className="text-xs text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">
-                    수업별 학생 목록과 탑승 버스를 확인합니다.
+                    {t('c.bus.after_school_inquiry_dialog.6')}
                 </DialogDescription>
             </DialogHeader>
 
@@ -240,7 +240,7 @@ export const AfterSchoolInquiryDialog = ({
                             <GraduationCap className="h-9 w-9 text-slate-400" />
                         </div>
                         <h3 className="font-extrabold text-sm text-slate-800 mb-1.5">
-                            {afterschoolStageStatus === 'CLOSED' || !isOperating ? '방과후학교 운영이 종료되었습니다' : '조회 가능한 방과후 수업이 없습니다'}
+                            {afterschoolStageStatus === 'CLOSED' || !isOperating ? t('c.bus.after_school_inquiry_dialog.7') : t('c.bus.after_school_inquiry_dialog.8')}
                         </h3>
                         <p className="text-xs text-slate-500 max-w-md leading-relaxed">
                             {afterschoolStageStatus === 'CLOSED' || !isOperating
@@ -254,7 +254,7 @@ export const AfterSchoolInquiryDialog = ({
                         {!isVacationMode && (
                             <div className="space-y-1">
                                 <div className="flex items-center justify-between">
-                                    <Label className="text-xs font-bold text-slate-700">요일 선택</Label>
+                                    <Label className="text-xs font-bold text-slate-700">{t('select_day')}</Label>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -264,18 +264,18 @@ export const AfterSchoolInquiryDialog = ({
                                         }}
                                         className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
                                     >
-                                        오늘 요일로 선택
+                                        {t('c.bus.after_school_inquiry_dialog.11')}
                                     </button>
                                 </div>
                                 <Select value={selectedDay} onValueChange={(v: any) => { setSelectedDay(v); setSelectedClassId(null); }}>
                                     <SelectTrigger className="h-8 text-xs font-medium"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">전체 요일</SelectItem>
+                                        <SelectItem value="all">{t('c.afterschool.teacher.AdminPanel.106')}</SelectItem>
                                         {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as DayOfWeek[]).map(d => {
                                             const isToday = d === getTodayDayOfWeek();
                                             return (
                                                 <SelectItem key={d} value={d} className="text-xs">
-                                                    {t(`day.${d.toLowerCase()}`)}{isToday ? ' (오늘)' : ''}
+                                                    {t(`day.${d.toLowerCase()}`)}{isToday ? t('c.bus.after_school_inquiry_dialog.12') : ''}
                                                 </SelectItem>
                                             );
                                         })}
@@ -285,12 +285,12 @@ export const AfterSchoolInquiryDialog = ({
                         )}
 
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold text-slate-700">수업명 또는 교사명 검색</Label>
+                            <Label className="text-xs font-bold text-slate-700">{t('c.bus.after_school_inquiry_dialog.13')}</Label>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
                                 <Input
                                     className="h-8 pl-8 text-xs"
-                                    placeholder="수업명 또는 교사명으로 검색..."
+                                    placeholder={t('c.bus.after_school_inquiry_dialog.14')}
                                     value={classSearchQuery}
                                     onChange={e => { setClassSearchQuery(e.target.value); setSelectedClassId(null); }}
                                 />
@@ -298,16 +298,16 @@ export const AfterSchoolInquiryDialog = ({
                         </div>
 
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold text-slate-700">수업 선택</Label>
+                            <Label className="text-xs font-bold text-slate-700">{t('c.bus.after_school_inquiry_dialog.15')}</Label>
                             <Select
                                 value={selectedClassId || 'none'}
                                 onValueChange={v => setSelectedClassId(v === 'none' ? null : v)}
                             >
                                 <SelectTrigger className="h-10 text-xs font-medium">
-                                    <SelectValue placeholder="수업을 선택하세요" />
+                                    <SelectValue placeholder={t('c.bus.after_school_inquiry_dialog.16')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="none" className="text-xs font-semibold text-slate-400">수업 선택 안 함</SelectItem>
+                                    <SelectItem value="none" className="text-xs font-semibold text-slate-400">{t('c.bus.after_school_inquiry_dialog.17')}</SelectItem>
                                     {displayClasses.map(c => {
                                         const summary = getAllTeachersSummary(c);
                                         return (
@@ -327,13 +327,13 @@ export const AfterSchoolInquiryDialog = ({
                                 <div className="flex flex-col gap-1.5 pb-1 border-b">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="text-xs font-medium text-slate-600">
-                                            총 <strong className="text-slate-900 font-bold">{classStudents.length}</strong>명
+                                            {t('p.attendance_registry.3')}{' '} <strong className="text-slate-900 font-bold">{classStudents.length}</strong>{t('afterschool.teacher.person_count')}
                                             {classStudents.length > 0 && (
-                                                <> (버스 탑승: <strong className="text-indigo-600 font-bold">{classStudents.filter(s => s.busName && s.busName !== t('unassigned') && s.busName !== '-').length}</strong>명)</>
+                                                <> {' '}{t('c.bus.after_school_inquiry_dialog.18')}{' '} <strong className="text-indigo-600 font-bold">{classStudents.filter(s => s.busName && s.busName !== t('unassigned') && s.busName !== '-').length}</strong>{t('c.bus.after_school_inquiry_dialog.19')}</>
                                             )}
                                             {showBusRidersOnly && (
                                                 <span className="ml-1 text-indigo-600 font-semibold">
-                                                    [필터: {displayedClassStudents.length}명]
+                                                    {t('c.bus.after_school_inquiry_dialog.20', { length: displayedClassStudents.length })}
                                                 </span>
                                             )}
                                             {selectedClass && (
@@ -350,7 +350,7 @@ export const AfterSchoolInquiryDialog = ({
                                                 onClick={() => setShowBusRidersOnly(prev => !prev)}
                                             >
                                                 <BusIcon className="h-3 w-3" />
-                                                {showBusRidersOnly ? '전체 보기' : '버스 탑승자만'}
+                                                {showBusRidersOnly ? t('c.bus.after_school_inquiry_dialog.21') : t('c.bus.after_school_inquiry_dialog.22')}
                                             </Button>
                                             <Button
                                                 variant="outline"
@@ -359,7 +359,7 @@ export const AfterSchoolInquiryDialog = ({
                                                 onClick={handleDownload}
                                                 disabled={displayedClassStudents.length === 0}
                                             >
-                                                <Download className="h-3 w-3" /> 명단 다운로드
+                                                <Download className="h-3 w-3" /> {' '}{t('c.bus.after_school_inquiry_dialog.23')}
                                             </Button>
                                         </div>
                                     </div>
@@ -368,15 +368,15 @@ export const AfterSchoolInquiryDialog = ({
                                         return (
                                             <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                                                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-                                                    주강사: {summary.mainInstructor}
+                                                    {t('c.bus.after_school_inquiry_dialog.24', { mainInstructor: summary.mainInstructor })}
                                                 </span>
                                                 {summary.assistantInstructors.length > 0 && (
                                                     <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold border border-purple-200">
-                                                        보조/추가강사: {summary.assistantInstructors.join(', ')}
+                                                        {t('c.bus.after_school_inquiry_dialog.25', { v: summary.assistantInstructors.join(', ') })}
                                                     </span>
                                                 )}
                                                 <span className="text-[10.5px] text-slate-500 font-medium">
-                                                    (전체 강사진: {summary.fullListString})
+                                                    {t('c.bus.after_school_inquiry_dialog.26', { fullListString: summary.fullListString })}
                                                 </span>
                                             </div>
                                         );
@@ -386,10 +386,10 @@ export const AfterSchoolInquiryDialog = ({
                                     <Table>
                                         <TableHeader className="bg-slate-50">
                                             <TableRow>
-                                                <TableHead className="w-[60px] text-xs font-bold">학년</TableHead>
-                                                <TableHead className="w-[50px] text-xs font-bold">반</TableHead>
-                                                <TableHead className="text-xs font-bold">이름</TableHead>
-                                                <TableHead className="text-right text-xs font-bold">방과후 버스</TableHead>
+                                                <TableHead className="w-[60px] text-xs font-bold">{t('student.grade')}</TableHead>
+                                                <TableHead className="w-[50px] text-xs font-bold">{t('student.class')}</TableHead>
+                                                <TableHead className="text-xs font-bold">{t('student.name')}</TableHead>
+                                                <TableHead className="text-right text-xs font-bold">{t('c.bus.after_school_inquiry_dialog.27')}</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -409,7 +409,7 @@ export const AfterSchoolInquiryDialog = ({
                                             ) : (
                                                 <TableRow>
                                                     <TableCell colSpan={4} className="h-24 text-center text-xs text-muted-foreground">
-                                                        {showBusRidersOnly ? '버스 탑승 학생이 없습니다.' : '배정된 학생이 없습니다.'}
+                                                        {showBusRidersOnly ? t('c.bus.after_school_inquiry_dialog.28') : t('c.bus.after_school_inquiry_dialog.29')}
                                                     </TableCell>
                                                 </TableRow>
                                             )}

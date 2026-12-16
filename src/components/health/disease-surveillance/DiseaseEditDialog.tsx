@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DiseaseRecord } from '@/lib/services/healthService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DiseaseEditDialogProps {
   open: boolean;
@@ -62,13 +63,14 @@ export function DiseaseEditDialog({
   isSaving,
   onSave,
 }: DiseaseEditDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <Pencil className="w-4 h-4 text-indigo-600" />
-            질병명 및 분류 수정
+            {t('c.health.disease_surveillance.DiseaseEditDialog.10')}
           </DialogTitle>
           <DialogDescription className="text-xs">
             {record && (
@@ -76,26 +78,26 @@ export function DiseaseEditDialog({
                 {record.schoolLevel === 'staff' || record.targetType === 'staff' ? (
                   `[${record.staffDepartment || '교직원'}] ${record.studentName} (${record.staffPosition || '교직원'})`
                 ) : (
-                  `[${record.grade}-${record.classNum}] ${record.studentName} 학생${record.studentNum ? ` (${record.studentNum}번)` : ''}`
+                  `[${record.grade}-${record.classNum}] ${record.studentName} 학생${record.studentNum ? t('c.health.disease_surveillance.DiseaseEditDialog.12', { studentNum: record.studentNum }) : ''}`
                 )}
               </span>
             )}
-            의 병명을 담당자가 확인된 명확한 질병명으로 수정합니다.
+            {t('c.health.disease_surveillance.DiseaseEditDialog.11')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           {/* 원본 결석 사유/증상 안내 카드 */}
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-            <span className="text-[11px] font-bold text-slate-500">원본 결석 사유 및 증상:</span>
+            <span className="text-[11px] font-bold text-slate-500">{t('c.health.disease_surveillance.DiseaseEditDialog.13')}</span>
             <p className="text-xs text-slate-800 font-medium whitespace-pre-wrap break-keep">
-              {record?.symptoms || record?.notes || '기재된 사유 없음'}
+              {record?.symptoms || record?.notes || t('c.health.disease_surveillance.DiseaseEditDialog.14')}
             </p>
           </div>
 
           {/* 빠른 질병명 선택 칩 */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">자주 쓰이는 질병명 (클릭 시 자동 입력)</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.health.disease_surveillance.DiseaseEditDialog.15')}</Label>
             <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto p-1 bg-muted/20 border border-slate-200 rounded-lg">
               {QUICK_DISEASE_CHIPS.map(item => (
                 <button
@@ -120,32 +122,32 @@ export function DiseaseEditDialog({
           {/* 직접 입력 필드 */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-slate-700">
-              질병명 (직접 입력 가능) <span className="text-rose-500">*</span>
+              {t('c.health.disease_surveillance.DiseaseEditDialog.16')}{' '} <span className="text-rose-500">*</span>
             </Label>
             <Input
               value={editDiseaseName}
               onChange={e => setEditDiseaseName(e.target.value)}
-              placeholder="예: 독감, 중이염, 인후통, 장염..."
+              placeholder={t('c.health.disease_surveillance.DiseaseEditDialog.17')}
               className="h-9 text-xs"
             />
           </div>
 
           {/* 질병 분류 선택 */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">질병 분류 (형태)</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.health.disease_surveillance.DiseaseEditDialog.18')}</Label>
             <Select value={editDiseaseCategory} onValueChange={setEditDiseaseCategory}>
               <SelectTrigger className="h-9 text-xs font-semibold">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="감염병">
-                  <span className="font-bold text-rose-700">감염병 (독감·코로나·수족구·결막염 등)</span>
+                  <span className="font-bold text-rose-700">{t('c.health.disease_surveillance.DiseaseEditDialog.19')}</span>
                 </SelectItem>
                 <SelectItem value="단순질병">
-                  <span className="font-bold text-sky-700">단순질병 (중이염·인후통·감기/발열 등)</span>
+                  <span className="font-bold text-sky-700">{t('c.health.disease_surveillance.DiseaseEditDialog.20')}</span>
                 </SelectItem>
                 <SelectItem value="식중독">
-                  <span className="font-bold text-amber-800">식중독 (급성 장염·식중독·노로바이러스 등)</span>
+                  <span className="font-bold text-amber-800">{t('c.health.disease_surveillance.DiseaseEditDialog.21')}</span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -154,23 +156,23 @@ export function DiseaseEditDialog({
           {/* 상태 및 소견서 선택 (2열 배치) */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700">관리 상태</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.health.disease_surveillance.DiseaseEditDialog.22')}</Label>
               <Select value={editStatus} onValueChange={(val: any) => setEditStatus(val)}>
                 <SelectTrigger className="h-9 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="observing">
-                    <span className="font-bold text-amber-700">관찰중</span>
+                    <span className="font-bold text-amber-700">{t('c.health.disease_surveillance.DiseaseEditDialog.23')}</span>
                   </SelectItem>
                   <SelectItem value="isolated">
                     <span className="font-bold text-rose-700">
-                      {record?.schoolLevel === 'staff' ? '출근중지 (격리)' : '등교중지 (격리)'}
+                      {record?.schoolLevel === 'staff' ? t('c.health.disease_surveillance.DiseaseEditDialog.24') : t('c.health.disease_surveillance.DiseaseEditDialog.25')}
                     </span>
                   </SelectItem>
                   <SelectItem value="recovered">
                     <span className="font-bold text-emerald-700">
-                      {record?.schoolLevel === 'staff' ? '완치 (출근재개)' : '완치 (출석/재개)'}
+                      {record?.schoolLevel === 'staff' ? t('c.health.disease_surveillance.DiseaseEditDialog.26') : t('c.health.disease_surveillance.DiseaseEditDialog.27')}
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -178,7 +180,7 @@ export function DiseaseEditDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700">소견서/진료확인서</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.health.disease_surveillance.DiseaseEditDialog.28')}</Label>
               <Select
                 value={editCertificateSubmitted ? 'submitted' : 'none'}
                 onValueChange={val => setEditCertificateSubmitted(val === 'submitted')}
@@ -188,10 +190,10 @@ export function DiseaseEditDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="submitted">
-                    <span className="font-bold text-sky-700">제출완료 (확인)</span>
+                    <span className="font-bold text-sky-700">{t('c.health.disease_surveillance.DiseaseEditDialog.29')}</span>
                   </SelectItem>
                   <SelectItem value="none">
-                    <span className="font-medium text-slate-500">미제출</span>
+                    <span className="font-medium text-slate-500">{t('c.teacher.disease.StaffDiseaseHistory.20')}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -200,11 +202,11 @@ export function DiseaseEditDialog({
 
           {/* 비고 수정 */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-600">수정 비고 (선택)</Label>
+            <Label className="text-xs font-semibold text-slate-600">{t('c.health.disease_surveillance.DiseaseEditDialog.30')}</Label>
             <Input
               value={editNotes}
               onChange={e => setEditNotes(e.target.value)}
-              placeholder="예: 사유 확인 후 질병명 정제"
+              placeholder={t('c.health.disease_surveillance.DiseaseEditDialog.31')}
               className="h-8 text-xs"
             />
           </div>
@@ -218,7 +220,7 @@ export function DiseaseEditDialog({
             onClick={() => onOpenChange(false)}
             className="h-8 text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -227,7 +229,7 @@ export function DiseaseEditDialog({
             onClick={onSave}
             className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
           >
-            {isSaving ? '저장 중...' : '수정사항 저장'}
+            {isSaving ? t('c.teacher.inspection.InspectionForm.26') : t('c.pe.PeEventFormDialog.46')}
           </Button>
         </DialogFooter>
       </DialogContent>

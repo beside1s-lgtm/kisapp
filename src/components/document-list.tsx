@@ -9,6 +9,7 @@ import { FileText, User, EyeOff, Paperclip, CheckCircle2, Circle, XCircle, Print
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DocumentListProps {
   documents: ApprovalDoc[];
@@ -103,20 +104,21 @@ export function DocumentList({
   customBadges,
   onPrintSingleDoc,
 }: DocumentListProps) {
+  const { t } = useTranslation();
   if (!documents || documents.length === 0) {
     return (
       <div className="text-center py-10 text-muted-foreground border-2 border-dashed rounded-lg">
-        표시할 문서가 없습니다.
+        {t('c.document_list.1')}
       </div>
     );
   }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'approved': return <Badge className="bg-blue-600 hover:bg-blue-700 shrink-0">결재 완료</Badge>;
-      case 'rejected': return <Badge variant="destructive" className="shrink-0">반려</Badge>;
-      case 'recalled': return <Badge variant="outline" className="border-orange-500 text-orange-500 shrink-0">회수됨</Badge>;
-      default: return <Badge variant="secondary" className="shrink-0">진행중</Badge>;
+      case 'approved': return <Badge className="bg-blue-600 hover:bg-blue-700 shrink-0">{t('teacher_afterschool.docs_status_approved')}</Badge>;
+      case 'rejected': return <Badge variant="destructive" className="shrink-0">{t('teacher_afterschool.docs_status_rejected')}</Badge>;
+      case 'recalled': return <Badge variant="outline" className="border-orange-500 text-orange-500 shrink-0">{t('parents.history.badge_recalled')}</Badge>;
+      default: return <Badge variant="secondary" className="shrink-0">{t('c.document_list.2')}</Badge>;
     }
   };
 
@@ -125,13 +127,13 @@ export function DocumentList({
       case '비공개':
         return (
           <Badge variant="outline" className="shrink-0 border-red-400 text-red-500 gap-1 text-[11px] py-0">
-            <EyeOff className="h-2.5 w-2.5" />비공개
+            <EyeOff className="h-2.5 w-2.5" />{t('c.document_list.3')}
           </Badge>
         );
       case '부분공개':
         return (
           <Badge variant="outline" className="shrink-0 border-amber-400 text-amber-600 gap-1 text-[11px] py-0">
-            <Paperclip className="h-2.5 w-2.5" />부분공개
+            <Paperclip className="h-2.5 w-2.5" />{t('c.document_list.4')}
           </Badge>
         );
       default:
@@ -145,7 +147,7 @@ export function DocumentList({
     if (!currentApprover) return null;
     return (
       <span className="text-xs text-amber-600 font-medium bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full shrink-0">
-        {currentApprover.role} 결재 대기 중
+        {t('c.document_list.5', { role: currentApprover.role })}
       </span>
     );
   };
@@ -169,7 +171,7 @@ export function DocumentList({
               <div 
                 className="pt-4 sm:pt-5 pl-1 shrink-0" 
                 onClick={(e) => e.stopPropagation()}
-                title={reasonText || (isSelectable ? '문서 선택' : '선택 불가')}
+                title={reasonText || (isSelectable ? t('c.document_list.6') : t('c.document_list.7'))}
               >
                 <Checkbox
                   checked={isSelected}
@@ -199,10 +201,10 @@ export function DocumentList({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {getStatusBadge(doc.status)}
                       <span className="text-xs text-muted-foreground font-mono">
-                        {doc.docNo || '문서번호 없음'}
+                        {doc.docNo || t('c.document_list.8')}
                       </span>
-                      {doc.docType === 'external' && <Badge variant="outline" className="text-xs shrink-0">대외</Badge>}
-                      {doc.category === 'family' && <Badge variant="outline" className="text-xs border-green-500 text-green-600 shrink-0">가정통신문</Badge>}
+                      {doc.docType === 'external' && <Badge variant="outline" className="text-xs shrink-0">{t('c.document_list.9')}</Badge>}
+                      {doc.category === 'family' && <Badge variant="outline" className="text-xs border-green-500 text-green-600 shrink-0">{t('c.document_list.10')}</Badge>}
                       {getPublishBadge(doc.publishStatus)}
                       {customBadges && customBadges(doc)}
                     </div>
@@ -223,10 +225,10 @@ export function DocumentList({
                             onPrintSingleDoc(doc);
                           }}
                           className="h-7 px-2 text-xs text-slate-500 hover:text-primary hover:bg-primary/5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:flex items-center gap-1"
-                          title="이 문서 바로 인쇄"
+                          title={t('c.document_list.11')}
                         >
                           <Printer className="w-3.5 h-3.5" />
-                          <span>인쇄</span>
+                          <span>{t('teacher_afterschool.print_sheet_short')}</span>
                         </Button>
                       )}
                     </div>

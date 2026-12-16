@@ -38,6 +38,7 @@ import {
 import { generateAfterschoolSettlementWorkbook } from '@/lib/afterschool/excel';
 import { isActualSignature } from '@/lib/safety/stampHelper';
 import { findTeacherSignature, type TeacherSignatureBook } from '@/lib/teachers/teacherRegistry';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface TeacherManagementTabProps {
   courses: Course[];
@@ -99,6 +100,7 @@ export function TeacherManagementTab({
   onOpenSubstituteModal,
   onRequestSignature,
 }: TeacherManagementTabProps) {
+  const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<ViewMode>('teachers');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('amount');
@@ -314,7 +316,7 @@ export function TeacherManagementTab({
       XLSX.writeFile(wb, `${safeTerm}_방과후학교_강사관리_수당정산명세서.xlsx`);
     } catch (err) {
       console.error('Failed to export settlement excel:', err);
-      alert('엑셀 파일 생성 중 오류가 발생했습니다.');
+      alert(t('c.afterschool.teacher.TeacherManagementTab.5'));
     }
   };
 
@@ -331,15 +333,14 @@ export function TeacherManagementTab({
           <div className="flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
             <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-              강사 관리 및 수당 실시간 정산
+              {t('c.afterschool.teacher.TeacherManagementTab.6')}
             </h2>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
               {termLabel(term)}
             </span>
           </div>
           <p className="text-[11px] sm:text-xs text-slate-500">
-            운영 기간: <span className="font-semibold text-slate-700">{termPeriodLabel(term)}</span> · 
-            강사료 기준: <span className="font-bold text-indigo-700">{formatCurrency(term.fee)} / 차시</span>
+            {t('c.afterschool.teacher.TeacherManagementTab.7')}{' '} <span className="font-semibold text-slate-700">{termPeriodLabel(term)}</span> {' '}{t('c.afterschool.teacher.TeacherManagementTab.8')}{' '} <span className="font-bold text-indigo-700">{t('c.afterschool.teacher.TeacherManagementTab.9', { v: formatCurrency(term.fee) })}</span>
           </p>
         </div>
 
@@ -348,10 +349,10 @@ export function TeacherManagementTab({
             type="button"
             onClick={handleExportExcel}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition shadow-xs cursor-pointer"
-            title="강사별 시수 및 수당 정산 종합 엑셀(5개 시트) 다운로드"
+            title={t('c.afterschool.teacher.TeacherManagementTab.10')}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>정산 엑셀 다운로드</span>
+            <span>{t('c.afterschool.teacher.TeacherManagementTab.11')}</span>
           </button>
         </div>
       </div>
@@ -361,57 +362,57 @@ export function TeacherManagementTab({
         {/* 카드 1: 등록 강사 */}
         <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
-            <span className="text-[11px] font-bold">배정 강사</span>
+            <span className="text-[11px] font-bold">{t('c.afterschool.teacher.TeacherManagementTab.12')}</span>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-black text-slate-900">{totals.instructorsCount}</span>
-            <span className="text-xs text-slate-500 font-bold">명</span>
+            <span className="text-xs text-slate-500 font-bold">{t('afterschool.teacher.person_count')}</span>
           </div>
           <div className="text-[10.5px] text-slate-400 mt-1 truncate">
-            운영 강좌 {courses.filter((c) => c.status !== 'CANCELLED').length}개
+            {t('c.afterschool.teacher.TeacherManagementTab.13')}{' '} {courses.filter((c) => c.status !== 'CANCELLED').length}{t('c.sidebar_shortcuts_modal.6')}
           </div>
         </div>
 
         {/* 카드 2: 예상 수업시수 */}
         <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
-            <span className="text-[11px] font-bold">예상 총 수업시수</span>
+            <span className="text-[11px] font-bold">{t('c.afterschool.teacher.TeacherManagementTab.14')}</span>
             <Calendar className="w-4 h-4 text-indigo-400" />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-black text-indigo-900">{totals.totalPlanned}</span>
-            <span className="text-xs text-indigo-600 font-bold">차시</span>
+            <span className="text-xs text-indigo-600 font-bold">{t('afterschool.teacher.session')}</span>
           </div>
           <div className="text-[10.5px] text-slate-400 mt-1 truncate">
-            학기 계획 시수 총합
+            {t('c.afterschool.teacher.TeacherManagementTab.15')}
           </div>
         </div>
 
         {/* 카드 3: 실제 수업 진행 현황 */}
         <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
-            <span className="text-[11px] font-bold">실제 수업 현황</span>
+            <span className="text-[11px] font-bold">{t('c.afterschool.teacher.TeacherManagementTab.16')}</span>
             <Clock className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-black text-emerald-700">{totals.totalPaid}</span>
-            <span className="text-xs text-emerald-600 font-bold">차시</span>
+            <span className="text-xs text-emerald-600 font-bold">{t('afterschool.teacher.session')}</span>
             <span className="text-[10.5px] font-bold text-slate-500 ml-auto">{totals.progressRate}%</span>
           </div>
           <div className="text-[10px] text-slate-500 mt-1 flex items-center gap-1.5">
-            <span className="text-emerald-600 font-semibold">정상 {totals.totalRegular}</span>
+            <span className="text-emerald-600 font-semibold">{t('c.afterschool.teacher.TeacherManagementTab.17', { totalRegular: totals.totalRegular })}</span>
             <span>·</span>
-            <span className="text-purple-600 font-semibold">보결 {totals.totalCovered}</span>
+            <span className="text-purple-600 font-semibold">{t('c.afterschool.teacher.TeacherManagementTab.18', { totalCovered: totals.totalCovered })}</span>
             <span>·</span>
-            <span className="text-rose-500 font-semibold">결강 {totals.totalAbsent}</span>
+            <span className="text-rose-500 font-semibold">{t('c.afterschool.teacher.TeacherManagementTab.19', { totalAbsent: totals.totalAbsent })}</span>
           </div>
         </div>
 
         {/* 카드 4: 총 강사수당 */}
         <div className="bg-white border border-indigo-200 bg-indigo-50/20 rounded-xl p-3 sm:p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-indigo-700 mb-1">
-            <span className="text-[11px] font-bold">총 예상 강사수당</span>
+            <span className="text-[11px] font-bold">{t('c.afterschool.teacher.TeacherManagementTab.20')}</span>
             <DollarSign className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="flex items-baseline gap-1">
@@ -421,7 +422,7 @@ export function TeacherManagementTab({
             <span className="text-xs font-bold text-indigo-700">{term.currency}</span>
           </div>
           <div className="text-[10.5px] text-indigo-600/80 mt-1 truncate">
-            지급 인정 총 {totals.totalPaid}차시 기준
+            {t('c.afterschool.teacher.TeacherManagementTab.21', { totalPaid: totals.totalPaid })}
           </div>
         </div>
       </div>
@@ -441,7 +442,7 @@ export function TeacherManagementTab({
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>강사별 수당 현황 ({enhancedInstructors.length})</span>
+              <span>{t('c.afterschool.teacher.TeacherManagementTab.22', { length: enhancedInstructors.length })}</span>
             </button>
             <button
               type="button"
@@ -453,7 +454,7 @@ export function TeacherManagementTab({
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>보결·대강 기록 대장 ({settlement.substituteEvents.length})</span>
+              <span>{t('c.afterschool.teacher.TeacherManagementTab.23', { length: settlement.substituteEvents.length })}</span>
             </button>
           </div>
 
@@ -465,7 +466,7 @@ export function TeacherManagementTab({
                 onClick={() => toggleAll(true)}
                 className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
               >
-                모두 펼치기
+                {t('c.afterschool.teacher.TeacherManagementTab.24')}
               </button>
               <span className="text-slate-300">|</span>
               <button
@@ -473,7 +474,7 @@ export function TeacherManagementTab({
                 onClick={() => toggleAll(false)}
                 className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
               >
-                모두 접기
+                {t('c.afterschool.teacher.TeacherManagementTab.25')}
               </button>
             </div>
           )}
@@ -487,7 +488,7 @@ export function TeacherManagementTab({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="강사명, 강좌명, 보결 사유 검색..."
+              placeholder={t('c.afterschool.teacher.TeacherManagementTab.26')}
               className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300"
             />
           </div>
@@ -495,22 +496,22 @@ export function TeacherManagementTab({
           <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-1 text-xs text-slate-600 font-bold">
               <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <span>정렬:</span>
+              <span>{t('c.afterschool.teacher.TeacherManagementTab.27')}</span>
             </div>
             <select
               value={sortField}
               onChange={(e) => setSortField(e.target.value as SortField)}
               className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-slate-700 bg-white focus:outline-none"
             >
-              <option value="amount">총 수당 높은순</option>
-              <option value="sessions">인정 시수 많은순</option>
-              <option value="name">강사 이름순</option>
+              <option value="amount">{t('c.afterschool.teacher.TeacherManagementTab.28')}</option>
+              <option value="sessions">{t('c.afterschool.teacher.TeacherManagementTab.29')}</option>
+              <option value="name">{t('c.afterschool.teacher.TeacherManagementTab.30')}</option>
             </select>
             <button
               type="button"
               onClick={() => setSortAsc(!sortAsc)}
               className="p-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition cursor-pointer"
-              title={sortAsc ? '내림차순 정렬' : '오름차순 정렬'}
+              title={sortAsc ? t('c.afterschool.teacher.TeacherManagementTab.31') : t('c.afterschool.teacher.TeacherManagementTab.32')}
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
@@ -523,7 +524,7 @@ export function TeacherManagementTab({
         <div className="space-y-3">
           {filteredInstructors.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-xs font-bold">
-              조건에 부합하는 강사가 없습니다.
+              {t('c.afterschool.teacher.TeacherManagementTab.33')}
             </div>
           ) : (
             filteredInstructors.map((inst) => {
@@ -552,7 +553,7 @@ export function TeacherManagementTab({
                         {inst.hasSignature ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            <span>서명 등록완료</span>
+                            <span>{t('c.afterschool.teacher.TeacherManagementTab.34')}</span>
                           </span>
                         ) : (
                           <button
@@ -564,15 +565,15 @@ export function TeacherManagementTab({
                               }
                             }}
                             className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"
-                            title="서명/도장 등록 모달 열기"
+                            title={t('c.afterschool.teacher.TeacherManagementTab.35')}
                           >
                             <AlertCircle className="w-3 h-3 text-amber-600" />
-                            <span>서명 미등록 (등록)</span>
+                            <span>{t('c.afterschool.teacher.TeacherManagementTab.36')}</span>
                           </button>
                         )}
 
                         <span className="text-[11px] text-slate-500 font-bold">
-                          담당 강좌 {inst.courses.length}개
+                          {t('c.afterschool.teacher.TeacherManagementTab.37', { length: inst.courses.length })}
                         </span>
                       </div>
 
@@ -595,25 +596,25 @@ export function TeacherManagementTab({
                       {/* 시수 칩 */}
                       <div className="text-right space-y-0.5">
                         <div className="text-[10px] text-slate-500 flex items-center justify-end gap-1.5">
-                          <span>예상 <strong className="text-slate-700 font-black">{inst.totalPlannedSessions}</strong>차시</span>
+                          <span>{t('c.afterschool.teacher.TeacherManagementTab.38')}{' '} <strong className="text-slate-700 font-black">{inst.totalPlannedSessions}</strong>{t('afterschool.teacher.session')}</span>
                           <span>|</span>
-                          <span className="text-emerald-700 font-bold">정상 {inst.regularSessions}</span>
+                          <span className="text-emerald-700 font-bold">{t('c.afterschool.teacher.TeacherManagementTab.39', { regularSessions: inst.regularSessions })}</span>
                           {inst.coveredSessions > 0 && (
-                            <span className="text-purple-700 font-bold">+{inst.coveredSessions}대강</span>
+                            <span className="text-purple-700 font-bold">{t('c.afterschool.teacher.TeacherManagementTab.40', { coveredSessions: inst.coveredSessions })}</span>
                           )}
                           {inst.absentSessions > 0 && (
-                            <span className="text-rose-600 font-bold">-{inst.absentSessions}결강</span>
+                            <span className="text-rose-600 font-bold">{t('c.afterschool.teacher.TeacherManagementTab.41', { absentSessions: inst.absentSessions })}</span>
                           )}
                         </div>
                         <div className="text-xs sm:text-sm font-black text-slate-800">
-                          인정 <span className="text-indigo-600 text-base">{inst.paidSessions}</span> 차시
+                          {t('c.afterschool.teacher.TeacherManagementTab.42')}{' '} <span className="text-indigo-600 text-base">{inst.paidSessions}</span> {' '}{t('afterschool.teacher.session')}
                         </div>
                       </div>
 
                       {/* 총 강사수당 금액 */}
                       <div className="text-right min-w-[130px] pl-2 border-l border-slate-200">
                         <span className="block text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">
-                          총 강사수당
+                          {t('c.afterschool.teacher.TeacherManagementTab.43')}
                         </span>
                         <span className="text-sm sm:text-base font-black text-indigo-900 tracking-tight">
                           {formatCurrency(inst.amount)}
@@ -635,7 +636,7 @@ export function TeacherManagementTab({
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-800 flex items-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                            <span>강좌별 수업시수 및 수당 분기 내역</span>
+                            <span>{t('c.afterschool.teacher.TeacherManagementTab.44')}</span>
                           </span>
                         </div>
 
@@ -643,16 +644,16 @@ export function TeacherManagementTab({
                           <table className="w-full text-center border-collapse">
                             <thead>
                               <tr className="bg-slate-100 text-[10.5px] text-slate-600 font-bold border-b border-slate-200">
-                                <th className="py-1.5 px-2 text-left">강좌명</th>
-                                <th className="py-1.5 px-2">역할</th>
-                                <th className="py-1.5 px-2">수업 요일/시간</th>
-                                <th className="py-1.5 px-2">교실</th>
-                                <th className="py-1.5 px-2">예상 시수</th>
-                                <th className="py-1.5 px-2 text-emerald-700">정상 진행</th>
-                                <th className="py-1.5 px-2 text-purple-700">대강 시수</th>
-                                <th className="py-1.5 px-2 text-rose-600">결강 시수</th>
-                                <th className="py-1.5 px-2 text-indigo-700">인정 시수</th>
-                                <th className="py-1.5 px-2 text-right">강사수당</th>
+                                <th className="py-1.5 px-2 text-left">{t('afterschool.th_course_name')}</th>
+                                <th className="py-1.5 px-2">{t('c.afterschool.teacher.TeacherManagementTab.45')}</th>
+                                <th className="py-1.5 px-2">{t('c.afterschool.teacher.TeacherManagementTab.46')}</th>
+                                <th className="py-1.5 px-2">{t('afterschool.admin.tab_classrooms_short')}</th>
+                                <th className="py-1.5 px-2">{t('c.afterschool.teacher.TeacherManagementTab.47')}</th>
+                                <th className="py-1.5 px-2 text-emerald-700">{t('c.afterschool.teacher.TeacherManagementTab.48')}</th>
+                                <th className="py-1.5 px-2 text-purple-700">{t('c.afterschool.teacher.TeacherManagementTab.49')}</th>
+                                <th className="py-1.5 px-2 text-rose-600">{t('c.afterschool.teacher.TeacherManagementTab.50')}</th>
+                                <th className="py-1.5 px-2 text-indigo-700">{t('c.afterschool.teacher.TeacherManagementTab.51')}</th>
+                                <th className="py-1.5 px-2 text-right">{t('c.afterschool.teacher.TeacherManagementTab.52')}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-[11px]">
@@ -707,18 +708,18 @@ export function TeacherManagementTab({
                         <div className="space-y-2 pt-2 border-t border-slate-200">
                           <span className="font-bold text-slate-800 flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-purple-600" />
-                            <span>보결 및 결강 상세 기록 ({inst.name})</span>
+                            <span>{t('c.afterschool.teacher.TeacherManagementTab.53', { name: inst.name })}</span>
                           </span>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                             {/* 1) 결강 기록 */}
                             <div className="border border-rose-200 bg-rose-50/30 rounded-lg p-2.5 space-y-1.5">
                               <div className="flex items-center justify-between text-rose-800 font-bold text-[11px]">
-                                <span>결강 내역 (수당 제외)</span>
-                                <span>{inst.absentEvents.length}건</span>
+                                <span>{t('c.afterschool.teacher.TeacherManagementTab.54')}</span>
+                                <span>{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: inst.absentEvents.length })}</span>
                               </div>
                               {inst.absentEvents.length === 0 ? (
-                                <div className="text-[10.5px] text-slate-400 italic">결강 내역이 없습니다.</div>
+                                <div className="text-[10.5px] text-slate-400 italic">{t('c.afterschool.teacher.TeacherManagementTab.55')}</div>
                               ) : (
                                 <div className="space-y-1.5">
                                   {inst.absentEvents.map((ev, idx) => (
@@ -728,11 +729,10 @@ export function TeacherManagementTab({
                                     >
                                       <div className="flex justify-between font-bold text-slate-800">
                                         <span>{ev.dateStr} · {ev.courseTitle}</span>
-                                        <span className="text-rose-600 font-black">-{ev.sessions}차시</span>
+                                        <span className="text-rose-600 font-black">{t('c.afterschool.teacher.TeacherManagementTab.56', { sessions: ev.sessions })}</span>
                                       </div>
                                       <div className="text-slate-500 text-[10px]">
-                                        대강자: <strong className="text-slate-700">{ev.substituteInstructor || '대강 없음'}</strong> · 
-                                        사유: {ev.reason || '사유 미기재'}
+                                        {t('c.afterschool.teacher.TeacherManagementTab.57')}{' '} <strong className="text-slate-700">{ev.substituteInstructor || t('c.afterschool.teacher.TeacherManagementTab.59')}</strong> {' '}{t('c.afterschool.teacher.TeacherManagementTab.58')}{' '} {ev.reason || t('c.afterschool.teacher.TeacherManagementTab.60')}
                                       </div>
                                     </div>
                                   ))}
@@ -743,11 +743,11 @@ export function TeacherManagementTab({
                             {/* 2) 보결(대강) 수업 기록 */}
                             <div className="border border-purple-200 bg-purple-50/30 rounded-lg p-2.5 space-y-1.5">
                               <div className="flex items-center justify-between text-purple-800 font-bold text-[11px]">
-                                <span>보결 대강 수업 (수당 추가 지급)</span>
-                                <span>{inst.coveredEvents.length}건</span>
+                                <span>{t('c.afterschool.teacher.TeacherManagementTab.61')}</span>
+                                <span>{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: inst.coveredEvents.length })}</span>
                               </div>
                               {inst.coveredEvents.length === 0 ? (
-                                <div className="text-[10.5px] text-slate-400 italic">대강 수업 내역이 없습니다.</div>
+                                <div className="text-[10.5px] text-slate-400 italic">{t('c.afterschool.teacher.TeacherManagementTab.62')}</div>
                               ) : (
                                 <div className="space-y-1.5">
                                   {inst.coveredEvents.map((ev, idx) => (
@@ -757,11 +757,10 @@ export function TeacherManagementTab({
                                     >
                                       <div className="flex justify-between font-bold text-slate-800">
                                         <span>{ev.dateStr} · {ev.courseTitle}</span>
-                                        <span className="text-purple-700 font-black">+{ev.sessions}차시</span>
+                                        <span className="text-purple-700 font-black">{t('c.afterschool.teacher.TeacherManagementTab.63', { sessions: ev.sessions })}</span>
                                       </div>
                                       <div className="text-slate-500 text-[10px]">
-                                        원 강사: <strong className="text-slate-700">{ev.absentInstructor}</strong> · 
-                                        사유: {ev.reason || '사유 미기재'}
+                                        {t('c.afterschool.teacher.TeacherManagementTab.64')}{' '} <strong className="text-slate-700">{ev.absentInstructor}</strong> {' '}{t('c.afterschool.teacher.TeacherManagementTab.58')}{' '} {ev.reason || t('c.afterschool.teacher.TeacherManagementTab.60')}
                                       </div>
                                     </div>
                                   ))}
@@ -787,36 +786,36 @@ export function TeacherManagementTab({
             <div className="space-y-0.5">
               <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-purple-600" />
-                <span>방과후학교 학기 전체 보결·결강 통합 대장</span>
+                <span>{t('c.afterschool.teacher.TeacherManagementTab.65')}</span>
               </span>
               <p className="text-[10.5px] text-slate-500">
-                출석부 및 강사출근부에서 발생한 모든 결강 및 대강 이력이 실시간 동기화되어 기록됩니다.
+                {t('c.afterschool.teacher.TeacherManagementTab.66')}
               </p>
             </div>
 
             <div className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md border border-purple-200">
-              총 {settlement.substituteEvents.length}건 발생
+              {t('c.afterschool.teacher.TeacherManagementTab.67', { length: settlement.substituteEvents.length })}
             </div>
           </div>
 
           {settlement.substituteEvents.length === 0 ? (
             <div className="p-8 text-center text-slate-400 text-xs font-bold">
-              이번 학기 등록된 보결 및 결강 기록이 없습니다.
+              {t('c.afterschool.teacher.TeacherManagementTab.68')}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-center border-collapse">
                 <thead>
                   <tr className="bg-slate-100 text-[10.5px] text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-2 px-2.5 text-left">수업 일자 (회차)</th>
-                    <th className="py-2 px-2 text-left">강좌명</th>
-                    <th className="py-2 px-2">구분</th>
-                    <th className="py-2 px-2 text-rose-700">결강 강사</th>
-                    <th className="py-2 px-2 text-purple-700">대강(보결) 강사</th>
-                    <th className="py-2 px-1.5">시수</th>
-                    <th className="py-2 px-2">수업 상태</th>
-                    <th className="py-2 px-3 text-left">사유</th>
-                    <th className="py-2 px-2.5 text-right">수당 정산 변동</th>
+                    <th className="py-2 px-2.5 text-left">{t('c.afterschool.teacher.TeacherManagementTab.69')}</th>
+                    <th className="py-2 px-2 text-left">{t('afterschool.th_course_name')}</th>
+                    <th className="py-2 px-2">{t('p.teacher.registry.1')}</th>
+                    <th className="py-2 px-2 text-rose-700">{t('c.afterschool.teacher.TeacherManagementTab.70')}</th>
+                    <th className="py-2 px-2 text-purple-700">{t('c.afterschool.teacher.TeacherManagementTab.71')}</th>
+                    <th className="py-2 px-1.5">{t('c.afterschool.teacher.TeacherManagementTab.72')}</th>
+                    <th className="py-2 px-2">{t('c.afterschool.teacher.TeacherManagementTab.73')}</th>
+                    <th className="py-2 px-3 text-left">{t('p.teacher.duty.92')}</th>
+                    <th className="py-2 px-2.5 text-right">{t('c.afterschool.teacher.TeacherManagementTab.74')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -838,7 +837,7 @@ export function TeacherManagementTab({
                                 : 'bg-rose-100 text-rose-800 border border-rose-200'
                             }`}
                           >
-                            {isCovered ? '대강 수업' : '결강 (미대강)'}
+                            {isCovered ? t('c.afterschool.teacher.TeacherManagementTab.75') : t('c.afterschool.teacher.TeacherManagementTab.76')}
                           </span>
                         </td>
                         <td className="py-2.5 px-2 font-bold text-rose-700 whitespace-nowrap">
@@ -848,16 +847,16 @@ export function TeacherManagementTab({
                           {ev.substituteInstructor || '-'}
                         </td>
                         <td className="py-2.5 px-1.5 font-bold text-slate-700 whitespace-nowrap">
-                          {ev.sessions}차시
+                          {t('c.afterschool.teacher.TeacherManagementTab.77', { sessions: ev.sessions })}
                         </td>
                         <td className="py-2.5 px-2 whitespace-nowrap">
                           {ev.conducted ? (
                             <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                              수업 완료
+                              {t('c.afterschool.teacher.TeacherManagementTab.78')}
                             </span>
                           ) : (
                             <span className="text-[10.5px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                              미진행/대기
+                              {t('c.afterschool.teacher.TeacherManagementTab.79')}
                             </span>
                           )}
                         </td>
@@ -877,7 +876,7 @@ export function TeacherManagementTab({
                               )}
                             </div>
                           ) : (
-                            <span className="text-slate-400 text-[10.5px]">정산 미반영</span>
+                            <span className="text-slate-400 text-[10.5px]">{t('c.afterschool.teacher.TeacherManagementTab.80')}</span>
                           )}
                         </td>
                       </tr>

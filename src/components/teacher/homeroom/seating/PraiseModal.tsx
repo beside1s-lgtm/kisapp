@@ -29,6 +29,7 @@ import type { MasterStudent } from '@/lib/types/masterStudent';
 import { getSavedAccounts } from '@/lib/services/praiseRewardService';
 import { getCustomAvatar } from '@/lib/types/avatars';
 import { SeatingAttendanceSelect } from './SeatingAttendanceSelect';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface PraiseModalProps {
   isOpen: boolean;
@@ -69,6 +70,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
   showAttendanceSelect = false,
   userEmail,
 }) => {
+  const { t } = useTranslation();
   const [recentReason, setRecentReason] = useState<string | null>(null);
 
   if (!targetSlot || !targetSlot.studentId) return null;
@@ -102,7 +104,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
           <DialogTitle className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-base font-bold text-slate-800 min-w-0">
               <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
-              <span className="truncate">학생 칭찬 & 자리 관리</span>
+              <span className="truncate">{t('c.teacher.homeroom.seating.PraiseModal.7')}</span>
             </span>
             <span className="flex items-center gap-2 shrink-0">
               {showAttendanceSelect && classKey && targetSlot.studentId && (
@@ -120,12 +122,12 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                 />
               )}
               <Badge variant="outline" className="text-xs font-mono text-slate-500">
-                {targetSlot.groupId ? `${targetSlot.groupId}분단/모둠` : '좌석'}
+                {targetSlot.groupId ? t('c.teacher.homeroom.seating.StudentDetailModal.50', { groupId: targetSlot.groupId }) : t('c.teacher.homeroom.seating.PraiseModal.8')}
               </Badge>
             </span>
           </DialogTitle>
           <DialogDescription className="sr-only">
-            학생 칭찬 점수 부여 및 좌석 관리
+            {t('c.teacher.homeroom.seating.PraiseModal.9')}
           </DialogDescription>
         </DialogHeader>
 
@@ -166,7 +168,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-mono font-bold text-slate-500">
-                  {targetSlot.studentNum ? `${targetSlot.studentNum}번` : ''}
+                  {targetSlot.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: targetSlot.studentNum }) : ''}
                 </span>
                 <span className="text-base font-black text-slate-900">
                   {targetSlot.studentName}
@@ -178,18 +180,18 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
                       : 'bg-blue-100 text-blue-700 border border-blue-200'
                   }`}
                 >
-                  {isFemale ? '여' : '남'}
+                  {isFemale ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                 </Badge>
               </div>
               <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                <span>{targetSlot.isFixed ? '📌 자리 고정됨' : '자유 자리'}</span>
+                <span>{targetSlot.isFixed ? t('c.teacher.homeroom.seating.PraiseModal.10') : t('c.teacher.homeroom.seating.PraiseModal.11')}</span>
                 {classKey && targetSlot.studentId && (() => {
                   const acc = getSavedAccounts(classKey)[targetSlot.studentId];
                   return acc ? (
                     <>
                       <span className="text-slate-300">•</span>
                       <span className="font-mono font-bold text-amber-700 bg-amber-100/70 px-1.5 py-0.2 rounded-md">
-                        통장 {acc.balance}P
+                        {t('c.teacher.homeroom.seating.PraiseModal.12', { balance: acc.balance })}
                       </span>
                     </>
                   ) : null;
@@ -201,14 +203,14 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
           {/* 현재 포인트 배지 (10점 단위 티어 반영: 글씨 대신 직관적인 등급 아이콘 표출) */}
           <div className="flex flex-col items-end">
             <span
-              title={`칭찬 등급: ${praiseTier.name} (${currentPoints}점)`}
+              title={t('c.teacher.homeroom.seating.PraiseModal.13', { name: praiseTier.name, currentPoints })}
               className={`inline-flex items-center justify-center w-8 h-8 rounded-full border text-lg shadow-xs mb-1 select-none transition-transform hover:scale-110 cursor-help ${praiseTier.badgeClass}`}
             >
               {praiseTier.icon}
             </span>
             <div className={`flex items-center gap-1 text-2xl font-black font-mono ${praiseTier.textColor}`}>
               <Star className={`w-5 h-5 ${praiseTier.starClass}`} />
-              <span>{currentPoints}점</span>
+              <span>{t('c.teacher.homeroom.seating.PraiseModal.14', { currentPoints })}</span>
             </div>
           </div>
         </div>
@@ -216,7 +218,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
         {/* ─── 칭찬 포인트 부여/차감 퀵 버튼 ─── */}
         <div className="space-y-2">
           <label className="text-xs font-black text-slate-800 block">
-            칭찬 포인트 주기
+            {t('c.teacher.homeroom.seating.PraiseModal.15')}
           </label>
           <div className="grid grid-cols-4 gap-2">
             <motion.button
@@ -228,7 +230,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-14 flex flex-col items-center justify-center bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+1</span>
-              <span className="text-[10px] text-amber-100 font-bold whitespace-nowrap">참 잘했어요</span>
+              <span className="text-[10px] text-amber-100 font-bold whitespace-nowrap">{t('c.teacher.homeroom.seating.PraiseModal.16')}</span>
             </motion.button>
             <motion.button
               type="button"
@@ -239,7 +241,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-14 flex flex-col items-center justify-center bg-[#0E6EB8] hover:bg-[#1E629D] border-b-4 border-[#1A5384] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+2</span>
-              <span className="text-[10px] text-blue-100 font-bold whitespace-nowrap">적극 발표</span>
+              <span className="text-[10px] text-blue-100 font-bold whitespace-nowrap">{t('c.teacher.homeroom.seating.PraiseModal.17')}</span>
             </motion.button>
             <motion.button
               type="button"
@@ -250,7 +252,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-14 flex flex-col items-center justify-center bg-emerald-600 hover:bg-emerald-700 border-b-4 border-emerald-800 text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+3</span>
-              <span className="text-[10px] text-emerald-100 font-bold whitespace-nowrap">배려·협동</span>
+              <span className="text-[10px] text-emerald-100 font-bold whitespace-nowrap">{t('c.teacher.homeroom.seating.PraiseModal.18')}</span>
             </motion.button>
             <motion.button
               type="button"
@@ -261,7 +263,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-14 flex flex-col items-center justify-center bg-[#C30D23] hover:bg-[#9B191D] border-b-4 border-[#7E1519] text-white rounded-2xl shadow-sm transition-all select-none"
             >
               <span className="text-base font-black">+5</span>
-              <span className="text-[10px] text-rose-100 font-bold whitespace-nowrap">대활약 MVP</span>
+              <span className="text-[10px] text-rose-100 font-bold whitespace-nowrap">{t('c.teacher.homeroom.seating.PraiseModal.19')}</span>
             </motion.button>
           </div>
 
@@ -276,7 +278,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-7 text-xs text-slate-500 hover:text-rose-600 gap-1"
             >
               <Minus className="w-3.5 h-3.5" />
-              <span>1점 차감</span>
+              <span>{t('c.teacher.homeroom.seating.PraiseModal.20')}</span>
             </Button>
             <Button
               type="button"
@@ -290,7 +292,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
               className="h-7 text-xs text-slate-400 hover:text-slate-700 gap-1"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>0점 초기화</span>
+              <span>{t('c.teacher.homeroom.seating.PraiseModal.21')}</span>
             </Button>
           </div>
         </div>
@@ -298,7 +300,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
         {/* ─── 칭찬 사유 칩 ─── */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-600 block">
-            칭찬 사유 태그 (선택)
+            {t('c.teacher.homeroom.seating.PraiseModal.22')}
           </label>
           <div className="flex flex-wrap gap-1.5">
             {PRAISE_REASONS.map((reason) => {
@@ -334,7 +336,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
             className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-2xl text-xs font-black bg-blue-50 text-[#0E6EB8] border-b-2 border-blue-200 hover:bg-blue-100/80 transition-all select-none whitespace-nowrap"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>자리 옮기기</span>
+            <span>{t('c.teacher.homeroom.seating.PraiseModal.23')}</span>
           </motion.button>
 
           <motion.button
@@ -349,7 +351,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
             }`}
           >
             <Pin className={`w-3.5 h-3.5 ${targetSlot.isFixed ? 'fill-[#CEA320] text-[#CEA320]' : ''}`} />
-            <span>{targetSlot.isFixed ? '고정 해제' : '자리 고정'}</span>
+            <span>{targetSlot.isFixed ? t('c.teacher.homeroom.seating.PraiseModal.24') : t('c.teacher.homeroom.seating.PraiseModal.25')}</span>
           </motion.button>
 
           <motion.button
@@ -357,7 +359,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => {
-              if (confirm(`${targetSlot.studentName} 학생을 좌석에서 비우시겠습니까?`)) {
+              if (confirm(t('c.teacher.homeroom.seating.PraiseModal.26', { studentName: targetSlot.studentName }))) {
                 onClearSeat(targetSlot.id);
                 onOpenChange(false);
               }
@@ -365,7 +367,7 @@ export const PraiseModal: React.FC<PraiseModalProps> = ({
             className="h-10 px-3.5 rounded-2xl text-xs font-black text-[#C30D23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
           >
             <UserX className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">비우기</span>
+            <span className="hidden sm:inline">{t('c.teacher.homeroom.seating.PraiseModal.27')}</span>
           </motion.button>
         </div>
       </DialogContent>

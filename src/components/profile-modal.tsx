@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from './ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import type { UserProfile } from '@/lib/types';
 import { saveUserProfile } from '@/lib/services/userService';
+import { useTranslation } from '@/hooks/use-translation';
 
 const ROLES = ['교사', '교감', '교장', '행정실장', '주무관', '담당', '강사'];
 const ADMIN_EMAIL = 'beside1s@kshcm.net';
@@ -36,6 +37,7 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ children, open: controlledOpen, onOpenChange: setControlledOpen, onSaved }: ProfileModalProps) {
+  const { t } = useTranslation();
   const { user, profile, profileLoading, fetchProfile, updateProfile } = useAuth();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -109,7 +111,7 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
           // 한 획·점처럼 너무 작은 서명은 결재·출근부 도장 자리에 "|"처럼 보이므로 다시 그리게 한다
           const problem = await checkDrawnSignature(canvasData);
           if (problem) {
-            toast({ variant: 'destructive', title: '서명을 다시 그려 주세요', description: problem });
+            toast({ variant: 'destructive', title: t('c.profile_modal.2'), description: problem });
             setIsSaving(false);
             return;
           }
@@ -143,16 +145,16 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
           if (typeof fetchProfile === 'function') {
             await fetchProfile(user).catch(() => {});
           }
-          toast({ title: '프로필 업데이트됨' });
+          toast({ title: t('c.profile_modal.4') });
         } else {
-          throw new Error(result.error || '권한 부족으로 Firestore 동기화 제외됨');
+          throw new Error(result.error || t('c.profile_modal.5'));
         }
       } catch (dbErr: any) {
         console.warn("[ProfileModal] DB sync skipped, applying local session profile:", dbErr);
         if (typeof updateProfile === 'function') {
           updateProfile(updatedProfileData);
         }
-        toast({ title: '프로필 임시 적용 완료', description: '프로필 정보가 적용되었습니다.' });
+        toast({ title: t('c.profile_modal.6'), description: t('c.profile_modal.7') });
       }
 
       setIsOpen(false);
@@ -161,8 +163,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
        console.error('[ProfileModal] save failed:', error);
        toast({
           variant: 'destructive',
-          title: '업데이트 안내',
-          description: error?.message || '프로필 설정 저장 중 오류가 발생했습니다.',
+          title: t('c.profile_modal.8'),
+          description: error?.message || t('c.profile_modal.9'),
         });
     } finally {
       setIsSaving(false);
@@ -176,8 +178,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
         const opt = await optimizeSignatureImage(file);
         setSigPreview(opt.dataUrl);
         toast({
-          title: '서명 이미지 최적화 완료',
-          description: `서명 사진이 자동으로 최적화되었습니다. (${opt.originalSize} ➔ ${opt.optimizedSize})`,
+          title: t('c.profile_modal.10'),
+          description: t('c.profile_modal.11', { originalSize: opt.originalSize, optimizedSize: opt.optimizedSize }),
         });
       } catch (err) {
         const reader = new FileReader();
@@ -191,8 +193,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
     if (isProfileIncomplete && !open && !isControlled) {
       toast({
         variant: "destructive",
-        title: "프로필 미완성",
-        description: "시스템을 사용하려면 이름, 직책, 서명을 모두 등록해야 합니다."
+        title: t('c.profile_modal.12'),
+        description: t('c.profile_modal.13')
       });
       return; 
     }
@@ -211,10 +213,10 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
         <DialogHeader className="p-5 sm:p-6 pb-3 border-b bg-card shrink-0">
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <UserIcon className="w-5 h-5 text-primary" />
-            내 프로필 설정
+            {t('c.profile_modal.14')}
           </DialogTitle>
           <DialogDescription className="text-xs sm:text-sm text-muted-foreground truncate">
-            전자결재 및 공문서 시스템에서 사용할 이름, 직책, 서명을 설정합니다.
+            {t('c.profile_modal.15')}
           </DialogDescription>
         </DialogHeader>
 
@@ -224,7 +226,7 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
             <Alert variant="destructive" className="py-2.5">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription className="text-xs font-semibold">
-                원활한 시스템 사용을 위해 이름, 직책, 서명을 모두 등록해주세요.
+                {t('c.profile_modal.16')}
               </AlertDescription>
             </Alert>
           )}
@@ -233,26 +235,26 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
             {/* 성명 */}
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <UserIcon className="h-3.5 w-3.5 text-primary" /> 성명
+                <UserIcon className="h-3.5 w-3.5 text-primary" /> {' '}{t('c.profile_modal.17')}
               </Label>
               <Input 
                 id="name" 
                 value={name} 
                 onChange={(e) => setName(e.target.value)} 
                 className="h-10 text-sm font-semibold" 
-                placeholder="홍길동"
+                placeholder={t('c.profile_modal.18')}
               />
             </div>
 
             {/* 직책 */}
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Award className="h-3.5 w-3.5 text-primary" /> 직책
+                <Award className="h-3.5 w-3.5 text-primary" /> {' '}{t('ui.header.position')}
               </Label>
               {effectiveIsAdmin ? (
                 <Select value={role} onValueChange={setRole}>
                   <SelectTrigger className="h-10 text-sm font-semibold">
-                    <SelectValue placeholder="직책 선택" />
+                    <SelectValue placeholder={t('c.profile_modal.19')} />
                   </SelectTrigger>
                   <SelectContent>
                     {Array.from(new Set([...ROLES, ...(role ? [role] : [])])).map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
@@ -260,8 +262,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
                 </Select>
               ) : (
                 <div className="h-10 px-3 bg-muted/50 rounded-md border flex items-center justify-between">
-                  <span className="text-sm font-semibold text-foreground">{role || '미지정'}</span>
-                  <span className="text-[10px] text-muted-foreground">(관리자 변경)</span>
+                  <span className="text-sm font-semibold text-foreground">{role || t('c.document_form.166')}</span>
+                  <span className="text-[10px] text-muted-foreground">{t('c.profile_modal.20')}</span>
                 </div>
               )}
             </div>
@@ -270,7 +272,7 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
           {/* 이메일 (읽기 전용) */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 text-primary" /> 이메일 계정
+              <Mail className="h-3.5 w-3.5 text-primary" /> {' '}{t('c.profile_modal.21')}
             </Label>
             <div className="h-10 px-3 bg-muted/40 rounded-md border flex items-center">
               <span className="text-xs sm:text-sm text-slate-600 font-mono">{profile?.email}</span>
@@ -280,7 +282,7 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
           {/* 전자 서명 영역 */}
           <div className="space-y-2 pt-1 border-t">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-slate-700">전자 결재 서명 (도장/사인)</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.profile_modal.22')}</Label>
               {sigPreview && (
                 <Button 
                   type="button" 
@@ -292,7 +294,7 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
                   }}
                   className="h-7 text-xs text-primary hover:text-primary/90 px-2 font-semibold"
                 >
-                  서명 재등록
+                  {t('c.profile_modal.23')}
                 </Button>
               )}
             </div>
@@ -300,11 +302,11 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
             {sigPreview ? (
               <div className="flex flex-col items-center gap-2 p-3 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
                 <div className="p-2 border rounded-lg bg-white flex items-center justify-center relative w-full h-28 shadow-sm">
-                  <span className="text-gray-200 absolute font-serif text-4xl opacity-40 select-none">(인)</span>
-                  <img src={sigPreview} alt="등록된 서명" className="max-h-20 max-w-[80%] object-contain z-10" />
+                  <span className="text-gray-200 absolute font-serif text-4xl opacity-40 select-none">{t('c.profile_modal.24')}</span>
+                  <img src={sigPreview} alt={t('c.profile_modal.25')} className="max-h-20 max-w-[80%] object-contain z-10" />
                 </div>
                 <p className="text-[11px] text-muted-foreground text-center">
-                  현재 등록된 서명입니다. 재등록하려면 우측 상단의 '서명 재등록'을 누르세요.
+                  {t('c.profile_modal.26')}
                 </p>
               </div>
             ) : (
@@ -315,23 +317,23 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
                     onClick={() => setSignatureMode('draw')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${signatureMode === 'draw' ? 'bg-white text-primary shadow-sm' : 'text-muted-foreground'}`}
                   >
-                    직접 그리기 (추천)
+                    {t('c.profile_modal.27')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSignatureMode('upload')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${signatureMode === 'upload' ? 'bg-white text-primary shadow-sm' : 'text-muted-foreground'}`}
                   >
-                    이미지 업로드
+                    {t('c.profile_modal.28')}
                   </button>
                 </div>
 
                 {signatureMode === 'draw' ? (
                   <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
-                      <span className="text-[11px] text-muted-foreground">마우스나 터치로 서명을 그려주세요.</span>
+                      <span className="text-[11px] text-muted-foreground">{t('c.profile_modal.29')}</span>
                       <Button variant="ghost" size="sm" onClick={clearSignature} className="h-6 px-2 text-muted-foreground text-xs hover:text-foreground">
-                        <Eraser className="h-3 w-3 mr-1" /> 다시 그리기
+                        <Eraser className="h-3 w-3 mr-1" /> {' '}{t('c.profile_modal.30')}
                       </Button>
                     </div>
                     <div className="border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden relative h-32 w-full shadow-inner" style={{ touchAction: 'none' }}>
@@ -350,8 +352,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
                     <Label htmlFor="sig-upload" className="cursor-pointer w-full h-full flex items-center justify-center">
                       <div className="flex flex-col items-center gap-1.5 text-muted-foreground">
                         <Upload className="w-5 h-5 text-primary opacity-80" />
-                        <span className="text-xs font-bold text-slate-700">클릭하여 서명 파일 업로드</span>
-                        <span className="text-[10px] text-slate-400">PNG, JPG 투명 배경 이미지 권장</span>
+                        <span className="text-xs font-bold text-slate-700">{t('c.profile_modal.31')}</span>
+                        <span className="text-[10px] text-slate-400">{t('c.profile_modal.32')}</span>
                       </div>
                     </Label>
                   </div>
@@ -364,11 +366,11 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
         {/* 하단 고정 버튼 영역 */}
         <DialogFooter className="p-4 bg-muted/40 border-t flex flex-row items-center justify-end gap-2 shrink-0">
           <Button variant="outline" type="button" onClick={() => setIsOpen(false)} className="h-9 text-xs font-semibold">
-            닫기 (나중에 설정)
+            {t('c.profile_modal.33')}
           </Button>
           <Button onClick={handleSave} disabled={isSaving} className="h-9 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
             {isSaving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-            변경사항 저장
+            {t('c.profile_modal.34')}
           </Button>
         </DialogFooter>
       </DialogContent>

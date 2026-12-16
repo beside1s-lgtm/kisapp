@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart3, Download } from 'lucide-react';
 import type { HomeroomHomework, HomeroomHomeworkCheck } from '@/lib/types/homeroomClass';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function MatrixTabContent({
   matrixMonth,
@@ -22,16 +23,17 @@ export function MatrixTabContent({
   students: MasterStudent[];
   homeworkChecks: HomeroomHomeworkCheck[];
 }) {
+  const { t } = useTranslation();
   return (
     <Card className="rounded-2xl border-slate-200/80 shadow-xs">
       <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <CardTitle className="text-base font-black text-slate-800 flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-indigo-600" />
-            <span>월별 숙제 제출 현황표</span>
+            <span>{t('c.teacher.homeroom.class_management.MatrixTabContent.1')}</span>
           </CardTitle>
           <CardDescription className="text-xs text-slate-500">
-            학생별 과제 제출 현황(O/X)과 전체 완료율을 한눈에 조회하고 엑셀로 내보냅니다.
+            {t('c.teacher.homeroom.class_management.MatrixTabContent.2')}
           </CardDescription>
         </div>
 
@@ -41,14 +43,14 @@ export function MatrixTabContent({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="text-xs">전체 기간</SelectItem>
+              <SelectItem value="all" className="text-xs">{t('c.teacher.homeroom.class_management.MatrixTabContent.3')}</SelectItem>
               {(() => {
                 const months = Array.from(
                   new Set(homeworks.map((h) => (h.date ? h.date.slice(0, 7) : '')).filter(Boolean))
                 ).sort().reverse();
                 return months.map((m) => (
                   <SelectItem key={m} value={m} className="text-xs">
-                    {m}월
+                    {t('c.teacher.homeroom.class_management.MatrixTabContent.4', { m })}
                   </SelectItem>
                 ));
               })()}
@@ -62,7 +64,7 @@ export function MatrixTabContent({
             className="h-8 text-xs font-bold border-slate-200 text-slate-700 gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>엑셀 다운로드</span>
+            <span>{t('teacher_afterschool.btn_save_excel')}</span>
           </Button>
         </div>
       </CardHeader>
@@ -77,7 +79,7 @@ export function MatrixTabContent({
           if (filteredHws.length === 0) {
             return (
               <div className="p-12 text-center text-xs text-slate-400">
-                선택한 기간에 등록된 숙제가 없습니다.
+                {t('c.teacher.homeroom.class_management.MatrixTabContent.5')}
               </div>
             );
           }
@@ -87,7 +89,7 @@ export function MatrixTabContent({
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                   <th className="p-2.5 text-left border-r border-slate-200 min-w-[120px] sticky left-0 bg-slate-50 z-10">
-                    학생명
+                    {t('c.teacher.homeroom.class_management.MatrixTabContent.6')}
                   </th>
                   {filteredHws.map((hw) => (
                     <th key={hw.id} className="p-2.5 text-center border-r border-slate-200 min-w-[90px]">
@@ -95,7 +97,7 @@ export function MatrixTabContent({
                       <div className="text-[10px] font-normal text-slate-400 mt-0.5">{hw.date}</div>
                     </th>
                   ))}
-                  <th className="p-2.5 text-center min-w-[80px]">완료율</th>
+                  <th className="p-2.5 text-center min-w-[80px]">{t('c.teacher.homeroom.class_management.MatrixTabContent.7')}</th>
                 </tr>
               </thead>
               <tbody>

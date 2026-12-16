@@ -10,12 +10,14 @@ import { useEffect, useState, use } from "react";
 import { ApprovalDoc } from "@/lib/types";
 import { getDb } from "@/lib/firebase"; 
 import { doc, getDoc, Timestamp } from "firebase/firestore";
+import { useTranslation } from '@/hooks/use-translation';
 
 type EditDocumentPageProps = {
   params: Promise<{ id: string }>;
 };
 
 export default function EditDocumentPage({ params }: EditDocumentPageProps) {
+  const { t } = useTranslation();
   const { id } = use(params);
   
   const { user, profile, loading: authLoading } = useAuth();
@@ -61,14 +63,14 @@ export default function EditDocumentPage({ params }: EditDocumentPageProps) {
                 
                 setDocumentData(serializedData);
             } else {
-                setPermissionError("문서를 찾을 수 없습니다.");
+                setPermissionError(t('p.documents.id.2'));
             }
         } catch (e: any) {
             console.error("Failed to fetch doc:", e);
             if (e.code === 'permission-denied') {
-                setPermissionError("문서에 접근할 권한이 없습니다.");
+                setPermissionError(t('p.edit.id.1'));
             } else {
-                setPermissionError("문서를 불러오는 중 오류가 발생했습니다.");
+                setPermissionError(t('p.documents.id.4'));
             }
         } finally {
             setLoading(false);
@@ -98,7 +100,7 @@ export default function EditDocumentPage({ params }: EditDocumentPageProps) {
         currentApprover.email?.trim().toLowerCase() === userEmail;
 
     if (!isRequesterAndRecalled && !isCurrentApproverAndPending) {
-        setPermissionError('문서 수정 권한이 없습니다 (본인 차례가 아니거나 회수된 문서가 아님).');
+        setPermissionError(t('p.edit.id.2'));
     } else {
         setPermissionError(null); // 권한 있음
     }
@@ -117,12 +119,12 @@ export default function EditDocumentPage({ params }: EditDocumentPageProps) {
       <div className="flex h-full w-full items-center justify-center p-8">
         <Alert variant="destructive" className="max-w-lg">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>접근 불가</AlertTitle>
+          <AlertTitle>{t('p.documents.id.6')}</AlertTitle>
           <AlertDescription>
-            {permissionError || "로그인이 필요하거나 문서를 찾을 수 없습니다."}
+            {permissionError || t('p.edit.id.3')}
             <div className="mt-4">
                 <Button asChild variant="outline" className="w-full">
-                <Link href="/inbox">문서함으로 돌아가기</Link>
+                <Link href="/inbox">{t('p.documents.id.8')}</Link>
                 </Button>
             </div>
           </AlertDescription>
@@ -136,10 +138,10 @@ export default function EditDocumentPage({ params }: EditDocumentPageProps) {
       <div className="mb-8">
         <h1 className="font-headline text-3xl font-bold flex items-center gap-3">
           <PenTool className="h-8 w-8 text-primary" />
-          문서 수정
+          {t('p.edit.id.4')}
         </h1>
         <p className="text-muted-foreground mt-1">
-            {documentData.status === 'recalled' ? '회수한 문서를 수정하여 재상신합니다.' : '결재 중인 문서의 내용을 수정합니다.'}
+            {documentData.status === 'recalled' ? t('p.edit.id.5') : t('p.edit.id.6')}
         </p>
       </div>
       <DocumentForm docToEdit={documentData} category={documentData.category} />

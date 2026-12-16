@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { cn } from '@/lib/kisbus/utils';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { GradeClassTreeItem } from './PromoteStudentsDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "학생 명단 엑셀 다운로드 (학년/반 선택)" 모달.
@@ -41,6 +42,7 @@ export function DownloadStudentListDialog({
   onToggleClass,
   onDownload,
 }: DownloadStudentListDialogProps) {
+  const { t } = useTranslation();
   const selectedCount = students.filter(s => selectedClassesForDownload.includes(`${s.grade}-${s.classNum || '1'}`)).length;
 
   return (
@@ -50,18 +52,18 @@ export function DownloadStudentListDialog({
           <div className="flex items-center justify-between">
             <DialogTitle className="text-lg font-bold flex items-center gap-2 text-slate-900">
               <Download className="h-5 w-5 text-indigo-600" />
-              <span>학생 명단 엑셀 다운로드 (학년/반 선택)</span>
+              <span>{t('p.admin.students.DownloadStudentListDialog.1')}</span>
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-slate-500">
-            다운로드할 학년과 반을 체크박스로 선택해주세요.
+            {t('p.admin.students.DownloadStudentListDialog.2')}
           </DialogDescription>
         </DialogHeader>
 
         {/* 빠른 선택 바 */}
         <div className="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
           <span className="font-bold text-slate-700">
-            선택된 대상: <strong className="text-indigo-600">{selectedCount}명</strong> / 전체 {students.length}명
+            {t('p.admin.students.DownloadStudentListDialog.3')}{' '} <strong className="text-indigo-600">{t('p.admin.students.DownloadStudentListDialog.5', { selectedCount })}</strong> {' '}{t('p.admin.students.DownloadStudentListDialog.4', { length: students.length })}
           </span>
           <div className="flex items-center gap-1.5">
             <Button
@@ -71,7 +73,7 @@ export function DownloadStudentListDialog({
               onClick={onSelectAll}
               className="h-7 text-xs font-semibold px-2"
             >
-              전체 선택
+              {t('select_all')}
             </Button>
             <Button
               type="button"
@@ -80,7 +82,7 @@ export function DownloadStudentListDialog({
               onClick={onDeselectAll}
               className="h-7 text-xs font-semibold px-2 text-slate-500"
             >
-              전체 해제
+              {t('deselect_all')}
             </Button>
           </div>
         </div>
@@ -103,8 +105,8 @@ export function DownloadStudentListDialog({
                       className="h-4 w-4 text-indigo-600 rounded"
                     />
                     <Label htmlFor={`grade-all-${gItem.grade}`} className="text-xs font-bold text-slate-800 cursor-pointer flex items-center gap-1.5">
-                      <span>{gItem.grade === '졸업' ? '졸업생' : `${gItem.grade}학년 전체`}</span>
-                      <span className="text-[11px] font-normal text-slate-500">({gItem.totalCount}명)</span>
+                      <span>{gItem.grade === '졸업' ? t('p.admin.students.114') : t('c.pe.team_balancer.SetupTabContent.3', { grade: gItem.grade })}</span>
+                      <span className="text-[11px] font-normal text-slate-500">{t('p.admin.students.DownloadStudentListDialog.6', { totalCount: gItem.totalCount })}</span>
                     </Label>
                   </div>
                   <button
@@ -112,7 +114,7 @@ export function DownloadStudentListDialog({
                     onClick={() => onToggleGrade(gItem.grade)}
                     className="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium"
                   >
-                    {allSelected ? '학년 해제' : '학년 선택'}
+                    {allSelected ? t('p.admin.students.DownloadStudentListDialog.7') : t('p.field_trip_registry.8')}
                   </button>
                 </div>
 
@@ -136,7 +138,7 @@ export function DownloadStudentListDialog({
                           onCheckedChange={() => onToggleClass(c.key)}
                           className="h-3.5 w-3.5"
                         />
-                        <span className="truncate">{c.classNum}반 ({c.count}명)</span>
+                        <span className="truncate">{t('p.admin.students.PromoteStudentsDialog.14', { classNum: c.classNum, count: c.count })}</span>
                       </div>
                     );
                   })}
@@ -148,14 +150,14 @@ export function DownloadStudentListDialog({
 
         <DialogFooter className="pt-2 flex items-center justify-between sm:justify-end gap-2 border-t border-slate-100">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} className="text-xs font-bold">
-            취소
+            {t('cancel')}
           </Button>
           <Button
             onClick={onDownload}
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-1.5 shadow-xs"
           >
             <Download className="h-4 w-4" />
-            <span>선택된 학생 ({selectedCount}명) 엑셀 다운로드</span>
+            <span>{t('p.admin.students.DownloadStudentListDialog.8', { selectedCount })}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

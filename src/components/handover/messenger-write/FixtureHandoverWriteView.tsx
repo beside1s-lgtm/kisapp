@@ -10,6 +10,7 @@ import { CURRENT_SCHOOL_YEAR } from '@/lib/services/handoverService';
 import { getOrgStructure } from '@/lib/services/settingsService';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { WriteWindowStatus } from './WriteWindowStatus';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 메신저 작성 전용 창 — 학급·특별실 비품 인계서 (/handover-write?type=fixture)
@@ -24,6 +25,7 @@ type ViewState =
 const EDITABLE = ['DRAFT', 'REJECTED'];
 
 export function FixtureHandoverWriteView({ profile, embedded = false, onChanged }: { profile: UserProfile; embedded?: boolean; onChanged?: () => void }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const [editKey, setEditKey] = useState(0);
   const email = profile.email;
@@ -62,10 +64,10 @@ export function FixtureHandoverWriteView({ profile, embedded = false, onChanged 
     return (
       <WriteWindowStatus
         kind="done"
-        doneTitle={`비품 인계서 ${view.submittedCount}건 제출을 마쳤습니다.`}
-        doneDesc={`담당하는 다른 학급·특별실이 있으면 [다른 비품 인계서 작성]으로 추가할 수 있습니다.${embedded ? ' 업무 인수인계서는 위쪽 [업무 인수인계서] 탭에서 작성합니다.' : ''}`}
+        doneTitle={t('c.handover.messenger_write.FixtureHandoverWriteView.1', { submittedCount: view.submittedCount })}
+        doneDesc={`담당하는 다른 학급·특별실이 있으면 [다른 비품 인계서 작성]으로 추가할 수 있습니다.${embedded ? t('c.handover.messenger_write.FixtureHandoverWriteView.2') : ''}`}
         onReopen={() => open({ forceNew: true })}
-        reopenLabel="다른 비품 인계서 작성"
+        reopenLabel={t('c.handover.messenger_write.FixtureHandoverWriteView.3')}
       />
     );
   }
@@ -77,7 +79,7 @@ export function FixtureHandoverWriteView({ profile, embedded = false, onChanged 
         {!embedded && (
           <h1 className="flex items-center gap-1.5 text-sm sm:text-base font-bold text-slate-900">
             <Package className="w-4 h-4 text-[#0E6EB8]" />
-            {CURRENT_SCHOOL_YEAR}학년도 학급·특별실 비품 인계서 작성
+            {t('c.handover.messenger_write.FixtureHandoverWriteView.4', { CURRENT_SCHOOL_YEAR })}
           </h1>
         )}
         <FixtureHandoverEditor

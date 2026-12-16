@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { FileText, Image as ImageIcon, ExternalLink, Download, Eye, Paperclip, AlertCircle } from 'lucide-react';
 import { openFileInNewTab } from '@/lib/utils';
 import { AttachmentViewerModal, EvidenceAttachmentItem } from './AttachmentViewerModal';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /**
  * 결재 문서 내 모든 첨부파일 및 학부모 결석계 증빙서류를 누락 없이 전수 추출하는 헬퍼
@@ -116,6 +118,7 @@ export function EvidenceAttachmentSection({
   onDownload,
   className = '',
 }: EvidenceAttachmentSectionProps) {
+  const { t } = useTranslation();
   const [selectedAttachment, setSelectedAttachment] = useState<EvidenceAttachmentItem | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
@@ -140,15 +143,15 @@ export function EvidenceAttachmentSection({
             </div>
             <div>
               <h3 className="text-sm font-bold text-indigo-950 flex items-center gap-2">
-                <span>{isAbsenceDoc ? '결석계 첨부 증빙서류 (병원 소견서·진단서·처방전)' : '문서 첨부파일'}</span>
+                <span>{isAbsenceDoc ? t('c.document_view.EvidenceAttachmentSection.6') : t('c.document_view.EvidenceAttachmentSection.7')}</span>
                 <Badge variant="secondary" className="bg-indigo-100 text-indigo-800 border-indigo-200 text-xs px-2 py-0.5">
-                  총 {attachments.length}건
+                  {t('c.document_view.EvidenceAttachmentSection.8', { length: attachments.length })}
                 </Badge>
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {isAbsenceDoc 
-                  ? '결재선에 있는 교직원은 진단서 원본 이미지 및 PDF 문서를 바로 확인하거나 다운로드할 수 있습니다.' 
-                  : '등록된 첨부파일을 미리보거나 다운로드할 수 있습니다.'}
+                  ? t('c.document_view.EvidenceAttachmentSection.9') 
+                  : t('c.document_view.EvidenceAttachmentSection.10')}
               </p>
             </div>
           </div>
@@ -157,7 +160,7 @@ export function EvidenceAttachmentSection({
         {attachments.length === 0 ? (
           <div className="flex items-center gap-2 p-3 bg-white rounded-lg border border-indigo-100 text-xs text-slate-600">
             <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-            <span>학부모가 제출한 첨부 증빙서류(진단서/소견서)가 없습니다. (미첨부 결석계)</span>
+            <span>{t('c.document_view.EvidenceAttachmentSection.11')}</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -194,7 +197,7 @@ export function EvidenceAttachmentSection({
                       </p>
                       <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                         <span className="uppercase font-semibold text-slate-600">
-                          {isPdf ? 'PDF 문서' : isImage ? '이미지' : '파일'}
+                          {isPdf ? t('c.document_view.EvidenceAttachmentSection.12') : isImage ? t('c.document_view.EvidenceAttachmentSection.13') : t('c.document_view.EvidenceAttachmentSection.14')}
                         </span>
                         {file.formattedSize && (
                           <>
@@ -214,10 +217,10 @@ export function EvidenceAttachmentSection({
                       size="sm"
                       onClick={() => handleOpenViewer(file)}
                       className="h-8 px-2 text-xs font-semibold text-indigo-700 border-indigo-200 hover:bg-indigo-50 gap-1"
-                      title="뷰어로 바로보기"
+                      title={t('c.document_view.EvidenceAttachmentSection.15')}
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">미리보기</span>
+                      <span className="hidden sm:inline">{t('c.document_view.EvidenceAttachmentSection.16')}</span>
                     </Button>
 
                     {/* 새 탭 열기 버튼 */}
@@ -227,7 +230,7 @@ export function EvidenceAttachmentSection({
                       size="sm"
                       onClick={() => openFileInNewTab(file.data, file.name)}
                       className="h-8 px-2 text-xs text-slate-600 hover:text-slate-900"
-                      title="새 탭에서 열기"
+                      title={t('c.document_view.EvidenceAttachmentSection.17')}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Button>
@@ -239,7 +242,7 @@ export function EvidenceAttachmentSection({
                       size="sm"
                       onClick={() => onDownload(file)}
                       className="h-8 px-2 text-xs text-slate-600 hover:text-slate-900"
-                      title="다운로드"
+                      title={t('c.document_view.EvidenceAttachmentSection.18')}
                     >
                       <Download className="w-3.5 h-3.5" />
                     </Button>

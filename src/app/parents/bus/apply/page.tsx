@@ -156,7 +156,7 @@ export default function ApplyPage() {
     const handleAddSuggestedSibling = (student: Student) => {
         const exists = siblings.some(sib => sib.nameKo === student.nameKo || sib.nameEn === student.name);
         if (exists) {
-            toast({ title: '안내', description: '이미 추가된 형제/자매 학생입니다.' });
+            toast({ title: t('p.parents.bus.apply.2'), description: t('p.parents.bus.apply.3') });
             return;
         }
         setSiblings([...siblings, {
@@ -194,7 +194,7 @@ export default function ApplyPage() {
 
     const validateAllStudents = () => {
         if (!nameKo.trim() || !nameEn.trim() || !grade.trim() || !studentClass.trim() || !gender) {
-            toast({ title: t('error'), description: '학생 기본 정보(한글/영문 성명, 학년, 반, 성별)를 모두 채워주세요.', variant: "destructive" });
+            toast({ title: t('error'), description: t('p.parents.bus.apply.4'), variant: "destructive" });
             return false;
         }
         
@@ -202,7 +202,7 @@ export default function ApplyPage() {
             for (let i = 0; i < siblings.length; i++) {
                 const s = siblings[i];
                 if (!s.nameKo.trim() || !s.grade.trim() || !s.gender) {
-                    toast({ title: t('error'), description: `형제/자매 #${i + 1}의 필수 정보(성명, 학년, 성별)를 입력해주세요.`, variant: "destructive" });
+                    toast({ title: t('error'), description: t('p.parents.bus.apply.5', { v: i + 1 }), variant: "destructive" });
                     return false;
                 }
             }
@@ -274,7 +274,7 @@ export default function ApplyPage() {
         const effectiveAfternoonId = useCustomAfternoonDest ? null : (afternoonDestinationId || primaryDestinationId);
 
         if (!hasMorningSelection && !hasCustomMorning && !hasAfternoonSelection && !hasCustomAfternoon) {
-            toast({ title: t('error'), description: '거주 목적지(정류장)를 선택하거나 신규 목적지를 입력해주세요.', variant: "destructive" });
+            toast({ title: t('error'), description: t('p.parents.bus.apply.6'), variant: "destructive" });
             return;
         }
 
@@ -312,10 +312,10 @@ export default function ApplyPage() {
             }
 
             toast({ 
-                title: '스쿨버스 탑승 신청 완료! 🎉', 
+                title: t('p.parents.bus.apply.7'), 
                 description: hasSiblings 
-                    ? `[${nameKo}] 학생 및 형제/자매 (${siblings.length}명)의 탑승 신청이 접수되었습니다.` 
-                    : `[${nameKo}] 학생의 스쿨버스 탑승 신청이 성공적으로 접수되었습니다.` 
+                    ? t('p.parents.bus.apply.8', { nameKo, length: siblings.length }) 
+                    : t('p.parents.bus.apply.9', { nameKo }) 
             });
 
             setPrimaryDestinationId(null);
@@ -342,17 +342,17 @@ export default function ApplyPage() {
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" className="h-8 sm:h-9 text-xs sm:text-sm bg-white hover:bg-slate-50 text-slate-700 shadow-2xs font-bold rounded-xl" onClick={() => router.back()}>
                         <ArrowLeft className="h-3.5 w-3.5 sm:mr-1.5" />
-                        <span className="hidden sm:inline">뒤로가기</span>
+                        <span className="hidden sm:inline">{t('back')}</span>
                     </Button>
                     <Button variant="outline" size="sm" className="h-8 sm:h-9 text-xs sm:text-sm bg-white hover:bg-slate-50 text-slate-700 shadow-2xs font-bold rounded-xl" onClick={() => router.push('/parents')}>
                         <Home className="h-3.5 w-3.5 sm:mr-1.5" />
-                        <span className="hidden sm:inline">홈</span>
+                        <span className="hidden sm:inline">{t('nav.home')}</span>
                     </Button>
                 </div>
                 <div className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-xl border border-indigo-100 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    <span className="hidden sm:inline">학부모 스쿨버스 간소화 신청 포털</span>
-                    <span className="sm:hidden">스쿨버스 신청</span>
+                    <span className="hidden sm:inline">{t('p.parents.bus.apply.10')}</span>
+                    <span className="sm:hidden">{t('p.parents.bus.apply.11')}</span>
                 </div>
             </div>
 
@@ -366,18 +366,18 @@ export default function ApplyPage() {
                                 {t('apply.base_info.title')}
                             </CardTitle>
                             <span className="text-[11px] sm:text-xs bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-md whitespace-nowrap">
-                                자동 연결됨
+                                {t('p.parents.bus.apply.12')}
                             </span>
                         </div>
                         <CardDescription className="hidden sm:block text-xs text-slate-500 mt-1">
-                            학부모 계정에 등록된 자녀 기본 정보가 자동으로 채워졌습니다. 필요한 경우 자유롭게 수정하실 수 있습니다.
+                            {t('p.parents.bus.apply.13')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 sm:space-y-6 pt-4 sm:pt-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-indigo-50/40 p-4 rounded-xl border border-indigo-100/80">
                             <div className="space-y-1.5">
                                 <Label htmlFor="nameKo" className="text-xs font-bold text-slate-700">{t('student.name_ko', '성명(한글)')}</Label>
-                                <Input id="nameKo" placeholder="홍길동" required value={nameKo} onChange={e => setNameKo(e.target.value)} className="bg-white text-xs font-bold" />
+                                <Input id="nameKo" placeholder={t('c.profile_modal.18')} required value={nameKo} onChange={e => setNameKo(e.target.value)} className="bg-white text-xs font-bold" />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="nameEn" className="text-xs font-bold text-slate-700">{t('student.name_en', '성명(영문)')}</Label>
@@ -400,11 +400,11 @@ export default function ApplyPage() {
                                     <Label htmlFor="gender" className="text-xs font-bold text-slate-700">{t('student.gender', '성별')}</Label>
                                     <Select required value={gender} onValueChange={(v) => setGender(v as 'Male' | 'Female')}>
                                         <SelectTrigger id="gender" className="bg-white text-xs">
-                                            <SelectValue placeholder="선택" />
+                                            <SelectValue placeholder={t('c.document_form.159')} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="Male">남자</SelectItem>
-                                            <SelectItem value="Female">여자</SelectItem>
+                                            <SelectItem value="Male">{t('student.male')}</SelectItem>
+                                            <SelectItem value="Female">{t('student.female')}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -424,14 +424,14 @@ export default function ApplyPage() {
                                     className="w-4 h-4 text-indigo-600 rounded"
                                 />
                                 <Label htmlFor="has-siblings" className="text-xs sm:text-sm font-bold text-slate-900 cursor-pointer flex items-center gap-1.5 flex-wrap">
-                                    <span>형제/자매 함께 탑승 (형제할인)</span>
+                                    <span>{t('p.parents.bus.apply.14')}</span>
                                     <span className="text-[11px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-md hidden sm:inline">
-                                        💡 동시 탑승 할인
+                                        {t('p.parents.bus.apply.15')}
                                     </span>
                                 </Label>
                             </div>
                             <p className="hidden sm:block text-xs text-slate-500 pl-6">
-                                ※ 형제/자매이더라도 탑승하지 않는 자녀(도보/자전거/별도등교)가 있을 수 있으므로 <strong>실제 탑승하는 형제만 체크</strong>해주세요.
+                                {t('p.parents.bus.apply.16')}{' '} <strong>{t('p.parents.bus.apply.18')}</strong>{t('p.parents.bus.apply.17')}
                             </p>
 
                             {hasSiblings && (
@@ -441,7 +441,7 @@ export default function ApplyPage() {
                                         <div className="p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl space-y-2">
                                             <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
                                                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                                                <span>💡 등록된 형제/자매 자녀 감지 (클릭 시 자동 추가):</span>
+                                                <span>{t('p.parents.bus.apply.19')}</span>
                                             </div>
                                             <div className="flex flex-wrap gap-2">
                                                 {suggestedSiblings.map(student => (
@@ -452,7 +452,7 @@ export default function ApplyPage() {
                                                         className="bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-2xs"
                                                     >
                                                         <Plus className="w-3.5 h-3.5 text-indigo-600" />
-                                                        <span>{student.grade}학년 {student.class}반 {student.nameKo || student.name} ({student.gender === 'Male' ? '남' : '여'})</span>
+                                                        <span>{t('p.parents.bus.apply.20', { grade: student.grade, class: student.class, v: student.nameKo || student.name })}{student.gender === 'Male' ? t('p.parents.bus.apply.21') : t('p.parents.bus.apply.22')})</span>
                                                     </button>
                                                 ))}
                                             </div>
@@ -464,7 +464,7 @@ export default function ApplyPage() {
                                         <div className="flex items-center justify-between">
                                             <Label className="text-xs font-bold text-slate-700 flex items-center gap-1">
                                                 <Search className="w-3.5 h-3.5 text-slate-500" />
-                                                <span>등록 학생 검색하여 형제 추가</span>
+                                                <span>{t('p.parents.bus.apply.23')}</span>
                                             </Label>
                                             <button
                                                 type="button"
@@ -472,12 +472,12 @@ export default function ApplyPage() {
                                                 className="text-xs text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
                                             >
                                                 <Plus className="w-3.5 h-3.5" />
-                                                <span>중/고등학생 등 직접 입력</span>
+                                                <span>{t('p.parents.bus.apply.24')}</span>
                                             </button>
                                         </div>
                                         <div className="relative">
                                             <Input
-                                                placeholder="학생 성명(한글 또는 영문) 검색..."
+                                                placeholder={t('p.parents.bus.apply.25')}
                                                 value={siblingSearchQuery}
                                                 onChange={e => setSiblingSearchQuery(e.target.value)}
                                                 className="bg-white text-xs pr-8"
@@ -502,8 +502,8 @@ export default function ApplyPage() {
                                                         }}
                                                         className="p-2 hover:bg-indigo-50 rounded-lg cursor-pointer flex justify-between items-center text-xs"
                                                     >
-                                                        <span className="font-bold text-slate-800">{st.grade}학년 {st.class}반 {st.nameKo || st.name}</span>
-                                                        <span className="text-indigo-600 font-semibold text-[11px]">+ 추가</span>
+                                                        <span className="font-bold text-slate-800">{t('p.parents.bus.apply.26', { grade: st.grade, class: st.class, v: st.nameKo || st.name })}</span>
+                                                        <span className="text-indigo-600 font-semibold text-[11px]">{t('p.parents.bus.apply.27')}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -525,36 +525,36 @@ export default function ApplyPage() {
                                                     </Button>
                                                     <div className="flex items-center gap-2">
                                                         <Users className="h-4 w-4 text-indigo-600" />
-                                                        <span className="text-xs font-bold text-indigo-900">함께 탑승하는 형제/자매 #{index + 1}</span>
+                                                        <span className="text-xs font-bold text-indigo-900">{t('p.parents.bus.apply.28', { v: index + 1 })}</span>
                                                     </div>
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                         <div className="space-y-1">
-                                                            <Label className="text-[11px] font-bold text-slate-600">성명(한글)</Label>
+                                                            <Label className="text-[11px] font-bold text-slate-600">{t('p.parents.bus.apply.29')}</Label>
                                                             <Input value={sib.nameKo} onChange={e => updateSibling(index, 'nameKo', e.target.value)} placeholder="홍길순" className="text-xs h-9" />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <Label className="text-[11px] font-bold text-slate-600">성명(영문)</Label>
+                                                            <Label className="text-[11px] font-bold text-slate-600">{t('p.parents.bus.apply.31')}</Label>
                                                             <Input value={sib.nameEn} onChange={e => updateSibling(index, 'nameEn', e.target.value)} placeholder="Hong Gilsoon" className="text-xs h-9" />
                                                         </div>
                                                     </div>
                                                     <div className="grid grid-cols-3 gap-2">
                                                         <div className="space-y-1">
-                                                            <Label className="text-[11px] font-bold text-slate-600">학년</Label>
+                                                            <Label className="text-[11px] font-bold text-slate-600">{t('student.grade')}</Label>
                                                             <Input value={sib.grade} onChange={e => updateSibling(index, 'grade', e.target.value)} placeholder="3" className="text-xs h-9 text-center font-bold" />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <Label className="text-[11px] font-bold text-slate-600">반</Label>
+                                                            <Label className="text-[11px] font-bold text-slate-600">{t('student.class')}</Label>
                                                             <Input value={sib.studentClass} onChange={e => updateSibling(index, 'studentClass', e.target.value)} placeholder="2" className="text-xs h-9 text-center font-bold" />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <Label className="text-[11px] font-bold text-slate-600">성별</Label>
+                                                            <Label className="text-[11px] font-bold text-slate-600">{t('student.gender')}</Label>
                                                             <Select value={sib.gender} onValueChange={(v) => updateSibling(index, 'gender', v)}>
                                                                 <SelectTrigger className="text-xs h-9">
                                                                     <SelectValue />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
-                                                                    <SelectItem value="Male">남자</SelectItem>
-                                                                    <SelectItem value="Female">여자</SelectItem>
+                                                                    <SelectItem value="Male">{t('student.male')}</SelectItem>
+                                                                    <SelectItem value="Female">{t('student.female')}</SelectItem>
                                                                 </SelectContent>
                                                             </Select>
                                                         </div>
@@ -564,7 +564,7 @@ export default function ApplyPage() {
                                         </div>
                                     ) : (
                                         <p className="text-xs text-slate-400 italic text-center p-3 bg-white rounded-xl border border-dashed border-slate-200">
-                                            추가된 함께 탑승할 형제/자매가 없습니다. 위의 추천 버튼이나 검색을 이용해 등록하세요.
+                                            {t('p.parents.bus.apply.32')}
                                         </p>
                                     )}
                                 </div>
@@ -578,23 +578,23 @@ export default function ApplyPage() {
                     <CardHeader className="bg-slate-50/70 border-b border-slate-100 py-3 sm:pb-4">
                         <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900">
                             <MapPin className="text-indigo-600 w-4 h-4 sm:w-5 sm:h-5" />
-                            📍 정류장 선택
+                            {t('p.parents.bus.apply.33')}
                         </CardTitle>
                         <CardDescription className="hidden sm:block text-xs text-slate-500 mt-1">
-                            세부 동/호수를 입력할 필요 없이 <strong>버스 관리자가 등록한 목적지 정류장</strong>을 선택해주시면 주소 및 등/하교 정류장이 통합 설정됩니다.
+                            {t('p.parents.bus.apply.34')}{' '} <strong>{t('p.parents.bus.apply.36')}</strong>{t('p.parents.bus.apply.35')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 sm:space-y-5 pt-4 sm:pt-6">
                         {/* 대표 정류장 선택 */}
                         <div className="space-y-2 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
                             <Label className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
-                                <span>1. 거주 아파트 / 스쿨버스 정류장 (관리자 등록 공식 정류장)</span>
+                                <span>{t('p.parents.bus.apply.37')}</span>
                             </Label>
                             <Combobox 
                                 options={destinationOptions}
                                 value={primaryDestinationId}
                                 onSelect={handleSelectPrimaryDestination}
-                                placeholder="정류장 및 목적지 선택 (예: 푸미흥 1차 아파트, 스카이 가든 3차...)"
+                                placeholder={t('p.parents.bus.apply.38')}
                                 disabled={useCustomMorningDest}
                             />
                         </div>
@@ -607,21 +607,21 @@ export default function ApplyPage() {
                                 onCheckedChange={(checked) => setUseCustomMorningDest(checked as boolean)} 
                             />
                             <label htmlFor="useCustomMorningDest" className="text-xs font-semibold text-slate-700 cursor-pointer">
-                                ➕ 정류지 목록에 거주지가 없는 경우 직접 신규 목적지 입력/신청
+                                {t('p.parents.bus.apply.39')}
                             </label>
                         </div>
                         {useCustomMorningDest && (
                             <div className="space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 animate-in fade-in duration-300">
-                                <Label htmlFor="customMorningDestName" className="text-xs font-bold text-slate-800">신규 신청할 목적지/정류장 명칭</Label>
+                                <Label htmlFor="customMorningDestName" className="text-xs font-bold text-slate-800">{t('p.parents.bus.apply.40')}</Label>
                                 <Input 
                                     id="customMorningDestName" 
                                     value={customMorningDestName} 
                                     onChange={e => setCustomMorningDestName(e.target.value)} 
-                                    placeholder="예: 7군 신규 아파트 2차 정문 앞" 
+                                    placeholder={t('p.parents.bus.apply.41')} 
                                     className="bg-white text-xs"
                                 />
                                 <p className="text-[11px] text-slate-500">
-                                    입력하신 신규 목적지는 버스 관리자 승인 후 공식 노선 정류장으로 등록됩니다.
+                                    {t('p.parents.bus.apply.42')}
                                 </p>
                             </div>
                         )}
@@ -639,18 +639,18 @@ export default function ApplyPage() {
                                 }} 
                             />
                             <label htmlFor="hasDifferentReturnDest" className="text-xs font-semibold text-slate-700 cursor-pointer">
-                                🔄 하교 목적지(정류장)가 등교와 다릅니다
+                                {t('p.parents.bus.apply.43')}
                             </label>
                         </div>
 
                         {hasDifferentReturnDest && (
                             <div className="space-y-2 bg-amber-50/60 p-4 rounded-xl border border-amber-200 animate-in fade-in duration-300">
-                                <Label htmlFor="afternoonDestinationId" className="text-xs font-bold text-amber-900">하교 전용 정류장 선택</Label>
+                                <Label htmlFor="afternoonDestinationId" className="text-xs font-bold text-amber-900">{t('p.parents.bus.apply.44')}</Label>
                                 <Combobox 
                                     options={destinationOptions}
                                     value={afternoonDestinationId}
                                     onSelect={setAfternoonDestinationId}
-                                    placeholder="하교 목적지 선택..."
+                                    placeholder={t('p.parents.bus.apply.45')}
                                     disabled={useCustomAfternoonDest}
                                 />
                             </div>
@@ -660,8 +660,8 @@ export default function ApplyPage() {
                             onClick={handleMainSubmit} 
                             className="w-full mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm cursor-pointer"
                         >
-                            🚀 <span className="hidden sm:inline">{hasSiblings ? `스쿨버스 탑승 신청서 제출 (${siblings.length + 1}명 자녀 동시 신청)` : '스쿨버스 탑승 신청서 제출'}</span>
-                            <span className="sm:hidden">{hasSiblings ? `신청 (${siblings.length + 1}명)` : '신청서 제출'}</span>
+                            🚀 <span className="hidden sm:inline">{hasSiblings ? t('p.parents.bus.apply.46', { v: siblings.length + 1 }) : t('p.parents.bus.apply.47')}</span>
+                            <span className="sm:hidden">{hasSiblings ? t('p.parents.bus.apply.48', { v: siblings.length + 1 }) : t('nav.apply')}</span>
                         </Button>
                     </CardContent>
                 </Card>

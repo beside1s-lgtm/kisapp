@@ -18,8 +18,10 @@ import { BatchDocumentPrintModal } from "@/components/batch-document-print-modal
 import { MainLayout } from "@/components/layout/main-layout";
 import { useToast } from "@/hooks/use-toast";
 import { getGoogleDriveConfig } from "@/lib/services/settingsService";
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function FieldTripRegistryPage() {
+  const { t } = useTranslation();
     const router = useRouter();
     const { user, profile } = useAuth();
     const { toast } = useToast();
@@ -198,7 +200,7 @@ export default function FieldTripRegistryPage() {
     const handleSyncToDrive = () => {
         const targetDocs = selectedDocIds.length > 0 ? selectedDocs : filteredDocs.filter(checkReportSubmitted);
         if (targetDocs.length === 0) {
-            toast({ title: '저장할 완비 문서가 없습니다 (신청서+보고서 완비 문서만 저장 가능).' });
+            toast({ title: t('p.field_trip_registry.1') });
             return;
         }
 
@@ -236,7 +238,7 @@ export default function FieldTripRegistryPage() {
 
     if (loading) {
         return (
-            <MainLayout title="체험학습 문서함" contentClassName="p-0 flex items-center justify-center">
+            <MainLayout title={t('ui.feature.field-trip-registry')} contentClassName="p-0 flex items-center justify-center">
                 <div className="flex h-full w-full items-center justify-center p-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
@@ -245,21 +247,21 @@ export default function FieldTripRegistryPage() {
     }
 
     return (
-        <MainLayout title="체험학습 문서함" contentClassName="p-4 md:p-8 space-y-6 overflow-y-auto overscroll-contain">
+        <MainLayout title={t('ui.feature.field-trip-registry')} contentClassName="p-4 md:p-8 space-y-6 overflow-y-auto overscroll-contain">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
                 <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
                         <h1 className="font-headline text-2xl sm:text-3xl font-bold flex items-center gap-2.5 text-slate-900">
                             <FileText className="h-6 w-6 text-primary" />
-                            체험학습 문서함
+                            {t('ui.feature.field-trip-registry')}
                         </h1>
                         {homeroomInfo && !isLeadershipOrAdmin && (
                             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs font-semibold py-1 px-2.5">
-                                {homeroomInfo.grade}학년 {homeroomInfo.classNum}반 담임 자동 조회
+                                {t('p.field_trip_registry.2', { grade: homeroomInfo.grade, classNum: homeroomInfo.classNum })}
                             </Badge>
                         )}
                     </div>
-                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">결재가 완료된 학부모 출결 문서(체험학습 신청/보고서) 기록입니다.</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">{t('p.field_trip_registry.3')}</p>
                 </div>
             </div>
 
@@ -268,15 +270,15 @@ export default function FieldTripRegistryPage() {
                 <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {/* 연도 필터 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학년도</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('p.field_trip_registry.4')}</label>
                         <Select value={selectedYear} onValueChange={setSelectedYear}>
                             <SelectTrigger className="bg-background">
-                                <SelectValue placeholder="연도 선택" />
+                                <SelectValue placeholder={t('p.field_trip_registry.5')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체 학년도</SelectItem>
+                                <SelectItem value="전체">{t('p.field_trip_registry.6')}</SelectItem>
                                 {availableYears.map(year => (
-                                    <SelectItem key={year} value={year}>{year}학년도</SelectItem>
+                                    <SelectItem key={year} value={year}>{t('p.field_trip_registry.7', { year })}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -284,15 +286,15 @@ export default function FieldTripRegistryPage() {
 
                     {/* 학년 필터 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학년</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('student.grade')}</label>
                         <Select value={selectedGrade} onValueChange={setSelectedGrade}>
                             <SelectTrigger className="bg-background">
-                                <SelectValue placeholder="학년 선택" />
+                                <SelectValue placeholder={t('p.field_trip_registry.8')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체 학년</SelectItem>
+                                <SelectItem value="전체">{t('p.field_trip_registry.9')}</SelectItem>
                                 {[1, 2, 3, 4, 5, 6].map(g => (
-                                    <SelectItem key={g} value={g.toString()}>{g}학년</SelectItem>
+                                    <SelectItem key={g} value={g.toString()}>{t('p.field_trip_registry.10', { g })}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -300,11 +302,11 @@ export default function FieldTripRegistryPage() {
 
                     {/* 학생명 검색 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학생명 검색</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('p.field_trip_registry.11')}</label>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
-                                placeholder="학생 이름 입력"
+                                placeholder={t('p.field_trip_registry.12')}
                                 className="pl-9 bg-background"
                                 value={studentNameQuery}
                                 onChange={(e) => setStudentNameQuery(e.target.value)}
@@ -322,7 +324,7 @@ export default function FieldTripRegistryPage() {
                         disabled={selectedYear === '전체' && selectedGrade === '전체' && !studentNameQuery}
                     >
                         <X className="h-4 w-4" />
-                        필터 초기화
+                        {t('p.field_trip_registry.13')}
                     </Button>
                 </div>
             </div>
@@ -342,15 +344,15 @@ export default function FieldTripRegistryPage() {
                             htmlFor="select-all-field-trip"
                             className="text-xs font-bold text-slate-700 cursor-pointer select-none"
                         >
-                            전체 선택
+                            {t('select_all')}
                         </label>
                     </div>
                     <span className="text-xs text-slate-400">|</span>
                     <span className="text-xs text-slate-600">
-                        출력 완비 <b className="text-emerald-700">{printableDocs.length}</b>건 중 <b className="text-primary">{selectedDocIds.length}</b>건 선택됨
+                        {t('p.field_trip_registry.14')}{' '} <b className="text-emerald-700">{printableDocs.length}</b>{t('p.field_trip_registry.15')}{' '} <b className="text-primary">{selectedDocIds.length}</b>{t('p.field_trip_registry.16')}
                         {filteredDocs.length > printableDocs.length && (
                             <span className="text-amber-700 font-medium ml-1.5">
-                                (보고서 대기 {filteredDocs.length - printableDocs.length}건 제외)
+                                {t('p.field_trip_registry.17', { v: filteredDocs.length - printableDocs.length })}
                             </span>
                         )}
                     </span>
@@ -360,7 +362,7 @@ export default function FieldTripRegistryPage() {
                             onClick={() => setSelectedDocIds([])}
                             className="text-[11px] text-slate-500 hover:text-slate-800 underline ml-1 cursor-pointer"
                         >
-                            선택 해제
+                            {t('p.field_trip_registry.18')}
                         </button>
                     )}
                 </div>
@@ -372,10 +374,10 @@ export default function FieldTripRegistryPage() {
                         disabled={filteredDocs.length === 0}
                         variant="outline"
                         className="h-8 px-3.5 text-xs font-bold text-emerald-800 border-emerald-300 bg-white hover:bg-emerald-50 flex items-center gap-1.5 shadow-2xs shrink-0"
-                        title="화면의 체험학습 인쇄 서식 그대로 Google Drive 04_체험학습신청서(완료) 폴더에 PDF로 저장합니다"
+                        title={t('p.field_trip_registry.19')}
                     >
                         <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>드라이브 일괄 저장 ({selectedDocIds.length > 0 ? `선택 ${selectedDocIds.length}건` : `전체 ${filteredDocs.filter(checkReportSubmitted).length}건`})</span>
+                        <span>{t('p.field_trip_registry.20')}{selectedDocIds.length > 0 ? t('p.field_trip_registry.21', { length: selectedDocIds.length }) : t('p.field_trip_registry.22', { length: filteredDocs.filter(checkReportSubmitted).length })})</span>
                     </Button>
                     <Button
                         type="button"
@@ -387,7 +389,7 @@ export default function FieldTripRegistryPage() {
                         className="h-8 px-3.5 text-xs font-bold bg-primary hover:bg-primary/90 text-white flex items-center gap-1.5 shadow-2xs shrink-0"
                     >
                         <Printer className="w-3.5 h-3.5" />
-                        <span>선택 문서 일괄 인쇄 ({selectedDocIds.length}건 - 신청서+보고서 쌍)</span>
+                        <span>{t('p.field_trip_registry.23', { length: selectedDocIds.length })}</span>
                     </Button>
                 </div>
             </div>
@@ -398,16 +400,16 @@ export default function FieldTripRegistryPage() {
                 selectedDocIds={selectedDocIds}
                 onSelectDoc={handleSelectDoc}
                 isDocSelectable={checkReportSubmitted}
-                nonSelectableReason={() => '결과보고서가 아직 제출되지 않아 출력이 불가합니다 (신청서+보고서 완비 시 출력 가능)'}
+                nonSelectableReason={() => t('p.field_trip_registry.24')}
                 customBadges={(doc) => checkReportSubmitted(doc) ? (
                     <Badge className="bg-emerald-50 text-emerald-800 border-emerald-300 gap-1 text-[11px]">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        신청서+보고서 완비 (출력 가능)
+                        {t('p.field_trip_registry.25')}
                     </Badge>
                 ) : (
                     <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 gap-1 text-[11px]">
                         <Clock className="w-3 h-3 text-amber-600" />
-                        결과보고서 대기 (출력 불가)
+                        {t('p.field_trip_registry.26')}
                     </Badge>
                 )}
                 onPrintSingleDoc={(doc) => {
@@ -425,7 +427,7 @@ export default function FieldTripRegistryPage() {
                     setAutoStartDriveSave(false);
                 }}
                 documents={selectedDocs}
-                title="체험학습 신청서 및 결과보고서 일괄 인쇄 및 Google Drive 저장"
+                title={t('p.field_trip_registry.27')}
                 autoStartDriveSave={autoStartDriveSave}
             />
         </MainLayout>

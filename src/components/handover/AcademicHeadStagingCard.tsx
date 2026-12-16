@@ -21,6 +21,7 @@ import {
   Square,
   ClipboardCheck,
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface AcademicHeadStagingCardProps {
   queueDocs: HandoverDocument[];
@@ -41,6 +42,7 @@ export function AcademicHeadStagingCard({
   onOpenRevision,
   onForwarded,
 }: AcademicHeadStagingCardProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isForwarding, setIsForwarding] = useState(false);
@@ -75,15 +77,15 @@ export function AcademicHeadStagingCard({
 
   const handleForward = async (docIds: string[]) => {
     if (docIds.length === 0) {
-      toast({ variant: 'destructive', description: '교감 결재로 상신할 인수인계서를 선택하세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.AcademicHeadStagingCard.1') });
       return;
     }
 
     const isAll = docIds.length === forwardableDocs.length;
     const confirmed = window.confirm(
       isAll
-        ? `대기 중인 전체 ${docIds.length}건의 인수인계서를 교무부장 확인 완료 처리하여 교감 최종 결재로 일괄 상신하시겠습니까?`
-        : `선택한 ${docIds.length}건의 인수인계서를 교무부장 확인 완료 처리하여 교감 최종 결재로 상신하시겠습니까?`
+        ? t('c.handover.AcademicHeadStagingCard.2', { length: docIds.length })
+        : t('c.handover.AcademicHeadStagingCard.3', { length: docIds.length })
     );
     if (!confirmed) return;
 
@@ -91,11 +93,11 @@ export function AcademicHeadStagingCard({
     try {
       const res = await confirmAndForwardHandoversToVicePrincipal(docIds, currentUserProfile);
       toast({
-        title: '교감 최종 결재 상신 완료',
+        title: t('c.handover.AcademicHeadStagingCard.4'),
         description:
-          `${res.forwardedCount}건의 인수인계서가 교감 최종 결재 대기 목록으로 일괄 이동되었습니다.` +
+          t('c.handover.AcademicHeadStagingCard.5', { forwardedCount: res.forwardedCount }) +
           (res.skippedIds.length > 0
-            ? ` (인수자 서명 전이거나 상태가 바뀐 ${res.skippedIds.length}건은 제외)`
+            ? t('c.handover.AcademicHeadStagingCard.6', { length: res.skippedIds.length })
             : ''),
       });
       setSelectedIds([]);
@@ -103,8 +105,8 @@ export function AcademicHeadStagingCard({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '상신 실패',
-        description: err?.message || '교감 최종 결재 상신 중 오류가 발생했습니다.',
+        title: t('p.teacher.duty.57'),
+        description: err?.message || t('c.handover.AcademicHeadStagingCard.7'),
       });
     } finally {
       setIsForwarding(false);
@@ -120,19 +122,19 @@ export function AcademicHeadStagingCard({
         <div className="space-y-0.5 min-w-0 flex-1">
           <CardTitle className="text-xs sm:text-sm font-black text-sky-950 flex flex-wrap items-center gap-1.5 sm:gap-2">
             <ClipboardCheck className="w-4 h-4 text-sky-700 shrink-0" />
-            <span>교무부장 확인 대기 및 일괄 교감 결재 상신 ({queueDocs.length}건)</span>
+            <span>{t('c.handover.AcademicHeadStagingCard.8', { length: queueDocs.length })}</span>
             {forwardedToVpCount > 0 && (
               <Badge
                 variant="outline"
                 className="bg-[#CEA320]/10 text-[#8d6917] border-[#CEA320]/40 text-[10px] font-bold"
               >
-                교감 결재 대기 {forwardedToVpCount}건
+                {t('c.handover.AcademicHeadStagingCard.9', { forwardedToVpCount })}
               </Badge>
             )}
           </CardTitle>
           <p className="text-[11px] text-sky-800 leading-relaxed">
-            인수자 서명이 끝난 인수인계서(인수자 미정 포함)를 확인 후 한 번에 교감 최종 결재로 상신하세요.
-            {awaitingSuccessorCount > 0 && ` 인수자 서명 대기 ${awaitingSuccessorCount}건은 서명 후 상신할 수 있습니다.`}
+            {t('c.handover.AcademicHeadStagingCard.10')}
+            {awaitingSuccessorCount > 0 && t('c.handover.AcademicHeadStagingCard.11', { awaitingSuccessorCount })}
           </p>
         </div>
 
@@ -150,7 +152,7 @@ export function AcademicHeadStagingCard({
             ) : (
               <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             )}
-            <span>{allSelected ? '선택 해제' : `전체 선택 (${forwardableDocs.length})`}</span>
+            <span>{allSelected ? t('deselect') : t('c.handover.AcademicHeadStagingCard.12', { length: forwardableDocs.length })}</span>
           </Button>
 
           <Button
@@ -160,8 +162,8 @@ export function AcademicHeadStagingCard({
             disabled={targetForwardIds.length === 0 || isForwarding}
             title={
               selectedIds.length > 0
-                ? `선택한 ${selectedIds.length}건 확인 완료 및 교감 결재 상신`
-                : `전체 ${forwardableDocs.length}건 확인 완료 및 일괄 교감 결재 상신`
+                ? t('c.handover.AcademicHeadStagingCard.13', { length: selectedIds.length })
+                : t('c.handover.AcademicHeadStagingCard.14', { length: forwardableDocs.length })
             }
             className="h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 sm:gap-1.5 shadow-xs whitespace-nowrap shrink-0 flex items-center"
           >
@@ -170,7 +172,7 @@ export function AcademicHeadStagingCard({
             ) : (
               <Send className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>확인 완료/상신{forwardableDocs.length > 0 ? ` (${targetCount}건)` : ''}</span>
+            <span>{t('c.handover.AcademicHeadStagingCard.15')}{forwardableDocs.length > 0 ? t('c.handover.AcademicHeadStagingCard.16', { targetCount }) : ''}</span>
           </Button>
         </div>
       </CardHeader>
@@ -178,7 +180,7 @@ export function AcademicHeadStagingCard({
       <CardContent className="p-0">
         {queueDocs.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-500">
-            현재 교무부장 확인 대기 중인 신규 제출 인수인계서가 없습니다.
+            {t('c.handover.AcademicHeadStagingCard.17')}
           </div>
         ) : (
           <div className="divide-y divide-slate-100 max-h-[280px] overflow-y-auto">
@@ -197,9 +199,9 @@ export function AcademicHeadStagingCard({
                       type="button"
                       onClick={() => toggleSelect(doc.id)}
                       disabled={awaitingSuccessor}
-                      title={awaitingSuccessor ? '인수자 서명 후 상신할 수 있습니다.' : undefined}
+                      title={awaitingSuccessor ? t('c.handover.AcademicHeadStagingCard.18') : undefined}
                       className="mt-0.5 sm:mt-0 text-sky-700 hover:text-sky-900 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                      aria-label={`${doc.primaryDuty} 선택`}
+                      aria-label={t('c.handover.AcademicHeadStagingCard.19', { primaryDuty: doc.primaryDuty })}
                     >
                       {checked ? (
                         <CheckSquare className="w-4 h-4 text-sky-700" />
@@ -213,23 +215,23 @@ export function AcademicHeadStagingCard({
                         <span className="font-bold text-xs text-slate-900 truncate">{doc.primaryDuty}</span>
                         {awaitingSuccessor ? (
                           <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 text-[10px] font-bold">
-                            인수자 서명 대기
+                            {t('c.handover.AcademicHeadStagingCard.20')}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-300 text-[10px] font-bold">
-                            {doc.targetSuccessorEmail ? '인수자 서명 완료 · 교무부장 확인 대기' : '교무부장 확인 대기 (인수자 미정)'}
+                            {doc.targetSuccessorEmail ? t('c.handover.AcademicHeadStagingCard.21') : t('c.handover.AcademicHeadStagingCard.22')}
                           </Badge>
                         )}
                         <span className="text-[11px] text-slate-500">
-                          항목 {(doc.items || []).length}건
+                          {t('c.handover.AcademicHeadStagingCard.23', { length: (doc.items || []).length })}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
                         <span>
-                          제출자: <b className="text-slate-700">{doc.authorName}</b> ({doc.authorDepartment || '부서 미지정'})
+                          {t('c.handover.AcademicHeadStagingCard.24')}{' '} <b className="text-slate-700">{doc.authorName}</b> ({doc.authorDepartment || t('c.handover.AcademicHeadStagingCard.25')})
                         </span>
-                        {doc.submittedAt && <span>제출일: {doc.submittedAt.slice(0, 10)}</span>}
-                        {doc.targetSuccessorName && <span>인수 예정: {doc.targetSuccessorName}</span>}
+                        {doc.submittedAt && <span>{t('c.handover.AcademicHeadStagingCard.26', { v: doc.submittedAt.slice(0, 10) })}</span>}
+                        {doc.targetSuccessorName && <span>{t('c.handover.AcademicHeadStagingCard.27', { targetSuccessorName: doc.targetSuccessorName })}</span>}
                       </div>
                     </div>
                   </div>
@@ -243,7 +245,7 @@ export function AcademicHeadStagingCard({
                       className="h-7 text-[11px] font-bold text-[#0E6EB8] hover:bg-blue-50 px-2 gap-1"
                     >
                       <ExternalLink className="w-3 h-3" />
-                      <span>열람</span>
+                      <span>{t('c.teacher.homeroom.GradeMaterialsTab.35')}</span>
                     </Button>
                     <Button
                       type="button"
@@ -254,7 +256,7 @@ export function AcademicHeadStagingCard({
                       className="h-7 text-[11px] font-bold text-orange-700 border-orange-200 hover:bg-orange-50 px-2 gap-1"
                     >
                       <MessageSquareWarning className="w-3 h-3" />
-                      <span>수정 요청</span>
+                      <span>{t('c.handover.AcademicHeadStagingCard.28')}</span>
                     </Button>
                     <Button
                       type="button"
@@ -265,7 +267,7 @@ export function AcademicHeadStagingCard({
                       className="h-7 text-[11px] font-bold text-rose-600 border-rose-200 hover:bg-rose-50 px-2 gap-1"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>반려</span>
+                      <span>{t('teacher_afterschool.docs_status_rejected')}</span>
                     </Button>
                   </div>
                 </div>

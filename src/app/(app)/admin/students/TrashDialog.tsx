@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import type { DeletedMasterStudent } from '@/lib/services/masterStudentService';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "학생 계정 휴지통 (삭제 내역 및 복구)" 모달.
@@ -24,6 +25,7 @@ export interface TrashDialogProps {
 }
 
 export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, onPurge }: TrashDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl w-[95vw] max-h-[85vh] flex flex-col p-0 rounded-2xl overflow-hidden">
@@ -31,16 +33,15 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
           <div className="flex items-center justify-between">
             <DialogTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
               <RotateCcw className="h-4 w-4 text-indigo-600" />
-              <span>학생 계정 휴지통 (삭제 내역 및 복구)</span>
+              <span>{t('p.admin.students.TrashDialog.1')}</span>
               <Badge variant="outline" className="text-xs bg-white text-slate-700 font-bold ml-1">
-                총 {deletedStudents.length}명
+                {t('c.document_form.MobileCirculationDialog.2', { length: deletedStudents.length })}
               </Badge>
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-slate-500 pt-1 leading-relaxed">
-            실수로 삭제된 학생 계정을 1클릭으로 즉시 복구할 수 있습니다.
-            <strong className="text-indigo-700 ml-1">스쿨버스 배정 및 방과후 수강 이력은 안전하게 영구 보존</strong>되어 있으므로,
-            복구 시 기존 노선 및 강좌 데이터와 즉시 다시 100% 자동 재연결됩니다.
+            {t('p.admin.students.TrashDialog.2')}
+            <strong className="text-indigo-700 ml-1">{t('p.admin.students.TrashDialog.4')}</strong>{t('p.admin.students.TrashDialog.3')}
           </DialogDescription>
         </DialogHeader>
 
@@ -49,11 +50,11 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
             <Table>
               <TableHeader className="bg-slate-50">
                 <TableRow className="text-xs">
-                  <TableHead className="whitespace-nowrap">삭제 일시</TableHead>
-                  <TableHead className="whitespace-nowrap">학년/반/번호</TableHead>
-                  <TableHead className="whitespace-nowrap">이름</TableHead>
-                  <TableHead className="whitespace-nowrap">학생 계정</TableHead>
-                  <TableHead className="whitespace-nowrap text-right">작업 (복구 / 전학 완전삭제)</TableHead>
+                  <TableHead className="whitespace-nowrap">{t('p.admin.students.TrashDialog.5')}</TableHead>
+                  <TableHead className="whitespace-nowrap">{t('c.afterschool.teacher.WaitingManagement.18')}</TableHead>
+                  <TableHead className="whitespace-nowrap">{t('student.name')}</TableHead>
+                  <TableHead className="whitespace-nowrap">{t('p.admin.students.TrashDialog.6')}</TableHead>
+                  <TableHead className="whitespace-nowrap text-right">{t('p.admin.students.TrashDialog.7')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -66,7 +67,7 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
                       }) : '-'}
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-medium text-slate-700">
-                      {ds.grade}학년 {ds.classNum}반 {ds.studentNum ? `${ds.studentNum}번` : ''}
+                      {t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: ds.grade, classNum: ds.classNum })}{' '} {ds.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: ds.studentNum }) : ''}
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-bold text-slate-900">
                       {ds.name}
@@ -82,16 +83,16 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
                           onClick={() => onRestore(ds.studentId || ds.studentEmail, ds.name)}
                           className="h-7 text-xs px-2.5 font-bold border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-800 shadow-2xs"
                         >
-                          <RotateCcw className="w-3 h-3 mr-1" /> 복구
+                          <RotateCcw className="w-3 h-3 mr-1" /> {' '}{t('c.afterschool.teacher.AdminPanel.185')}
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => onPurge(ds, ds.name)}
                           className="h-7 text-xs px-2 text-rose-600 hover:bg-rose-50 border-rose-200 font-bold"
-                          title="전학/자퇴: 스쿨버스 좌석 반환, 방과후 취소, 모든 데이터 영구 파기"
+                          title={t('p.admin.students.TrashDialog.8')}
                         >
-                          <Trash2 className="w-3 h-3 mr-1" /> 전학 완전삭제
+                          <Trash2 className="w-3 h-3 mr-1" /> {' '}{t('p.admin.students.EditStudentDialog.12')}
                         </Button>
                       </div>
                     </TableCell>
@@ -104,15 +105,15 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
               <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
                 <Trash2 className="w-5 h-5" />
               </div>
-              <p className="text-xs font-semibold text-slate-600">휴지통이 비어 있습니다.</p>
-              <p className="text-[11px] text-slate-400">삭제된 학생 계정이 없습니다.</p>
+              <p className="text-xs font-semibold text-slate-600">{t('p.admin.students.TrashDialog.9')}</p>
+              <p className="text-[11px] text-slate-400">{t('p.admin.students.TrashDialog.10')}</p>
             </div>
           )}
         </div>
 
         <DialogFooter className="px-6 py-3 border-t border-slate-200 bg-slate-50/50 shrink-0 flex items-center justify-between sm:justify-between">
           <span className="text-[11px] text-slate-500">
-            💡 복구 시 학생 계정, 프로필, 스쿨버스 노선, 방과후 정보가 원상태로 복원됩니다.
+            {t('p.admin.students.TrashDialog.11')}
           </span>
           <Button
             variant="outline"
@@ -120,7 +121,7 @@ export function TrashDialog({ open, onOpenChange, deletedStudents, onRestore, on
             onClick={() => onOpenChange(false)}
             className="h-8 text-xs font-bold px-4"
           >
-            닫기
+            {t('close')}
           </Button>
         </DialogFooter>
       </DialogContent>

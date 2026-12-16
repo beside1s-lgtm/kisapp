@@ -107,7 +107,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
 
     const handleUpdateBus = async () => {
         if (!editingBus || !editBusName || !editBusType) {
-            toast({ title: t('error'), description: "버스 이름과 타입을 모두 입력해주세요.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.bus_registration.add.validation_error'), variant: 'destructive' });
             return;
         }
         const capacityMap = { '16-seater': 16, '29-seater': 29, '45-seater': 45 } as const;
@@ -119,9 +119,9 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
         try {
             await updateBus(editingBus.id, updateData);
             setEditingBus(null);
-            toast({ title: t('success'), description: "버스 정보가 수정되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.bus_registration_tab.11') });
         } catch (error) {
-            toast({ title: t('error'), description: "버스 수정 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.bus_registration_tab.12'), variant: 'destructive' });
         }
     };
     
@@ -142,7 +142,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
             toast({ title: t('success'), description: `"${bus.name}" 버스 상태가 ${newIsActive ? '활성' : '비활성'}으로 변경되었습니다.` });
         } catch (error) {
             console.error("Error updating bus status:", error);
-            toast({ title: t('error'), description: "버스 상태 변경 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.bus_registration_tab.13'), variant: 'destructive' });
         }
     };
 
@@ -161,7 +161,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
             XLSX.writeFile(wb, "bus_template.xlsx");
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -214,7 +214,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
 
     const handleDownloadBusList = () => {
         if (buses.length === 0) {
-            toast({ title: t('notice'), description: "다운로드할 버스 데이터가 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.bus_registration_tab.15') });
             return;
         }
         
@@ -235,7 +235,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
             XLSX.writeFile(wb, "KIS_Bus_Metadata_List.xlsx");
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -247,7 +247,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
             </CardHeader>
             <CardContent>
                 <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-2 mb-4 flex-wrap">
-                    <Button variant="outline" onClick={handleDownloadBusList}><Download className="mr-2 h-4 w-4" /> 목록 다운로드</Button>
+                    <Button variant="outline" onClick={handleDownloadBusList}><Download className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.bus_registration_tab.17')}</Button>
                     <Button variant="outline" onClick={handleDownloadBusTemplate}><Download className="mr-2 h-4 w-4" /> {t('admin.bus_registration.template')}</Button>
                     <Button variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" /> {t('batch_upload')}</Button>
                     <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx" className="hidden" />
@@ -284,7 +284,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
                 {/* Edit Bus Dialog */}
                 <Dialog open={!!editingBus} onOpenChange={(open) => !open && setEditingBus(null)}>
                     <DialogContent>
-                        <DialogHeader><DialogTitle>버스 정보 수정</DialogTitle></DialogHeader>
+                        <DialogHeader><DialogTitle>{t('p.admin.bus.components.bus_registration_tab.18')}</DialogTitle></DialogHeader>
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="edit-bus-name" className="text-right">{t('admin.bus_registration.bus_number')}</Label>
@@ -314,7 +314,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>활성화</TableHead>
+                            <TableHead>{t('p.admin.bus.components.bus_registration_tab.19')}</TableHead>
                             <TableHead>{t('admin.bus_registration.bus_number')}</TableHead>
                             <TableHead>{t('type')}</TableHead>
                             <TableHead className="text-right">{t('actions')}</TableHead>
@@ -342,7 +342,7 @@ export const BusRegistrationTab = ({ buses, routes, destinations, semesterMode }
                                     )}>
                                         {bus.name}
                                         {!hasAnyRoute && isActive && (
-                                            <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-red-300 text-red-700 bg-red-50">노선미배정</Badge>
+                                            <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-red-300 text-red-700 bg-red-50">{t('p.admin.bus.components.bus_registration_tab.20')}</Badge>
                                         )}
                                     </TableCell>
                                     <TableCell>{t(`bus_type.${bus.type}`)}</TableCell>

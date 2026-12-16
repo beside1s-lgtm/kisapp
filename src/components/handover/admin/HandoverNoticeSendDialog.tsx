@@ -25,6 +25,8 @@ import {
   type FixtureNoticeCandidate,
   type PendingFixtureSuccessorConfirmation,
 } from '@/lib/services/fixtureHandoverNoticeService';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /**
  * 교무부장 학년 말 인수인계 팝업 발송 (업무 인수인계 HandoverAdminView · 비품 인수인계 FixtureHandoverMainTab 공용)
@@ -51,9 +53,10 @@ interface Candidate {
   badge: string;
 }
 
-const done = (n: number) => (n > 0 ? `${n}건 제출` : '미제출');
+const done = (n: number) => (n > 0 ? i18n.t('c.handover.admin.HandoverNoticeSendDialog.1', { n }) : '미제출');
 
 export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, currentUserProfile }: Props) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [kind, setKind] = useState<NoticeKind>('write');
   const [recipientMode, setRecipientMode] = useState<RecipientMode>('all');
@@ -94,7 +97,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
         name: c.name,
         sub: [c.dept, c.role].filter(Boolean).join(' · '),
         selectable: !c.dutySubmitted || !c.submitted,
-        badge: `업무 ${done(c.dutyCount)} · 비품 ${done(c.fixtureCount)}`,
+        badge: t('c.handover.admin.HandoverNoticeSendDialog.4', { v: done(c.dutyCount), v2: done(c.fixtureCount) }),
       }));
     }
     const map = new Map<string, { email: string; name: string; duty: number; fixture: number; items: string[] }>();
@@ -117,7 +120,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
         name: s.name,
         sub: s.items.join(', '),
         selectable: true,
-        badge: [s.duty ? `업무 ${s.duty}건` : '', s.fixture ? `비품 ${s.fixture}건` : ''].filter(Boolean).join(' · ') + ' 확인 대기',
+        badge: [s.duty ? t('c.handover.admin.HandoverNoticeSendDialog.5', { duty: s.duty }) : '', s.fixture ? t('c.handover.admin.HandoverNoticeSendDialog.6', { fixture: s.fixture }) : ''].filter(Boolean).join(' · ') + t('c.handover.admin.HandoverNoticeSendDialog.7'),
       }));
   }, [kind, writers, dutySuccessors, fixtureSuccessors]);
   const listLoading = kind === 'write' ? writers === null : dutySuccessors === null || fixtureSuccessors === null;
@@ -151,7 +154,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
   const handleSend = async () => {
     if (isLocked) return;
     if (recipientMode === 'select' && selected.size === 0) {
-      setSelectError('팝업을 받을 수신자를 1명 이상 선택해 주세요.');
+      setSelectError(t('c.handover.admin.HandoverNoticeSendDialog.8'));
       document.getElementById('handover-notice-search')?.focus();
       return;
     }
@@ -163,8 +166,8 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
           currentUserProfile
         );
         toast({
-          title: '작성 요청 팝업 발송 완료',
-          description: `미제출 ${res.messengerSent}명에게 업무·비품 인수인계서 작성 요청을 보냈습니다${res.skippedSubmitted ? ` (모두 제출 ${res.skippedSubmitted}명 제외)` : ''}. 받은 교원은 메신저 작성 창에서 탭을 골라 두 인계서를 작성할 수 있습니다.`,
+          title: t('c.handover.admin.HandoverNoticeSendDialog.9'),
+          description: `미제출 ${res.messengerSent}명에게 업무·비품 인수인계서 작성 요청을 보냈습니다${res.skippedSubmitted ? t('c.handover.admin.HandoverNoticeSendDialog.10', { skippedSubmitted: res.skippedSubmitted }) : ''}. 받은 교원은 메신저 작성 창에서 탭을 골라 두 인계서를 작성할 수 있습니다.`,
         });
       } else {
         const targets = recipientMode === 'select' ? Array.from(selected) : selectableEmails;
@@ -173,14 +176,14 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
           sendFixtureSuccessorConfirmReminder(targets, currentUserProfile, year),
         ]);
         toast({
-          title: '인수 확인 요청 발송 완료',
-          description: `업무 인수인계서 ${d.sent}명, 비품 인계서 ${f.sent}명에게 인수 확인 요청을 보냈습니다. 웹앱 접속 시에도 인수 확인 팝업이 뜹니다.`,
+          title: t('c.handover.admin.HandoverNoticeSendDialog.11'),
+          description: t('c.handover.admin.HandoverNoticeSendDialog.12', { sent: d.sent, sent2: f.sent }),
         });
       }
       onOpenChange(false);
     } catch (err) {
       console.error('handover notice send error:', err);
-      toast({ variant: 'destructive', title: '팝업 발송 실패', description: '팝업 발송 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.handover.admin.HandoverNoticeSendDialog.13'), description: t('c.handover.admin.HandoverNoticeSendDialog.14') });
     } finally {
       setSending(false);
     }
@@ -192,11 +195,11 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
         <DialogHeader className="space-y-1.5 pb-2 border-b shrink-0">
           <div className="flex items-center gap-1.5">
             <BellRing className="w-4 h-4 text-[#0E6EB8]" />
-            <Badge className="bg-[#0E6EB8] text-white font-bold text-xs">{year}학년도</Badge>
+            <Badge className="bg-[#0E6EB8] text-white font-bold text-xs">{t('p.field_trip_registry.7', { year })}</Badge>
           </div>
-          <DialogTitle className="text-sm sm:text-base font-bold text-slate-900">학년 말 인수인계 알림 팝업 발송 (업무·비품)</DialogTitle>
+          <DialogTitle className="text-sm sm:text-base font-bold text-slate-900">{t('c.handover.admin.HandoverNoticeSendDialog.15')}</DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            업무 인수인계서와 비품 인계서를 한 번에 요청합니다. 받은 사람은 메신저 작성 창에서 탭을 골라 바로 작성·제출할 수 있고, 모두 제출할 때까지 메신저를 켤 때마다 다시 알립니다. 이미 제출·확인한 사람에게는 보내지 않습니다.
+            {t('c.handover.admin.HandoverNoticeSendDialog.16')}
           </DialogDescription>
         </DialogHeader>
 
@@ -204,17 +207,17 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
           {isLocked && (
             <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#C30D23] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>현재 인수인계가 <strong>마감(잠김)</strong> 상태입니다. 잠금을 해제해야 팝업을 발송할 수 있습니다.</span>
+              <span>{t('c.handover.admin.HandoverNoticeSendDialog.17')}{' '} <strong>{t('c.handover.admin.HandoverNoticeSendDialog.19')}</strong> {' '}{t('c.handover.admin.HandoverNoticeSendDialog.18')}</span>
             </div>
           )}
 
           {/* 1. 종류 */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold text-slate-700">보낼 팝업</Label>
+            <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.admin.HandoverNoticeSendDialog.20')}</Label>
             <div className="grid grid-cols-2 gap-1.5">
               {([
-                { v: 'write', icon: PenLine, label: '작성 요청', desc: '미제출 교원 → 업무·비품 인계서 작성' },
-                { v: 'successor', icon: UserCheck, label: '인수 확인 요청', desc: '인수자(신규 교사 등) → 확인·서명' },
+                { v: 'write', icon: PenLine, label: t('c.handover.admin.HandoverNoticeSendDialog.21'), desc: t('c.handover.admin.HandoverNoticeSendDialog.22') },
+                { v: 'successor', icon: UserCheck, label: t('c.handover.admin.HandoverNoticeSendDialog.23'), desc: t('c.handover.admin.HandoverNoticeSendDialog.24') },
               ] as const).map(o => (
                 <button
                   key={o.v}
@@ -236,15 +239,15 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
           {kind === 'write' && (
             <>
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold text-slate-700">공지 제목</Label>
+                <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.admin.HandoverNoticeSendDialog.25')}</Label>
                 <Input value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-xs bg-white border-slate-300 font-semibold" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold text-slate-700">공지 및 안내 메시지</Label>
+                <Label className="text-[11px] font-bold text-slate-700">{t('c.handover.admin.HandoverNoticeSendDialog.26')}</Label>
                 <Textarea value={message} onChange={e => setMessage(e.target.value)} rows={3} className="text-xs bg-white resize-none border-slate-300" />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="handover-notice-deadline" className="text-[11px] font-bold text-slate-700">제출 기한 (선택)</Label>
+                <Label htmlFor="handover-notice-deadline" className="text-[11px] font-bold text-slate-700">{t('c.handover.admin.HandoverNoticeSendDialog.27')}</Label>
                 <div className="flex items-center gap-2">
                   <Input
                     id="handover-notice-deadline"
@@ -256,7 +259,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                   />
                   {deadline && (
                     <button type="button" onClick={() => setDeadline('')} className="h-8 px-2 rounded-md text-slate-500 font-bold hover:bg-slate-100 whitespace-nowrap">
-                      기한 없음
+                      {t('c.handover.admin.HandoverNoticeSendDialog.28')}
                     </button>
                   )}
                   {deadlineInfo && (
@@ -266,7 +269,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 break-keep">
-                  기한을 정하면 마감 하루 전부터 미제출 교원의 메신저 팝업이 빨강·흰색으로 깜빡이고(매일 아침 재알림), 웹앱 작성 창에는 깜빡이는 마감 배지가 표시됩니다.
+                  {t('c.handover.admin.HandoverNoticeSendDialog.29')}
                 </p>
               </div>
             </>
@@ -275,12 +278,12 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
           {/* 3. 수신자 */}
           <div className="space-y-1.5">
             <Label className="text-[11px] font-bold text-slate-700">
-              수신자 <span className="text-[#C30D23]" aria-label="필수">*</span>
+              {t('c.handover.admin.HandoverNoticeSendDialog.30')}{' '} <span className="text-[#C30D23]" aria-label={t('c.teacher.inspection.InspectionBasicSection.1')}>*</span>
             </Label>
             <div className="flex gap-1.5">
               {([
-                { v: 'all', label: kind === 'write' ? `미제출 교원 전체 (${allCount}명)` : `확인 대기 인수자 전체 (${allCount}명)` },
-                { v: 'select', label: '직접 선택' },
+                { v: 'all', label: kind === 'write' ? t('c.handover.admin.HandoverNoticeSendDialog.31', { allCount }) : t('c.handover.admin.HandoverNoticeSendDialog.32', { allCount }) },
+                { v: 'select', label: t('c.handover.admin.HandoverNoticeSendDialog.33') },
               ] as const).map(o => (
                 <button
                   key={o.v}
@@ -305,7 +308,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                       id="handover-notice-search"
                       value={search}
                       onChange={e => setSearch(e.target.value)}
-                      placeholder="이름·부서·업무 검색"
+                      placeholder={t('c.handover.admin.HandoverNoticeSendDialog.34')}
                       aria-invalid={!!selectError}
                       className="h-8 pl-7 text-xs bg-white border-slate-300"
                     />
@@ -315,22 +318,22 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                     onClick={() => { setSelectError(''); setSelected(new Set(filtered.filter(c => c.selectable).map(c => c.email))); }}
                     className="h-8 px-2 rounded-md border border-slate-300 bg-white font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0"
                   >
-                    {search ? '검색 결과 선택' : '전체 선택'}
+                    {search ? t('c.handover.admin.HandoverNoticeSendDialog.35') : t('select_all')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelected(new Set())}
                     className="h-8 px-2 rounded-md font-bold text-slate-500 hover:bg-slate-100 whitespace-nowrap shrink-0"
                   >
-                    해제
+                    {t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}
                   </button>
                 </div>
                 <div className="max-h-56 overflow-y-auto overscroll-contain space-y-0.5 pr-1">
                   {listLoading ? (
-                    <div className="py-4 text-center text-slate-400 flex items-center justify-center gap-1"><Loader2 className="w-3.5 h-3.5 animate-spin" />불러오는 중…</div>
+                    <div className="py-4 text-center text-slate-400 flex items-center justify-center gap-1"><Loader2 className="w-3.5 h-3.5 animate-spin" />{t('c.handover.admin.HandoverNoticeSendDialog.36')}</div>
                   ) : filtered.length === 0 ? (
                     <div className="py-4 text-center text-slate-400">
-                      {kind === 'successor' ? '인수 확인을 기다리는 인수자가 없습니다.' : '검색 결과가 없습니다.'}
+                      {kind === 'successor' ? t('c.handover.admin.HandoverNoticeSendDialog.37') : t('c.user_search.7')}
                     </div>
                   ) : (
                     filtered.map(c => (
@@ -340,7 +343,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                           'flex items-center gap-2 px-2 min-h-[36px] rounded-lg',
                           c.selectable ? 'cursor-pointer hover:bg-white' : 'opacity-50 cursor-not-allowed'
                         )}
-                        title={c.selectable ? c.email : '이미 제출한 교원에게는 보내지 않습니다'}
+                        title={c.selectable ? c.email : t('c.handover.admin.HandoverNoticeSendDialog.38')}
                       >
                         <input
                           type="checkbox"
@@ -364,7 +367,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
                 {selectError ? (
                   <p className="text-[11px] text-[#C30D23] font-semibold">{selectError}</p>
                 ) : (
-                  <p className="text-[11px] text-slate-500">선택 {selected.size}명 · 선택한 사람에게만 팝업이 뜹니다.</p>
+                  <p className="text-[11px] text-slate-500">{t('c.handover.admin.HandoverNoticeSendDialog.39', { size: selected.size })}</p>
                 )}
               </div>
             )}
@@ -373,7 +376,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
 
         <DialogFooter className="pt-2 border-t flex justify-end gap-2 shrink-0">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} className="h-8 text-xs">
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -383,7 +386,7 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
             className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white gap-1 disabled:opacity-50"
           >
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span>{kind === 'write' ? '작성 요청' : '인수 확인 요청'} {sendCount}명에게 발송</span>
+            <span>{kind === 'write' ? t('c.handover.admin.HandoverNoticeSendDialog.21') : t('c.handover.admin.HandoverNoticeSendDialog.23')} {t('c.handover.admin.HandoverNoticeSendDialog.40', { sendCount })}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

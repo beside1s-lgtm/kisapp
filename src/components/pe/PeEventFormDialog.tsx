@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { cn } from '@/lib/utils';
 import type { PeEvent, PeEventType, PeEventSchedule, PeEventBudget } from '@/lib/pe/types';
 import type { ClassPeriodSchedule } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "신규/수정 체육 행사 계획" 모달.
@@ -111,6 +112,7 @@ export function PeEventFormDialog({
   onRemoveBudget,
   onSaveEvent,
 }: PeEventFormDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] sm:max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -118,10 +120,10 @@ export function PeEventFormDialog({
         <DialogHeader className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-white shrink-0 sticky top-0 z-20 text-left">
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 pr-8">
             <CalendarDays className="w-5 h-5 text-indigo-600 shrink-0" />
-            {editingEvent ? '체육 행사 계획 수정' : '신규 체육 행사 계획 수립'}
+            {editingEvent ? t('c.pe.PeEventFormDialog.1') : t('c.pe.PeEventFormDialog.2')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 mt-0.5">
-            측정주간, 스포츠데이, 교내 리그전 등의 일정과 예산을 수립하고 결재 기안을 상신합니다.
+            {t('c.pe.PeEventFormDialog.3')}
           </DialogDescription>
         </DialogHeader>
 
@@ -131,14 +133,14 @@ export function PeEventFormDialog({
           <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 space-y-3">
             <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-indigo-600" />
-              1. 기본 행사 정보
+              {t('c.pe.PeEventFormDialog.4')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs font-bold text-slate-700">행사명</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.5')}</Label>
                 <Input
-                  placeholder="예: 2026학년도 초등 스포츠 데이 한마당 계획"
+                  placeholder={t('c.pe.PeEventFormDialog.6')}
                   value={formTitle}
                   onChange={e => setFormTitle(e.target.value)}
                   className="h-8 text-xs bg-white font-bold"
@@ -146,21 +148,21 @@ export function PeEventFormDialog({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">행사 유형</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.7')}</Label>
                 <Select value={formEventType} onValueChange={(v: PeEventType) => setFormEventType(v)}>
                   <SelectTrigger className="h-8 text-xs bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="sports_day">스포츠 데이 (운동회 / 체육대회)</SelectItem>
-                    <SelectItem value="paps_week">PAPS 집중 측정주간</SelectItem>
-                    <SelectItem value="tournament">교내 리그전 및 기타 대회</SelectItem>
+                    <SelectItem value="sports_day">{t('c.pe.PeEventFormDialog.8')}</SelectItem>
+                    <SelectItem value="paps_week">{t('c.pe.PeEventFormDialog.9')}</SelectItem>
+                    <SelectItem value="tournament">{t('c.pe.PeEventFormDialog.10')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">추진 담당 교사</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.11')}</Label>
                 <Input
                   value={formManager}
                   onChange={e => setFormManager(e.target.value)}
@@ -169,7 +171,7 @@ export function PeEventFormDialog({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">운영 시작일</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminControlRoom.87')}</Label>
                 <Input
                   type="date"
                   value={formStartDate}
@@ -179,7 +181,7 @@ export function PeEventFormDialog({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">운영 종료일</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminControlRoom.88')}</Label>
                 <Input
                   type="date"
                   value={formEndDate}
@@ -189,10 +191,10 @@ export function PeEventFormDialog({
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs font-bold text-slate-700">주요 진행 장소</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.12')}</Label>
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="예: 학교 대운동장 및 메인 체육관"
+                    placeholder={t('c.pe.PeEventFormDialog.13')}
                     value={formLocation}
                     onChange={e => setFormLocation(e.target.value)}
                     className="h-8 text-xs bg-white flex-1"
@@ -214,7 +216,7 @@ export function PeEventFormDialog({
 
               <div className="space-y-1.5 sm:col-span-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-slate-700">대상 학년 선택 (전체 학년 지원)</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.17')}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -222,7 +224,7 @@ export function PeEventFormDialog({
                     onClick={onToggleAllGrades}
                     className="h-6 text-[11px] text-indigo-600 px-2 hover:bg-indigo-50 font-bold"
                   >
-                    전체선택/해제
+                    {t('c.pe.PeEventFormDialog.18')}
                   </Button>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -240,7 +242,7 @@ export function PeEventFormDialog({
                             : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                         )}
                       >
-                        {g}학년
+                        {t('p.field_trip_registry.10', { g })}
                       </button>
                     );
                   })}
@@ -248,9 +250,9 @@ export function PeEventFormDialog({
               </div>
 
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs font-bold text-slate-700">추진 목적 및 방침</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeEventFormDialog.19')}</Label>
                 <Textarea
-                  placeholder="행사의 추진 목적, 운영 방침, 주요 기대 효과를 입력하세요."
+                  placeholder={t('c.pe.PeEventFormDialog.20')}
                   value={formDescription}
                   onChange={e => setFormDescription(e.target.value)}
                   rows={2}
@@ -266,10 +268,10 @@ export function PeEventFormDialog({
               <div>
                 <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
                   <CalendarDays className="w-4 h-4 text-indigo-600" />
-                  2. 학년별 요일 / 교시 시간대 배정표 ({formSchedules.length}건 배정됨)
+                  {t('c.pe.PeEventFormDialog.21', { length: formSchedules.length })}
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  교시별로 어떤 학년이 활동할지 배정하세요. 세부 경기 종목 및 시나리오는 각 학년 선생님이 제출할 세부계획서에 반영됩니다.
+                  {t('c.pe.PeEventFormDialog.22')}
                 </p>
               </div>
               <Button
@@ -280,7 +282,7 @@ export function PeEventFormDialog({
                 className="h-7 text-xs font-bold text-indigo-600 border-indigo-200 hover:bg-indigo-50 bg-white shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
-                날짜 추가
+                {t('c.pe.PeEventFormDialog.23')}
               </Button>
             </div>
 
@@ -297,7 +299,7 @@ export function PeEventFormDialog({
                         <CalendarIcon className="w-4 h-4 text-indigo-600" />
                         <span className="font-bold text-xs text-indigo-950">{dateStr}</span>
                         <Badge variant="secondary" className="text-[10px] font-semibold bg-white text-indigo-800">
-                          {dateSchedules.length}개 교시 블록 배정
+                          {t('c.pe.PeEventFormDialog.24', { length: dateSchedules.length })}
                         </Badge>
                       </div>
                       <Button
@@ -308,7 +310,7 @@ export function PeEventFormDialog({
                         className="h-6 px-2 text-[11px] font-bold text-indigo-600 hover:bg-indigo-100 rounded-lg"
                       >
                         <Plus className="w-3 h-3 mr-1" />
-                        이 날짜에 교시 배정 추가
+                        {t('c.pe.PeEventFormDialog.25')}
                       </Button>
                     </div>
 
@@ -328,7 +330,7 @@ export function PeEventFormDialog({
                                 </Badge>
 
                                 <div className="flex items-center gap-1 shrink-0">
-                                  <span className="text-[11px] font-bold text-slate-600">교시:</span>
+                                  <span className="text-[11px] font-bold text-slate-600">{t('c.pe.PeEventFormDialog.27')}</span>
                                   {/* 시작 교시 */}
                                   <Select
                                     value={currentStartP}
@@ -372,9 +374,9 @@ export function PeEventFormDialog({
                                   <Input
                                     value={s.time || ''}
                                     onChange={e => onUpdateSchedule(s.id, 'time', e.target.value)}
-                                    placeholder="08:30 ~ 11:00 (1~3교시)"
+                                    placeholder={t('c.pe.PeEventFormDialog.28')}
                                     className="h-7 text-xs font-mono font-bold bg-white border-slate-200"
-                                    title="시간대를 직접 수정할 수도 있습니다."
+                                    title={t('c.pe.PeEventFormDialog.29')}
                                   />
                                 </div>
                               </div>
@@ -385,7 +387,7 @@ export function PeEventFormDialog({
                                 size="sm"
                                 onClick={() => onRemoveSchedule(s.id)}
                                 className="h-7 px-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
-                                title="배정 삭제"
+                                title={t('c.pe.PeEventFormDialog.30')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </Button>
@@ -398,7 +400,7 @@ export function PeEventFormDialog({
                                 <div className="flex items-center justify-between">
                                   <span className="text-[11px] font-bold text-indigo-900 flex items-center gap-1">
                                     <Users className="w-3.5 h-3.5 text-indigo-600" />
-                                    배정 대상 학년
+                                    {t('c.pe.PeEventFormDialog.31')}
                                   </span>
                                   <div className="flex items-center gap-1 flex-wrap">
                                     {['1학년', '2학년', '3학년', '4학년', '5학년', '6학년'].map(gr => (
@@ -438,7 +440,7 @@ export function PeEventFormDialog({
                                     ))}
                                   </div>
                                   <Input
-                                    placeholder="예: 1학년, 4~5학년"
+                                    placeholder={t('c.pe.PeEventFormDialog.35')}
                                     value={s.target || ''}
                                     onChange={e => onUpdateSchedule(s.id, 'target', e.target.value)}
                                     className="h-7 text-xs bg-white font-bold flex-1"
@@ -451,7 +453,7 @@ export function PeEventFormDialog({
                                 <div className="flex items-center justify-between">
                                   <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                                     <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                                    진행 장소
+                                    {t('c.pe.PeEventFormDialog.36')}
                                   </span>
                                   <div className="flex items-center gap-1">
                                     {['대운동장', '메인 체육관', '소체육관', '강당'].map(loc => (
@@ -472,7 +474,7 @@ export function PeEventFormDialog({
                                   </div>
                                 </div>
                                 <Input
-                                  placeholder="예: 대운동장"
+                                  placeholder={t('c.pe.PeEventFormDialog.38')}
                                   value={s.location || ''}
                                   onChange={e => onUpdateSchedule(s.id, 'location', e.target.value)}
                                   className="h-7 text-xs bg-white"
@@ -482,15 +484,15 @@ export function PeEventFormDialog({
 
                             {/* 3행: 활동 개요 및 세부계획서 연동 메모 */}
                             <div className="pl-2 sm:pl-3 pt-0.5 flex items-center gap-2">
-                              <span className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">활동 개요:</span>
+                              <span className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">{t('c.pe.PeEventFormDialog.39')}</span>
                               <Input
-                                placeholder="예: 1학년 스포츠 활동 (세부 운영 시나리오는 학년 계획서 참조)"
+                                placeholder={t('c.pe.PeEventFormDialog.40')}
                                 value={s.title || ''}
                                 onChange={e => onUpdateSchedule(s.id, 'title', e.target.value)}
                                 className="h-6 text-[11px] bg-slate-50/50 flex-1 border-dashed"
                               />
                               <span className="text-[10px] text-slate-400 hidden md:inline shrink-0">
-                                * 세부 경기 종목은 학년별 계획서에서 수합
+                                {t('c.pe.PeEventFormDialog.41')}
                               </span>
                             </div>
                           </div>
@@ -509,7 +511,7 @@ export function PeEventFormDialog({
               <div>
                 <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
                   <Coins className="w-4 h-4 text-amber-600" />
-                  3. 소요 예산 내역 (총 {calculatedTotalBudget.toLocaleString()} VND)
+                  {t('c.pe.PeEventFormDialog.42', { calculatedTotalBudget: calculatedTotalBudget.toLocaleString() })}
                 </h3>
               </div>
               <Button
@@ -520,7 +522,7 @@ export function PeEventFormDialog({
                 className="h-7 text-xs font-bold text-amber-700 border-amber-200 hover:bg-amber-50 bg-white"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
-                예산 항목 추가
+                {t('c.pe.PeEventFormDialog.43')}
               </Button>
             </div>
 
@@ -529,26 +531,26 @@ export function PeEventFormDialog({
                 <div key={b.id} className="p-2.5 bg-white border border-slate-200 rounded-lg shadow-2xs flex items-center gap-2 flex-wrap sm:flex-nowrap text-xs">
                   <Badge variant="secondary" className="text-[10px] font-bold shrink-0">#{idx + 1}</Badge>
                   <Input
-                    placeholder="구분 (예: 용품비)"
+                    placeholder={t('c.pe.PeEventFormDialog.44')}
                     value={b.category}
                     onChange={e => onUpdateBudget(b.id, 'category', e.target.value)}
                     className="h-7 text-xs w-[110px] shrink-0"
                   />
                   <Input
-                    placeholder="산출 내역 / 품명"
+                    placeholder={t('c.pe.PeEventFormDialog.45')}
                     value={b.item}
                     onChange={e => onUpdateBudget(b.id, 'item', e.target.value)}
                     className="h-7 text-xs flex-1 min-w-[140px]"
                   />
                   <Input
                     type="number"
-                    placeholder="금액(VND)"
+                    placeholder={t('c.afterschool.teacher.AdminPanel.310')}
                     value={b.amount || ''}
                     onChange={e => onUpdateBudget(b.id, 'amount', parseInt(e.target.value) || 0)}
                     className="h-7 text-xs w-[130px] font-bold text-right shrink-0"
                   />
                   <Input
-                    placeholder="비고"
+                    placeholder={t('teacher_afterschool.th_remarks')}
                     value={b.note || ''}
                     onChange={e => onUpdateBudget(b.id, 'note', e.target.value)}
                     className="h-7 text-xs w-[120px] shrink-0"
@@ -577,7 +579,7 @@ export function PeEventFormDialog({
             onClick={() => onOpenChange(false)}
             className="text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -585,7 +587,7 @@ export function PeEventFormDialog({
             onClick={onSaveEvent}
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs"
           >
-            {editingEvent ? '수정사항 저장' : '계획 저장 완료'}
+            {editingEvent ? t('c.pe.PeEventFormDialog.46') : t('c.pe.PeEventFormDialog.47')}
           </Button>
         </DialogFooter>
       </DialogContent>

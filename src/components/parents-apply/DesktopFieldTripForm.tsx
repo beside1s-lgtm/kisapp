@@ -3,6 +3,8 @@
 import { format } from 'date-fns';
 import { AlertTriangle } from 'lucide-react';
 import type { FieldTripBlackoutPeriod } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 export function DesktopFieldTripForm({
   enableCumulative,
@@ -43,6 +45,7 @@ export function DesktopFieldTripForm({
   profile: any;
   submitDate: Date;
 }) {
+  useTranslation();
   return (
     <div className="font-serif text-[10pt] text-black min-w-[280px]">
       {/* 누적 일수 경고 (연간 누계 기능 활성화 시에만 노출) */}
@@ -50,15 +53,15 @@ export function DesktopFieldTripForm({
         <>
           <div className="bg-slate-50 border border-slate-200 p-2.5 sm:p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 mb-4 sm:mb-6 print:hidden">
             <div>
-              <h5 className="font-bold text-slate-800 text-xs sm:text-sm">연간 누적 체험학습 현황 (올해)</h5>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">출석인정 개인 교외체험학습 사용 현황</p>
+              <h5 className="font-bold text-slate-800 text-xs sm:text-sm">{i18n.t('c.parents_apply.DesktopFieldTripForm.1')}</h5>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{i18n.t('c.parents_apply.DesktopFieldTripForm.2')}</p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-[10px] sm:text-xs text-muted-foreground block">누적 / 한도 (연간)</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground block">{i18n.t('c.parents_apply.DesktopFieldTripForm.3')}</span>
               <span className={`text-xs sm:text-base md:text-sm font-black whitespace-nowrap ${isOverFieldTripLimit ? 'text-destructive' : 'text-slate-700'}`}>
-                {isLoadingLimits ? '...' : `${accumulatedFieldTripDays}일`}
-                {` + 신청 ${watchFieldTripTotalDays}일 = 총 ${accumulatedFieldTripDays + Number(watchFieldTripTotalDays)}일`}
-                {` / 20일`}
+                {isLoadingLimits ? '...' : i18n.t('p.parents.17', { accumulatedFieldTripDays })}
+                {i18n.t('c.parents_apply.DesktopFieldTripForm.4', { watchFieldTripTotalDays, v: accumulatedFieldTripDays + Number(watchFieldTripTotalDays) })}
+                {i18n.t('c.parents_apply.DesktopFieldTripForm.5')}
               </span>
             </div>
           </div>
@@ -67,7 +70,7 @@ export function DesktopFieldTripForm({
             <div className="bg-destructive/10 text-destructive p-3 sm:p-4 rounded-lg text-xs sm:text-sm font-semibold flex items-start gap-2 border border-destructive/20 mb-4 sm:mb-6 print:hidden">
               <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">연간 교외체험학습 허용 한도(20일)를 초과하여 신청할 수 없습니다.</p>
+                <p className="font-bold">{i18n.t('c.parents_apply.DesktopFieldTripForm.6')}</p>
               </div>
             </div>
           )}
@@ -108,7 +111,7 @@ export function DesktopFieldTripForm({
                 value={watchGradeClassNumber || ''}
                 onChange={(e) => setValue('gradeClassNumber', e.target.value, { shouldValidate: true })}
                 className={`w-full bg-transparent border-b border-gray-300 focus:border-black focus:outline-none text-center ${errors.gradeClassNumber ? 'border-destructive' : ''}`}
-                placeholder="예: 4-4-2"
+                placeholder={'예: 4-4-2'}
                 readOnly={!!(profile?.studentGrade && profile?.studentClass && profile?.studentNumber)}
               />
             </td>
@@ -149,7 +152,7 @@ export function DesktopFieldTripForm({
                   value={watchFieldTripTotalDays || 1}
                   onChange={(e) => setValue('tripPeriod.totalDays', Number(e.target.value), { shouldValidate: true })}
                   className="w-10 text-center border-b border-gray-300 focus:border-black focus:outline-none mr-1 font-bold font-sans"
-                /> ) 일간
+                /> {' '}{') 일간'}
               </div>
               {fieldTripExcludedSummary && (
                 <div className="mt-1.5 text-[8pt] text-indigo-700 font-sans bg-indigo-50/80 px-2 py-1 rounded border border-indigo-200/80 leading-relaxed font-medium">
@@ -208,7 +211,7 @@ export function DesktopFieldTripForm({
                 <option value="친인척 방문">친인척 방문</option>
                 <option value="답사·견학 활동">답사·견학 활동</option>
                 <option value="체험활동">체험활동</option>
-                <option value="기타">기타</option>
+                <option value="기타">{'기타'}</option>
               </select>
             </td>
           </tr>
@@ -242,7 +245,7 @@ export function DesktopFieldTripForm({
                 placeholder="예: 부, 모, 조부"
               />
             </td>
-            <th className="border border-black bg-slate-50/50 py-2.5 font-bold whitespace-nowrap">휴대폰</th>
+            <th className="border border-black bg-slate-50/50 py-2.5 font-bold whitespace-nowrap">{'휴대폰'}</th>
             <td className="border border-black py-2.5 px-1 text-center whitespace-nowrap">
               <input
                 value={watch('phone') || ''}
@@ -286,7 +289,7 @@ export function DesktopFieldTripForm({
                 <span className="font-bold mr-2">보호자 : </span>
                 <span className="min-w-[80px] text-center font-bold mr-2 text-blue-800">{profile?.parentName || '학부모'}</span>
                 <span className="relative inline-block text-center w-8 ml-1">
-                  <span className="font-medium">(인)</span>
+                  <span className="font-medium">{'(인)'}</span>
                   {profile?.parentSignature && (
                     <img
                       src={profile.parentSignature}

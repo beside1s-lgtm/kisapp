@@ -3,12 +3,14 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Bus, Plus, Activity, Users } from 'lucide-react';
+import { BookOpen, Bus, Plus, Activity, Users, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/hooks/use-translation';
 import { onOrgStructureUpdate } from '@/lib/services/settingsService';
 import { checkHomeroomAccessPermission } from '@/lib/services/permissionService';
+import { KOREAN_SCHOOL_INSTRUCTOR_ROLE, KOREAN_SCHOOL_PATH } from '@/lib/korean-school/constants';
 
 const MobileNavItem = ({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) => {
   const pathname = usePathname();
@@ -30,6 +32,7 @@ const MobileNavItem = ({ href, label, icon }: { href: string; label: string; ico
 
 export function MobileBottomNav() {
   const { user, profile } = useAuth();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const [orgStructure, setOrgStructure] = useState<any>(null);
 
@@ -69,8 +72,17 @@ export function MobileBottomNav() {
   if (profile?.role === '강사') {
     return (
       <div className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-card/95 backdrop-blur border-t z-40 grid grid-cols-2 items-center justify-around px-6 print:hidden shadow-lg">
-        <MobileNavItem href="/teacher/afterschool" label="방과후 출석부" icon={<BookOpen size={20} />} />
-        <MobileNavItem href="/teacher/bus" label="스쿨버스 탑승" icon={<Bus size={20} />} />
+        <MobileNavItem href="/teacher/afterschool" label={t('ui.mnav.afterschool_attendance')} icon={<BookOpen size={20} />} />
+        <MobileNavItem href="/teacher/bus" label={t('ui.mnav.bus_boarding')} icon={<Bus size={20} />} />
+      </div>
+    );
+  }
+
+  // 한글학교 전용 강사 계정은 한글학교 화면만 제공
+  if (profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) {
+    return (
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-card border-t z-40 grid grid-cols-1 items-center px-6 print:hidden shadow-lg">
+        <MobileNavItem href={KOREAN_SCHOOL_PATH} label={t('ui.sidebar.korean_school')} icon={<Languages size={20} />} />
       </div>
     );
   }
@@ -80,20 +92,20 @@ export function MobileBottomNav() {
   const showHomeroom = isHomeroomTeacher;
   const showStudentAdmin = canAccessStudentAdmin && !showHomeroom; // 담임이 아니거나 전산전담 관리자
   const rightSlot1 = showHomeroom ? (
-    <MobileNavItem href="/teacher/homeroom" label="담임기능" icon={<Users size={18} />} />
+    <MobileNavItem href="/teacher/homeroom" label={t('ui.mnav.homeroom')} icon={<Users size={18} />} />
   ) : (
-    <MobileNavItem href="/teacher/pe" label="학교체육" icon={<Activity size={18} />} />
+    <MobileNavItem href="/teacher/pe" label={t('ui.mnav.pe')} icon={<Activity size={18} />} />
   );
 
   const rightSlot2 = showHomeroom ? (
     canAccessStudentAdmin ? (
-      <MobileNavItem href="/admin/students" label="학생계정" icon={<Users size={18} />} />
+      <MobileNavItem href="/admin/students" label={t('ui.mnav.students')} icon={<Users size={18} />} />
     ) : (
-      <MobileNavItem href="/teacher/pe" label="학교체육" icon={<Activity size={18} />} />
+      <MobileNavItem href="/teacher/pe" label={t('ui.mnav.pe')} icon={<Activity size={18} />} />
     )
   ) : (
     showStudentAdmin ? (
-      <MobileNavItem href="/admin/students" label="학생계정" icon={<Users size={18} />} />
+      <MobileNavItem href="/admin/students" label={t('ui.mnav.students')} icon={<Users size={18} />} />
     ) : null
   );
 
@@ -104,13 +116,13 @@ export function MobileBottomNav() {
       "lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-card/95 backdrop-blur border-t z-40 items-center justify-around px-2 print:hidden shadow-lg",
       colCount === 5 ? "grid grid-cols-5" : "grid grid-cols-4"
     )}>
-      <MobileNavItem href="/teacher/afterschool" label="방과후" icon={<BookOpen size={18} />} />
-      <MobileNavItem href="/teacher/bus" label="스쿨버스" icon={<Bus size={18} />} />
+      <MobileNavItem href="/teacher/afterschool" label={t('ui.sidebar.afterschool_default')} icon={<BookOpen size={18} />} />
+      <MobileNavItem href="/teacher/bus" label={t('ui.sidebar.bus')} icon={<Bus size={18} />} />
       <div className="flex justify-center">
         <Button asChild className="h-12 w-12 rounded-full shadow-md -mt-5 bg-primary hover:bg-primary/90" size="icon">
-          <Link href="/new" title="새 결재문서 작성">
+          <Link href="/new" title={t('ui.sidebar.new_draft')}>
             <Plus className="h-6 w-6" />
-            <span className="sr-only">새 결재문서 작성</span>
+            <span className="sr-only">{t('ui.sidebar.new_draft')}</span>
           </Link>
         </Button>
       </div>

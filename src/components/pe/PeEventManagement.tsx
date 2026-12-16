@@ -64,6 +64,7 @@ import { PeEventFormDialog } from './PeEventFormDialog';
 import { PeTaskRequestDialog } from './PeTaskRequestDialog';
 import { PeSubmissionsViewDialog } from './PeSubmissionsViewDialog';
 import { PeSuggestDialog } from './PeSuggestDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface PeEventManagementProps {
   allStudents?: Student[];
@@ -114,6 +115,7 @@ const LOCATION_PRESETS = [
 ];
 
 export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const school = 'KISH';
   const router = useRouter();
@@ -184,7 +186,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
       setPeriodSchedules(periods || DEFAULT_PERIOD_SCHEDULES);
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '데이터 불러오기 실패' });
+      toast({ variant: 'destructive', title: t('c.pe.PeEventManagement.22') });
     } finally {
       setIsLoading(false);
     }
@@ -499,7 +501,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
       nextDateStr = nextD.toISOString().split('T')[0];
     }
     handleAddSchedule(nextDateStr);
-    toast({ title: '새 날짜 배정표 추가', description: `${nextDateStr} 날짜의 교시 배정 블록이 추가되었습니다.` });
+    toast({ title: t('c.pe.PeEventManagement.78'), description: t('c.pe.PeEventManagement.79', { nextDateStr }) });
   };
 
   // 시작 교시와 종료 교시를 이용한 시간 문자열 자동 계산
@@ -581,7 +583,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
   // 행사 저장
   const handleSaveEvent = async () => {
     if (!formTitle.trim()) {
-      toast({ variant: 'destructive', title: '행사명을 입력하세요' });
+      toast({ variant: 'destructive', title: t('c.pe.PeEventManagement.81') });
       return;
     }
 
@@ -611,27 +613,27 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
 
       await savePeEvent(school, eventToSave);
       toast({
-        title: editingEvent ? '행사 계획 수정 완료' : '행사 계획 수립 완료',
-        description: `${formTitle} 계획이 정상적으로 저장되었습니다.`,
+        title: editingEvent ? t('c.pe.PeEventManagement.82') : t('c.pe.PeEventManagement.83'),
+        description: t('c.pe.PeEventManagement.84', { formTitle }),
       });
 
       setIsFormOpen(false);
       loadInitialData();
     } catch (e: any) {
       console.error(e);
-      toast({ variant: 'destructive', title: '저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.10'), description: e.message });
     }
   };
 
   // 행사 삭제
   const handleDeleteEvent = async (ev: PeEvent) => {
-    if (!confirm(`'${ev.title}' 계획을 정말 삭제하시겠습니까?`)) return;
+    if (!confirm(t('c.pe.PeEventManagement.85', { title: ev.title }))) return;
     try {
       await deletePeEvent(school, ev.id);
-      toast({ title: '행사 계획 삭제 완료' });
+      toast({ title: t('c.pe.PeEventManagement.86') });
       loadInitialData();
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '삭제 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('p.inbox.29'), description: e.message });
     }
   };
 
@@ -717,7 +719,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
       });
 
       if (!res.success || !res.id) {
-        throw new Error(res.error || '업무 등록 실패');
+        throw new Error(res.error || t('c.pe.PeEventManagement.92'));
       }
 
       // PeEvent 객체에 linkedTaskId 및 gradeAssignments 업데이트
@@ -732,12 +734,12 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
 
       setIsTaskRequestOpen(false);
       toast({
-        title: '학년별 세부계획 업무 요청 완료',
-        description: `총 ${targetGradesToRequest.length}개 학년 담당 교사 대시보드('나에게 할당된 업무')로 요청이 전달되었습니다.`,
+        title: t('c.pe.PeEventManagement.93'),
+        description: t('c.pe.PeEventManagement.94', { length: targetGradesToRequest.length }),
       });
     } catch (e: any) {
       console.error(e);
-      toast({ variant: 'destructive', title: '업무 요청 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.pe.PeEventManagement.95'), description: e.message });
     } finally {
       setIsRequestingTask(false);
     }
@@ -790,16 +792,16 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
 
   // 특정 제출물 삭제/초기화
   const handleDeleteSubmissionItem = async (taskId: string, submissionKey: string) => {
-    if (!confirm('해당 학년의 제출 내역을 삭제(초기화)하시겠습니까?')) return;
+    if (!confirm(t('c.pe.PeEventManagement.96'))) return;
     try {
       const res = await deleteDepartmentTaskSubmission(taskId, submissionKey);
       if (res.success) {
-        toast({ title: '제출 내역 삭제 완료', description: '해당 제출물이 성공적으로 정리되었습니다.' });
+        toast({ title: t('c.pe.PeEventManagement.97'), description: t('c.pe.PeEventManagement.98') });
       } else {
-        toast({ variant: 'destructive', title: '삭제 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('p.inbox.29'), description: res.error });
       }
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '오류 발생', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.91'), description: e.message });
     }
   };
 
@@ -1222,14 +1224,14 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
       }));
 
       toast({
-        title: '체육 행사 기안문 생성 완료',
-        description: `전자결재 기안 작성 페이지로 이동합니다. (붙임 ${attachments.length}건 탑재됨)`,
+        title: t('c.pe.PeEventManagement.113'),
+        description: t('c.pe.PeEventManagement.114', { length: attachments.length }),
       });
 
       router.push('/new?peTemplate=true&templateKey=pe_event');
     } catch (e: any) {
       console.error(e);
-      toast({ variant: 'destructive', title: '기안문 생성 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.pe.PeEventManagement.115'), description: e.message });
     }
   };
 
@@ -1253,7 +1255,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
   const handleSendSuggestion = async () => {
     if (!suggestTargetEvent) return;
     if (!user) {
-      toast({ variant: 'destructive', title: '로그인이 필요합니다.' });
+      toast({ variant: 'destructive', title: t('c.document_form.109') });
       return;
     }
 
@@ -1269,15 +1271,15 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
       );
 
       toast({
-        title: '부장 건의 완료',
-        description: '교무기획부 및 소속 부서 주간/월간 교육계획으로 일정이 제안되었습니다.',
+        title: t('c.pe.PeEventManagement.122'),
+        description: t('c.pe.PeEventManagement.123'),
       });
 
       setIsSuggestModalOpen(false);
       loadInitialData();
     } catch (e: any) {
       console.error(e);
-      toast({ variant: 'destructive', title: '건의 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.pe.PeEventManagement.124'), description: e.message });
     } finally {
       setIsSubmittingSuggest(false);
     }
@@ -1308,7 +1310,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                 filterType === 'all' ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900"
               )}
             >
-              전체 행사 ({events.length})
+              {t('c.pe.PeEventManagement.125', { length: events.length })}
             </button>
             <button
               type="button"
@@ -1318,7 +1320,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                 filterType === 'paps_week' ? "bg-blue-600 text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
               )}
             >
-              PAPS 측정주간
+              {t('c.pe.PeEventManagement.126')}
             </button>
             <button
               type="button"
@@ -1328,14 +1330,14 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                 filterType === 'sports_day' ? "bg-amber-600 text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
               )}
             >
-              스포츠 데이 (운동회)
+              {t('c.pe.PeEventManagement.127')}
             </button>
           </div>
 
           <div className="relative w-44 sm:w-56">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             <Input
-              placeholder="행사명 / 장소 검색..."
+              placeholder={t('c.pe.PeEventManagement.128')}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="pl-8 h-8 text-xs bg-slate-50 border-slate-300"
@@ -1347,7 +1349,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
             size="sm"
             onClick={loadInitialData}
             className="h-8 px-2 border-slate-300 text-slate-600"
-            title="새로고침"
+            title={t('p.recalled.12')}
           >
             <RefreshCw className={isLoading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
           </Button>
@@ -1361,7 +1363,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
             className="h-8 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs"
           >
             <Activity className="mr-1 h-3.5 w-3.5" />
-            PAPS 측정주간 수립
+            {t('c.pe.PeEventManagement.129')}
           </Button>
 
           <Button
@@ -1370,7 +1372,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
             className="h-8 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-2xs"
           >
             <Flame className="mr-1 h-3.5 w-3.5" />
-            스포츠데이 수립
+            {t('c.pe.PeEventManagement.130')}
           </Button>
 
           <Button
@@ -1380,7 +1382,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
             className="h-8 text-xs font-bold border-slate-300 hover:bg-slate-50 text-slate-700"
           >
             <Plus className="mr-1 h-3.5 w-3.5" />
-            기타 행사 계획
+            {t('c.pe.PeEventManagement.131')}
           </Button>
         </div>
       </div>
@@ -1401,16 +1403,16 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                       "text-[10px] font-bold px-2 py-0.5",
                       isPaps ? "bg-blue-100 text-blue-800" : isSportsDay ? "bg-amber-100 text-amber-900" : "bg-purple-100 text-purple-800"
                     )}>
-                      {isPaps ? 'PAPS 측정주간' : isSportsDay ? '스포츠 데이' : '대회/리그전'}
+                      {isPaps ? t('c.pe.PeEventManagement.126') : isSportsDay ? t('c.pe.PeEventManagement.132') : t('c.pe.PeEventManagement.133')}
                     </Badge>
                     <Badge variant="outline" className="text-[10px] font-medium bg-slate-50 text-slate-600">
-                      {ev.approvalStatus === 'APPROVED' ? '결재 완료' : ev.approvalStatus === 'SUBMITTED' ? '기안 상신중' : '계획 수립'}
+                      {ev.approvalStatus === 'APPROVED' ? t('ui.docstatus.approved') : ev.approvalStatus === 'SUBMITTED' ? t('c.pe.PeEventManagement.134') : t('c.pe.PeEventManagement.135')}
                     </Badge>
                   </div>
 
                   {ev.suggestion && (
                     <Badge className="bg-teal-50 text-teal-700 border-teal-200 text-[10px] font-bold">
-                      ✓ 부장 건의 완료
+                      {t('c.pe.PeEventManagement.136')}
                     </Badge>
                   )}
                 </div>
@@ -1430,11 +1432,11 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                   </div>
                   <div className="flex items-center gap-1.5 truncate">
                     <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>대상: {ev.targetGrades && ev.targetGrades.length > 0 ? ev.targetGrades.join(', ') + '학년' : '전교생'} ({ev.schedules?.length || 0}개 프로그램)</span>
+                    <span>{t('c.pe.team_balancer.TeamsTabContent.2')}{' '} {ev.targetGrades && ev.targetGrades.length > 0 ? ev.targetGrades.join(', ') + t('student.grade') : '전교생'} {' '}{t('c.pe.PeEventManagement.137', { v: ev.schedules?.length || 0 })}</span>
                   </div>
                   <div className="flex items-center gap-1.5 truncate font-bold text-amber-800">
                     <Coins className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>총 예산: {ev.totalBudget.toLocaleString()} VND</span>
+                    <span>{t('c.pe.PeEventManagement.138', { v: ev.totalBudget.toLocaleString() })}</span>
                   </div>
                 </div>
 
@@ -1445,13 +1447,13 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                         <div className="flex items-center justify-between text-[11px] font-bold">
                           <span className="text-slate-700 flex items-center gap-1">
                             <Inbox className="w-3.5 h-3.5 text-indigo-600" />
-                            학년별 세부계획 제출 현황
+                            {t('c.pe.PeEventManagement.139')}
                           </span>
-                          <span className="text-indigo-600 font-extrabold">{submittedCount}/{totalCount}개 학년 ({percent}%)</span>
+                          <span className="text-indigo-600 font-extrabold">{t('c.pe.PeEventManagement.140', { submittedCount, totalCount, percent })}</span>
                         </div>
                         <Progress value={percent} className="h-1.5 bg-slate-200" />
                         <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-                          <span>마감: {task.deadline}</span>
+                          <span>{t('p.inbox.132', { deadline: task.deadline })}</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -1460,13 +1462,13 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                             }}
                             className="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
                           >
-                            제출 세부계획 열람/취합 →
+                            {t('c.pe.PeEventManagement.141')}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between p-2 bg-indigo-50/60 rounded-xl border border-indigo-100 text-xs">
-                        <span className="text-indigo-900 font-medium text-[11px]">각 학년 세부계획(타임테이블) 요청 필요</span>
+                        <span className="text-indigo-900 font-medium text-[11px]">{t('c.pe.PeEventManagement.142')}</span>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -1474,7 +1476,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                           className="h-6 text-[11px] text-indigo-700 font-bold hover:bg-indigo-100 px-2 rounded-lg"
                         >
                           <Send className="w-3 h-3 mr-1" />
-                          업무 요청하기
+                          {t('c.pe.PeEventManagement.143')}
                         </Button>
                       </div>
                     )}
@@ -1491,7 +1493,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                     className="h-7 text-xs text-slate-600 hover:text-slate-900"
                   >
                     <Edit className="w-3 h-3 mr-1" />
-                    수정
+                    {t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                   </Button>
                   <Button
                     size="sm"
@@ -1500,7 +1502,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                     className="h-7 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50"
                   >
                     <Trash2 className="w-3 h-3 mr-1" />
-                    삭제
+                    {t('delete')}
                   </Button>
                 </div>
 
@@ -1512,7 +1514,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                     className="h-7 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-2xs"
                   >
                     <FileText className="w-3 h-3 mr-1" />
-                    기안문 상신
+                    {t('c.pe.PeEventManagement.144')}
                   </Button>
 
                   <Button
@@ -1524,7 +1526,7 @@ export function PeEventManagement({ allStudents = [] }: PeEventManagementProps) 
                     )}
                   >
                     <CalendarIcon className="w-3 h-3 mr-1" />
-                    {ev.suggestion ? '일정 재건의' : '부장 일정 건의'}
+                    {ev.suggestion ? t('c.pe.PeEventManagement.145') : t('c.pe.PeEventManagement.146')}
                   </Button>
                 </div>
               </CardFooter>

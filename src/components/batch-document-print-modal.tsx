@@ -12,6 +12,7 @@ import { getGoogleDriveConfig } from '@/lib/services/settingsService';
 import { doc as firestoreDoc, updateDoc as firestoreUpdateDoc, serverTimestamp } from 'firebase/firestore';
 import { getApprovalsCol } from '@/lib/services/documentService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface BatchDocumentPrintModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export function BatchDocumentPrintModal({
   title,
   autoStartDriveSave = false,
 }: BatchDocumentPrintModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [approverSignatures, setApproverSignatures] = useState<Record<string, string>>({});
   const [loadingSignatures, setLoadingSignatures] = useState(true);
@@ -85,7 +87,7 @@ export function BatchDocumentPrintModal({
     if (!printContainerRef.current || documents.length === 0) return;
 
     setIsSavingToDrive(true);
-    setSaveProgress({ current: 0, total: documents.length, message: 'Google Drive 설정 확인 중...' });
+    setSaveProgress({ current: 0, total: documents.length, message: t('c.batch_document_print_modal.1') });
 
     try {
       const driveConfig = await getGoogleDriveConfig();
@@ -122,7 +124,7 @@ export function BatchDocumentPrintModal({
         setSaveProgress({
           current: i + 1,
           total: documents.length,
-          message: `[${i + 1}/${documents.length}] ${studentName} 학생 ${docTypeLabel} A4 출력물 캡처 중...`,
+          message: t('c.batch_document_print_modal.7', { v: i + 1, length: documents.length, studentName, docTypeLabel }),
         });
 
         // 1. 해당 문서의 렌더링 엘리먼트 찾기
@@ -149,7 +151,7 @@ export function BatchDocumentPrintModal({
         // 3. Google Drive 업로드 API 호출
         setSaveProgress(prev => ({
           ...prev,
-          message: `[${i + 1}/${documents.length}] Google Drive 업로드 중...`,
+          message: t('c.batch_document_print_modal.8', { v: i + 1, length: documents.length }),
         }));
 
         const formData = new FormData();
@@ -165,7 +167,7 @@ export function BatchDocumentPrintModal({
 
         const uploadData = await uploadRes.json();
         if (!uploadRes.ok || !uploadData.success) {
-          throw new Error(uploadData.error || `${fileName} 업로드 실패`);
+          throw new Error(uploadData.error || t('c.batch_document_print_modal.9', { fileName }));
         }
 
         // 4. Firestore 문서 상태 업데이트
@@ -186,15 +188,15 @@ export function BatchDocumentPrintModal({
 
       setLastFolderUrl(folderUrl);
       toast({
-        title: 'Google Drive 저장 완료',
-        description: `총 ${documents.length}건 중 ${successCount}건이 인쇄 출력물과 100% 동일한 A4 PDF로 Google Drive에 저장되었습니다.${failCount > 0 ? ` (실패 ${failCount}건)` : ''}`,
+        title: t('c.batch_document_print_modal.10'),
+        description: `${t('ui.batchprint.saved_desc', { total: documents.length, successCount })}${failCount > 0 ? t('c.batch_document_print_modal.11', { failCount }) : ''}`,
       });
     } catch (err: any) {
       console.error('[SaveToDrive] 전체 저장 오류:', err);
       toast({
         variant: 'destructive',
-        title: 'Google Drive 저장 실패',
-        description: err.message || '저장 중 오류가 발생했습니다.',
+        title: t('c.batch_document_print_modal.12'),
+        description: err.message || t('c.batch_document_print_modal.13'),
       });
     } finally {
       setIsSavingToDrive(false);
@@ -311,10 +313,10 @@ export function BatchDocumentPrintModal({
           <FileText className="w-5 h-5 text-primary" />
           <div>
             <h2 className="font-bold text-sm sm:text-base text-slate-900">
-              {title} (총 {documents.length}건 선택)
+              {t('c.batch_document_print_modal.15', { title, length: documents.length })}
             </h2>
             <p className="text-xs text-slate-500 hidden sm:block">
-              각 문서 사이에 독립 페이지 구분이 적용되어 A4 단위로 깔끔하게 분리 인쇄됩니다.
+              {t('c.batch_document_print_modal.16')}
             </p>
           </div>
         </div>
@@ -328,7 +330,7 @@ export function BatchDocumentPrintModal({
               className="h-9 px-3 text-xs font-bold text-emerald-700 border-emerald-300 hover:bg-emerald-50 flex items-center gap-1.5 shadow-xs"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Drive 폴더 열기</span>
+              <span>{t('c.registry.RegistryFolderBrowser.4')}</span>
             </Button>
           )}
 
@@ -337,17 +339,17 @@ export function BatchDocumentPrintModal({
             onClick={handleSaveToDrive}
             disabled={loadingSignatures || isSavingToDrive}
             className="h-9 px-3.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs"
-            title="현재 화면에 표시된 A4 인쇄 출력물 그대로 Google Drive에 PDF로 저장합니다"
+            title={t('c.batch_document_print_modal.17')}
           >
             {isSavingToDrive ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>저장 중 ({saveProgress.current}/{saveProgress.total})</span>
+                <span>{t('c.batch_document_print_modal.18', { current: saveProgress.current, total: saveProgress.total })}</span>
               </>
             ) : (
               <>
                 <UploadCloud className="w-4 h-4" />
-                <span>Google Drive에 저장 ({documents.length}건)</span>
+                <span>{t('c.batch_document_print_modal.19', { length: documents.length })}</span>
               </>
             )}
           </Button>
@@ -363,7 +365,7 @@ export function BatchDocumentPrintModal({
             ) : (
               <Printer className="w-4 h-4" />
             )}
-            <span>일괄 인쇄 실행 ({documents.length}건)</span>
+            <span>{t('c.batch_document_print_modal.20', { length: documents.length })}</span>
           </Button>
 
           <Button
@@ -373,7 +375,7 @@ export function BatchDocumentPrintModal({
             className="h-9 px-3 text-xs font-bold border-slate-300 hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
-            <span className="hidden sm:inline ml-1">닫기</span>
+            <span className="hidden sm:inline ml-1">{t('close')}</span>
           </Button>
         </div>
       </div>
@@ -386,7 +388,7 @@ export function BatchDocumentPrintModal({
             <span className="font-semibold">{saveProgress.message}</span>
           </div>
           <div className="font-mono text-[11px] font-bold text-emerald-700">
-            {saveProgress.current} / {saveProgress.total} 완료 ({Math.round((saveProgress.current / (saveProgress.total || 1)) * 100)}%)
+            {t('c.batch_document_print_modal.21', { current: saveProgress.current, total: saveProgress.total, Math: Math.round((saveProgress.current / (saveProgress.total || 1)) * 100) })}
           </div>
         </div>
       )}
@@ -396,7 +398,7 @@ export function BatchDocumentPrintModal({
         {loadingSignatures ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">직인 및 서명 정보를 불러오는 중입니다...</p>
+            <p className="text-sm font-medium">{t('c.batch_document_print_modal.22')}</p>
           </div>
         ) : (
           <div ref={printContainerRef} className="space-y-6 print:space-y-0 max-w-[220mm] mx-auto print:max-w-none print:w-[210mm]">

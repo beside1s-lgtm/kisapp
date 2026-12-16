@@ -20,6 +20,7 @@ import {
   type TransferFollowup,
 } from '@/lib/services/transferFollowupService';
 import { getTransferChecklist } from '@/lib/students/transferChecklist';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 담임 업무 상단 바: 학적 담당자가 [전학 처리]를 마친 우리 반 학생이 있으면 [전출 후 확인 n] 버튼.
@@ -33,6 +34,7 @@ export function TransferFollowupButton({
   inClass: (grade: string, classNum: string) => boolean;
   userEmail?: string;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [all, setAll] = useState<TransferFollowup[]>([]);
   const [open, setOpen] = useState(false);
@@ -58,8 +60,8 @@ export function TransferFollowupButton({
     setBusyId('');
     toast(
       res.success
-        ? { title: '전출 후 확인 완료', description: `${f.studentName} 학생의 전출 처리가 모두 끝났습니다.` }
-        : { variant: 'destructive', title: '저장 실패', description: res.error }
+        ? { title: t('c.teacher.homeroom.transfer.TransferFollowupButton.1'), description: t('c.teacher.homeroom.transfer.TransferFollowupButton.2', { studentName: f.studentName }) }
+        : { variant: 'destructive', title: t('c.document_form.10'), description: res.error }
     );
   };
 
@@ -68,21 +70,21 @@ export function TransferFollowupButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={`전학 처리가 끝난 학생 ${list.length}명 · 전출 후 확인`}
+        title={t('c.teacher.homeroom.transfer.TransferFollowupButton.3', { length: list.length })}
         className="relative inline-flex h-7 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-900 shrink-0 whitespace-nowrap shadow-2xs hover:bg-amber-100 after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
       >
         <SearchCheck className="w-3.5 h-3.5 shrink-0" />
-        <span className="hidden sm:inline">전출 후 확인</span>
-        <span className="sm:hidden">전출 후</span>
+        <span className="hidden sm:inline">{t('c.teacher.homeroom.transfer.TransferFollowupButton.4')}</span>
+        <span className="sm:hidden">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.14')}</span>
         <span className="tabular-nums">{list.length}</span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent hideCloseButton className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader className="text-left">
-            <DialogTitle className="text-base">전출 후 확인</DialogTitle>
+            <DialogTitle className="text-base">{t('c.teacher.homeroom.transfer.TransferFollowupButton.4')}</DialogTitle>
             <DialogDescription className="text-xs break-keep">
-              학적 담당자가 전학 처리를 마친 학생입니다. 체크리스트의 마지막 단계를 확인해 주세요.
+              {t('c.teacher.homeroom.transfer.TransferFollowupButton.5')}
             </DialogDescription>
           </DialogHeader>
 
@@ -99,16 +101,16 @@ export function TransferFollowupButton({
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-3 pt-2.5">
                     <span className="text-sm font-extrabold text-slate-900">{f.studentName}</span>
                     <span className="text-xs text-slate-600">
-                      {f.grade}학년 {f.classNum}반 · {TRANSFER_TYPE_LABEL[f.transferType] || '전출'}
-                      {f.transferDate ? ` · 전출일 ${f.transferDate}` : ''}
-                      {days !== null && days >= 0 ? ` (${days}일 지남)` : ''}
+                      {t('c.teacher.homeroom.transfer.TransferFollowupButton.6', { grade: f.grade, classNum: f.classNum })}{' '} {TRANSFER_TYPE_LABEL[f.transferType] || t('c.teacher.homeroom.transfer.TransferFollowupButton.7')}
+                      {f.transferDate ? t('c.teacher.homeroom.transfer.TransferFollowupButton.8', { transferDate: f.transferDate }) : ''}
+                      {days !== null && days >= 0 ? t('c.teacher.homeroom.transfer.TransferFollowupButton.9', { days }) : ''}
                     </span>
                     {f.destination && <span className="text-xs text-slate-500 break-keep">→ {f.destination}</span>}
                   </div>
                   {groups.map((g, gi) => (
                     <div key={g.title} className="px-3 pt-1.5">
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {stepNumber + gi}단계 · {g.title}
+                        {t('c.teacher.homeroom.transfer.TransferChecklistDialog.12', { v: stepNumber + gi, title: g.title })}
                       </h3>
                       <p className="text-[11px] text-slate-600 break-keep">{g.guide}</p>
                       <ul className="mt-1.5 space-y-1">
@@ -129,7 +131,7 @@ export function TransferFollowupButton({
                       className="min-h-11 sm:min-h-9 h-9 text-xs font-bold"
                     >
                       {busyId === f.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                      학적이 남아 있지 않음 · 확인 완료
+                      {t('c.teacher.homeroom.transfer.TransferFollowupButton.10')}
                     </Button>
                   </div>
                 </li>
@@ -139,7 +141,7 @@ export function TransferFollowupButton({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-11 sm:min-h-10">
-              닫기
+              {t('close')}
             </Button>
           </DialogFooter>
         </DialogContent>

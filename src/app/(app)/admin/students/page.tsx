@@ -39,8 +39,10 @@ import { DownloadStudentListDialog } from './DownloadStudentListDialog';
 import { ExcelPreviewDialog, type ExcelPreviewRow } from './ExcelPreviewDialog';
 import { TrashDialog } from './TrashDialog';
 import { BulkEditStudentsDialog } from './BulkEditStudentsDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function AdminMasterStudentsPage() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const promoteFileInputRef = useRef<HTMLInputElement>(null);
@@ -272,14 +274,14 @@ export default function AdminMasterStudentsPage() {
   // 단일 학생 신규 등록
   const handleCreateStudent = async () => {
     if (!newStudent.name || !newStudent.studentEmail) {
-      toast({ title: '입력 오류', description: '학생 이름과 계정 이메일을 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('c.document_view.9'), description: t('p.admin.students.1'), variant: 'destructive' });
       return;
     }
     const cleanEmail = newStudent.studentEmail.trim();
     if (!isStudentEmail(cleanEmail)) {
       toast({ 
-        title: '계정 규칙 오류', 
-        description: '학생 계정 이메일은 [입학년도 4자리+영문이름@kshcm.net] 형식을 따라야 합니다. (예: 2023kangdongyun@kshcm.net)', 
+        title: t('p.admin.students.2'), 
+        description: t('p.admin.students.3'), 
         variant: 'destructive' 
       });
       return;
@@ -316,10 +318,10 @@ export default function AdminMasterStudentsPage() {
         kisbusNo: '',
         photoUrl: ''
       });
-      toast({ title: '등록 완료', description: '통합 학생 마스터 계정이 성공적으로 등록되었습니다.' });
+      toast({ title: t('p.parents.setup.9'), description: t('p.admin.students.4') });
     } catch (err) {
       console.error(err);
-      toast({ title: '오류', description: '학생 계정 생성 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.admin.students.5'), variant: 'destructive' });
     }
   };
 
@@ -331,13 +333,13 @@ export default function AdminMasterStudentsPage() {
       const resizedDataUrl = await resizeStudentPhoto(file);
       setEditStudentForm(prev => ({ ...prev, photoUrl: resizedDataUrl }));
       toast({
-        title: '사진 최적화 완료',
-        description: '학생 사진이 가로세로 2cm 최적 해상도(160x160)로 변환되었습니다.'
+        title: t('p.admin.students.6'),
+        description: t('p.admin.students.7')
       });
     } catch (err: any) {
       toast({
-        title: '사진 처리 실패',
-        description: err.message || '사진을 처리할 수 없습니다.',
+        title: t('p.admin.students.8'),
+        description: err.message || t('p.admin.students.9'),
         variant: 'destructive'
       });
     } finally {
@@ -353,13 +355,13 @@ export default function AdminMasterStudentsPage() {
       const resizedDataUrl = await resizeStudentPhoto(file);
       setNewStudent(prev => ({ ...prev, photoUrl: resizedDataUrl }));
       toast({
-        title: '사진 최적화 완료',
-        description: '학생 사진이 가로세로 2cm 최적 해상도(160x160)로 변환되었습니다.'
+        title: t('p.admin.students.6'),
+        description: t('p.admin.students.7')
       });
     } catch (err: any) {
       toast({
-        title: '사진 처리 실패',
-        description: err.message || '사진을 처리할 수 없습니다.',
+        title: t('p.admin.students.8'),
+        description: err.message || t('p.admin.students.9'),
         variant: 'destructive'
       });
     } finally {
@@ -408,10 +410,10 @@ export default function AdminMasterStudentsPage() {
       ) {
         setSelectedStudent(prev => prev ? ({ ...prev, ...editStudentForm, ...payloadToSave } as MasterStudent) : null);
       }
-      toast({ title: '수정 완료', description: '학생 정보가 성공적으로 업데이트되었습니다.' });
+      toast({ title: t('c.document_form.110'), description: t('p.admin.students.10') });
     } catch (err) {
       console.error(err);
-      toast({ title: '오류', description: '학생 정보 수정 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.teacher.homeroom.13'), variant: 'destructive' });
     }
   };
 
@@ -424,8 +426,8 @@ export default function AdminMasterStudentsPage() {
     const sClass = typeof student === 'string' ? undefined : student.classNum;
 
     const confirmMsg = sName
-      ? `[${sName}] 학생(${sEmail || sId})의 계정을 삭제하시겠습니까?\n\n- 스쿨버스 배정 및 방과후 수강 이력은 안전하게 보존됩니다.\n- 실수로 삭제한 경우 상단 [휴지통]에서 언제든지 클릭 한 번으로 복구할 수 있습니다.`
-      : '이 학생의 계정을 삭제하시겠습니까?\n스쿨버스 및 방과후 데이터는 보존되며, 상단 [휴지통]에서 언제든지 복구할 수 있습니다.';
+      ? t('p.admin.students.11', { sName, v: sEmail || sId })
+      : t('p.admin.students.12');
 
     if (!confirm(confirmMsg)) return;
 
@@ -435,12 +437,12 @@ export default function AdminMasterStudentsPage() {
       setIsEditDialogOpen(false);
       setSelectedStudent(null);
       toast({ 
-        title: '휴지통 이동 완료', 
+        title: t('p.admin.students.13'), 
         description: `${sName ? `[${sName}] ` : ''}학생 계정이 휴지통으로 이동되었습니다. 상단 [휴지통]에서 언제든 복구할 수 있습니다.` 
       });
     } catch (err) {
       console.error('Delete student error:', err);
-      toast({ title: '오류', description: '학생 계정 삭제 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.admin.students.14'), variant: 'destructive' });
     }
   };
 
@@ -449,24 +451,24 @@ export default function AdminMasterStudentsPage() {
     try {
       await restoreMasterStudent(backupDocId);
       toast({
-        title: '복구 완료',
-        description: `[${studentName}] 학생의 계정과 스쿨버스/방과후 연동이 성공적으로 복구되었습니다.`
+        title: t('p.admin.students.15'),
+        description: t('p.admin.students.16', { studentName })
       });
     } catch (err) {
       console.error('Restore student error:', err);
-      toast({ title: '오류', description: '학생 복구 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.admin.students.17'), variant: 'destructive' });
     }
   };
 
   // 휴지통에서 영구 삭제 (Permanent Delete)
   const handlePermanentDeleteStudent = async (backupDocId: string, studentName: string) => {
-    if (!confirm(`정말 [${studentName}] 학생의 백업 데이터를 휴지통에서 완전히 삭제하시겠습니까?\n\n영구 삭제 시 복구할 수 없습니다.`)) return;
+    if (!confirm(t('p.admin.students.18', { studentName }))) return;
     try {
       await permanentlyDeleteMasterStudent(backupDocId);
-      toast({ title: '영구 삭제 완료', description: '휴지통에서 완전히 삭제되었습니다.' });
+      toast({ title: t('c.pe.MeasurementManagement.20'), description: t('p.admin.students.19') });
     } catch (err) {
       console.error('Permanent delete error:', err);
-      toast({ title: '오류', description: '영구 삭제 실패', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.admin.students.20'), variant: 'destructive' });
     }
   };
 
@@ -478,7 +480,7 @@ export default function AdminMasterStudentsPage() {
     const sGrade = typeof student === 'string' ? undefined : student.grade;
     const sClass = typeof student === 'string' ? undefined : student.classNum;
 
-    const confirmMsg = `[전학/자퇴 완전 삭제 경고]\n\n정말 [${sName || sId}] 학생의 모든 정보를 완전히 삭제하시겠습니까?\n\n- 학생 계정 및 마스터 DB 영구 파기\n- 배정된 스쿨버스 좌석 즉시 해제 (다른 학생을 위해 빈자리로 반환)\n- 신청된 방과후 수업 전수 취소 및 수강생 명단 제외\n- 휴지통 백업까지 영구 삭제 (복구 불가)\n\n※ 전학/자퇴생이 확실한 경우에만 [확인]을 눌러주세요.`;
+    const confirmMsg = t('p.admin.students.21', { v: sName || sId });
 
     if (!confirm(confirmMsg)) return;
 
@@ -488,22 +490,22 @@ export default function AdminMasterStudentsPage() {
       setIsEditDialogOpen(false);
       setSelectedStudent(null);
       toast({
-        title: '전학 완전 삭제 완료',
+        title: t('p.admin.students.22'),
         description: `[${sName || '학생'}]의 모든 정보가 영구 파기되었습니다. (버스 좌석 ${result.busSeatsReleased}석 반환, 방과후 ${result.enrollmentsRemoved}건 취소)`
       });
     } catch (err) {
       console.error('Purge student error:', err);
-      toast({ title: '오류', description: '전학 영구 삭제 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.admin.students.23'), variant: 'destructive' });
     }
   };
 
   // 전교생 1학년씩 일괄 자동 진급 처리
   const handleAutoPromoteAll = async () => {
     if (students.length === 0) {
-      toast({ title: '진급 처리 대상 없음', description: '등록된 학생이 없습니다.' });
+      toast({ title: t('p.admin.students.24'), description: t('c.teacher.homeroom.tools.PraiseTabContent.19') });
       return;
     }
-    if (!confirm(`현재 등록된 ${students.length}명의 학생을 새 학년으로 1학년씩 자동 진급 처리하시겠습니까?\n\n- 1학년 ➔ 2학년\n- 2학년 ➔ 3학년\n- 3학년 ➔ 4학년\n- 4학년 ➔ 5학년\n- 5학년 ➔ 6학년\n- 6학년 ➔ 졸업`)) return;
+    if (!confirm(t('p.admin.students.25', { length: students.length }))) return;
 
     try {
       const advancements = students.map(s => {
@@ -519,10 +521,10 @@ export default function AdminMasterStudentsPage() {
 
       const count = await batchPromoteStudents(advancements);
       setIsPromoteDialogOpen(false);
-      toast({ title: '진급 처리 완료', description: `총 ${count}명의 학생 학년이 성공적으로 업데이트되었습니다.` });
+      toast({ title: t('p.admin.students.27'), description: t('p.admin.students.28', { count }) });
     } catch (err) {
       console.error(err);
-      toast({ title: '진급 오류', description: (err as Error)?.message || '진급 처리 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.admin.students.29'), description: (err as Error)?.message || t('p.admin.students.30'), variant: 'destructive' });
     }
   };
 
@@ -622,7 +624,7 @@ export default function AdminMasterStudentsPage() {
     });
 
     if (targetStudents.length === 0) {
-      toast({ title: '다운로드 오류', description: '선택된 학년/반에 해당하는 학생이 없습니다.', variant: 'destructive' });
+      toast({ title: t('p.admin.students.31'), description: t('p.admin.students.32'), variant: 'destructive' });
       return;
     }
 
@@ -641,7 +643,7 @@ export default function AdminMasterStudentsPage() {
       XLSX.utils.book_append_sheet(wb, ws, "학생명단");
       XLSX.writeFile(wb, `통합학생명단_${new Date().toISOString().split('T')[0]}.xlsx`);
       setIsDownloadDialogOpen(false);
-      toast({ title: '명단 다운로드 완료', description: `총 ${targetStudents.length}명의 학생 명단이 다운로드되었습니다.` });
+      toast({ title: t('p.admin.students.40'), description: t('p.admin.students.41', { length: targetStudents.length }) });
     });
   };
 
@@ -699,7 +701,7 @@ export default function AdminMasterStudentsPage() {
       const gradeStr = gFilter === 'all' ? '전체학년' : `${gFilter}학년`;
       const classStr = cFilter === 'all' ? '전체반' : `${cFilter}반`;
       XLSX.writeFile(wb, `학생진급서식_${gradeStr}_${classStr}_${new Date().toISOString().split('T')[0]}.xlsx`);
-      toast({ title: '진급 양식 다운로드', description: `${gradeStr} ${classStr} (${rows.length}명) 진급 서식이 다운로드되었습니다.` });
+      toast({ title: t('p.admin.students.55'), description: t('p.admin.students.56', { gradeStr, classStr, length: rows.length }) });
     });
   };
 
@@ -718,7 +720,7 @@ export default function AdminMasterStudentsPage() {
         const data: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1 });
 
         if (!data || data.length < 2) {
-          toast({ title: '업로드 오류', description: '엑셀 파일 내용이 비어있습니다.', variant: 'destructive' });
+          toast({ title: t('p.admin.students.57'), description: t('p.admin.students.58'), variant: 'destructive' });
           return;
         }
 
@@ -757,13 +759,13 @@ export default function AdminMasterStudentsPage() {
         if (advancements.length > 0) {
           const count = await batchPromoteStudents(advancements);
           setIsPromoteDialogOpen(false);
-          toast({ title: '진급 파일 적용 성공', description: `총 ${count}명의 학생 학년/반/번호 정보가 업로드된 엑셀 데이터로 성공적으로 일괄 업데이트되었습니다.` });
+          toast({ title: t('p.admin.students.59'), description: t('p.admin.students.60', { count }) });
         } else {
-          toast({ title: '업로드 알림', description: '처리 가능한 유효한 진급 데이터가 없습니다.', variant: 'destructive' });
+          toast({ title: t('p.admin.students.61'), description: t('p.admin.students.62'), variant: 'destructive' });
         }
       } catch (err) {
         console.error(err);
-        toast({ title: '오류', description: (err as Error)?.message || '진급 엑셀 파싱 중 오류가 발생했습니다.', variant: 'destructive' });
+        toast({ title: t('error'), description: (err as Error)?.message || t('p.admin.students.63'), variant: 'destructive' });
       }
     };
     reader.readAsBinaryString(file);
@@ -812,7 +814,7 @@ export default function AdminMasterStudentsPage() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '학생일괄등록_양식');
     XLSX.writeFile(wb, '학생계정_일괄등록_양식.xlsx');
-    toast({ title: '양식 다운로드 완료', description: '학생 일괄 등록 양식이 다운로드되었습니다. 작성 후 업로드하세요.' });
+    toast({ title: t('p.admin.students.74'), description: t('p.admin.students.75') });
   };
 
   // 엑셀 일괄 등록 업로드 - 헤더명 기반 유연 파싱 + 방과후/버스 연동 미리보기
@@ -832,7 +834,7 @@ export default function AdminMasterStudentsPage() {
         const jsonRows: Record<string, any>[] = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
         if (jsonRows.length === 0) {
-          toast({ title: '빈 파일', description: '엑셀 파일에 데이터가 없습니다.', variant: 'destructive' });
+          toast({ title: t('p.admin.students.76'), description: t('p.admin.students.77'), variant: 'destructive' });
           setIsExcelPreviewLoading(false);
           return;
         }
@@ -914,9 +916,9 @@ export default function AdminMasterStudentsPage() {
           // 유효성 검사: 학년/반 누락 및 이메일 형식 모두 체크 (grade/classNum 없으면 기본값 '1' fallback 금지)
           let error: string | undefined;
           if (!grade || !classNum) {
-            error = `학년(${grade || '?'}) 또는 반(${classNum || '?'}) 정보를 파싱할 수 없습니다. 열 이름을 확인하세요.`;
+            error = t('p.admin.students.86', { v: grade || '?', v2: classNum || '?' });
           } else if (email && !isStudentEmail(email)) {
-            error = '계정 이메일 형식이 올바르지 않습니다. (예: 2023kangdongyun@kshcm.net)';
+            error = t('p.admin.students.87');
           }
 
           // 방과후/버스 연동 조회: 이메일 우선 → 학년_반_이름 복합키 순서 (동명이인 오매칭 방지)
@@ -951,10 +953,10 @@ export default function AdminMasterStudentsPage() {
           let busStatus = '없음';
           if (busStudent) {
             const routeNames: string[] = [];
-            if (busStudent.morningBus) routeNames.push(`등교: ${busStudent.morningBus}`);
-            if (busStudent.afternoonBus) routeNames.push(`하교: ${busStudent.afternoonBus}`);
+            if (busStudent.morningBus) routeNames.push(t('p.admin.students.88', { morningBus: busStudent.morningBus }));
+            if (busStudent.afternoonBus) routeNames.push(t('p.admin.students.89', { afternoonBus: busStudent.afternoonBus }));
             if (busStudent.kisbusNo && busStudent.kisbusNo !== '미신청') routeNames.push(busStudent.kisbusNo);
-            busStatus = routeNames.length > 0 ? routeNames.join(' / ') : '데이터 있음';
+            busStatus = routeNames.length > 0 ? routeNames.join(' / ') : t('p.admin.students.90');
           }
 
           previewRows.push({
@@ -964,7 +966,7 @@ export default function AdminMasterStudentsPage() {
         }
 
         if (previewRows.length === 0) {
-          toast({ title: '파싱 결과 없음', description: '등록 가능한 행이 없습니다. 양식 형식을 확인하세요.', variant: 'destructive' });
+          toast({ title: t('p.admin.students.91'), description: t('p.admin.students.92'), variant: 'destructive' });
           setIsExcelPreviewLoading(false);
           return;
         }
@@ -973,7 +975,7 @@ export default function AdminMasterStudentsPage() {
         setIsExcelPreviewOpen(true);
       } catch (err) {
         console.error(err);
-        toast({ title: '오류', description: '엑셀 파싱 중 오류가 발생했습니다.', variant: 'destructive' });
+        toast({ title: t('error'), description: t('p.admin.students.93'), variant: 'destructive' });
       } finally {
         setIsExcelPreviewLoading(false);
       }
@@ -989,7 +991,7 @@ export default function AdminMasterStudentsPage() {
     const skipRows = excelPreviewRows.filter(r => r.error || !r.studentEmail || !isStudentEmail(r.studentEmail));
 
     if (validRows.length === 0) {
-      toast({ title: '등록 불가', description: '유효한 이메일·학년·반이 있는 행이 없습니다. 미리보기의 오류 항목을 확인하세요.', variant: 'destructive' });
+      toast({ title: t('p.admin.students.94'), description: t('p.admin.students.95'), variant: 'destructive' });
       return;
     }
 
@@ -1010,11 +1012,11 @@ export default function AdminMasterStudentsPage() {
       const count = await batchImportMasterStudents(studentsList);
       setIsExcelPreviewOpen(false);
       setExcelPreviewRows([]);
-      const skipMsg = skipRows.length > 0 ? ` (이메일/학년/반 오류 ${skipRows.length}명 제외)` : '';
-      toast({ title: '일괄 등록 완료', description: `${count}명의 학생 계정이 마스터 DB에 등록되었습니다.${skipMsg}` });
+      const skipMsg = skipRows.length > 0 ? t('p.admin.students.96', { length: skipRows.length }) : '';
+      toast({ title: t('p.admin.students.97'), description: t('p.admin.students.98', { count, skipMsg }) });
     } catch (err) {
       console.error(err);
-      toast({ title: '등록 오류', description: '일괄 등록 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.admin.students.99'), description: t('admin.bus_config.dest.batch.error'), variant: 'destructive' });
     }
   };
 
@@ -1030,28 +1032,28 @@ export default function AdminMasterStudentsPage() {
               <Badge className="bg-indigo-500/30 text-indigo-200 border-indigo-400/40 text-xs px-2.5 py-0.5 font-bold whitespace-nowrap">
                 Single Source of Truth
               </Badge>
-              <span className="text-xs text-indigo-200 whitespace-nowrap">통합 학생 마스터 계정 관리소</span>
+              <span className="text-xs text-indigo-200 whitespace-nowrap">{t('p.admin.students.100')}</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight">통합 학생 마스터 계정 대시보드</h1>
+            <h1 className="text-2xl font-black tracking-tight">{t('p.admin.students.101')}</h1>
             <p className="text-xs text-indigo-200/90 max-w-xl leading-relaxed">
-              학생 계정 이메일(예: 2023kangdongyun@kshcm.net) 하나로 학부모와 학생이 공통 이용하며, 정보 수정/진급 처리/방과후/스쿨버스/출결/체험학습을 통합 관리합니다.
+              {t('p.admin.students.102')}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 xl:shrink-0">
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 text-center min-w-[90px]">
               <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">
-                {selectedGrade === 'none' ? '조회 학생수' : selectedGrade === 'all' ? '전교생 등록 계정' : `${selectedGrade}학년 등록 계정`}
+                {selectedGrade === 'none' ? t('p.admin.students.103') : selectedGrade === 'all' ? t('p.admin.students.104') : t('p.admin.students.105', { selectedGrade })}
               </p>
-              <p className="text-xl font-black text-white">{selectedGrade === 'none' ? '-' : `${stats.total}명`}</p>
+              <p className="text-xl font-black text-white">{selectedGrade === 'none' ? '-' : t('c.handover.HandoverAdminView.17', { total: stats.total })}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 text-center min-w-[90px]">
-              <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">방과후 수강중</p>
-              <p className="text-xl font-black text-emerald-300">{selectedGrade === 'none' ? '-' : `${stats.afterschoolCount}명`}</p>
+              <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">{t('p.admin.students.106')}</p>
+              <p className="text-xl font-black text-emerald-300">{selectedGrade === 'none' ? '-' : t('p.admin.students.107', { afterschoolCount: stats.afterschoolCount })}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 text-center min-w-[90px]">
-              <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">스쿨버스 이용중</p>
-              <p className="text-xl font-black text-sky-300">{selectedGrade === 'none' ? '-' : `${stats.busCount}명`}</p>
+              <p className="text-[10px] text-indigo-200 font-bold whitespace-nowrap">{t('p.admin.students.108')}</p>
+              <p className="text-xl font-black text-sky-300">{selectedGrade === 'none' ? '-' : t('p.admin.students.109', { busCount: stats.busCount })}</p>
             </div>
           </div>
         </div>
@@ -1064,11 +1066,11 @@ export default function AdminMasterStudentsPage() {
                 <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
                   <Users className="h-5 w-5 text-indigo-600" />
                   {selectedGrade === 'none' 
-                    ? '통합 학생 계정 명단 (조회할 학년을 선택하세요)' 
-                    : `통합 학생 계정 명단 (${selectedGrade === 'all' ? '전교생' : `${selectedGrade}학년`} ${filteredStudents.length}명)`}
+                    ? t('p.admin.students.110') 
+                    : `통합 학생 계정 명단 (${selectedGrade === 'all' ? t('p.admin.students.111') : `${selectedGrade}학년`} ${filteredStudents.length}명)`}
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500 mt-0.5">
-                  학생 정보 수정, 계정 추가/삭제, 진급 처리(학년/반 변경)를 직접 관리합니다.
+                  {t('p.admin.students.112')}
                 </CardDescription>
               </div>
 
@@ -1107,7 +1109,7 @@ export default function AdminMasterStudentsPage() {
                   onClick={() => setIsBatchPhotoOpen(true)}
                   className="h-8 text-xs px-2.5 font-bold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
                 >
-                  <Camera className="mr-1.5 h-3.5 w-3.5" /> 사진 일괄 등록
+                  <Camera className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.students.113')}
                 </Button>
 
                 {/* 3. 엑셀 일괄 등록 - 양식 다운로드 + 업로드 Dialog */}
@@ -1123,10 +1125,10 @@ export default function AdminMasterStudentsPage() {
                   allStudents={students}
                   destinationNames={destinations.map(d => d.name).filter(Boolean)}
                   filterLabel={[
-                    selectedGrade === 'all' ? '전체 학년' : selectedGrade === '졸업' ? '졸업생' : `${selectedGrade}학년`,
-                    selectedClass === 'all' ? '전체 반' : `${selectedClass}반`,
-                    selectedTypeFilter === 'afterschool' ? '방과후 수강생' : selectedTypeFilter === 'bus' ? '스쿨버스 이용' : '전체 학생',
-                    ...(searchQuery.trim() ? [`검색 "${searchQuery.trim()}"`] : []),
+                    selectedGrade === 'all' ? '전체 학년' : selectedGrade === '졸업' ? t('p.admin.students.114') : `${selectedGrade}학년`,
+                    selectedClass === 'all' ? '전체 반' : t('p.admin.students.115', { selectedClass }),
+                    selectedTypeFilter === 'afterschool' ? t('p.admin.students.116') : selectedTypeFilter === 'bus' ? t('p.admin.students.117') : '전체 학생',
+                    ...(searchQuery.trim() ? [t('p.admin.students.118', { searchQuery: searchQuery.trim() })] : []),
                   ].join(' · ')}
                   disabled={selectedGrade === 'none' || loading || filteredStudents.length === 0}
                 />
@@ -1137,7 +1139,7 @@ export default function AdminMasterStudentsPage() {
                   onClick={handleOpenDownloadDialog} 
                   className="h-8 text-xs px-2.5 font-bold whitespace-nowrap text-indigo-700 border-indigo-200 hover:bg-indigo-50"
                 >
-                  <Download className="mr-1.5 h-3.5 w-3.5" /> 명단 다운로드
+                  <Download className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('c.bus.after_school_inquiry_dialog.23')}
                 </Button>
                 {/* 5. 휴지통 / 삭제된 학생 복구 */}
                 <Button 
@@ -1150,7 +1152,7 @@ export default function AdminMasterStudentsPage() {
                   )}
                 >
                   <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                  <span>휴지통</span>
+                  <span>{t('p.admin.students.119')}</span>
                   {deletedStudents.length > 0 && (
                     <Badge className="ml-1.5 px-1.5 py-0 h-4 text-[10px] bg-rose-500 text-white rounded-full">
                       {deletedStudents.length}
@@ -1167,7 +1169,7 @@ export default function AdminMasterStudentsPage() {
                 <div className="relative flex-1">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                   <Input
-                    placeholder="학생 이름, 이메일, 학년 반 검색 후 [Enter] 또는 [검색] 버튼 클릭..."
+                    placeholder={t('p.admin.students.120')}
                     value={searchInput}
                     onChange={e => setSearchInput(e.target.value)}
                     onKeyDown={e => {
@@ -1183,7 +1185,7 @@ export default function AdminMasterStudentsPage() {
                       type="button"
                       onClick={handleResetSearch}
                       className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                      title="검색어 지우기"
+                      title={t('ui.search.clear')}
                     >
                       ✕
                     </button>
@@ -1195,58 +1197,58 @@ export default function AdminMasterStudentsPage() {
                   onClick={handleExecuteSearch} 
                   className="h-9 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-xs"
                 >
-                  <Search className="w-3.5 h-3.5 mr-1" /> 검색
+                  <Search className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.parents.bus.student.student_page_content.1')}
                 </Button>
               </div>
               <div className="flex items-center gap-2 w-full lg:w-auto lg:shrink-0 flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">학년:</span>
+                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.74')}</span>
                   <Select value={selectedGrade} onValueChange={(val) => {
                     setSelectedGrade(val);
                     setSelectedClass('all');
                   }}>
                     <SelectTrigger className="h-9 w-[120px] text-xs font-semibold">
-                      <SelectValue placeholder="학년 선택" />
+                      <SelectValue placeholder={t('p.field_trip_registry.8')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none" className="text-slate-400 font-medium">학년 선택 안 함</SelectItem>
-                      <SelectItem value="1">1학년</SelectItem>
-                      <SelectItem value="2">2학년</SelectItem>
-                      <SelectItem value="3">3학년</SelectItem>
-                      <SelectItem value="4">4학년</SelectItem>
-                      <SelectItem value="5">5학년</SelectItem>
-                      <SelectItem value="6">6학년</SelectItem>
-                      <SelectItem value="졸업">졸업생</SelectItem>
-                      <SelectItem value="all">전체 학년 (전교생)</SelectItem>
+                      <SelectItem value="none" className="text-slate-400 font-medium">{t('p.admin.students.121')}</SelectItem>
+                      <SelectItem value="1">{t('c.afterschool.teacher.AfterschoolBillingModal.40')}</SelectItem>
+                      <SelectItem value="2">{t('c.afterschool.teacher.AfterschoolBillingModal.41')}</SelectItem>
+                      <SelectItem value="3">{t('c.afterschool.teacher.AfterschoolBillingModal.42')}</SelectItem>
+                      <SelectItem value="4">{t('c.afterschool.teacher.AfterschoolBillingModal.43')}</SelectItem>
+                      <SelectItem value="5">{t('c.afterschool.teacher.AfterschoolBillingModal.44')}</SelectItem>
+                      <SelectItem value="6">{t('c.afterschool.teacher.AfterschoolBillingModal.45')}</SelectItem>
+                      <SelectItem value="졸업">{t('p.admin.students.114')}</SelectItem>
+                      <SelectItem value="all">{t('p.admin.students.122')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">반:</span>
+                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.75')}</span>
                   <Select value={selectedClass} onValueChange={setSelectedClass}>
                     <SelectTrigger className="h-9 w-[95px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">전체 반</SelectItem>
+                      <SelectItem value="all">{t('c.health.HealthRecordManagement.93')}</SelectItem>
                       {availableClasses.map(c => (
-                        <SelectItem key={c} value={c}>{c}반</SelectItem>
+                        <SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">유형:</span>
+                  <span className="text-xs font-bold text-slate-600 whitespace-nowrap">{t('p.admin.students.123')}</span>
                   <Select value={selectedTypeFilter} onValueChange={(v: any) => setSelectedTypeFilter(v)}>
                     <SelectTrigger className="h-9 w-[110px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">전체 학생</SelectItem>
-                      <SelectItem value="afterschool">방과후 수강생</SelectItem>
-                      <SelectItem value="bus">스쿨버스 이용</SelectItem>
+                      <SelectItem value="all">{t('c.teacher.homeroom.seating.SeatingPickerBar.5')}</SelectItem>
+                      <SelectItem value="afterschool">{t('p.admin.students.116')}</SelectItem>
+                      <SelectItem value="bus">{t('p.admin.students.117')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1260,13 +1262,13 @@ export default function AdminMasterStudentsPage() {
               <Table>
                 <TableHeader className="bg-slate-50">
                   <TableRow>
-                    <TableHead className="w-[110px] whitespace-nowrap font-bold text-slate-700">학년/반/번호</TableHead>
-                    <TableHead className="whitespace-nowrap font-bold text-slate-700">학생 이름</TableHead>
-                    <TableHead className="whitespace-nowrap font-bold text-slate-700">학생 계정 이메일 (학부모 겸용)</TableHead>
-                    <TableHead className="whitespace-nowrap font-bold text-slate-700">보호자 연락처</TableHead>
-                    <TableHead className="whitespace-nowrap font-bold text-slate-700">방과후 수강 현황</TableHead>
-                    <TableHead className="whitespace-nowrap font-bold text-slate-700">스쿨버스 노선</TableHead>
-                    <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">관리/작업</TableHead>
+                    <TableHead className="w-[110px] whitespace-nowrap font-bold text-slate-700">{t('c.afterschool.teacher.WaitingManagement.18')}</TableHead>
+                    <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.parents.setup.23')}</TableHead>
+                    <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.admin.students.124')}</TableHead>
+                    <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</TableHead>
+                    <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.11')}</TableHead>
+                    <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.12')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">{t('p.admin.students.125')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1276,7 +1278,7 @@ export default function AdminMasterStudentsPage() {
                         <div className="flex flex-col items-center justify-center gap-2">
                           <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-indigo-600"></div>
                           <p className="text-xs font-semibold text-slate-600">
-                            {selectedGrade === 'all' ? '전체 학생 명단을 불러오는 중입니다...' : `${selectedGrade}학년 학생 명단을 불러오는 중입니다...`}
+                            {selectedGrade === 'all' ? t('p.admin.students.126') : t('p.admin.students.127', { selectedGrade })}
                           </p>
                         </div>
                       </TableCell>
@@ -1289,9 +1291,9 @@ export default function AdminMasterStudentsPage() {
                             <Users className="w-6 h-6" />
                           </div>
                           <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-slate-800">조회할 학년을 상단에서 선택해 주세요</h3>
+                            <h3 className="text-sm font-bold text-slate-800">{t('p.admin.students.128')}</h3>
                             <p className="text-xs text-slate-500 leading-relaxed">
-                              데이터 로딩 시간 단축을 위해 선택한 학년의 학생 명단만 실시간으로 불러옵니다. 아래 버튼을 눌러 바로 조회할 수도 있습니다.
+                              {t('p.admin.students.129')}
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -1306,7 +1308,7 @@ export default function AdminMasterStudentsPage() {
                                   setSelectedClass('all');
                                 }}
                               >
-                                {g === 'all' ? '전체 학년' : g === '졸업' ? '졸업생' : `${g}학년`}
+                                {g === 'all' ? t('p.field_trip_registry.9') : g === '졸업' ? t('p.admin.students.114') : t('p.field_trip_registry.10', { g })}
                               </Button>
                             ))}
                           </div>
@@ -1317,7 +1319,7 @@ export default function AdminMasterStudentsPage() {
                     filteredStudents.map(student => (
                       <TableRow key={student.studentId} className="hover:bg-slate-50/80 transition-colors">
                         <TableCell className="whitespace-nowrap font-medium text-slate-700">
-                          {student.grade}학년 {student.classNum}반 {student.studentNum ? `${student.studentNum}번` : ''}
+                          {t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: student.grade, classNum: student.classNum })}{' '} {student.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: student.studentNum }) : ''}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           <button 
@@ -1340,11 +1342,11 @@ export default function AdminMasterStudentsPage() {
                               <span className="font-extrabold text-slate-900 group-hover:underline flex items-center gap-1">
                                 {student.name}
                                 {isTransferPending(student) && (
-                                  <Badge className="text-[10px] bg-rose-100 text-rose-800 border border-rose-300 px-1 py-0 whitespace-nowrap">전출 요청</Badge>
+                                  <Badge className="text-[10px] bg-rose-100 text-rose-800 border border-rose-300 px-1 py-0 whitespace-nowrap">{t('p.admin.students.130')}</Badge>
                                 )}
                               </span>
                               <Badge variant="outline" className="text-[9.5px] bg-indigo-50 border-indigo-200 text-indigo-700 font-normal px-1 py-0 mt-0.5">
-                                통합 프로필
+                                {t('p.admin.students.131')}
                               </Badge>
                             </div>
                           </button>
@@ -1374,7 +1376,7 @@ export default function AdminMasterStudentsPage() {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400 italic whitespace-nowrap">미수강</span>
+                            <span className="text-xs text-slate-400 italic whitespace-nowrap">{t('p.parents.4')}</span>
                           )}
                         </TableCell>
                         <TableCell className="whitespace-normal min-w-[140px] max-w-[220px]">
@@ -1386,7 +1388,7 @@ export default function AdminMasterStudentsPage() {
                             const hasEnrolledCourses = (student.afterschoolSummary?.enrolledCourses?.length ?? 0) > 0;
 
                             if (!hasRegularBus && !hasAfterschoolBuses && !bSum?.assignedBusName) {
-                              return <span className="text-xs text-slate-400 italic whitespace-nowrap">자가 귀가</span>;
+                              return <span className="text-xs text-slate-400 italic whitespace-nowrap">{t('c.teacher.homeroom.HomeroomAttendanceTab.17')}</span>;
                             }
 
                             return (
@@ -1396,7 +1398,7 @@ export default function AdminMasterStudentsPage() {
                                     <span className="font-bold text-sky-950 mr-1">
                                       {hasEnrolledCourses && bSum?.regularBusDays && bSum.regularBusDays.length > 0
                                         ? `[${bSum.regularBusDays.join(',')}]`
-                                        : `[정규]`}
+                                        : t('p.admin.students.132')}
                                     </span>
                                     <span>{bSum.regularBusName}</span>
                                   </Badge>
@@ -1424,14 +1426,14 @@ export default function AdminMasterStudentsPage() {
                             className="h-7 text-xs px-2 text-indigo-700 hover:bg-indigo-50 border-indigo-200 mr-1"
                             onClick={() => handleStartEditStudent(student)}
                           >
-                            <Edit3 className="h-3.5 w-3.5 mr-1" /> 정보 수정
+                            <Edit3 className="h-3.5 w-3.5 mr-1" /> {' '}{t('c.teacher.homeroom.HomeroomAttendanceTab.6')}
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="sm" 
                             className="h-7 text-xs px-2 text-rose-600 hover:bg-rose-50"
                             onClick={() => handleDeleteStudent(student)}
-                            title="학생 계정 완전 삭제"
+                            title={t('p.admin.students.133')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -1441,7 +1443,7 @@ export default function AdminMasterStudentsPage() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={7} className="h-32 text-center text-slate-500 whitespace-nowrap">
-                        등록된 실제 학생 계정이 없습니다. <b>[개별 계정 추가]</b> 또는 <b>[엑셀 일괄 등록]</b>을 이용해 학생 계정(2023kangdongyun@kshcm.net)을 생성해 주세요.
+                        {t('p.admin.students.134')}{' '} <b>{t('p.admin.students.137')}</b> {' '}{t('p.admin.students.135')}{' '} <b>{t('p.admin.students.138')}</b>{t('p.admin.students.136')}
                       </TableCell>
                     </TableRow>
                   )}

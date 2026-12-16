@@ -53,6 +53,7 @@ import { calculateRanks } from '@/lib/services/peService';
 import type { Student, MeasurementItem, MeasurementRecord, ItemStatistics, SportsClub } from '@/lib/pe/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 const COLORS = [
   'oklch(0.646 0.222 41.116)', 
@@ -81,6 +82,7 @@ export function AiIntelligenceCenterDialog({
   statistics,
   sportsClubs = []
 }: AiIntelligenceCenterDialogProps) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'school' | 'class' | 'student'>('school');
@@ -151,7 +153,7 @@ export function AiIntelligenceCenterDialog({
       setSchoolBriefing(res);
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '학교 리포트 생성 실패' });
+      toast({ variant: 'destructive', title: t('c.pe.AiIntelligenceCenterDialog.2') });
     }
   };
 
@@ -201,8 +203,8 @@ export function AiIntelligenceCenterDialog({
       const classRecords = records.filter(r => studentIds.has(r.studentId));
 
       const targetLabel = selectedClubId
-        ? (sportsClubs.find(c => c.id === selectedClubId)?.name || '스포츠클럽')
-        : `${selectedGrade}학년 ${selectedClass}반`;
+        ? (sportsClubs.find(c => c.id === selectedClubId)?.name || t('p.teacher.pe.10'))
+        : t('c.pe.AiIntelligenceCenterDialog.3', { selectedGrade, selectedClass });
 
       const res = generateDashboardBriefing({
         targetName: targetLabel,
@@ -216,7 +218,7 @@ export function AiIntelligenceCenterDialog({
       setClassBriefing(res);
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '학급 리포트 생성 실패' });
+      toast({ variant: 'destructive', title: t('c.pe.AiIntelligenceCenterDialog.4') });
     }
   };
 
@@ -299,7 +301,7 @@ export function AiIntelligenceCenterDialog({
       setStudentReport(res);
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '스카우팅 리포트 생성 실패' });
+      toast({ variant: 'destructive', title: t('c.pe.AiIntelligenceCenterDialog.5') });
     }
   };
 
@@ -316,13 +318,13 @@ export function AiIntelligenceCenterDialog({
               </div>
               <div>
                 <DialogTitle className="text-xl sm:text-2xl font-black font-headline text-foreground flex items-center gap-2">
-                  <span>AI 인텔리전스 센터</span>
+                  <span>{t('c.pe.AiIntelligenceCenterDialog.6')}</span>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold hidden sm:inline-block">
                     {school}
                   </span>
                 </DialogTitle>
                 <DialogDescription className="text-xs sm:text-sm text-muted-foreground font-medium truncate max-w-xl">
-                  실시간 체육 측정 빅데이터를 바탕으로 학교 전체, 학급, 개별 학생 맞춤형 AI 리포트를 종합 제공합니다.
+                  {t('c.pe.AiIntelligenceCenterDialog.7')}
                 </DialogDescription>
               </div>
             </div>
@@ -335,15 +337,15 @@ export function AiIntelligenceCenterDialog({
             <TabsList className="grid grid-cols-3 w-full max-w-md h-10 bg-background/80 p-1 border border-border/60 rounded-xl">
               <TabsTrigger value="school" className="rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <School className="w-4 h-4" />
-                <span>학교 전체</span>
+                <span>{t('c.pe.AiIntelligenceCenterDialog.8')}</span>
               </TabsTrigger>
               <TabsTrigger value="class" className="rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <Users className="w-4 h-4" />
-                <span>학급 / 클럽</span>
+                <span>{t('c.pe.AiIntelligenceCenterDialog.9')}</span>
               </TabsTrigger>
               <TabsTrigger value="student" className="rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <User className="w-4 h-4" />
-                <span>개별 학생</span>
+                <span>{t('c.pe.AiIntelligenceCenterDialog.10')}</span>
               </TabsTrigger>
             </TabsList>
           </div>
@@ -355,8 +357,8 @@ export function AiIntelligenceCenterDialog({
             <TabsContent value="school" className="mt-0 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-muted/30 border border-border/50">
                 <div>
-                  <h4 className="font-bold text-sm text-foreground">학교 전체 체육 통계 브리핑</h4>
-                  <p className="text-xs text-muted-foreground">전체 학생의 PAPS 등급 분포 및 종목별 성취도를 바탕으로 종합 보고서를 생성합니다.</p>
+                  <h4 className="font-bold text-sm text-foreground">{t('c.pe.AiIntelligenceCenterDialog.11')}</h4>
+                  <p className="text-xs text-muted-foreground">{t('c.pe.AiIntelligenceCenterDialog.12')}</p>
                 </div>
                 <Button 
                   onClick={handleGenerateSchoolBriefing} 
@@ -364,7 +366,7 @@ export function AiIntelligenceCenterDialog({
                   className="font-bold gap-2 shadow-md"
                 >
                   {isSchoolGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  <span>{schoolBriefing ? 'AI 리포트 재생성' : 'AI 학교 전체 리포트 생성'}</span>
+                  <span>{schoolBriefing ? t('c.pe.AiIntelligenceCenterDialog.13') : t('c.pe.AiIntelligenceCenterDialog.14')}</span>
                 </Button>
               </div>
 
@@ -373,9 +375,9 @@ export function AiIntelligenceCenterDialog({
                 <Card className="border border-border/60 shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary">
-                      <BarChart2 className="w-4 h-4" /> PAPS 등급 분포
+                      <BarChart2 className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.15')}
                     </CardTitle>
-                    <CardDescription className="text-xs">전체 측정 학생 기준 PAPS 등급 비율</CardDescription>
+                    <CardDescription className="text-xs">{t('c.pe.AiIntelligenceCenterDialog.16')}</CardDescription>
                   </CardHeader>
                   <CardContent className="p-4 pt-0">
                     <div className="h-[220px]">
@@ -398,9 +400,9 @@ export function AiIntelligenceCenterDialog({
                 <Card className="border border-border/60 shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <CardTitle className="text-sm font-bold flex items-center gap-2 text-blue-600">
-                      <TrendingUp className="w-4 h-4" /> 주요 종목 성취 지표
+                      <TrendingUp className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.17')}
                     </CardTitle>
-                    <CardDescription className="text-xs">목표 대비 높은 성취도를 기록한 주요 종목</CardDescription>
+                    <CardDescription className="text-xs">{t('c.pe.AiIntelligenceCenterDialog.18')}</CardDescription>
                   </CardHeader>
                   <CardContent className="p-4 pt-0">
                     <div className="h-[220px]">
@@ -415,7 +417,7 @@ export function AiIntelligenceCenterDialog({
                         </ResponsiveContainer>
                       ) : (
                         <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
-                          측정 기록 데이터 수집 후 자동으로 분석 그래프가 표시됩니다.
+                          {t('c.pe.AiIntelligenceCenterDialog.19')}
                         </div>
                       )}
                     </div>
@@ -428,15 +430,15 @@ export function AiIntelligenceCenterDialog({
                 <div className="p-5 sm:p-6 rounded-2xl bg-primary/[0.04] border border-primary/20 space-y-4">
                   <div className="flex items-center gap-2 text-primary font-bold text-base">
                     <Sparkles className="w-5 h-5" />
-                    <span>AI 종합 분석 및 체육 교육 방향성</span>
+                    <span>{t('c.pe.AiIntelligenceCenterDialog.20')}</span>
                   </div>
                   <div className="space-y-3 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
                     <div className="p-4 bg-background/80 rounded-xl border border-border/50">
-                      <p className="font-semibold text-xs text-primary mb-1">📊 종합 현황 브리핑</p>
+                      <p className="font-semibold text-xs text-primary mb-1">{t('c.pe.AiIntelligenceCenterDialog.21')}</p>
                       <p>{schoolBriefing.briefing}</p>
                     </div>
                     <div className="p-4 bg-background/80 rounded-xl border border-border/50">
-                      <p className="font-semibold text-xs text-blue-600 mb-1">💡 교사를 위한 맞춤 지도 제언</p>
+                      <p className="font-semibold text-xs text-blue-600 mb-1">{t('c.pe.AiIntelligenceCenterDialog.22')}</p>
                       <p>{schoolBriefing.advice}</p>
                     </div>
                   </div>
@@ -448,26 +450,26 @@ export function AiIntelligenceCenterDialog({
             <TabsContent value="class" className="mt-0 space-y-6">
               <div className="p-4 rounded-xl bg-muted/30 border border-border/50 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-muted-foreground mr-1">대상 선택:</span>
+                  <span className="text-xs font-bold text-muted-foreground mr-1">{t('c.pe.AiIntelligenceCenterDialog.23')}</span>
                   <Select value={selectedGrade} onValueChange={(v) => { setSelectedGrade(v); setSelectedClubId(''); }}>
-                    <SelectTrigger className="w-[100px] h-8 text-xs font-bold"><SelectValue placeholder="학년" /></SelectTrigger>
+                    <SelectTrigger className="w-[100px] h-8 text-xs font-bold"><SelectValue placeholder={t('student.grade')} /></SelectTrigger>
                     <SelectContent>
-                      {grades.map(g => <SelectItem key={g} value={g}>{g}학년</SelectItem>)}
+                      {grades.map(g => <SelectItem key={g} value={g}>{t('p.field_trip_registry.10', { g })}</SelectItem>)}
                     </SelectContent>
                   </Select>
 
                   <Select value={selectedClass} onValueChange={(v) => { setSelectedClass(v); setSelectedClubId(''); }} disabled={!selectedGrade || !!selectedClubId}>
-                    <SelectTrigger className="w-[90px] h-8 text-xs font-bold"><SelectValue placeholder="반" /></SelectTrigger>
+                    <SelectTrigger className="w-[90px] h-8 text-xs font-bold"><SelectValue placeholder={t('student.class')} /></SelectTrigger>
                     <SelectContent>
-                      {classesInGrade.map(c => <SelectItem key={c} value={c}>{c}반</SelectItem>)}
+                      {classesInGrade.map(c => <SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
                     </SelectContent>
                   </Select>
 
                   {sportsClubs.length > 0 && (
                     <Select value={selectedClubId || "none"} onValueChange={(v) => { setSelectedClubId(v === "none" ? "" : v); }}>
-                      <SelectTrigger className="w-[130px] h-8 text-xs font-bold"><SelectValue placeholder="스포츠클럽 선택" /></SelectTrigger>
+                      <SelectTrigger className="w-[130px] h-8 text-xs font-bold"><SelectValue placeholder={t('c.pe.AiIntelligenceCenterDialog.25')} /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">(학급 모드)</SelectItem>
+                        <SelectItem value="none">{t('c.pe.AiIntelligenceCenterDialog.26')}</SelectItem>
                         {sportsClubs.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -480,16 +482,16 @@ export function AiIntelligenceCenterDialog({
                   className="font-bold gap-2 h-8 text-xs shadow-sm"
                 >
                   {isClassGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  <span>{classBriefing ? '학급 AI 리포트 재생성' : '학급 AI 리포트 생성'}</span>
+                  <span>{classBriefing ? t('c.pe.AiIntelligenceCenterDialog.27') : t('c.pe.AiIntelligenceCenterDialog.28')}</span>
                 </Button>
               </div>
 
               {/* 학급 학생 수 현황 */}
               <div className="flex items-center justify-between p-3 px-4 rounded-xl bg-blue-500/5 border border-blue-500/20 text-xs">
                 <span className="font-bold text-blue-700 dark:text-blue-300">
-                  {selectedClubId ? `클럽 [${sportsClubs.find(c => c.id === selectedClubId)?.name}]` : `${selectedGrade}학년 ${selectedClass}반`} 분석 대상 인원: {targetClassStudents.length}명
+                  {selectedClubId ? `클럽 [${sportsClubs.find(c => c.id === selectedClubId)?.name}]` : t('c.pe.AiIntelligenceCenterDialog.3', { selectedGrade, selectedClass })} {' '}{t('c.pe.AiIntelligenceCenterDialog.29', { length: targetClassStudents.length })}
                 </span>
-                <span className="text-muted-foreground font-medium">실시간 측정 기록 연동</span>
+                <span className="text-muted-foreground font-medium">{t('c.pe.AiIntelligenceCenterDialog.30')}</span>
               </div>
 
               {/* 학급 AI 브리핑 결과 */}
@@ -497,15 +499,15 @@ export function AiIntelligenceCenterDialog({
                 <div className="p-5 sm:p-6 rounded-2xl bg-blue-500/[0.04] border border-blue-500/20 space-y-4">
                   <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-bold text-base">
                     <Users className="w-5 h-5" />
-                    <span>학급 맞춤형 AI 체육 진단 리포트</span>
+                    <span>{t('c.pe.AiIntelligenceCenterDialog.31')}</span>
                   </div>
                   <div className="space-y-3 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
                     <div className="p-4 bg-background/80 rounded-xl border border-border/50">
-                      <p className="font-semibold text-xs text-blue-600 mb-1">📋 학급 전반 성취도 분석</p>
+                      <p className="font-semibold text-xs text-blue-600 mb-1">{t('c.pe.AiIntelligenceCenterDialog.32')}</p>
                       <p>{classBriefing.briefing}</p>
                     </div>
                     <div className="p-4 bg-background/80 rounded-xl border border-border/50">
-                      <p className="font-semibold text-xs text-primary mb-1">🎯 수업 운영 및 모둠 활동 지도 가이드</p>
+                      <p className="font-semibold text-xs text-primary mb-1">{t('c.pe.AiIntelligenceCenterDialog.33')}</p>
                       <p>{classBriefing.advice}</p>
                     </div>
                   </div>
@@ -513,7 +515,7 @@ export function AiIntelligenceCenterDialog({
               ) : (
                 <div className="h-48 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-muted-foreground gap-2">
                   <Bot className="w-8 h-8 opacity-30" />
-                  <span className="text-xs">상단의 [학급 AI 리포트 생성] 버튼을 누르면 인공지능이 분석을 시작합니다.</span>
+                  <span className="text-xs">{t('c.pe.AiIntelligenceCenterDialog.34')}</span>
                 </div>
               )}
             </TabsContent>
@@ -525,18 +527,18 @@ export function AiIntelligenceCenterDialog({
                   <div className="relative flex-1 min-w-[160px]">
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input 
-                      placeholder="학생 이름 또는 학년-반 검색..." 
+                      placeholder={t('c.pe.AiIntelligenceCenterDialog.35')} 
                       value={studentSearchKeyword}
                       onChange={e => setStudentSearchKeyword(e.target.value)}
                       className="pl-8 h-8 text-xs"
                     />
                   </div>
                   <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
-                    <SelectTrigger className="w-[180px] h-8 text-xs font-bold"><SelectValue placeholder="학생 선택" /></SelectTrigger>
+                    <SelectTrigger className="w-[180px] h-8 text-xs font-bold"><SelectValue placeholder={t('select_student')} /></SelectTrigger>
                     <SelectContent>
                       {searchedStudents.map(s => (
                         <SelectItem key={s.id} value={s.id}>
-                          {s.grade}학년 {s.classNum}반 {s.studentNum}번 {s.name}
+                          {t('c.afterschool.teacher.RefundManagement.25', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum, name: s.name })}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -549,7 +551,7 @@ export function AiIntelligenceCenterDialog({
                   className="font-bold gap-2 h-8 text-xs shadow-sm"
                 >
                   {isStudentGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
-                  <span>{studentReport ? '스카우팅 리포트 재생성' : 'AI 스카우팅 리포트 생성'}</span>
+                  <span>{studentReport ? t('c.pe.AiIntelligenceCenterDialog.36') : t('c.pe.AiIntelligenceCenterDialog.37')}</span>
                 </Button>
               </div>
 
@@ -565,20 +567,20 @@ export function AiIntelligenceCenterDialog({
                         <div>
                           <h4 className="font-bold text-lg text-foreground">{selectedStudent.name}</h4>
                           <p className="text-xs text-muted-foreground font-medium">
-                            {selectedStudent.grade}학년 {selectedStudent.classNum}반 {selectedStudent.studentNum}번 · {selectedStudent.gender === '남' ? '남학생' : '여학생'}
+                            {t('c.pe.AiIntelligenceCenterDialog.38', { grade: selectedStudent.grade, classNum: selectedStudent.classNum, studentNum: selectedStudent.studentNum })}{' '} {selectedStudent.gender === '남' ? t('c.teacher.homeroom.seating.StudentDetailModal.47') : t('c.teacher.homeroom.seating.StudentDetailModal.46')}
                           </p>
                         </div>
                       </div>
                       <div className="pt-2 border-t text-xs space-y-1 text-muted-foreground">
-                        <p>소속: <span className="font-semibold text-foreground">{school}</span></p>
-                        <p>측정 기록 수: <span className="font-semibold text-foreground">{records.filter(r => r.studentId === selectedStudent.id).length}건</span></p>
+                        <p>{t('c.pe.AiIntelligenceCenterDialog.39')}{' '} <span className="font-semibold text-foreground">{school}</span></p>
+                        <p>{t('c.pe.AiIntelligenceCenterDialog.40')}{' '} <span className="font-semibold text-foreground">{records.filter(r => r.studentId === selectedStudent.id).length}{t('p.registry.31')}</span></p>
                       </div>
                     </Card>
 
                     <Card className="col-span-1 md:col-span-2 border border-border/60 shadow-sm p-4">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-bold text-primary flex items-center gap-1.5">
-                          <Target className="w-4 h-4" /> 6대 신체 역량 밸런스
+                          <Target className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.41')}
                         </span>
                       </div>
                       <div className="h-[180px]">
@@ -600,41 +602,41 @@ export function AiIntelligenceCenterDialog({
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-purple-700 dark:text-purple-300 font-bold text-base">
                           <Award className="w-5 h-5" />
-                          <span>{selectedStudent.name} 학생 전용 AI 스카우팅 리포트</span>
+                          <span>{t('c.pe.AiIntelligenceCenterDialog.42', { name: selectedStudent.name })}</span>
                         </div>
                         <Button variant="outline" size="sm" onClick={() => window.print()} className="h-7 text-xs gap-1.5 no-print">
-                          <Printer className="w-3.5 h-3.5" /> 인쇄하기
+                          <Printer className="w-3.5 h-3.5" /> {' '}{t('p.parents.volunteer.85')}
                         </Button>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
                         <div className="p-4 bg-background/90 rounded-xl border border-border/60 space-y-2">
                           <p className="font-bold text-green-600 flex items-center gap-1.5">
-                            <ShieldCheck className="w-4 h-4" /> 주요 강점 (Strengths)
+                            <ShieldCheck className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.43')}
                           </p>
                           <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed">{studentReport.strengths}</p>
                         </div>
 
                         <div className="p-4 bg-background/90 rounded-xl border border-border/60 space-y-2">
                           <p className="font-bold text-amber-600 flex items-center gap-1.5">
-                            <Target className="w-4 h-4" /> 보완점 (Weaknesses)
+                            <Target className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.44')}
                           </p>
                           <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed">{studentReport.weaknesses}</p>
                         </div>
 
                         <div className="p-4 bg-background/90 rounded-xl border border-border/60 space-y-2 md:col-span-2">
                           <p className="font-bold text-primary flex items-center gap-1.5">
-                            <Bot className="w-4 h-4" /> 종합 피지컬 타입 진단 및 추천 포지션
+                            <Bot className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.45')}
                           </p>
                           <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed">{studentReport.assessment}</p>
                           {studentReport.position && (
-                            <p className="pt-1 font-semibold text-purple-600">추천 포지션 / 역할: {studentReport.position}</p>
+                            <p className="pt-1 font-semibold text-purple-600">{t('c.pe.AiIntelligenceCenterDialog.46', { position: studentReport.position })}</p>
                           )}
                         </div>
 
                         <div className="p-4 bg-background/90 rounded-xl border border-border/60 space-y-2 md:col-span-2">
                           <p className="font-bold text-blue-600 flex items-center gap-1.5">
-                            <Dumbbell className="w-4 h-4" /> 맞춤형 트레이닝 및 운동 가이드
+                            <Dumbbell className="w-4 h-4" /> {' '}{t('c.pe.AiIntelligenceCenterDialog.47')}
                           </p>
                           <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed">{studentReport.suggestedTrainingMethods}</p>
                         </div>
@@ -645,7 +647,7 @@ export function AiIntelligenceCenterDialog({
               ) : (
                 <div className="h-48 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-muted-foreground gap-2">
                   <User className="w-8 h-8 opacity-30" />
-                  <span className="text-xs">상단 검색창에서 분석할 학생을 선택해 주세요.</span>
+                  <span className="text-xs">{t('c.pe.AiIntelligenceCenterDialog.48')}</span>
                 </div>
               )}
             </TabsContent>

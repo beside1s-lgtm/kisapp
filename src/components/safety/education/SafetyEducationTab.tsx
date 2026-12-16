@@ -34,8 +34,10 @@ import { getApprovalsCol } from '@/lib/services/documentService';
 import { query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { ApprovalDoc } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function SafetyEducationTab() {
+  const { t } = useTranslation();
   const router = useRouter();
 
   // 스쿨버스 스타일 공문서 기안 모달 열림 상태
@@ -108,7 +110,7 @@ export function SafetyEducationTab() {
   }, [safetyDocs]);
 
   // 기안문 본문에서 일시 추출 헬퍼
-  const extractDateTime = (doc?: ApprovalDoc, defaultFallback = '일정 미정'): string => {
+  const extractDateTime = (doc?: ApprovalDoc, defaultFallback = t('c.safety.education.SafetyEducationTab.1')): string => {
     if (!doc) return defaultFallback;
     if (doc.content) {
       const match = doc.content.match(/일\s*시\s*[:：]\s*([^<\n]+)/i);
@@ -157,10 +159,10 @@ export function SafetyEducationTab() {
         <div className="space-y-0.5">
           <h2 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
             <GraduationCap className="w-4 h-4 text-rose-600" />
-            2026학년도 학생 안전교육 관리소
+            {t('c.safety.education.SafetyEducationTab.5')}
           </h2>
           <p className="text-xs text-slate-500">
-            스쿨버스 관리자와 동일한 시스템 표준 기안기를 통해 안전교육 운영 계획 및 재난대피 훈련을 즉시 기안합니다.
+            {t('c.safety.education.SafetyEducationTab.6')}
           </p>
         </div>
 
@@ -169,7 +171,7 @@ export function SafetyEducationTab() {
           className="h-9 px-4 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs shrink-0"
         >
           <FilePlus className="w-4 h-4 mr-1.5" />
-          공문서 기안 작성
+          {t('c.safety.education.SafetyEducationTab.7')}
         </Button>
       </div>
 
@@ -188,7 +190,7 @@ export function SafetyEducationTab() {
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className={cn('text-[11px] font-bold uppercase tracking-wider', yearlyDoc ? 'text-rose-700' : 'text-slate-500')}>
-                  2026학년도 연간 이수 시수
+                  {t('c.safety.education.SafetyEducationTab.8')}
                 </span>
                 <Badge
                   variant="outline"
@@ -205,28 +207,28 @@ export function SafetyEducationTab() {
                 >
                   {yearlyDoc
                     ? yearlyDoc.status === 'approved'
-                      ? '결재 완료'
+                      ? t('ui.docstatus.approved')
                       : yearlyDoc.status === 'rejected'
-                      ? '반려'
-                      : '결재 진행 중'
-                    : '계획 수립 전'}
+                      ? t('teacher_afterschool.docs_status_rejected')
+                      : t('p.parents.volunteer.75')
+                    : t('c.safety.education.SafetyEducationTab.9')}
                 </Badge>
               </div>
 
               {yearlyDoc ? (
                 <div className="text-xl sm:text-2xl font-black text-slate-900 flex items-baseline gap-1">
-                  51~52<span className="text-xs font-semibold text-slate-500">차시 / 학년별</span>
+                  51~52<span className="text-xs font-semibold text-slate-500">{t('c.safety.education.SafetyEducationTab.10')}</span>
                 </div>
               ) : (
                 <div className="text-lg sm:text-xl font-bold text-slate-400">
-                  미수립 <span className="text-xs font-normal text-slate-400">(계획 수립 대기)</span>
+                  {t('c.safety.education.SafetyEducationTab.11')}{' '} <span className="text-xs font-normal text-slate-400">{t('c.safety.education.SafetyEducationTab.12')}</span>
                 </div>
               )}
 
               <p className="text-[11px] text-slate-500">
                 {yearlyDoc
-                  ? `7대 안전교육 표준 영역 100% 반영 (${yearlyDoc.docNo || '문서 상신됨'})`
-                  : '클릭하여 연간 안전교육 기본 계획을 수립하세요.'}
+                  ? `7대 안전교육 표준 영역 100% 반영 (${yearlyDoc.docNo || t('c.safety.education.SafetyEducationTab.13')})`
+                  : t('c.safety.education.SafetyEducationTab.14')}
               </p>
             </div>
             <div
@@ -254,7 +256,7 @@ export function SafetyEducationTab() {
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className={cn('text-[11px] font-bold uppercase tracking-wider', earthquakeDoc ? 'text-blue-700' : 'text-slate-500')}>
-                  1학기 재난대피 훈련 (지진)
+                  {t('c.safety.education.SafetyEducationTab.15')}
                 </span>
                 <Badge
                   variant="outline"
@@ -269,26 +271,26 @@ export function SafetyEducationTab() {
                 >
                   {earthquakeDoc
                     ? earthquakeDoc.status === 'approved'
-                      ? '결재 완료'
-                      : '결재 진행 중'
-                    : '계획 수립 전'}
+                      ? t('ui.docstatus.approved')
+                      : t('p.parents.volunteer.75')
+                    : t('c.safety.education.SafetyEducationTab.9')}
                 </Badge>
               </div>
 
               {earthquakeDoc ? (
                 <div className="text-xl sm:text-2xl font-black text-slate-900 flex items-baseline gap-1">
-                  {extractDateTime(earthquakeDoc, '5월 23일(금) 7교시')}
+                  {extractDateTime(earthquakeDoc, t('c.safety.education.SafetyEducationTab.16'))}
                 </div>
               ) : (
                 <div className="text-lg sm:text-xl font-bold text-slate-400">
-                  일정 미정 <span className="text-xs font-normal text-slate-400">(1학기 지진)</span>
+                  {t('c.safety.education.SafetyEducationTab.1')}{' '} <span className="text-xs font-normal text-slate-400">{t('c.safety.education.SafetyEducationTab.17')}</span>
                 </div>
               )}
 
               <p className="text-[11px] text-slate-500">
                 {earthquakeDoc
-                  ? '전교생 실제 대피로 이동 및 행동요령 숙달'
-                  : '클릭하여 1학기 지진 대피 훈련 계획을 수립하세요.'}
+                  ? t('c.safety.education.SafetyEducationTab.18')
+                  : t('c.safety.education.SafetyEducationTab.19')}
               </p>
             </div>
             <div
@@ -316,7 +318,7 @@ export function SafetyEducationTab() {
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className={cn('text-[11px] font-bold uppercase tracking-wider', fireDoc ? 'text-amber-700' : 'text-slate-500')}>
-                  2학기 재난대피 훈련 (화재)
+                  {t('c.safety.education.SafetyEducationTab.20')}
                 </span>
                 <Badge
                   variant="outline"
@@ -331,26 +333,26 @@ export function SafetyEducationTab() {
                 >
                   {fireDoc
                     ? fireDoc.status === 'approved'
-                      ? '결재 완료'
-                      : '결재 진행 중'
-                    : '계획 수립 전'}
+                      ? t('ui.docstatus.approved')
+                      : t('p.parents.volunteer.75')
+                    : t('c.safety.education.SafetyEducationTab.9')}
                 </Badge>
               </div>
 
               {fireDoc ? (
                 <div className="text-xl sm:text-2xl font-black text-slate-900 flex items-baseline gap-1">
-                  {extractDateTime(fireDoc, '10월 예정')}
+                  {extractDateTime(fireDoc, t('c.safety.education.SafetyEducationTab.21'))}
                 </div>
               ) : (
                 <div className="text-lg sm:text-xl font-bold text-slate-400">
-                  일정 미정 <span className="text-xs font-normal text-slate-400">(2학기 화재)</span>
+                  {t('c.safety.education.SafetyEducationTab.1')}{' '} <span className="text-xs font-normal text-slate-400">{t('c.safety.education.SafetyEducationTab.22')}</span>
                 </div>
               )}
 
               <p className="text-[11px] text-slate-500">
                 {fireDoc
-                  ? '화재 시 대피 절차 및 소화기 사용법 실습'
-                  : '클릭하여 2학기 화재 대피 훈련 계획을 수립하세요.'}
+                  ? t('c.safety.education.SafetyEducationTab.23')
+                  : t('c.safety.education.SafetyEducationTab.24')}
               </p>
             </div>
             <div
@@ -372,26 +374,26 @@ export function SafetyEducationTab() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Badge className="bg-rose-100 text-rose-800 hover:bg-rose-100 border-rose-300 font-bold px-2.5 py-0.5 text-[11px]">
-                기본 서식(틀) 관리
+                {t('c.safety.education.SafetyEducationTab.25')}
               </Badge>
-              <span className="text-[11px] text-slate-400 font-medium">컴팩트 서식 편집기</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('c.safety.education.SafetyEducationTab.26')}</span>
             </div>
 
             <div className="space-y-1">
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-rose-600" />
-                학생 안전교육 연간 운영 계획 기본 서식
+                {t('c.safety.education.SafetyEducationTab.27')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                기안문 본문 틀 및 붙임 1(HTML)의 교육 목적, 기본 방침, 주요 추진 과제, 기대효과 등 기본 내용을 학교 실정에 맞게 수정·보존합니다.
+                {t('c.safety.education.SafetyEducationTab.28')}
               </p>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
-              <div className="font-bold text-slate-800">커스텀 편집 가능 항목:</div>
-              <div>• 기안문 본문 틀 (관련 법령 및 근거, 대상 학년군)</div>
-              <div>• 3대 교육 기본 목표 및 주요 추진 과제(항목명, 세부 지침)</div>
-              <div>• 재난대피 훈련 요약 문구 및 방학 전 가정연계 지도 내용</div>
+              <div className="font-bold text-slate-800">{t('c.safety.education.SafetyEducationTab.29')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.30')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.31')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.32')}</div>
             </div>
           </div>
 
@@ -401,7 +403,7 @@ export function SafetyEducationTab() {
               className="flex-1 h-9 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs rounded-xl"
             >
               <Settings2 className="w-4 h-4 mr-1.5" />
-              기본 템플릿(틀) 수정
+              {t('c.safety.education.SafetyEducationTab.33')}
             </Button>
             <Button
               variant="outline"
@@ -409,7 +411,7 @@ export function SafetyEducationTab() {
               className="h-9 px-3 text-xs font-bold border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl"
             >
               <Printer className="w-3.5 h-3.5 mr-1 text-slate-500" />
-              서식 미리보기 / PDF
+              {t('c.safety.education.SafetyEducationTab.34')}
             </Button>
           </div>
         </div>
@@ -419,26 +421,26 @@ export function SafetyEducationTab() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-300 font-bold px-2.5 py-0.5 text-[11px]">
-                기본 서식(틀) 관리
+                {t('c.safety.education.SafetyEducationTab.25')}
               </Badge>
-              <span className="text-[11px] text-slate-400 font-medium">컴팩트 서식 편집기</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('c.safety.education.SafetyEducationTab.26')}</span>
             </div>
 
             <div className="space-y-1">
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-blue-600" />
-                재난(지진/화재) 대피 훈련 실시 계획 기본 서식
+                {t('c.safety.education.SafetyEducationTab.35')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                기안문 본문 틀 및 붙임 1(2페이지)의 점검표 항목, 당일 타임테이블 단계, 행동요령 8대 수칙, 층별 대피 경로를 학교 실정에 맞게 수정·보존합니다.
+                {t('c.safety.education.SafetyEducationTab.36')}
               </p>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
-              <div className="font-bold text-slate-800">커스텀 편집 가능 항목:</div>
-              <div>• 훈련 목적/근거 및 사전 준비 점검표 목록 (추진일정, 담당부서)</div>
-              <div>• 훈련 당일 타임테이블 (단계별 시간, 훈련 내용, 담당 교사)</div>
-              <div>• 대피 8대 수칙 및 본관 1~3층 전용 대피 동선 및 집결지</div>
+              <div className="font-bold text-slate-800">{t('c.safety.education.SafetyEducationTab.29')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.37')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.38')}</div>
+              <div>{t('c.safety.education.SafetyEducationTab.39')}</div>
             </div>
           </div>
 
@@ -448,7 +450,7 @@ export function SafetyEducationTab() {
               className="flex-1 h-9 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs rounded-xl"
             >
               <Settings2 className="w-4 h-4 mr-1.5" />
-              기본 템플릿(틀) 수정
+              {t('c.safety.education.SafetyEducationTab.33')}
             </Button>
             <Button
               variant="outline"
@@ -456,7 +458,7 @@ export function SafetyEducationTab() {
               className="h-9 px-3 text-xs font-bold border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl"
             >
               <Printer className="w-3.5 h-3.5 mr-1 text-slate-500" />
-              서식 미리보기 / PDF
+              {t('c.safety.education.SafetyEducationTab.34')}
             </Button>
           </div>
         </div>
@@ -468,7 +470,7 @@ export function SafetyEducationTab() {
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-slate-600" />
-            최근 안전교육 전자결재 기안 내역
+            {t('c.safety.education.SafetyEducationTab.40')}
           </h3>
           <Button
             variant="ghost"
@@ -476,16 +478,16 @@ export function SafetyEducationTab() {
             onClick={() => router.push('/inbox')}
             className="text-xs text-slate-500 hover:text-slate-900 h-7"
           >
-            전자결재 문서함 가기 <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+            {t('c.safety.education.SafetyEducationTab.41')}{' '} <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
           </Button>
         </div>
 
         {safetyDocs.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-400 space-y-1">
             <FileText className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-            <p>아직 기안된 안전교육 전자결재 문서가 없습니다.</p>
+            <p>{t('c.safety.education.SafetyEducationTab.42')}</p>
             <p className="text-[11px] text-slate-400">
-              상단의 [계획 수립 및 기안문 작성] 버튼을 눌러 첫 기안문을 작성해보세요.
+              {t('c.safety.education.SafetyEducationTab.43')}
             </p>
           </div>
         ) : (
@@ -509,17 +511,17 @@ export function SafetyEducationTab() {
                       }`}
                     >
                       {doc.status === 'approved'
-                        ? '결재완료'
+                        ? t('c.safety.education.SafetyEducationTab.44')
                         : doc.status === 'rejected'
-                        ? '반려'
-                        : '결재진행중'}
+                        ? t('teacher_afterschool.docs_status_rejected')
+                        : t('c.safety.education.SafetyEducationTab.45')}
                     </Badge>
                     <span className="text-xs font-bold text-slate-900 hover:underline">
                       {doc.title}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    기안자: {doc.requesterName} &nbsp;|&nbsp; 문서번호: {doc.docNo || '발번대기'}
+                    {t('c.safety.education.SafetyEducationTab.46', { requesterName: doc.requesterName })}{' '} {doc.docNo || t('c.safety.education.SafetyEducationTab.47')}
                   </div>
                 </div>
 

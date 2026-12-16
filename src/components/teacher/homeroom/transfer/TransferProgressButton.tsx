@@ -8,6 +8,7 @@ import { getTransferEffectiveDate } from '@/lib/services/studentTransferService'
 import { getTransferReadyProgress } from '@/lib/students/transferChecklist';
 import { TransferChecklistDialog } from './TransferChecklistDialog';
 import { TransferFollowupButton } from './TransferFollowupButton';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface Props {
   /** 통합 학생 전체 (예정일이 지나 명단에서 빠진 전출 학생도 포함해야 한다) */
@@ -36,6 +37,7 @@ function inClass(s: Pick<MasterStudent, 'grade' | 'classNum'>, classKey: string)
  * 누르면 담임 전출 처리 체크리스트 팝업을 연다.
  */
 export function TransferProgressButton({ allStudents, classKey, userEmail }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   const students = useMemo(
@@ -70,7 +72,7 @@ export function TransferProgressButton({ allStudents, classKey, userEmail }: Pro
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={`전출 신청 ${students.length}명 · 체크리스트 ${progress.done}/${progress.total} 완료${allSent ? ' · 준비 완료 보냄' : ''}`}
+        title={`전출 신청 ${students.length}명 · 체크리스트 ${progress.done}/${progress.total} 완료${allSent ? t('c.teacher.homeroom.transfer.TransferProgressButton.1') : ''}`}
         className={cn(
           'inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold shrink-0 whitespace-nowrap shadow-2xs transition-colors',
           'relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-[""]', // 터치 영역 확장
@@ -80,11 +82,11 @@ export function TransferProgressButton({ allStudents, classKey, userEmail }: Pro
         )}
       >
         <ClipboardList className="w-3.5 h-3.5 shrink-0" />
-        <span className="hidden sm:inline">전출 처리 진행</span>
-        <span className="sm:hidden">전출</span>
+        <span className="hidden sm:inline">{t('c.teacher.homeroom.transfer.TransferProgressButton.2')}</span>
+        <span className="sm:hidden">{t('c.teacher.homeroom.transfer.TransferFollowupButton.7')}</span>
         <span className="tabular-nums opacity-90">
-          {students.length > 1 ? `${students.length}명 ` : ''}
-          {allSent ? '준비 완료' : `${progress.done}/${progress.total}`}
+          {students.length > 1 ? t('c.teacher.homeroom.transfer.TransferProgressButton.3', { length: students.length }) : ''}
+          {allSent ? t('c.teacher.homeroom.transfer.TransferReadyPanel.12') : `${progress.done}/${progress.total}`}
         </span>
       </button>
       <TransferChecklistDialog open={open} onOpenChange={setOpen} students={students} userEmail={userEmail} />

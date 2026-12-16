@@ -9,6 +9,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Filter, ShieldCheck, AlertTriangle, AlertCircle, Calendar, Clock, MapPin, User } from 'lucide-react';
 import type { SafetyPatrolLog, SafetyZone, SafetyStatus } from '@/lib/safety/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SafetyPatrolTabProps {
   logs: SafetyPatrolLog[];
@@ -26,6 +27,7 @@ const ZONES: SafetyZone[] = [
 ];
 
 export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabProps) {
+  const { t } = useTranslation();
   const [selectedZone, setSelectedZone] = useState<SafetyZone>('전체');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,21 +51,21 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
             <ShieldCheck className="w-3 h-3 mr-1 text-emerald-600" />
-            양호
+            {t('c.safety.SafetyPatrolTab.1')}
           </Badge>
         );
       case 'WARNING':
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-amber-50 text-amber-700 border-amber-200">
             <AlertTriangle className="w-3 h-3 mr-1 text-amber-600" />
-            주의
+            {t('c.safety.SafetyPatrolTab.2')}
           </Badge>
         );
       case 'DANGER':
         return (
           <Badge variant="outline" className="text-[11px] font-bold bg-rose-50 text-rose-700 border-rose-300">
             <AlertCircle className="w-3 h-3 mr-1 text-rose-600" />
-            위험(조치필요)
+            {t('c.safety.SafetyPatrolTab.3')}
           </Badge>
         );
     }
@@ -96,7 +98,7 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
           <div className="relative flex-1 lg:w-56">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
-              placeholder="순찰자, 특이사항 검색"
+              placeholder={t('c.safety.SafetyPatrolTab.4')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="h-8 pl-8 text-xs bg-slate-50 border-slate-200"
@@ -105,13 +107,13 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
 
           <Select value={selectedStatus} onValueChange={setSelectedStatus}>
             <SelectTrigger className="h-8 text-xs w-28 bg-white border-slate-200">
-              <SelectValue placeholder="상태 전체" />
+              <SelectValue placeholder={t('c.safety.SafetyPatrolTab.5')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="text-xs">상태 전체</SelectItem>
-              <SelectItem value="SAFE" className="text-xs">양호</SelectItem>
-              <SelectItem value="WARNING" className="text-xs">주의</SelectItem>
-              <SelectItem value="DANGER" className="text-xs">위험</SelectItem>
+              <SelectItem value="all" className="text-xs">{t('c.safety.SafetyPatrolTab.5')}</SelectItem>
+              <SelectItem value="SAFE" className="text-xs">{t('c.safety.SafetyPatrolTab.1')}</SelectItem>
+              <SelectItem value="WARNING" className="text-xs">{t('c.safety.SafetyPatrolTab.2')}</SelectItem>
+              <SelectItem value="DANGER" className="text-xs">{t('c.safety.SafetyPatrolTab.6')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -124,19 +126,19 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
             <Table>
               <TableHeader className="bg-slate-50/80 border-b border-slate-200">
                 <TableRow>
-                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">일자 / 시간</TableHead>
-                  <TableHead className="w-32 text-xs font-bold text-slate-700">순찰 구역</TableHead>
-                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">순찰자</TableHead>
-                  <TableHead className="w-20 text-center text-xs font-bold text-slate-700">점검 결과</TableHead>
-                  <TableHead className="text-xs font-bold text-slate-700">특이사항 및 점검 내용</TableHead>
-                  <TableHead className="w-48 text-xs font-bold text-slate-700">후속 조치 사항</TableHead>
+                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.7')}</TableHead>
+                  <TableHead className="w-32 text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.8')}</TableHead>
+                  <TableHead className="w-24 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.9')}</TableHead>
+                  <TableHead className="w-20 text-center text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.10')}</TableHead>
+                  <TableHead className="text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.11')}</TableHead>
+                  <TableHead className="w-48 text-xs font-bold text-slate-700">{t('c.safety.SafetyPatrolTab.12')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredLogs.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-10 text-xs text-slate-400">
-                      등록된 순찰 일지가 없습니다. 상단의 [순찰 일지 작성]을 통해 새 일지를 기록하세요.
+                      {t('c.safety.SafetyPatrolTab.13')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -158,7 +160,7 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
                         <div className="flex flex-col items-center">
                           <span className="font-bold">{log.patrolLeader}</span>
                           {log.companionTeachers && log.companionTeachers.length > 0 && (
-                            <span className="text-[10px] text-slate-400">외 {log.companionTeachers.length}명</span>
+                            <span className="text-[10px] text-slate-400">{t('c.safety.SafetyPatrolTab.14', { length: log.companionTeachers.length })}</span>
                           )}
                         </div>
                       </TableCell>
@@ -166,12 +168,12 @@ export function SafetyPatrolTab({ logs, onOpenNewPatrolModal }: SafetyPatrolTabP
                         {renderStatusBadge(log.overallStatus)}
                       </TableCell>
                       <TableCell className="text-xs text-slate-700 max-w-xs sm:max-w-md">
-                        <p className="line-clamp-2 leading-relaxed">{log.specialNotes || '특이사항 없음'}</p>
+                        <p className="line-clamp-2 leading-relaxed">{log.specialNotes || t('c.safety.inspection.InspectionGridTable.29')}</p>
                         {log.checklist && log.checklist.some(c => c.status !== 'SAFE') && (
                           <div className="flex flex-wrap gap-1 mt-1">
                             {log.checklist.filter(c => c.status !== 'SAFE').map(item => (
                               <span key={item.id} className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                                {item.label}: {item.note || '확인 필요'}
+                                {item.label}: {item.note || t('c.safety.SafetyPatrolTab.15')}
                               </span>
                             ))}
                           </div>

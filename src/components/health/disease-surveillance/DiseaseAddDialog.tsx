@@ -14,6 +14,7 @@ import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Student } from '@/lib/pe/types';
 import { saveDiseaseRecord } from '@/lib/services/healthService';
 import { COMMON_DISEASES, STAFF_DEPARTMENTS, StaffDepartment } from './types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DiseaseAddDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ export function DiseaseAddDialog({
   schoolLevel,
   onSaved,
 }: DiseaseAddDialogProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const now = new Date();
   const isStaff = schoolLevel === 'staff';
@@ -108,12 +110,12 @@ export function DiseaseAddDialog({
     e.preventDefault();
     if (isStaff) {
       if (!staffName.trim()) {
-        toast({ title: '교직원 성명을 입력해주세요.', variant: 'destructive' });
+        toast({ title: t('c.teacher.disease.StaffDiseaseForm.20'), variant: 'destructive' });
         return;
       }
     } else {
       if (!selectedStudent) {
-        toast({ title: '학생을 선택해주세요.', variant: 'destructive' });
+        toast({ title: t('c.health.disease_surveillance.DiseaseAddDialog.2'), variant: 'destructive' });
         return;
       }
     }
@@ -150,8 +152,8 @@ export function DiseaseAddDialog({
         });
 
         toast({
-          title: '교직원 질병 등록 완료',
-          description: `${staffName.trim()} (${finalDiseaseName}) 기록이 저장되었습니다.`
+          title: t('c.health.disease_surveillance.DiseaseAddDialog.4'),
+          description: t('c.health.disease_surveillance.DiseaseAddDialog.5', { staffName: staffName.trim(), finalDiseaseName })
         });
       } else {
         const gNum = parseInt(String(selectedStudent!.grade), 10) || 1;
@@ -178,8 +180,8 @@ export function DiseaseAddDialog({
         });
 
         toast({
-          title: '감염병/질병 등록 완료',
-          description: `${selectedStudent!.name} (${finalDiseaseName}) 기록이 저장되었습니다.`
+          title: t('c.health.disease_surveillance.DiseaseAddDialog.6'),
+          description: t('c.health.disease_surveillance.DiseaseAddDialog.7', { name: selectedStudent!.name, finalDiseaseName })
         });
       }
 
@@ -187,7 +189,7 @@ export function DiseaseAddDialog({
       onSaved();
     } catch (err: any) {
       console.error(err);
-      toast({ title: '저장 실패', description: err.message, variant: 'destructive' });
+      toast({ title: t('c.document_form.10'), description: err.message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -199,12 +201,12 @@ export function DiseaseAddDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <Activity className="w-5 h-5 text-rose-600" />
-            {isStaff ? '교직원 감염병 및 질병 발생 등록' : '감염병 및 결석 질병 발생 등록'}
+            {isStaff ? t('c.health.disease_surveillance.DiseaseAddDialog.8') : t('c.health.disease_surveillance.DiseaseAddDialog.9')}
           </DialogTitle>
           <DialogDescription className="text-xs">
             {isStaff 
-              ? '질병이 발생한 교직원의 소속 부서, 직책, 병명 및 격리/병가 정보를 입력합니다.' 
-              : schoolLevel === 'elementary' ? '초등학교 (1~6학년)' : '중·고등학교 (7~12학년)' + ' 유증상 학생의 병명 및 결석 정보를 입력합니다.'}
+              ? t('c.health.disease_surveillance.DiseaseAddDialog.10') 
+              : schoolLevel === 'elementary' ? t('c.pe.PeSettingsDialog.7') : t('c.health.disease_surveillance.DiseaseAddDialog.11') + t('c.health.disease_surveillance.DiseaseAddDialog.12')}
           </DialogDescription>
         </DialogHeader>
 
@@ -215,10 +217,10 @@ export function DiseaseAddDialog({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs font-bold text-slate-800">
-                    교직원 성명 <span className="text-rose-500">*</span>
+                    {t('c.teacher.disease.StaffDiseaseForm.29')}{' '} <span className="text-rose-500">*</span>
                   </Label>
                   <Input
-                    placeholder="예: 홍길동"
+                    placeholder={t('student.name_placeholder')}
                     value={staffName}
                     onChange={e => setStaffName(e.target.value)}
                     className="h-8 text-xs bg-white"
@@ -226,14 +228,14 @@ export function DiseaseAddDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-800">성별</Label>
+                  <Label className="text-xs font-semibold text-slate-800">{t('student.gender')}</Label>
                   <Select value={staffGender} onValueChange={(v: '남' | '여') => setStaffGender(v)}>
                     <SelectTrigger className="h-8 text-xs bg-white">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="여">여성</SelectItem>
-                      <SelectItem value="남">남성</SelectItem>
+                      <SelectItem value="여">{t('c.teacher.disease.StaffDiseaseForm.35')}</SelectItem>
+                      <SelectItem value="남">{t('c.teacher.disease.StaffDiseaseForm.36')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -242,11 +244,11 @@ export function DiseaseAddDialog({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-800">
-                    소속 부서 <span className="text-rose-500">*</span>
+                    {t('c.teacher.disease.StaffDiseaseForm.31')}{' '} <span className="text-rose-500">*</span>
                   </Label>
                   <Select value={staffDepartment} onValueChange={(val: StaffDepartment) => setStaffDepartment(val)}>
                     <SelectTrigger className="h-8 text-xs bg-white font-bold">
-                      <SelectValue placeholder="소속 부서 선택" />
+                      <SelectValue placeholder={t('c.teacher.disease.StaffDiseaseForm.32')} />
                     </SelectTrigger>
                     <SelectContent>
                       {STAFF_DEPARTMENTS.map(dept => (
@@ -258,9 +260,9 @@ export function DiseaseAddDialog({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-800">직책/직급</Label>
+                  <Label className="text-xs font-semibold text-slate-800">{t('c.teacher.disease.StaffDiseaseForm.33')}</Label>
                   <Input
-                    placeholder="예: 교사, 부장, 주무관"
+                    placeholder={t('c.teacher.disease.StaffDiseaseForm.34')}
                     value={staffPosition}
                     onChange={e => setStaffPosition(e.target.value)}
                     className="h-8 text-xs bg-white"
@@ -271,7 +273,7 @@ export function DiseaseAddDialog({
           ) : (
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-slate-800">
-                대상 학생 선택 <span className="text-rose-500">*</span>
+                {t('c.health.disease_surveillance.DiseaseAddDialog.13')}{' '} <span className="text-rose-500">*</span>
               </Label>
               
               {selectedStudent ? (
@@ -282,10 +284,10 @@ export function DiseaseAddDialog({
                       {selectedStudent.name}
                     </span>
                     <Badge variant="outline" className="text-[10px] bg-white border-emerald-300 text-emerald-700">
-                      {selectedStudent.grade}학년 {selectedStudent.classNum}반 {selectedStudent.studentNum ? `${selectedStudent.studentNum}번` : ''}
+                      {t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: selectedStudent.grade, classNum: selectedStudent.classNum })}{' '} {selectedStudent.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: selectedStudent.studentNum }) : ''}
                     </Badge>
                     <span className="text-[10px] text-emerald-600 font-semibold">
-                      ({selectedStudent.gender || '성별미상'})
+                      ({selectedStudent.gender || t('c.health.disease_surveillance.DiseaseAddDialog.14')})
                     </span>
                   </div>
                   <Button
@@ -295,7 +297,7 @@ export function DiseaseAddDialog({
                     onClick={() => setSelectedStudent(null)}
                     className="h-6 px-2 text-[10px] text-emerald-800 hover:bg-emerald-100"
                   >
-                    변경
+                    {t('c.pe.RecordInput.91')}
                   </Button>
                 </div>
               ) : (
@@ -303,7 +305,7 @@ export function DiseaseAddDialog({
                   <div className="relative">
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <Input
-                      placeholder="학생 이름 또는 학반(예: 3-2) 검색..."
+                      placeholder={t('c.health.disease_surveillance.DiseaseAddDialog.15')}
                       value={studentSearchInput}
                       onChange={e => setStudentSearchInput(e.target.value)}
                       className="pl-8 h-8 text-xs"
@@ -321,8 +323,8 @@ export function DiseaseAddDialog({
                         >
                           <span className="text-xs font-bold text-slate-900">{s.name}</span>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] text-slate-500">{s.grade}학년 {s.classNum}반</span>
-                            <span className="text-[10px] text-slate-400">{s.studentNum ? `${s.studentNum}번` : ''}</span>
+                            <span className="text-[11px] text-slate-500">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: s.grade, classNum: s.classNum })}</span>
+                            <span className="text-[10px] text-slate-400">{s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}</span>
                           </div>
                         </button>
                       ))}
@@ -337,9 +339,9 @@ export function DiseaseAddDialog({
           <div className={isStaff ? 'space-y-1' : 'grid grid-cols-2 gap-3'}>
             {!isStaff && (
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">담임 교사명</Label>
+                <Label className="text-xs font-semibold">{t('c.health.disease_surveillance.DiseaseAddDialog.16')}</Label>
                 <Input
-                  placeholder="예: 김선생"
+                  placeholder={t('c.teacher.disease.StaffDiseaseForm.30')}
                   value={formTeacherName}
                   onChange={e => setFormTeacherName(e.target.value)}
                   className="h-8 text-xs"
@@ -347,20 +349,20 @@ export function DiseaseAddDialog({
               </div>
             )}
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">감염병/질병 분류</Label>
+              <Label className="text-xs font-semibold">{t('c.health.disease_surveillance.DiseaseAddDialog.17')}</Label>
               <Select value={formCategory} onValueChange={setFormCategory}>
                 <SelectTrigger className="h-8 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="감염병">
-                    <span className="font-bold text-rose-700">감염병 (격리/{isStaff ? '출근' : '등교'}중지 대상)</span>
+                    <span className="font-bold text-rose-700">{t('c.health.disease_surveillance.DiseaseAddDialog.18')}{isStaff ? t('teacher_afterschool.tab_teacher_work_short') : t('route_type.morning')}{t('c.health.disease_surveillance.DiseaseAddDialog.19')}</span>
                   </SelectItem>
                   <SelectItem value="단순질병">
-                    <span className="font-bold text-sky-700">단순질병 (중이염, 감기, 발열 등)</span>
+                    <span className="font-bold text-sky-700">{t('c.health.disease_surveillance.DiseaseAddDialog.20')}</span>
                   </SelectItem>
                   <SelectItem value="식중독">
-                    <span className="font-bold text-amber-800">식중독 (급성 장염, 식중독 등)</span>
+                    <span className="font-bold text-amber-800">{t('c.health.disease_surveillance.DiseaseAddDialog.21')}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -369,7 +371,7 @@ export function DiseaseAddDialog({
 
           {/* 병명 선택 및 직접 입력 */}
           <div className="space-y-1">
-            <Label className="text-xs font-semibold">병명 (질병명)</Label>
+            <Label className="text-xs font-semibold">{t('c.teacher.disease.StaffDiseaseHistory.6')}</Label>
             <Select value={formDiseaseName} onValueChange={setFormDiseaseName}>
               <SelectTrigger className="h-8 text-xs">
                 <SelectValue />
@@ -378,12 +380,12 @@ export function DiseaseAddDialog({
                 {COMMON_DISEASES.map(d => (
                   <SelectItem key={d.name} value={d.name}>{d.name} ({d.category})</SelectItem>
                 ))}
-                <SelectItem value="기타">직접 입력...</SelectItem>
+                <SelectItem value="기타">{t('c.teacher.disease.StaffDiseaseForm.38')}</SelectItem>
               </SelectContent>
             </Select>
             {formDiseaseName === '기타' && (
               <Input
-                placeholder="정확한 병명을 입력하세요"
+                placeholder={t('c.health.disease_surveillance.DiseaseAddDialog.22')}
                 value={formCustomDiseaseName}
                 onChange={e => setFormCustomDiseaseName(e.target.value)}
                 className="h-8 text-xs mt-1"
@@ -395,7 +397,7 @@ export function DiseaseAddDialog({
           {/* 결석/격리 기간 & 총 일수 */}
           <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">시작(진단)일</Label>
+              <Label className="text-xs font-semibold">{t('c.teacher.disease.StaffDiseaseForm.40')}</Label>
               <Input
                 type="date"
                 value={formStartDate}
@@ -404,7 +406,7 @@ export function DiseaseAddDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">종료(예정)일</Label>
+              <Label className="text-xs font-semibold">{t('c.teacher.disease.StaffDiseaseForm.41')}</Label>
               <Input
                 type="date"
                 min={formStartDate}
@@ -414,7 +416,7 @@ export function DiseaseAddDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">{isStaff ? '병가 일수' : '결석 일수'}</Label>
+              <Label className="text-xs font-semibold">{isStaff ? t('c.teacher.disease.StaffDiseaseForm.42') : t('c.health.disease_surveillance.DiseaseAddDialog.23')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -428,24 +430,24 @@ export function DiseaseAddDialog({
           {/* 격리 상태 & 의사소견서 제출 여부 */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">현재 상태</Label>
+              <Label className="text-xs font-semibold">{t('c.teacher.disease.StaffDiseaseForm.43')}</Label>
               <Select value={formStatus} onValueChange={(v: any) => setFormStatus(v)}>
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="isolated">
-                    {isStaff ? '출근중지 (격리/치료 중)' : '등교중지 (격리/치료 중)'}
+                    {isStaff ? t('c.teacher.disease.StaffDiseaseForm.44') : t('c.health.disease_surveillance.DiseaseAddDialog.24')}
                   </SelectItem>
                   <SelectItem value="recovered">
-                    {isStaff ? '완치 (출근 완료)' : '완치 (등교재개 완료)'}
+                    {isStaff ? t('c.teacher.disease.StaffDiseaseForm.45') : t('c.health.disease_surveillance.DiseaseAddDialog.25')}
                   </SelectItem>
-                  <SelectItem value="observing">증상 관찰중</SelectItem>
+                  <SelectItem value="observing">{t('c.teacher.disease.StaffDiseaseForm.46')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">진료확인서/소견서</Label>
+              <Label className="text-xs font-semibold">{t('c.health.disease_surveillance.DiseaseAddDialog.26')}</Label>
               <Select
                 value={formCertificateSubmitted ? 'yes' : 'no'}
                 onValueChange={v => setFormCertificateSubmitted(v === 'yes')}
@@ -454,8 +456,8 @@ export function DiseaseAddDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="yes">제출 완료 ({isStaff ? '병가 증빙' : '출석인정 증빙'})</SelectItem>
-                  <SelectItem value="no">미제출 (확인 필요)</SelectItem>
+                  <SelectItem value="yes">{t('c.health.disease_surveillance.DiseaseAddDialog.27')}{isStaff ? t('c.health.disease_surveillance.DiseaseAddDialog.28') : t('c.health.disease_surveillance.DiseaseAddDialog.29')})</SelectItem>
+                  <SelectItem value="no">{t('c.health.disease_surveillance.DiseaseAddDialog.30')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -463,9 +465,9 @@ export function DiseaseAddDialog({
 
           {/* 증상 요약 */}
           <div className="space-y-1">
-            <Label className="text-xs font-semibold">주요 증상 요약</Label>
+            <Label className="text-xs font-semibold">{t('c.teacher.disease.StaffDiseaseForm.47')}</Label>
             <Input
-              placeholder="예: 38.5도 고열, 손발 수포, 인후통 등"
+              placeholder={t('c.health.disease_surveillance.DiseaseAddDialog.31')}
               value={formSymptoms}
               onChange={e => setFormSymptoms(e.target.value)}
               className="h-8 text-xs"
@@ -474,9 +476,9 @@ export function DiseaseAddDialog({
 
           {/* 비고 */}
           <div className="space-y-1">
-            <Label className="text-xs font-semibold">비고 / 담임 확인 내용</Label>
+            <Label className="text-xs font-semibold">{t('c.health.disease_surveillance.DiseaseAddDialog.32')}</Label>
             <Textarea
-              placeholder="유선 통화 확인 내용, 출석인정 처리 사항 등"
+              placeholder={t('c.health.disease_surveillance.DiseaseAddDialog.33')}
               value={formNotes}
               onChange={e => setFormNotes(e.target.value)}
               rows={2}
@@ -492,7 +494,7 @@ export function DiseaseAddDialog({
               onClick={() => onOpenChange(false)}
               className="h-8 text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="submit"
@@ -502,7 +504,7 @@ export function DiseaseAddDialog({
                 isStaff ? 'bg-purple-600 hover:bg-purple-700' : 'bg-rose-600 hover:bg-rose-700'
               }`}
             >
-              {isSubmitting ? '저장 중...' : '등록 완료'}
+              {isSubmitting ? t('c.teacher.inspection.InspectionForm.26') : t('p.parents.setup.9')}
             </Button>
           </DialogFooter>
         </form>

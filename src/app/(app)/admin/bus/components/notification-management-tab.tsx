@@ -115,7 +115,7 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
 
     const handleSaveSchedule = async () => {
         if (!title.trim() || !message.trim() || selectedDays.length === 0) {
-            toast({ title: t('error'), description: '모든 필수 항목을 입력해주세요.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.notification_management_tab.56'), variant: 'destructive' });
             return;
         }
 
@@ -141,7 +141,7 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
             setIsAddDialogOpen(false);
             resetScheduleForm();
         } catch (error) {
-            toast({ title: t('error'), description: '일정 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.notification_management_tab.57'), variant: 'destructive' });
         } finally {
             setIsSaving(false);
         }
@@ -152,16 +152,16 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
             await deleteNotificationSchedule(id);
             toast({ title: t('success'), description: t('admin.notifications.delete_success') });
         } catch (error) {
-            toast({ title: t('error'), description: '일정 삭제 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.notification_management_tab.58'), variant: 'destructive' });
         }
     };
 
     const handleSendNow = async (schedule: NotificationSchedule) => {
         try {
             await sendInstantNotification(schedule);
-            toast({ title: '발송 요청 완료', description: '즉시 발송 요청이 등록되었습니다.' });
+            toast({ title: t('p.admin.bus.components.notification_management_tab.59'), description: t('p.admin.bus.components.notification_management_tab.60') });
         } catch (error) {
-            toast({ title: '발송 실패', description: '즉시 발송 처리 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('c.safety.inspection.UninspectedStatusCard.6'), description: t('p.admin.bus.components.notification_management_tab.61'), variant: 'destructive' });
         }
     };
 
@@ -175,18 +175,18 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
 
         try {
             await saveNotificationSettings(setting);
-            toast({ title: '저장 완료', description: '알림 설정이 성공적으로 반영되었습니다.' });
+            toast({ title: t('c.teacher.homeroom.EditHomeroomStudentDialog.13'), description: t('p.admin.bus.components.notification_management_tab.62') });
         } catch (error) {
-            toast({ title: '저장 실패', description: '설정 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('c.document_form.10'), description: t('c.teacher.homeroom.ParentConsultationTab.18'), variant: 'destructive' });
         }
     };
 
     const renderSettingCard = (s: NotificationSettings) => {
         const triggerLabels: Record<NotificationTrigger, string> = {
-            boarding: '버스 승차 시',
-            disembarking: '목적지 하차 시',
-            absence: '결석/미탑승 처리 시',
-            delay: '운행 지연 시'
+            boarding: t('p.admin.bus.components.notification_management_tab.63'),
+            disembarking: t('p.admin.bus.components.notification_management_tab.64'),
+            absence: t('p.admin.bus.components.notification_management_tab.65'),
+            delay: t('p.admin.bus.components.notification_management_tab.66')
         };
 
         return (
@@ -195,10 +195,10 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                     <div className="flex justify-between items-center">
                         <div className="flex items-center gap-3">
                             <Badge variant="outline" className="bg-white">{triggerLabels[s.trigger]}</Badge>
-                            <CardTitle className="text-lg">{s.target === 'parent' ? '학부모용 알림' : '교사용 알림'}</CardTitle>
+                            <CardTitle className="text-lg">{s.target === 'parent' ? t('p.admin.bus.components.notification_management_tab.67') : t('p.admin.bus.components.notification_management_tab.68')}</CardTitle>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Label htmlFor={`${s.id}-enable`} className="text-xs text-muted-foreground">자동 발송</Label>
+                            <Label htmlFor={`${s.id}-enable`} className="text-xs text-muted-foreground">{t('p.admin.bus.components.notification_management_tab.69')}</Label>
                             <Switch 
                                 id={`${s.id}-enable`} 
                                 checked={s.isEnabled} 
@@ -209,30 +209,30 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
                     <div className="space-y-2">
-                        <Label>알림 제목</Label>
+                        <Label>{t('admin.notifications.title_label')}</Label>
                         <Input 
                             value={s.titleTemplate} 
                             onChange={(e) => handleSettingChange(s.id, 'titleTemplate', e.target.value)}
-                            placeholder="알림 팝업에 표시될 제목"
+                            placeholder={t('p.admin.bus.components.notification_management_tab.70')}
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label>알림 내용 (템플릿)</Label>
+                        <Label>{t('p.admin.bus.components.notification_management_tab.71')}</Label>
                         <Textarea 
                             value={s.bodyTemplate} 
                             onChange={(e) => handleSettingChange(s.id, 'bodyTemplate', e.target.value)}
-                            placeholder="메시지 본문 내용을 입력하세요"
+                            placeholder={t('p.admin.bus.components.notification_management_tab.72')}
                             rows={3}
                         />
                         <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                             <Info className="w-3 h-3" />
-                            사용 가능 변수: {`{studentName}, {busName}, {time}, {destinationName}, {routeType}`}
+                            {t('p.admin.bus.components.notification_management_tab.73', { v: `{studentName}, {busName}, {time}, {destinationName}, {routeType}` })}
                         </p>
                     </div>
                 </CardContent>
                 <CardFooter className="bg-slate-50/30 border-t py-3 flex justify-end">
                     <Button size="sm" onClick={() => handleSaveSetting(s.id)}>
-                        <Save className="w-4 h-4 mr-2" /> 저장하기
+                        <Save className="w-4 h-4 mr-2" /> {' '}{t('c.pe.TournamentManagement.50')}
                     </Button>
                 </CardFooter>
             </Card>
@@ -249,9 +249,9 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                                 <Bell className="w-5 h-5 text-emerald-700" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">전체 방학/휴일 모드</CardTitle>
+                                <CardTitle className="text-lg">{t('p.admin.bus.components.notification_management_tab.74')}</CardTitle>
                                 <CardDescription className="text-xs mt-1">
-                                    활성화 시, 교사용 개별 설정과 무관하게 <strong>모든 푸시 알림 발송이 일시 정지</strong>됩니다.
+                                    {t('p.admin.bus.components.notification_management_tab.75')}{' '} <strong>{t('p.admin.bus.components.notification_management_tab.76')}</strong>{t('c.afterschool.teacher.AdminControlRoom.57')}
                                 </CardDescription>
                             </div>
                         </div>
@@ -260,9 +260,9 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                             onCheckedChange={async (checked) => {
                                 try {
                                     await updateGlobalNotificationConfig(checked);
-                                    toast({ title: '설정 변경', description: `전체 방학/휴일 모드가 ${checked ? '활성화' : '해제'}되었습니다.` });
+                                    toast({ title: t('p.admin.bus.components.notification_management_tab.77'), description: `전체 방학/휴일 모드가 ${checked ? '활성화' : '해제'}되었습니다.` });
                                 } catch (e) {
-                                    toast({ title: '오류', description: '설정을 변경할 수 없습니다.', variant: 'destructive' });
+                                    toast({ title: t('error'), description: t('p.admin.bus.components.notification_management_tab.78'), variant: 'destructive' });
                                 }
                             }}
                         />
@@ -273,10 +273,10 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
             <Tabs defaultValue="parents" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
                     <TabsTrigger value="parents" className="gap-2">
-                        <Users className="w-4 h-4" /> 학부모 앱
+                        <Users className="w-4 h-4" /> {' '}{t('p.admin.bus.components.notification_management_tab.79')}
                     </TabsTrigger>
                     <TabsTrigger value="teachers" className="gap-2">
-                        <GraduationCap className="w-4 h-4" /> 교사 앱
+                        <GraduationCap className="w-4 h-4" /> {' '}{t('p.admin.bus.components.notification_management_tab.80')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -285,9 +285,9 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                     <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 flex gap-3">
                         <Bell className="w-5 h-5 text-sky-600 mt-0.5" />
                         <div className="flex-1">
-                            <h3 className="font-semibold text-sky-900 text-sm">학부모용 자동 알림 설정</h3>
+                            <h3 className="font-semibold text-sky-900 text-sm">{t('p.admin.bus.components.notification_management_tab.81')}</h3>
                             <p className="text-sky-700 text-xs mt-1 leading-relaxed">
-                                학생의 버스 승/하차 시 부모님께 자동으로 발송되는 알림 템플릿입니다.
+                                {t('p.admin.bus.components.notification_management_tab.82')}
                             </p>
                         </div>
                     </div>
@@ -305,8 +305,8 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                                 <Clock className="w-6 h-6 text-primary" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-bold tracking-tight">교사용 알림 관리</h2>
-                                <p className="text-xs text-muted-foreground">교사들에게 주기적으로 보낼 공지나 알림 일정을 관리합니다.</p>
+                                <h2 className="text-lg font-bold tracking-tight">{t('p.admin.bus.components.notification_management_tab.83')}</h2>
+                                <p className="text-xs text-muted-foreground">{t('p.admin.bus.components.notification_management_tab.84')}</p>
                             </div>
                         </div>
                         <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
@@ -315,22 +315,22 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                         }}>
                             <DialogTrigger asChild>
                                 <Button className="gap-2 shadow-sm">
-                                    <Plus className="w-4 h-4" /> 새로운 알림 추가
+                                    <Plus className="w-4 h-4" /> {' '}{t('p.admin.bus.components.notification_management_tab.85')}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                                 <DialogHeader>
                                     <DialogTitle>{editingSchedule ? t('admin.notifications.edit') : t('admin.notifications.add_new')}</DialogTitle>
-                                    <DialogDescription>알림 발송 일정과 내용을 설정합니다.</DialogDescription>
+                                    <DialogDescription>{t('p.admin.bus.components.notification_management_tab.86')}</DialogDescription>
                                 </DialogHeader>
                                 <div className="grid gap-6 py-4">
                                     <div className="grid gap-2">
                                         <Label htmlFor="title">{t('admin.notifications.title_label')} <span className="text-destructive">*</span></Label>
-                                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="출근 확인 알림" />
+                                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('p.admin.bus.components.notification_management_tab.87')} />
                                     </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="message">{t('admin.notifications.message_label')} <span className="text-destructive">*</span></Label>
-                                        <Textarea id="message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="학생들의 탑승을 확인해주세요." />
+                                        <Textarea id="message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('p.admin.bus.components.notification_management_tab.88')} />
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="grid gap-2">
@@ -359,12 +359,12 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                                     </div>
                                     <div className="grid gap-2">
                                         <div className="flex justify-between items-center mb-1">
-                                            <Label>{t('admin.notifications.teachers_label')} (미선택 시 전체 발송)</Label>
+                                            <Label>{t('p.admin.bus.components.notification_management_tab.89', { v: t('admin.notifications.teachers_label') })}</Label>
                                             <Button variant="ghost" size="sm" onClick={() => {
                                                 if (selectedTeacherIds.length === teachers.length) setSelectedTeacherIds([]);
                                                 else setSelectedTeacherIds(teachers.map(t => t.id));
                                             }} className="h-7 text-xs">
-                                                {selectedTeacherIds.length === teachers.length ? '전체 해제' : '전체 선택'}
+                                                {selectedTeacherIds.length === teachers.length ? t('deselect_all') : t('select_all')}
                                             </Button>
                                         </div>
                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 border rounded-md p-3 max-h-[150px] overflow-y-auto bg-muted/30">
@@ -401,7 +401,7 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                         {schedules.length === 0 ? (
                             <Card className="col-span-full py-12 flex flex-col items-center justify-center border-dashed bg-slate-50/50">
                                 <Bell className="w-12 h-12 text-muted-foreground/20 mb-4" />
-                                <p className="text-muted-foreground text-sm">등록된 알림 일정이 없습니다.</p>
+                                <p className="text-muted-foreground text-sm">{t('admin.notifications.no_schedules')}</p>
                             </Card>
                         ) : (
                             schedules.map(schedule => (
@@ -437,25 +437,25 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <Users className="w-3.5 h-3.5" />
                                             <span>{schedule.teacherIds.length === 0 || schedule.teacherIds.length === teachers.length 
-                                                ? '전체 교사 대상' 
-                                                : `${schedule.teacherIds.length}명의 교사 대상`}</span>
+                                                ? t('p.admin.bus.components.notification_management_tab.90') 
+                                                : t('p.admin.bus.components.notification_management_tab.91', { length: schedule.teacherIds.length })}</span>
                                         </div>
                                     </CardContent>
                                     <CardFooter className="bg-slate-50/50 p-3 flex justify-between gap-2 border-t">
                                         <div className="flex gap-2">
                                             <Button variant="ghost" size="sm" onClick={() => handleEditSchedule(schedule)} className="h-8 text-xs hover:bg-white px-2">
-                                                <Edit2 className="w-3.5 h-3.5 mr-1" /> 수정
+                                                <Edit2 className="w-3.5 h-3.5 mr-1" /> {' '}{t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                                             </Button>
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
                                                     <Button variant="ghost" size="sm" className="h-8 text-xs text-destructive hover:text-destructive hover:bg-white px-2">
-                                                        <Trash2 className="w-3.5 h-3.5 mr-1" /> 삭제
+                                                        <Trash2 className="w-3.5 h-3.5 mr-1" /> {' '}{t('delete')}
                                                     </Button>
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
-                                                        <AlertDialogTitle>알림 일정을 삭제하시겠습니까?</AlertDialogTitle>
-                                                        <AlertDialogDescription>이 작업은 되돌릴 수 없으며 더 이상 알림이 발송되지 않습니다.</AlertDialogDescription>
+                                                        <AlertDialogTitle>{t('p.admin.bus.components.notification_management_tab.92')}</AlertDialogTitle>
+                                                        <AlertDialogDescription>{t('p.admin.bus.components.notification_management_tab.93')}</AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
@@ -473,7 +473,7 @@ export function NotificationManagementTab({ teachers }: NotificationManagementTa
                                             onClick={() => handleSendNow(schedule)}
                                             className="h-8 text-xs gap-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 shadow-sm"
                                         >
-                                            <SendHorizontal className="w-3.5 h-3.5" /> 즉시 발송
+                                            <SendHorizontal className="w-3.5 h-3.5" /> {' '}{t('p.admin.bus.components.notification_management_tab.94')}
                                         </Button>
                                     </CardFooter>
                                 </Card>

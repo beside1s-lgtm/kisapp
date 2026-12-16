@@ -59,6 +59,7 @@ import type { DocConfig } from '@/lib/types';
 import { generateCalendarSchedule, calculateRealOperatingWeeksAndDays, extractHolidayDatesFromEvents } from '@/lib/afterschool/schedule';
 import { DEFAULT_ACADEMIC_CALENDAR_CONFIG } from '@/lib/services/academicCalendarService';
 import { WaitingLimitCard } from './WaitingLimitCard';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface AdminControlRoomProps {
   timerConfig: GlobalTimerConfig;
@@ -76,6 +77,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
   setCourses,
   setEnrollments,
 }) => {
+  const { t } = useTranslation();
   // Real-time calculation state
   // 관리자 화면의 남은 시간 표시도 서버(인터넷 표준) 시각 기준
   const [nowTime, setNowTime] = useState<Date>(new Date(getServerNowMs()));
@@ -158,26 +160,26 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
       setTotalBudget(draftTotalBudget);
       setMaxPerCourse(draftMaxPerCourse);
       setMaterialCurrency(draftMaterialCurrency);
-      alert('예산 및 화폐 단위 설정이 저장되었습니다.');
+      alert(t('c.afterschool.teacher.AdminControlRoom.2'));
     } else {
-      alert(`저장 실패: ${res.error}`);
+      alert(t('c.afterschool.teacher.AdminControlRoom.3', { error: res.error }));
     }
   };
 
   const handleApprove = async (requestId: string) => {
     const res = await updateMaterialRequestStatus(requestId, 'APPROVED');
-    if (!res.success) alert(`승인 실패: ${res.error}`);
+    if (!res.success) alert(t('c.afterschool.teacher.AdminControlRoom.4', { error: res.error }));
   };
 
   const handleReject = async (requestId: string) => {
-    if (!rejectReason.trim()) { alert('반려 사유를 입력해주세요.'); return; }
+    if (!rejectReason.trim()) { alert(t('c.afterschool.teacher.AdminControlRoom.5')); return; }
     const res = await updateMaterialRequestStatus(requestId, 'REJECTED', rejectReason);
     if (res.success) { setRejectingId(null); setRejectReason(''); }
-    else alert(`반려 실패: ${res.error}`);
+    else alert(t('c.afterschool.teacher.AdminControlRoom.6', { error: res.error }));
   };
 
   const handleDeleteRequest = async (requestId: string) => {
-    if (!confirm('이 신청 항목을 삭제하시겠습니까?')) return;
+    if (!confirm(t('c.afterschool.teacher.AdminControlRoom.7'))) return;
     await deleteMaterialRequest(requestId);
   };
 
@@ -208,9 +210,9 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
     const res = await saveTeacherApplySettings(draftTeacherApply);
     setIsSavingTeacherApply(false);
     if (res.success) {
-      alert('강사용 강좌 개설(신청) 권한 설정이 성공적으로 저장 및 적용되었습니다!');
+      alert(t('c.afterschool.teacher.AdminControlRoom.8'));
     } else {
-      alert(`설정 저장 실패: ${res.error}`);
+      alert(t('c.afterschool.teacher.AdminControlRoom.9', { error: res.error }));
     }
   };
 
@@ -333,13 +335,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
   };
 
   const getStatusText = () => {
-    if (timerConfig.masterStatus === 'FORCE_LOCK') return '긴급 강제 마감 상태 (신청 불가)';
-    if (timerConfig.masterStatus === 'PAUSED') return '일시 정지 상태 (신청 불가)';
-    if (timerConfig.masterStatus === 'FORCE_OPEN') return '강제 신청 진행 중 (신청 가능)';
+    if (timerConfig.masterStatus === 'FORCE_LOCK') return t('c.afterschool.teacher.AdminControlRoom.10');
+    if (timerConfig.masterStatus === 'PAUSED') return t('c.afterschool.teacher.AdminControlRoom.11');
+    if (timerConfig.masterStatus === 'FORCE_OPEN') return t('c.afterschool.teacher.AdminControlRoom.12');
     
-    if (isBeforeStart) return '수강신청 대기 중 (신청 불가)';
-    if (isAfterEnd) return '수강신청 기간 만료 (신청 마감)';
-    return '실시간 수강 신청 진행 중 (신청 가능)';
+    if (isBeforeStart) return t('c.afterschool.teacher.AdminControlRoom.13');
+    if (isAfterEnd) return t('c.afterschool.teacher.AdminControlRoom.14');
+    return t('c.afterschool.teacher.AdminControlRoom.15');
   };
 
   const getDetailedStatusText = () => {
@@ -347,15 +349,15 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
 
     const y = teacherApplySettings.year || '2026';
     const sem = teacherApplySettings.semester || '1학기';
-    const programName = sem.includes('학기') ? `${y}학년도 제${sem} 방과후학교` : `${y}학년도 ${sem} 방과후학교`;
+    const programName = sem.includes('학기') ? t('c.afterschool.teacher.CourseManagement.2', { y, sem }) : t('c.afterschool.teacher.CourseManagement.3', { y, sem });
 
     // 마스터 설정 상태가 직접 지정되어 있는 경우 최우선 반영
     const stageStatus = (teacherApplySettings as any).afterschoolStageStatus;
-    if (stageStatus === 'RECRUITING') return `${programName} 강사 모집 중`;
-    if (stageStatus === 'APPLYING') return `${programName} 수강 신청 중`;
-    if (stageStatus === 'CONFIRMED') return `${programName} 수강신청 완료 (결과 확정 통보)`;
-    if (stageStatus === 'OPERATING') return `${programName} 운영 중 (출석부 활성화)`;
-    if (stageStatus === 'CLOSED') return `${programName} 운영 종료`;
+    if (stageStatus === 'RECRUITING') return t('c.afterschool.teacher.CourseManagement.8', { programName });
+    if (stageStatus === 'APPLYING') return t('c.afterschool.teacher.AdminControlRoom.16', { programName });
+    if (stageStatus === 'CONFIRMED') return t('c.afterschool.teacher.AdminControlRoom.17', { programName });
+    if (stageStatus === 'OPERATING') return t('c.afterschool.teacher.AdminControlRoom.18', { programName });
+    if (stageStatus === 'CLOSED') return t('c.afterschool.teacher.CourseManagement.4', { programName });
 
     const nowMs = nowTime.getTime();
 
@@ -371,13 +373,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
     })();
 
     if (isTeacherApplyActive) {
-      return `${programName} 강사 모집 중`;
+      return t('c.afterschool.teacher.CourseManagement.8', { programName });
     }
 
     // 2. 수강 신청 중 체크
     const isApplyOn = isApplyEnabled();
     if (isApplyOn) {
-      return `${programName} 수강신청 진행 중`;
+      return t('c.afterschool.teacher.CourseManagement.7', { programName });
     }
 
     // 3. 운영 시작일 ~ 운영 종료일 체크
@@ -385,19 +387,19 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
     const opEnd = new Date(teacherApplySettings.operatingEndDate || '').getTime();
     if (!isNaN(opStart) && !isNaN(opEnd)) {
       if (nowMs >= opStart && nowMs <= opEnd) {
-        return `${programName} 운영 중 (출석부 활성화)`;
+        return t('c.afterschool.teacher.AdminControlRoom.18', { programName });
       }
       if (nowMs > opEnd) {
-        return `${programName} 운영 종료`;
+        return t('c.afterschool.teacher.CourseManagement.4', { programName });
       }
     }
 
     // 4. 수강 신청 대기 중
     if (nowMs < startTime) {
-      return `${programName} 수강신청 대기 중`;
+      return t('c.afterschool.teacher.CourseManagement.9', { programName });
     }
 
-    return `${programName} 수강신청 불가`;
+    return t('c.afterschool.teacher.CourseManagement.10', { programName });
   };
 
   // Draft Datetime States (사용자가 확인 버튼을 누를 때까지 임시 보관)
@@ -450,12 +452,12 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
     setTeacherApplySettings(updated as any);
     await saveTeacherApplySettings({ afterschoolStageStatus: status });
     const labelMap = {
-      RECRUITING: '강사 모집 중',
-      APPLYING: '수강 신청 중',
-      OPERATING: '방과후학교 운영 중 (출석부 활성화)',
-      CLOSED: '운영 종료',
+      RECRUITING: t('afterschool.admin.stage_recruiting'),
+      APPLYING: t('afterschool.admin.stage_applying'),
+      OPERATING: t('c.afterschool.teacher.AdminControlRoom.19'),
+      CLOSED: t('afterschool.admin.stage_closed'),
     };
-    alert(`방과후학교 진행 상태가 [${labelMap[status]}]로 성공적으로 변경되었습니다.`);
+    alert(t('c.afterschool.teacher.AdminControlRoom.20', { labelMap: labelMap[status] }));
   };
 
   // Quick timer preset: "10초 후 시작"
@@ -506,11 +508,11 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
       await saveAfterschoolCoursesBatch(updatedList);
       alert(
         enable
-          ? '🚌 [전체 강좌 버스신청 허용]\n모든 강좌에 학부모 스쿨버스 신청 체크박스가 노출됩니다.'
-          : '🚫 [전체 강좌 버스신청 해제]\n모든 강좌에서 학부모 스쿨버스 신청 체크박스가 숨겨집니다.'
+          ? t('c.afterschool.teacher.AdminControlRoom.21')
+          : t('c.afterschool.teacher.AdminControlRoom.22')
       );
     } catch (err: any) {
-      alert(`설정 저장 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.AdminControlRoom.23', { message: err.message }));
     }
   };
 
@@ -528,7 +530,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Zap size={14} /> 수강신청 제어
+          <Zap size={14} /> {' '}{t('c.afterschool.teacher.AdminControlRoom.24')}
         </button>
         <button
           type="button"
@@ -539,7 +541,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Settings size={14} /> 강사 신청 제어
+          <Settings size={14} /> {' '}{t('c.afterschool.teacher.AdminControlRoom.25')}
         </button>
         <button
           type="button"
@@ -550,7 +552,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Package size={14} /> 준비물 신청 제어
+          <Package size={14} /> {' '}{t('c.afterschool.teacher.AdminControlRoom.26')}
           {materialRequests.filter(r => r.status === 'PENDING').length > 0 && (
             <span className="bg-rose-500 text-white text-[10px] font-black rounded-full px-1.5 py-0.5 leading-none">
               {materialRequests.filter(r => r.status === 'PENDING').length}
@@ -577,7 +579,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 </div>
                 <div className="min-w-0">
                   <h4 className="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">
-                    {teacherApplySettings?.year || '2026'}년 {teacherApplySettings?.semester || '2학기'}
+                    {t('c.afterschool.teacher.AdminControlRoom.27', { v: teacherApplySettings?.year || '2026' })}{' '} {teacherApplySettings?.semester || '2학기'}
                   </h4>
                 </div>
               </div>
@@ -586,12 +588,12 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 {isApplyEnabled() ? (
                   <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center gap-1 whitespace-nowrap shadow-2xs">
                     <Play className="w-3 h-3 fill-current text-emerald-600 shrink-0" />
-                    <span>학부모 수강 신청 활성화됨</span>
+                    <span>{t('c.afterschool.teacher.AdminControlRoom.28')}</span>
                   </span>
                 ) : (
                   <span className="bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center gap-1 whitespace-nowrap shadow-2xs">
                     <Lock className="w-3 h-3 text-rose-600 shrink-0" />
-                    <span>학부모 수강 신청 비활성화</span>
+                    <span>{t('c.afterschool.teacher.AdminControlRoom.29')}</span>
                   </span>
                 )}
               </div>
@@ -603,7 +605,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
         {/* Card 1: Master Lock Control */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <h3 className="font-bold text-slate-900 text-sm flex items-center justify-between">
-            <span>신청 버튼 마스터 제어</span>
+            <span>{t('c.afterschool.teacher.AdminControlRoom.30')}</span>
             <span className="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
               {timerConfig.masterStatus}
             </span>
@@ -619,7 +621,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               }`}
             >
               <Clock className="w-4 h-4 text-emerald-600" />
-              자동 예약 (AUTO)
+              {t('c.afterschool.teacher.AdminControlRoom.31')}
             </button>
 
             <button
@@ -631,7 +633,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               }`}
             >
               <Lock className="w-4 h-4 text-rose-600" />
-              긴급 잠금 (LOCK)
+              {t('c.afterschool.teacher.AdminControlRoom.32')}
             </button>
 
             <button
@@ -643,7 +645,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               }`}
             >
               <Unlock className="w-4 h-4 text-blue-600" />
-              강제 오픈 (OPEN)
+              {t('c.afterschool.teacher.AdminControlRoom.33')}
             </button>
 
             <button
@@ -655,7 +657,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               }`}
             >
               <Pause className="w-4 h-4 text-amber-600" />
-              일시 정지 (PAUSE)
+              {t('c.afterschool.teacher.AdminControlRoom.34')}
             </button>
           </div>
         </div>
@@ -665,11 +667,11 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
           <div className="flex justify-between items-center">
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
               <Timer className="w-4 h-4 text-indigo-600" />
-              수강 신청 개시 / 마감 타이머 설정
+              {t('c.afterschool.teacher.AdminControlRoom.35')}
             </h3>
             {isSaveNoticeVisible && (
               <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full animate-fade-in flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> 적용 완료됨
+                <Check className="w-3.5 h-3.5" /> {' '}{t('c.afterschool.teacher.AdminControlRoom.36')}
               </span>
             )}
           </div>
@@ -679,7 +681,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               <div>
                 <label className="block text-slate-700 font-bold mb-1 flex items-center gap-1 text-[11px] sm:text-xs">
                   <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>시작 일시 선택</span>
+                  <span>{t('c.afterschool.teacher.AdminControlRoom.37')}</span>
                 </label>
                 <input
                   type="datetime-local"
@@ -692,7 +694,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               <div>
                 <label className="block text-slate-700 font-bold mb-1 flex items-center gap-1 text-[11px] sm:text-xs">
                   <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>마감 일시 선택</span>
+                  <span>{t('c.afterschool.teacher.AdminControlRoom.38')}</span>
                 </label>
                 <input
                   type="datetime-local"
@@ -710,7 +712,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-1.5 text-xs cursor-pointer"
               >
                 <Check className="w-4 h-4" />
-                선택한 일시 및 시각 확인 및 적용
+                {t('c.afterschool.teacher.AdminControlRoom.39')}
               </button>
             </div>
           </div>
@@ -724,9 +726,9 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <h3 className="font-bold text-slate-900 text-sm">강좌별 개별 수강신청 잠금 및 스쿨버스 신청 설정</h3>
+            <h3 className="font-bold text-slate-900 text-sm">{t('c.afterschool.teacher.AdminControlRoom.40')}</h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              학기 중 평일 강좌는 버스신청 OFF(기존 탑승자만 대상), 방학/주말 강좌는 버스신청 ON으로 설정하세요.
+              {t('c.afterschool.teacher.AdminControlRoom.41')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
@@ -734,18 +736,18 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               type="button"
               onClick={() => handleBulkSetCourseBusOption(true)}
               className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1 shadow-2xs"
-              title="모든 강좌에 학부모 스쿨버스 신청 체크박스 노출"
+              title={t('c.afterschool.teacher.AdminControlRoom.42')}
             >
               <Bus className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>전체 버스신청 허용</span>
+              <span>{t('c.afterschool.teacher.AdminControlRoom.43')}</span>
             </button>
             <button
               type="button"
               onClick={() => handleBulkSetCourseBusOption(false)}
               className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1"
-              title="모든 강좌에서 학부모 스쿨버스 신청 체크박스 숨김"
+              title={t('c.afterschool.teacher.AdminControlRoom.44')}
             >
-              <span>전체 버스신청 해제</span>
+              <span>{t('c.afterschool.teacher.AdminControlRoom.45')}</span>
             </button>
           </div>
         </div>
@@ -761,10 +763,10 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   {course.title}
                 </span>
                 <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                  <span>({course.currentStudents}/{course.maxStudents}명)</span>
+                  <span>{t('c.afterschool.teacher.AdminControlRoom.46', { currentStudents: course.currentStudents, maxStudents: course.maxStudents })}</span>
                   {course.hasBusOption && (
                     <span className="bg-emerald-100 text-emerald-700 font-bold px-1 rounded text-[9px]">
-                      버스신청 ON
+                      {t('c.afterschool.teacher.AdminControlRoom.47')}
                     </span>
                   )}
                 </div>
@@ -780,23 +782,23 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-2xs'
                       : 'bg-white hover:bg-slate-100 text-slate-500 border-slate-300'
                   }`}
-                  title={course.hasBusOption ? '클릭 시 학부모 버스 신청 체크박스 숨김' : '클릭 시 학부모 버스 신청 체크박스 노출'}
+                  title={course.hasBusOption ? t('c.afterschool.teacher.AdminControlRoom.48') : t('c.afterschool.teacher.AdminControlRoom.49')}
                 >
                   <Bus className="w-3 h-3 shrink-0" />
-                  <span>{course.hasBusOption ? '버스 ON' : '버스 OFF'}</span>
+                  <span>{course.hasBusOption ? t('c.afterschool.teacher.AdminControlRoom.50') : t('c.afterschool.teacher.AdminControlRoom.51')}</span>
                 </button>
 
                 {/* 수강신청 잠금/열림 개별 토글 버튼 */}
                 {(() => {
                   const isCurrentlyLocked = course.isForceLocked || !isApplyEnabled();
-                  let statusLabel = '열림';
+                  let statusLabel = t('c.afterschool.teacher.AdminControlRoom.52');
                   let btnClass = 'bg-emerald-600 hover:bg-emerald-700 text-white';
 
                   if (course.isForceLocked) {
-                    statusLabel = '수동 잠김';
+                    statusLabel = t('c.afterschool.teacher.AdminControlRoom.53');
                     btnClass = 'bg-rose-600 hover:bg-rose-700 text-white';
                   } else if (!isApplyEnabled()) {
-                    statusLabel = '타이머 잠김';
+                    statusLabel = t('c.afterschool.teacher.AdminControlRoom.54');
                     btnClass = 'bg-slate-400 hover:bg-slate-500 text-white';
                   }
 
@@ -822,12 +824,10 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
           <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-5 space-y-3">
             <div className="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
               <Settings className="w-5 h-5 text-indigo-600" />
-              강사용 강좌 개설(신청) 권한 및 상세 일정 제어
+              {t('c.afterschool.teacher.AdminControlRoom.55')}
             </div>
             <p className="text-xs text-indigo-700/80 leading-relaxed">
-              방과후학교 외부 강사들이 본인 로그인 후 강좌 개설을 신청할 수 있는 기간과, 
-              수강료/강사료 정산 기초 자료로 쓰일 디폴트 학년도, 학기, 운영 기간 등의 표준 요건을 정의합니다.
-              이 설정값은 <b>전자결재 일괄 기안 작성 시 자동으로 연계</b>됩니다.
+              {t('c.afterschool.teacher.AdminControlRoom.56')}{' '} <b>{t('c.afterschool.teacher.AdminControlRoom.58')}</b>{t('c.afterschool.teacher.AdminControlRoom.57')}
             </p>
           </div>
 
@@ -836,14 +836,14 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
               <h4 className="font-bold text-slate-800 text-[13px] border-b pb-2 flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-indigo-500" />
-                강사 강좌 개설 신청 접수 일정
+                {t('c.afterschool.teacher.AdminControlRoom.59')}
               </h4>
               
               <div className="space-y-3">
                 <div>
                   <label className="block text-slate-600 font-semibold mb-2 flex items-center gap-1">
                     <Settings className="w-3.5 h-3.5 text-indigo-500" />
-                    신청 마스터 제어
+                    {t('c.afterschool.teacher.AdminControlRoom.60')}
                   </label>
                   <div className="grid grid-cols-2 gap-2 mb-3">
                     <button
@@ -856,7 +856,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       }`}
                     >
                       <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                      자동 예약 (AUTO)
+                      {t('c.afterschool.teacher.AdminControlRoom.31')}
                     </button>
                     <button
                       type="button"
@@ -868,7 +868,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       }`}
                     >
                       <Lock className="w-3.5 h-3.5 text-rose-600" />
-                      긴급 잠금 (LOCK)
+                      {t('c.afterschool.teacher.AdminControlRoom.32')}
                     </button>
                     <button
                       type="button"
@@ -880,7 +880,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       }`}
                     >
                       <Unlock className="w-3.5 h-3.5 text-blue-600" />
-                      강제 오픈 (OPEN)
+                      {t('c.afterschool.teacher.AdminControlRoom.33')}
                     </button>
                     <button
                       type="button"
@@ -892,13 +892,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       }`}
                     >
                       <Pause className="w-3.5 h-3.5 text-amber-600" />
-                      일시 정지 (PAUSE)
+                      {t('c.afterschool.teacher.AdminControlRoom.34')}
                     </button>
                   </div>
                   
                   {/* 현재 작동 모드 배지 */}
                   <div className="bg-slate-50 p-2 rounded-xl border border-slate-100 flex justify-between items-center text-[10px] mb-4">
-                    <span className="text-slate-500 font-medium">현재 작동 모드:</span>
+                    <span className="text-slate-500 font-medium">{t('c.afterschool.teacher.AdminControlRoom.61')}</span>
                     <span className={`font-black uppercase px-2 py-0.5 rounded text-[9px] ${
                       (draftTeacherApply.masterStatus || 'AUTO') === 'AUTO' ? 'bg-emerald-100 text-emerald-800' :
                       draftTeacherApply.masterStatus === 'FORCE_LOCK' ? 'bg-rose-100 text-rose-800' :
@@ -911,7 +911,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
 
                 <div className="pt-2 border-t border-slate-100 space-y-3">
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">신청 개시 일시</label>
+                    <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.62')}</label>
                     <input
                       type="datetime-local"
                       value={formatForDatetimeInput(draftTeacherApply.applyStartDate)}
@@ -920,7 +920,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">신청 마감 일시</label>
+                    <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.63')}</label>
                     <input
                       type="datetime-local"
                       value={formatForDatetimeInput(draftTeacherApply.applyEndDate)}
@@ -931,7 +931,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 </div>
 
                 <div className="pt-2.5 border-t border-slate-100">
-                  <label className="block text-slate-600 font-semibold mb-1.5">강사 강좌 개설 허용 요일</label>
+                  <label className="block text-slate-600 font-semibold mb-1.5">{t('c.afterschool.teacher.AdminControlRoom.64')}</label>
                   <div className="flex flex-wrap gap-2">
                     {['월', '화', '수', '목', '금', '토', '일'].map((day) => {
                       const currentDays = draftTeacherApply.allowedDays || ['월', '화', '수', '목', '금'];
@@ -965,8 +965,8 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-slate-600 font-semibold mb-1 flex items-center justify-between">
-                        <span>실제 수업 운영 주수</span>
-                        <span className="text-[10px] text-indigo-600 font-normal">학사일정 자동계산</span>
+                        <span>{t('c.afterschool.teacher.AdminControlRoom.65')}</span>
+                        <span className="text-[10px] text-indigo-600 font-normal">{t('c.afterschool.teacher.AdminControlRoom.66')}</span>
                       </label>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -977,14 +977,14 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                           onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, operatingWeeks: parseInt(e.target.value, 10) || 10 }))}
                           className="w-20 border border-slate-300 p-2 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 font-mono text-center font-bold text-indigo-700 bg-indigo-50/40"
                         />
-                        <span className="text-xs text-slate-600 font-semibold">주 운영</span>
+                        <span className="text-xs text-slate-600 font-semibold">{t('c.afterschool.teacher.AdminControlRoom.67')}</span>
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-slate-600 font-semibold mb-1 flex items-center justify-between">
-                        <span>1회당 기본 차시 수</span>
-                        <span className="text-[10px] text-slate-400 font-normal">시스템 기본값</span>
+                        <span>{t('c.afterschool.teacher.AdminControlRoom.68')}</span>
+                        <span className="text-[10px] text-slate-400 font-normal">{t('c.afterschool.teacher.AdminControlRoom.69')}</span>
                       </label>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -995,7 +995,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                           onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, sessionsPerClass: parseInt(e.target.value, 10) || 2 }))}
                           className="w-20 border border-slate-300 p-2 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 font-mono text-center font-bold text-indigo-700 bg-indigo-50/40"
                         />
-                        <span className="text-xs text-slate-600 font-semibold">차시 / 회</span>
+                        <span className="text-xs text-slate-600 font-semibold">{t('c.afterschool.teacher.AdminControlRoom.70')}</span>
                       </div>
                     </div>
                   </div>
@@ -1005,21 +1005,21 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                     <div className="font-bold flex items-center justify-between">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                        운영 기간 내 실제 수업일수 (휴업일 자동 제외)
+                        {t('c.afterschool.teacher.AdminControlRoom.71')}
                       </span>
                       <span className="bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
-                        총 {realtimeOperatingStats.totalDays}일 수업 ({realtimeOperatingStats.operatingWeeks}주)
+                        {t('c.afterschool.teacher.AdminControlRoom.72', { totalDays: realtimeOperatingStats.totalDays, operatingWeeks: realtimeOperatingStats.operatingWeeks })}
                       </span>
                     </div>
                     <div className="text-[10.5px] text-indigo-700 flex flex-wrap gap-x-2.5 gap-y-0.5 pt-0.5">
                       {draftTeacherApply.allowedDays?.map((d) => (
                         <span key={d} className="font-medium">
-                          {d}요일: <b className="text-indigo-950 font-bold">{realtimeOperatingStats.daysByWeekday[d] || 0}회</b>
+                          {t('c.afterschool.teacher.AdminControlRoom.73', { d })}{' '} <b className="text-indigo-950 font-bold">{t('c.afterschool.teacher.AdminControlRoom.74', { v: realtimeOperatingStats.daysByWeekday[d] || 0 })}</b>
                         </span>
                       ))}
                     </div>
                     <p className="text-[10px] text-indigo-600/80 pt-0.5 border-t border-indigo-200/50">
-                      💡 <b>차시 안내:</b> 주중 강좌는 보통 <b>2차시</b>, 토요일/방학 집중 특강은 <b>4차시</b>로 강좌 개설 시 교시 선택을 통해 강좌별로 자유롭게 자동 적용됩니다.
+                      💡 <b>{t('c.afterschool.teacher.AdminControlRoom.78')}</b> {' '}{t('c.afterschool.teacher.AdminControlRoom.75')}{' '} <b>{t('c.afterschool.teacher.AdminControlRoom.79')}</b>{t('c.afterschool.teacher.AdminControlRoom.76')}{' '} <b>{t('c.afterschool.teacher.AdminControlRoom.80')}</b>{t('c.afterschool.teacher.AdminControlRoom.77')}
                     </p>
                   </div>
                 </div>
@@ -1031,49 +1031,49 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b pb-2">
                 <h4 className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-indigo-500" />
-                  수업 표준 학기 및 정산 요건
+                  {t('c.afterschool.teacher.AdminControlRoom.81')}
                 </h4>
                 <button
                   type="button"
                   onClick={handleSyncWithAcademicCalendar}
                   className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] px-2.5 py-1 rounded-lg border border-indigo-200 flex items-center gap-1 transition shadow-2xs cursor-pointer"
-                  title="중앙 학사일정에서 현재 학기 시작일/종료일 및 휴업일을 실시간으로 가져옵니다"
+                  title={t('c.afterschool.teacher.AdminControlRoom.83')}
                 >
                   <RotateCw className="w-3 h-3 text-indigo-600" />
-                  학사일정 자동 동기화
+                  {t('c.afterschool.teacher.AdminControlRoom.82')}
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">개설 학년도</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.84')}</label>
                   <input
                     type="text"
                     value={draftTeacherApply.year}
                     onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, year: e.target.value }))}
-                    placeholder="예: 2026"
+                    placeholder={t('c.afterschool.teacher.AdminControlRoom.85')}
                     className="w-full border border-slate-300 p-2.5 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">표준 학기</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.86')}</label>
                   <select
                     value={draftTeacherApply.semester}
                     onChange={(e) => handleSemesterChange(e.target.value)}
                     className="w-full border border-slate-300 p-2.5 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 cursor-pointer bg-white font-bold text-slate-800"
                   >
-                    <option value="1학기">1학기</option>
-                    <option value="여름방학">여름방학</option>
-                    <option value="2학기">2학기</option>
-                    <option value="겨울방학">겨울방학</option>
-                    <option value="특별강좌">특별강좌</option>
+                    <option value="1학기">{t('c.document_form.17')}</option>
+                    <option value="여름방학">{t('c.document_form.129')}</option>
+                    <option value="2학기">{t('c.document_form.130')}</option>
+                    <option value="겨울방학">{t('c.document_form.131')}</option>
+                    <option value="특별강좌">{t('c.document_form.132')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">운영 시작일</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.87')}</label>
                   <input
                     type="date"
                     value={draftTeacherApply.operatingStartDate}
@@ -1082,7 +1082,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">운영 종료일</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.88')}</label>
                   <input
                     type="date"
                     value={draftTeacherApply.operatingEndDate}
@@ -1094,9 +1094,9 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
 
               <div>
                 <label className="block text-slate-600 font-semibold mb-1.5 flex items-center justify-between text-xs">
-                  <span>수업 가능 차시 선택 (1~9차시)</span>
+                  <span>{t('c.afterschool.teacher.AdminControlRoom.89')}</span>
                   <span className="text-[11px] text-indigo-600 font-normal">
-                    선택된 차시: {(draftTeacherApply.allowedPeriods || [1, 2, 3, 4, 5, 6, 7, 8, 9]).length}개 차시
+                    {t('c.afterschool.teacher.AdminControlRoom.90', { length: (draftTeacherApply.allowedPeriods || [1, 2, 3, 4, 5, 6, 7, 8, 9]).length })}
                   </span>
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-xl">
@@ -1132,7 +1132,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                           className="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
                         />
                         <div className="flex flex-col leading-tight">
-                          <span>{periodNum}차시</span>
+                          <span>{t('c.afterschool.teacher.AdminControlRoom.91', { periodNum })}</span>
                           <span className="text-[9px] font-mono text-slate-500">{timeInfo}</span>
                         </div>
                       </label>
@@ -1143,7 +1143,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
 
               <div className="grid grid-cols-4 gap-2">
                 <div className="col-span-2">
-                  <label className="block text-slate-600 font-semibold mb-1">표준 강사료 (금액)</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.92')}</label>
                   <input
                     type="number"
                     value={draftTeacherApply.teacherFee}
@@ -1152,34 +1152,34 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">화폐 단위</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.93')}</label>
                   <select
                     value={draftTeacherApply.teacherFeeCurrency || 'KRW'}
                     onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, teacherFeeCurrency: e.target.value as any }))}
                     className="w-full border border-slate-300 p-2.5 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 bg-white cursor-pointer"
                   >
-                    <option value="KRW">KRW (원)</option>
-                    <option value="VND">VND (동)</option>
+                    <option value="KRW">{t('c.afterschool.teacher.AdminControlRoom.94')}</option>
+                    <option value="VND">{t('c.afterschool.teacher.AdminControlRoom.95')}</option>
                     <option value="USD">USD ($)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">산정 구분</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.96')}</label>
                   <select
                     value={draftTeacherApply.teacherFeeType}
                     onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, teacherFeeType: e.target.value as any }))}
                     className="w-full border border-slate-300 p-2.5 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 bg-white cursor-pointer"
                   >
-                    <option value="시간당">시간당</option>
-                    <option value="차시당">차시당</option>
-                    <option value="정액제">정액제</option>
+                    <option value="시간당">{t('c.afterschool.teacher.AdminControlRoom.97')}</option>
+                    <option value="차시당">{t('c.afterschool.teacher.AdminControlRoom.98')}</option>
+                    <option value="정액제">{t('c.afterschool.teacher.AdminControlRoom.99')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-3 pt-2.5 border-t border-slate-100">
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">표준 수강료 (차시당 단가)</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.100')}</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -1194,19 +1194,19 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       onChange={(e) => setDraftTeacherApply(prev => ({ ...prev, tuitionCurrency: e.target.value as any }))}
                       className="border border-slate-300 p-2.5 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 bg-white cursor-pointer shrink-0 disabled:bg-slate-100 disabled:text-slate-400"
                     >
-                      <option value="KRW">KRW (원)</option>
-                      <option value="VND">VND (동)</option>
+                      <option value="KRW">{t('c.afterschool.teacher.AdminControlRoom.94')}</option>
+                      <option value="VND">{t('c.afterschool.teacher.AdminControlRoom.95')}</option>
                       <option value="USD">USD ($)</option>
                     </select>
-                    <span className="font-bold text-slate-600 shrink-0">/ 차시당</span>
+                    <span className="font-bold text-slate-600 shrink-0">{t('c.afterschool.teacher.AdminControlRoom.101')}</span>
                   </div>
                   {draftTeacherApply.tuitionType === '학교예산' && (
-                    <p className="text-[10px] text-emerald-600 mt-1 font-semibold">※ 학교 예산 지원(무료 수강)으로 설정되어 수강료가 0원으로 적용됩니다.</p>
+                    <p className="text-[10px] text-emerald-600 mt-1 font-semibold">{t('c.afterschool.teacher.AdminControlRoom.102')}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">수강료 재원 구분 (학부모 부담 여부)</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.103')}</label>
                   <div className="flex gap-4 mt-1 font-bold">
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1216,7 +1216,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         onChange={() => setDraftTeacherApply(prev => ({ ...prev, tuitionType: '수익자부담' }))}
                         className="w-3.5 h-3.5 text-indigo-600"
                       />
-                      수익자 부담
+                      {t('c.afterschool.teacher.AdminControlRoom.104')}
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1226,13 +1226,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         onChange={() => setDraftTeacherApply(prev => ({ ...prev, tuitionType: '학교예산' }))}
                         className="w-3.5 h-3.5 text-indigo-600"
                       />
-                      학교 예산 지원 (무료)
+                      {t('c.afterschool.teacher.AdminControlRoom.106')}
                     </label>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">강사료 지급 재원 구분</label>
+                  <label className="block text-slate-600 font-semibold mb-1">{t('c.afterschool.teacher.AdminControlRoom.108')}</label>
                   <div className="flex flex-wrap gap-4 mt-1 font-bold">
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1242,7 +1242,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         onChange={() => setDraftTeacherApply(prev => ({ ...prev, fundingSource: '수익자부담' }))}
                         className="w-3.5 h-3.5 text-indigo-600"
                       />
-                      수익자 부담
+                      {t('c.afterschool.teacher.AdminControlRoom.104')}
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1252,7 +1252,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         onChange={() => setDraftTeacherApply(prev => ({ ...prev, fundingSource: '학교예산' }))}
                         className="w-3.5 h-3.5 text-indigo-600"
                       />
-                      학교 예산 지원
+                      {t('c.afterschool.teacher.AdminControlRoom.109')}
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1262,7 +1262,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         onChange={() => setDraftTeacherApply(prev => ({ ...prev, fundingSource: '혼용' }))}
                         className="w-3.5 h-3.5 text-indigo-600"
                       />
-                      혼용 (수익자 + 학교 예산)
+                      {t('c.afterschool.teacher.AdminControlRoom.110')}
                     </label>
                   </div>
                 </div>
@@ -1280,31 +1280,31 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                       <div className="flex items-center justify-between font-bold text-slate-800 border-b border-slate-200/80 pb-1.5">
                         <span className="flex items-center gap-1 text-indigo-600">
                           <Settings className="w-3.5 h-3.5" />
-                          설정값 기준 1강좌당 정산 요약 (주 1회 기준)
+                          {t('c.afterschool.teacher.AdminControlRoom.112')}
                         </span>
                         <span className="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded text-[11px]">
-                          총 <b>{totalSessions}</b> 차시 / 강좌
+                          {t('p.attendance_registry.3')}{' '} <b>{totalSessions}</b> {' '}{t('c.afterschool.teacher.AdminControlRoom.113')}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-[11px] pt-0.5">
                         <div className="bg-white p-2 rounded-lg border border-slate-200/80 space-y-0.5">
-                          <div className="text-slate-400 text-[10px]">학생 1인당 총 수강료</div>
+                          <div className="text-slate-400 text-[10px]">{t('c.afterschool.teacher.AdminControlRoom.114')}</div>
                           <div className="font-mono font-bold text-slate-900 text-xs">
                             {draftTeacherApply.tuitionType === '학교예산' ? (
-                              <span className="text-emerald-600">0 VND (무료)</span>
+                              <span className="text-emerald-600">{t('c.afterschool.teacher.AdminControlRoom.115')}</span>
                             ) : (
                               `${totalTuition.toLocaleString()} ${draftTeacherApply.tuitionCurrency || 'KRW'}`
                             )}
                           </div>
-                          <div className="text-[9px] text-slate-400">({(draftTeacherApply.tuitionPerSession || 0).toLocaleString()} × {totalSessions}차시)</div>
+                          <div className="text-[9px] text-slate-400">{t('c.afterschool.teacher.AdminControlRoom.116', { v: (draftTeacherApply.tuitionPerSession || 0).toLocaleString(), totalSessions })}</div>
                         </div>
 
                         <div className="bg-white p-2 rounded-lg border border-slate-200/80 space-y-0.5">
-                          <div className="text-slate-400 text-[10px]">강사 1인당 총 강사료 (기초)</div>
+                          <div className="text-slate-400 text-[10px]">{t('c.afterschool.teacher.AdminControlRoom.117')}</div>
                           <div className="font-mono font-bold text-slate-900 text-xs">
                             {totalTeacherFee.toLocaleString()} {draftTeacherApply.teacherFeeCurrency || 'KRW'}
                           </div>
-                          <div className="text-[9px] text-slate-400">({(draftTeacherApply.teacherFee || 0).toLocaleString()} × {totalSessions}차시)</div>
+                          <div className="text-[9px] text-slate-400">{t('c.afterschool.teacher.AdminControlRoom.116', { v: (draftTeacherApply.teacherFee || 0).toLocaleString(), totalSessions })}</div>
                         </div>
                       </div>
                     </div>
@@ -1319,9 +1319,9 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div>
               <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-indigo-600" />
-                수업 시간대 템플릿 제어
+                {t('c.afterschool.teacher.AdminControlRoom.118')}
               </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">강사가 강좌 개설 신청 시 선택할 수 있는 표준 수업 교시 시간대를 구성합니다.</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">{t('c.afterschool.teacher.AdminControlRoom.119')}</p>
             </div>
 
             {/* 시간대 목록 */}
@@ -1333,7 +1333,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                     <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
                       slot.type === 'SEMESTER' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'
                     }`}>
-                      {slot.type === 'SEMESTER' ? '학기중' : '방학/토요일'}
+                      {slot.type === 'SEMESTER' ? t('c.document_form.18') : t('c.afterschool.teacher.AdminControlRoom.120')}
                     </span>
                   </div>
                   <button
@@ -1346,7 +1346,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 </div>
               ))}
               {(draftTeacherApply.timeSlots || []).length === 0 && (
-                <p className="text-center text-slate-400 py-4 text-xs">등록된 시간대 템플릿이 없습니다. 아래에서 추가해 주세요.</p>
+                <p className="text-center text-slate-400 py-4 text-xs">{t('c.afterschool.teacher.AdminControlRoom.121')}</p>
               )}
             </div>
 
@@ -1354,31 +1354,31 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div className="bg-slate-50 p-3 rounded-xl border border-dashed border-slate-300 space-y-2.5">
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">시간대 명칭</label>
+                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">{t('c.afterschool.teacher.AdminControlRoom.122')}</label>
                   <input
                     type="text"
-                    placeholder="예: 학기 중 오후"
+                    placeholder={t('c.afterschool.teacher.AdminControlRoom.123')}
                     value={newSlotLabel}
                     onChange={(e) => setNewSlotLabel(e.target.value)}
                     className="w-full border p-2 rounded-lg bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">운영 유형</label>
+                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">{t('c.afterschool.teacher.AdminControlRoom.124')}</label>
                   <select
                     value={newSlotType}
                     onChange={(e) => setNewSlotType(e.target.value as any)}
                     className="w-full border p-2 rounded-lg bg-white cursor-pointer"
                   >
-                    <option value="SEMESTER">학기 중</option>
-                    <option value="VACATION_OR_SAT">방학 및 토요일</option>
+                    <option value="SEMESTER">{t('p.parents.bus.student.student_page_content.3')}</option>
+                    <option value="VACATION_OR_SAT">{t('c.afterschool.teacher.AdminControlRoom.125')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-xs items-end">
                 <div>
-                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">시작 시각</label>
+                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">{t('p.parents.volunteer.52')}</label>
                   <input
                     type="time"
                     value={newSlotStart}
@@ -1387,7 +1387,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">종료 시각</label>
+                  <label className="block text-[10px] text-slate-500 mb-0.5 font-bold">{t('p.parents.volunteer.53')}</label>
                   <input
                     type="time"
                     value={newSlotEnd}
@@ -1400,7 +1400,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                   onClick={handleAddClockSlot}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition"
                 >
-                  시간대 추가
+                  {t('c.afterschool.teacher.AdminControlRoom.126')}
                 </button>
               </div>
             </div>
@@ -1414,7 +1414,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               className="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-2xl transition shadow flex items-center justify-center gap-2 text-xs"
             >
               <Save className="w-4 h-4 text-emerald-400" />
-              {isSavingTeacherApply ? '설정 데이터 업로드 중...' : '강사 신청 권한 및 표준 학기 요건 저장 및 적용'}
+              {isSavingTeacherApply ? t('c.afterschool.teacher.AdminControlRoom.127') : t('c.afterschool.teacher.AdminControlRoom.128')}
             </button>
           </div>
         </div>
@@ -1429,15 +1429,15 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div className="flex items-center gap-2">
               <div className="p-2 bg-emerald-100 rounded-xl text-emerald-700"><DollarSign className="w-5 h-5" /></div>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">예산 및 신청 한도 설정</h3>
-                <p className="text-[11px] text-slate-500">전체 가용 예산과 강좌별 최대 신청 가능 금액을 설정합니다.</p>
+                <h3 className="font-bold text-slate-900 text-sm">{t('c.afterschool.teacher.AdminControlRoom.129')}</h3>
+                <p className="text-[11px] text-slate-500">{t('c.afterschool.teacher.AdminControlRoom.130')}</p>
               </div>
             </div>
 
             {/* 예산 현황 바 */}
             <div className="bg-slate-50 rounded-xl p-3 space-y-2">
               <div className="flex justify-between text-xs font-bold">
-                <span className="text-slate-600">승인 사용액</span>
+                <span className="text-slate-600">{t('c.afterschool.teacher.AdminControlRoom.131')}</span>
                 <span className="text-emerald-700">{formatMoney(approvedTotal, materialCurrency)}</span>
               </div>
               <div className="w-full bg-slate-200 rounded-full h-2">
@@ -1447,14 +1447,14 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 />
               </div>
               <div className="flex justify-between text-[11px] text-slate-500">
-                <span>대기 중: <b className="text-amber-600">{formatMoney(pendingTotal, materialCurrency)}</b></span>
-                <span>총 예산: <b>{formatMoney(totalBudget, materialCurrency)}</b></span>
+                <span>{t('c.afterschool.teacher.AdminControlRoom.132')}{' '} <b className="text-amber-600">{formatMoney(pendingTotal, materialCurrency)}</b></span>
+                <span>{t('c.afterschool.teacher.AdminControlRoom.133')}{' '} <b>{formatMoney(totalBudget, materialCurrency)}</b></span>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">가용 총 예산</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">{t('c.afterschool.teacher.AdminControlRoom.134')}</label>
                 <input
                   type="number"
                   value={draftTotalBudget}
@@ -1463,7 +1463,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">강좌별 최대 신청액</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">{t('c.afterschool.teacher.AdminControlRoom.135')}</label>
                 <input
                   type="number"
                   value={draftMaxPerCourse}
@@ -1472,14 +1472,14 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">화폐 단위</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">{t('c.afterschool.teacher.AdminControlRoom.93')}</label>
                 <select
                   value={draftMaterialCurrency}
                   onChange={(e) => setDraftMaterialCurrency(e.target.value as any)}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-400 outline-none cursor-pointer"
                 >
-                  <option value="KRW">KRW (원)</option>
-                  <option value="VND">VND (동)</option>
+                  <option value="KRW">{t('c.afterschool.teacher.AdminControlRoom.94')}</option>
+                  <option value="VND">{t('c.afterschool.teacher.AdminControlRoom.95')}</option>
                   <option value="USD">USD ($)</option>
                 </select>
               </div>
@@ -1490,7 +1490,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition text-xs flex items-center justify-center gap-2 shadow-sm"
             >
               <Save className="w-4 h-4" />
-              {isSavingBudget ? '저장 중...' : '예산 설정 저장'}
+              {isSavingBudget ? t('c.teacher.inspection.InspectionForm.26') : t('c.afterschool.teacher.AdminControlRoom.136')}
             </button>
           </div>
 
@@ -1499,20 +1499,20 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-slate-600" />
-                <h3 className="font-bold text-slate-900 text-sm">학습준비물 신청 목록</h3>
-                <span className="bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-0.5 rounded-full">{materialRequests.length}건</span>
+                <h3 className="font-bold text-slate-900 text-sm">{t('c.afterschool.teacher.AdminControlRoom.137')}</h3>
+                <span className="bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-0.5 rounded-full">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: materialRequests.length })}</span>
               </div>
               <div className="flex gap-2 text-[11px] font-bold">
-                <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">대기 {materialRequests.filter(r => r.status === 'PENDING').length}</span>
-                <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">승인 {materialRequests.filter(r => r.status === 'APPROVED').length}</span>
-                <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">반려 {materialRequests.filter(r => r.status === 'REJECTED').length}</span>
+                <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">{t('c.afterschool.teacher.AdminControlRoom.138')}{' '} {materialRequests.filter(r => r.status === 'PENDING').length}</span>
+                <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">{t('c.afterschool.teacher.AdminControlRoom.139')}{' '} {materialRequests.filter(r => r.status === 'APPROVED').length}</span>
+                <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">{t('teacher_afterschool.docs_status_rejected')}{' '} {materialRequests.filter(r => r.status === 'REJECTED').length}</span>
               </div>
             </div>
 
             {materialRequests.length === 0 ? (
               <div className="py-12 flex flex-col items-center gap-2 text-slate-400">
                 <Package className="w-8 h-8" />
-                <p className="text-sm font-bold">신청된 학습준비물이 없습니다.</p>
+                <p className="text-sm font-bold">{t('c.afterschool.teacher.AdminControlRoom.140')}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -1524,7 +1524,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                     APPROVED: 'bg-emerald-100 text-emerald-700',
                     REJECTED: 'bg-rose-100 text-rose-700',
                   };
-                  const statusLabels = { PENDING: '검토 대기', APPROVED: '승인됨', REJECTED: '반려됨' };
+                  const statusLabels = { PENDING: t('c.afterschool.teacher.AdminControlRoom.141'), APPROVED: t('c.afterschool.teacher.AdminControlRoom.142'), REJECTED: t('ui.docstatus.rejected') };
 
                   return (
                     <div key={req.id} className={`${req.status === 'PENDING' ? 'bg-amber-50/30' : ''}` }>
@@ -1539,18 +1539,18 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                               {statusLabels[req.status]}
                             </span>
                             {isOverLimit && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">한도 초과</span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{t('c.afterschool.teacher.AdminControlRoom.143')}</span>
                             )}
                           </div>
                           <p className="text-[11px] text-slate-500 mt-0.5">
-                            강사: {req.instructorName} · 신청일: {req.submittedAt.slice(0, 10)}
+                            {t('c.afterschool.teacher.AdminControlRoom.144', { instructorName: req.instructorName, v: req.submittedAt.slice(0, 10) })}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
                           <p className={`font-black text-sm ${isOverLimit ? 'text-rose-600' : 'text-slate-800'}`}>
                             {formatMoney(req.totalAmount, materialCurrency)}
                           </p>
-                          <p className="text-[10px] text-slate-400">{req.items.length}개 품목</p>
+                          <p className="text-[10px] text-slate-400">{t('c.afterschool.teacher.AdminControlRoom.145', { length: req.items.length })}</p>
                         </div>
                         {isExpanded ? <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />}
                       </div>
@@ -1562,10 +1562,10 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                             <table className="w-full text-xs">
                               <thead className="bg-slate-100">
                                 <tr>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">품목명</th>
-                                  <th className="px-3 py-2 text-right font-bold text-slate-600">수량</th>
-                                  <th className="px-3 py-2 text-right font-bold text-slate-600">단가</th>
-                                  <th className="px-3 py-2 text-right font-bold text-slate-600">금액</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">{t('c.afterschool.teacher.CourseManagement.97')}</th>
+                                  <th className="px-3 py-2 text-right font-bold text-slate-600">{t('c.afterschool.teacher.CourseManagement.98')}</th>
+                                  <th className="px-3 py-2 text-right font-bold text-slate-600">{t('c.afterschool.teacher.AdminControlRoom.146')}</th>
+                                  <th className="px-3 py-2 text-right font-bold text-slate-600">{t('c.afterschool.teacher.CourseManagement.100')}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
@@ -1578,7 +1578,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                                   </tr>
                                 ))}
                                 <tr className="bg-slate-50">
-                                  <td colSpan={3} className="px-3 py-2 text-right font-bold text-slate-700">합계</td>
+                                  <td colSpan={3} className="px-3 py-2 text-right font-bold text-slate-700">{t('c.teacher.inspection.InspectionItemsSection.21')}</td>
                                   <td className="px-3 py-2 text-right font-black text-slate-900">{formatMoney(req.totalAmount, materialCurrency)}</td>
                                 </tr>
                               </tbody>
@@ -1587,13 +1587,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
 
                           {isOverLimit && (
                             <div className="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-700 font-bold">
-                              ⚠️ 강좌별 최대 신청액({formatMoney(maxPerCourse, materialCurrency)})을 {formatMoney(req.totalAmount - maxPerCourse, materialCurrency)} 초과하였습니다.
+                              {t('c.afterschool.teacher.AdminControlRoom.147', { v: formatMoney(maxPerCourse, materialCurrency), v2: formatMoney(req.totalAmount - maxPerCourse, materialCurrency) })}
                             </div>
                           )}
 
                           {req.status === 'REJECTED' && req.rejectReason && (
                             <div className="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-700">
-                              <b>반려 사유:</b> {req.rejectReason}
+                              <b>{t('parents.history.reject_reason')}</b> {req.rejectReason}
                             </div>
                           )}
 
@@ -1603,7 +1603,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                               <textarea
                                 value={rejectReason}
                                 onChange={(e) => setRejectReason(e.target.value)}
-                                placeholder="반려 사유를 입력하세요..."
+                                placeholder={t('c.afterschool.teacher.AdminControlRoom.148')}
                                 className="w-full border border-rose-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-rose-400 outline-none resize-none"
                                 rows={2}
                               />
@@ -1612,13 +1612,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                                   onClick={() => handleReject(req.id)}
                                   className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 rounded-xl text-xs transition"
                                 >
-                                  반려 확정
+                                  {t('c.afterschool.teacher.AdminControlRoom.149')}
                                 </button>
                                 <button
                                   onClick={() => { setRejectingId(null); setRejectReason(''); }}
                                   className="px-4 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition"
                                 >
-                                  취소
+                                  {t('cancel')}
                                 </button>
                               </div>
                             </div>
@@ -1631,13 +1631,13 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                                 onClick={() => handleApprove(req.id)}
                                 className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
                               >
-                                <ThumbsUp className="w-3.5 h-3.5" /> 승인
+                                <ThumbsUp className="w-3.5 h-3.5" /> {' '}{t('c.afterschool.teacher.AdminControlRoom.139')}
                               </button>
                               <button
                                 onClick={() => { setRejectingId(req.id); setRejectReason(''); }}
                                 className="flex-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5"
                               >
-                                <ThumbsDown className="w-3.5 h-3.5" /> 반려
+                                <ThumbsDown className="w-3.5 h-3.5" /> {' '}{t('teacher_afterschool.docs_status_rejected')}
                               </button>
                               <button
                                 onClick={() => handleDeleteRequest(req.id)}
@@ -1652,7 +1652,7 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                               onClick={() => handleDeleteRequest(req.id)}
                               className="text-xs text-slate-400 hover:text-rose-500 transition flex items-center gap-1"
                             >
-                              <Trash2 className="w-3 h-3" /> 삭제
+                              <Trash2 className="w-3 h-3" /> {' '}{t('delete')}
                             </button>
                           )}
                         </div>
@@ -1669,15 +1669,15 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileCheck className="w-4 h-4 text-indigo-600" />
-                <h3 className="font-bold text-slate-900 text-sm">강사 제출 지출증빙서류 (영수증·검수조서)</h3>
-                <span className="bg-indigo-50 text-indigo-700 text-[11px] font-bold px-2 py-0.5 rounded-full">{expenseProofs.length}건</span>
+                <h3 className="font-bold text-slate-900 text-sm">{t('c.afterschool.teacher.AdminControlRoom.150')}</h3>
+                <span className="bg-indigo-50 text-indigo-700 text-[11px] font-bold px-2 py-0.5 rounded-full">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: expenseProofs.length })}</span>
               </div>
             </div>
 
             {expenseProofs.length === 0 ? (
               <div className="py-10 flex flex-col items-center gap-2 text-slate-400">
                 <FileText className="w-8 h-8 text-slate-300" />
-                <p className="text-xs font-bold">제출된 지출증빙서류가 없습니다.</p>
+                <p className="text-xs font-bold">{t('c.afterschool.teacher.AdminControlRoom.151')}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -1686,10 +1686,10 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-slate-900 text-sm truncate">{proof.businessName || proof.courseTitle}</span>
-                        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">제출완료</span>
+                        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">{t('c.afterschool.teacher.AdminControlRoom.152')}</span>
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        강사: {proof.instructorName} · 카드: {proof.cardType === 'PERSONAL' ? '개인' : '학교'} ({proof.cardOwnerName}) · 검수일: {proof.inspectionDate}
+                        {t('c.afterschool.teacher.AdminControlRoom.153', { instructorName: proof.instructorName })}{' '} {proof.cardType === 'PERSONAL' ? t('c.afterschool.teacher.AdminControlRoom.155') : t('p.inbox.51')} {' '}{t('c.afterschool.teacher.AdminControlRoom.154', { cardOwnerName: proof.cardOwnerName, inspectionDate: proof.inspectionDate })}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -1699,11 +1699,11 @@ export const AdminControlRoom: React.FC<AdminControlRoomProps> = ({
                         className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 transition shadow-2xs cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5 text-emerald-400" />
-                        양식 인쇄/열람
+                        {t('c.afterschool.teacher.AdminControlRoom.156')}
                       </button>
                       <button
                         onClick={async () => {
-                          if (window.confirm('해당 지출증빙서류를 삭제하시겠습니까?')) {
+                          if (window.confirm(t('c.afterschool.teacher.AdminControlRoom.157'))) {
                             await deleteExpenseProof(proof.id);
                           }
                         }}

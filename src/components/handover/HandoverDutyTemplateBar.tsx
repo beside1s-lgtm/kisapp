@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { HandoverDutyTimelineTemplate, HandoverItem } from '@/lib/types/handover';
 import { summarizeDutyTemplateCustomizations } from '@/lib/services/handoverDutyTemplateService';
 import { RotateCcw, Save } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverDutyTemplateBarProps {
   selectedDuties: string[];
@@ -29,6 +30,7 @@ export function HandoverDutyTemplateBar({
   onSyncNow,
   onResetToDefault,
 }: HandoverDutyTemplateBarProps) {
+  const { t } = useTranslation();
   const [isBusy, setIsBusy] = useState(false);
 
   const summary = useMemo(
@@ -51,9 +53,9 @@ export function HandoverDutyTemplateBar({
 
   const primaryLabel = selectedDuties[0];
   const statParts: string[] = [];
-  if (summary.overrideCount > 0) statParts.push(`수정 ${summary.overrideCount}건`);
-  if (summary.addedCount > 0) statParts.push(`추가 ${summary.addedCount}건`);
-  if (summary.hiddenCount > 0) statParts.push(`제외 ${summary.hiddenCount}건`);
+  if (summary.overrideCount > 0) statParts.push(t('c.handover.HandoverDutyTemplateBar.1', { overrideCount: summary.overrideCount }));
+  if (summary.addedCount > 0) statParts.push(t('c.handover.HandoverDutyTemplateBar.2', { addedCount: summary.addedCount }));
+  if (summary.hiddenCount > 0) statParts.push(t('c.handover.HandoverDutyTemplateBar.3', { hiddenCount: summary.hiddenCount }));
 
   const handleSyncClick = async () => {
     setIsBusy(true);
@@ -66,7 +68,7 @@ export function HandoverDutyTemplateBar({
 
   const handleResetClick = async () => {
     const confirmed = window.confirm(
-      `'${primaryLabel}' 업무에 저장된 사용자 수정·추가·제외 내역을 초기화하고 시스템 기본 표준 타임라인으로 복원하시겠습니까?`
+      t('c.handover.HandoverDutyTemplateBar.4', { primaryLabel })
     );
     if (!confirmed) return;
     setIsBusy(true);
@@ -84,14 +86,14 @@ export function HandoverDutyTemplateBar({
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-indigo-950 min-w-0">
-        <span className="font-bold text-indigo-800 shrink-0">업무 표준 타임라인 연동</span>
+        <span className="font-bold text-indigo-800 shrink-0">{t('c.handover.HandoverDutyTemplateBar.5')}</span>
         {summary.totalCustomCount > 0 ? (
           <span className="text-[11px] font-medium text-indigo-900">
-            저장된 변경 내역({statParts.join(' · ')})이 다음 자동 작성 시에도 그대로 적용됩니다.
+            {t('c.handover.HandoverDutyTemplateBar.6', { statParts: statParts.join(' · ') })}
           </span>
         ) : (
           <span className="text-[11px] font-medium text-slate-600">
-            타임라인에서 수정·추가한 내용을 업무 표준으로 반영하면 다음 작성 시에도 자동 적용됩니다.
+            {t('c.handover.HandoverDutyTemplateBar.7')}
           </span>
         )}
       </div>
@@ -108,7 +110,7 @@ export function HandoverDutyTemplateBar({
               className="h-7 px-2 text-[11px] font-bold bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-100/70 gap-1"
             >
               <Save className="w-3 h-3" />
-              <span>현재 타임라인 표준 반영</span>
+              <span>{t('c.handover.HandoverDutyTemplateBar.8')}</span>
             </Button>
           )}
           {summary.totalCustomCount > 0 && (
@@ -121,7 +123,7 @@ export function HandoverDutyTemplateBar({
               className="h-7 px-2 text-[11px] font-semibold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 gap-1"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>기본 표준 복원</span>
+              <span>{t('c.handover.HandoverDutyTemplateBar.9')}</span>
             </Button>
           )}
         </div>

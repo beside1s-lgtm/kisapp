@@ -16,6 +16,7 @@ import { SafetyDashboardHeader } from '@/components/safety/SafetyDashboardHeader
 import { SafetyStatsCards } from '@/components/safety/SafetyStatsCards';
 import { InspectionOverviewTab } from '@/components/safety/inspection/InspectionOverviewTab';
 import { SafetyEducationTab } from '@/components/safety/education/SafetyEducationTab';
+import { useTranslation } from '@/hooks/use-translation';
 
 function SafetySkeleton() {
   return (
@@ -34,6 +35,7 @@ function SafetySkeleton() {
 export type SafetyTabType = 'education' | 'inspection' | 'violence-prevention';
 
 export default function TeacherSafetyPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
 
@@ -97,19 +99,19 @@ export default function TeacherSafetyPage() {
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base sm:text-lg font-black text-slate-900">학생 안전지도 관리소 접근 권한 필요</h2>
+              <h2 className="text-base sm:text-lg font-black text-slate-900">{t('p.teacher.safety.1')}</h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-                현재 계정({user?.email || '알 수 없음'})에는 안전지도 및 학교 안전 관리 권한이 부여되어 있지 않습니다.
+                {t('p.teacher.pe.14')}{user?.email || t('lost_and_found.status.unknown')}{t('p.teacher.safety.2')}
               </p>
             </div>
             <div className="bg-slate-50 rounded-xl p-3.5 text-left text-xs text-slate-600 space-y-1.5 border border-slate-200/70 max-w-md mx-auto">
               <p className="font-bold text-slate-800 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                담당자 배정 및 권한 안내:
+                {t('p.teacher.safety.3')}
               </p>
-              <p>1. 관리자 메뉴의 [설정] &gt; [업무 담당 설정] 탭으로 이동</p>
-              <p>2. [안전지도 담당자 / 학생 안전] 직책에 본인 계정을 배정</p>
-              <p>3. 또는 소속 부서 관리에서 [안전지도] 업무 담당자로 배정</p>
+              <p>{t('p.teacher.pe.17')}</p>
+              <p>{t('p.teacher.safety.4')}</p>
+              <p>{t('p.teacher.safety.5')}</p>
             </div>
             <div className="pt-2 flex justify-center gap-2">
               <Button
@@ -119,7 +121,7 @@ export default function TeacherSafetyPage() {
                 className="text-xs font-bold"
               >
                 <Home className="w-3.5 h-3.5 mr-1" />
-                메인 대시보드로 이동
+                {t('p.teacher.safety.6')}
               </Button>
             </div>
           </div>
@@ -134,7 +136,7 @@ export default function TeacherSafetyPage() {
         {/* 1. 상단 대시보드 헤더 */}
         <SafetyDashboardHeader
           managerName={managerName}
-          roleTitle={permissionInfo.roleTitle || '안전지도 담당자'}
+          roleTitle={permissionInfo.roleTitle || t('p.teacher.safety.7')}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
         />
@@ -164,9 +166,9 @@ export default function TeacherSafetyPage() {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-800">학교폭력예방교육</h3>
+                <h3 className="text-base font-bold text-slate-800">{t('p.teacher.safety.8')}</h3>
                 <p className="text-xs text-slate-500 max-w-sm">
-                  학기별 학교폭력 예방교육 운영계획, 어울림 프로그램 및 실적 관리 영역입니다.
+                  {t('p.teacher.safety.9')}
                 </p>
               </div>
             </div>

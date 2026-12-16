@@ -18,8 +18,10 @@ import { BatchDocumentPrintModal } from "@/components/batch-document-print-modal
 import { MainLayout } from "@/components/layout/main-layout";
 import { useToast } from "@/hooks/use-toast";
 import { getGoogleDriveConfig } from "@/lib/services/settingsService";
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function AttendanceRegistryPage() {
+  const { t } = useTranslation();
     const router = useRouter();
     const { user, profile } = useAuth();
     const { toast } = useToast();
@@ -187,7 +189,7 @@ export default function AttendanceRegistryPage() {
     const handleSyncToDrive = () => {
         const targetDocs = selectedDocIds.length > 0 ? selectedDocs : filteredDocs;
         if (targetDocs.length === 0) {
-            toast({ title: '저장할 결석계가 없습니다.' });
+            toast({ title: t('p.attendance_registry.1') });
             return;
         }
 
@@ -221,7 +223,7 @@ export default function AttendanceRegistryPage() {
 
     if (loading) {
         return (
-            <MainLayout title="결석계 보관함" contentClassName="p-0 flex items-center justify-center">
+            <MainLayout title={t('ui.feature.absence-registry')} contentClassName="p-0 flex items-center justify-center">
                 <div className="flex h-full w-full items-center justify-center p-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
@@ -230,21 +232,21 @@ export default function AttendanceRegistryPage() {
     }
 
     return (
-        <MainLayout title="결석계 보관함" contentClassName="p-4 md:p-8 space-y-6 overflow-y-auto overscroll-contain">
+        <MainLayout title={t('ui.feature.absence-registry')} contentClassName="p-4 md:p-8 space-y-6 overflow-y-auto overscroll-contain">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
                 <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
                         <h1 className="font-headline text-2xl sm:text-3xl font-bold flex items-center gap-2.5 text-slate-900">
                             <CalendarCheck className="h-6 w-6 text-primary" />
-                            결석계 보관함
+                            {t('ui.feature.absence-registry')}
                         </h1>
                         {homeroomInfo && !isLeadershipOrAdmin && (
                             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs font-semibold py-1 px-2.5">
-                                {homeroomInfo.grade}학년 {homeroomInfo.classNum}반 담임 자동 조회
+                                {t('p.field_trip_registry.2', { grade: homeroomInfo.grade, classNum: homeroomInfo.classNum })}
                             </Badge>
                         )}
                     </div>
-                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">결재가 완료된 학부모 출결 문서(결석계) 기록입니다.</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">{t('p.attendance_registry.2')}</p>
                 </div>
             </div>
 
@@ -253,15 +255,15 @@ export default function AttendanceRegistryPage() {
                 <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {/* 연도 필터 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학년도</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('p.field_trip_registry.4')}</label>
                         <Select value={selectedYear} onValueChange={setSelectedYear}>
                             <SelectTrigger className="bg-background">
-                                <SelectValue placeholder="연도 선택" />
+                                <SelectValue placeholder={t('p.field_trip_registry.5')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체 학년도</SelectItem>
+                                <SelectItem value="전체">{t('p.field_trip_registry.6')}</SelectItem>
                                 {availableYears.map(year => (
-                                    <SelectItem key={year} value={year}>{year}학년도</SelectItem>
+                                    <SelectItem key={year} value={year}>{t('p.field_trip_registry.7', { year })}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -269,15 +271,15 @@ export default function AttendanceRegistryPage() {
 
                     {/* 학년 필터 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학년</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('student.grade')}</label>
                         <Select value={selectedGrade} onValueChange={setSelectedGrade}>
                             <SelectTrigger className="bg-background">
-                                <SelectValue placeholder="학년 선택" />
+                                <SelectValue placeholder={t('p.field_trip_registry.8')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체 학년</SelectItem>
+                                <SelectItem value="전체">{t('p.field_trip_registry.9')}</SelectItem>
                                 {[1, 2, 3, 4, 5, 6].map(g => (
-                                    <SelectItem key={g} value={g.toString()}>{g}학년</SelectItem>
+                                    <SelectItem key={g} value={g.toString()}>{t('p.field_trip_registry.10', { g })}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -285,11 +287,11 @@ export default function AttendanceRegistryPage() {
 
                     {/* 학생명 검색 */}
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-muted-foreground">학생명 검색</label>
+                        <label className="text-xs font-semibold text-muted-foreground">{t('p.field_trip_registry.11')}</label>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
-                                placeholder="학생 이름 입력"
+                                placeholder={t('p.field_trip_registry.12')}
                                 className="pl-9 bg-background"
                                 value={studentNameQuery}
                                 onChange={(e) => setStudentNameQuery(e.target.value)}
@@ -307,7 +309,7 @@ export default function AttendanceRegistryPage() {
                         disabled={selectedYear === '전체' && selectedGrade === '전체' && !studentNameQuery}
                     >
                         <X className="h-4 w-4" />
-                        필터 초기화
+                        {t('p.field_trip_registry.13')}
                     </Button>
                 </div>
             </div>
@@ -327,12 +329,12 @@ export default function AttendanceRegistryPage() {
                             htmlFor="select-all-attendance"
                             className="text-xs font-bold text-slate-700 cursor-pointer select-none"
                         >
-                            전체 선택
+                            {t('select_all')}
                         </label>
                     </div>
                     <span className="text-xs text-slate-400">|</span>
                     <span className="text-xs text-slate-600">
-                        총 <b className="text-slate-900">{filteredDocs.length}</b>건 중 <b className="text-primary">{selectedDocIds.length}</b>건 선택됨
+                        {t('p.attendance_registry.3')}{' '} <b className="text-slate-900">{filteredDocs.length}</b>{t('p.field_trip_registry.15')}{' '} <b className="text-primary">{selectedDocIds.length}</b>{t('p.field_trip_registry.16')}
                     </span>
                     {selectedDocIds.length > 0 && (
                         <button
@@ -340,7 +342,7 @@ export default function AttendanceRegistryPage() {
                             onClick={() => setSelectedDocIds([])}
                             className="text-[11px] text-slate-500 hover:text-slate-800 underline ml-1 cursor-pointer"
                         >
-                            선택 해제
+                            {t('p.field_trip_registry.18')}
                         </button>
                     )}
                 </div>
@@ -352,10 +354,10 @@ export default function AttendanceRegistryPage() {
                         disabled={filteredDocs.length === 0}
                         variant="outline"
                         className="h-8 px-3.5 text-xs font-bold text-emerald-800 border-emerald-300 bg-white hover:bg-emerald-50 flex items-center gap-1.5 shadow-2xs shrink-0"
-                        title="화면의 결석계 인쇄 서식 그대로 Google Drive 03_결석계(완료) 폴더에 PDF로 저장합니다"
+                        title={t('p.attendance_registry.4')}
                     >
                         <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>드라이브 일괄 저장 ({selectedDocIds.length > 0 ? `선택 ${selectedDocIds.length}건` : `전체 ${filteredDocs.length}건`})</span>
+                        <span>{t('p.field_trip_registry.20')}{selectedDocIds.length > 0 ? t('p.field_trip_registry.21', { length: selectedDocIds.length }) : t('p.field_trip_registry.22', { length: filteredDocs.length })})</span>
                     </Button>
                     <Button
                         type="button"
@@ -367,7 +369,7 @@ export default function AttendanceRegistryPage() {
                         className="h-8 px-3.5 text-xs font-bold bg-primary hover:bg-primary/90 text-white flex items-center gap-1.5 shadow-2xs shrink-0"
                     >
                         <Printer className="w-3.5 h-3.5" />
-                        <span>선택 결석계 일괄 인쇄 ({selectedDocIds.length}건)</span>
+                        <span>{t('p.attendance_registry.5', { length: selectedDocIds.length })}</span>
                     </Button>
                 </div>
             </div>
@@ -392,7 +394,7 @@ export default function AttendanceRegistryPage() {
                     setAutoStartDriveSave(false);
                 }}
                 documents={selectedDocs}
-                title="결석계 일괄 인쇄 및 Google Drive 저장"
+                title={t('p.attendance_registry.6')}
                 autoStartDriveSave={autoStartDriveSave}
             />
         </MainLayout>

@@ -34,6 +34,7 @@ import {
   ShieldCheck,
   Square,
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface VicePrincipalHandoverTabProps {
   vpDocs: HandoverDocument[];
@@ -50,6 +51,7 @@ export function VicePrincipalHandoverTab({
   onOpenViewer,
   onUpdated,
 }: VicePrincipalHandoverTabProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -103,13 +105,13 @@ export function VicePrincipalHandoverTab({
 
   const runBatchApprove = async (targetDocIds: string[]) => {
     if (targetDocIds.length === 0) {
-      toast({ variant: 'destructive', description: '최종 결재할 인수인계서를 선택하세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.VicePrincipalHandoverTab.1') });
       return;
     }
 
     const nextYear = resolveNextHandoverArchiveYear(vpDocs[0]?.year || CURRENT_SCHOOL_YEAR);
     const confirmed = window.confirm(
-      `총 ${targetDocIds.length}건의 인수인계서를 한 번에 최종 결재하고 ${nextYear}학년도 인수인계 폴더에 자동 저장하시겠습니까?`
+      t('c.handover.VicePrincipalHandoverTab.2', { length: targetDocIds.length, nextYear })
     );
     if (!confirmed) return;
 
@@ -128,15 +130,15 @@ export function VicePrincipalHandoverTab({
 
       if (result.failedIds.length === 0 && result.driveErrors.length === 0) {
         toast({
-          title: '일괄 최종 결재 및 Drive 저장 완료',
-          description: `${result.approvedCount}건이 최종 승인되어 ${result.targetYear}학년도 인수인계 폴더에 자동 보관되었습니다.`,
+          title: t('c.handover.VicePrincipalHandoverTab.4'),
+          description: t('c.handover.VicePrincipalHandoverTab.5', { approvedCount: result.approvedCount, targetYear: result.targetYear }),
         });
       } else {
         toast({
           variant: result.failedIds.length > 0 ? 'destructive' : 'default',
-          title: '일괄 최종 결재 처리 결과',
+          title: t('c.handover.VicePrincipalHandoverTab.6'),
           description: `승인 ${result.approvedCount}/${result.totalRequested}건 완료 · Drive 저장 ${result.driveArchivedCount}건 완료${
-            result.driveErrors.length > 0 ? ` (일부 경고 ${result.driveErrors.length}건)` : ''
+            result.driveErrors.length > 0 ? t('c.handover.VicePrincipalHandoverTab.7', { length: result.driveErrors.length }) : ''
           }`,
         });
       }
@@ -146,8 +148,8 @@ export function VicePrincipalHandoverTab({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '일괄 결재 오류',
-        description: err?.message || '일괄 결재 처리 중 오류가 발생했습니다.',
+        title: t('c.handover.VicePrincipalHandoverTab.8'),
+        description: err?.message || t('c.handover.VicePrincipalHandoverTab.9'),
       });
     } finally {
       setIsBatchApproving(false);
@@ -173,8 +175,8 @@ export function VicePrincipalHandoverTab({
           '교감'
         );
         toast({
-          title: '수정 요청 완료',
-          description: `${feedbackDoc.authorName} 교사의 "${feedbackDoc.primaryDuty}" 인수인계서에 수정 요청이 전달되었습니다.`,
+          title: t('c.handover.HandoverAdminView.12'),
+          description: t('c.handover.VicePrincipalHandoverTab.10', { authorName: feedbackDoc.authorName, primaryDuty: feedbackDoc.primaryDuty }),
         });
       } else {
         await rejectHandoverDocument(
@@ -183,8 +185,8 @@ export function VicePrincipalHandoverTab({
           currentUserProfile.name || '교감'
         );
         toast({
-          title: '반려 처리 완료',
-          description: `${feedbackDoc.authorName} 교사의 "${feedbackDoc.primaryDuty}" 인수인계서가 반려되었습니다.`,
+          title: t('c.handover.fixture.FixtureHandoverViewer.7'),
+          description: t('c.handover.VicePrincipalHandoverTab.11', { authorName: feedbackDoc.authorName, primaryDuty: feedbackDoc.primaryDuty }),
         });
       }
       setFeedbackOpen(false);
@@ -192,8 +194,8 @@ export function VicePrincipalHandoverTab({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: feedbackMode === 'revision' ? '수정 요청 실패' : '반려 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.',
+        title: feedbackMode === 'revision' ? t('c.handover.HandoverViewer.15') : t('c.handover.VicePrincipalHandoverTab.12'),
+        description: err?.message || t('admin.new_applications.acknowledge_error'),
       });
     } finally {
       setIsSendingFeedback(false);
@@ -209,19 +211,19 @@ export function VicePrincipalHandoverTab({
             <div className="flex flex-wrap items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#0E6EB8]" />
               <h3 className="font-bold text-sm text-slate-900">
-                교감 최종 결재 대기 목록 ({vpDocs.length}건)
+                {t('c.handover.VicePrincipalHandoverTab.13', { length: vpDocs.length })}
               </h3>
               {waitingAcademicHeadCount > 0 && (
                 <Badge
                   variant="outline"
                   className="bg-amber-50 text-amber-800 border-amber-300 text-[10px] font-bold"
                 >
-                  교무부장 확인 대기 중 {waitingAcademicHeadCount}건
+                  {t('c.handover.VicePrincipalHandoverTab.14', { waitingAcademicHeadCount })}
                 </Badge>
               )}
             </div>
             <p className="text-[11px] text-slate-600">
-              교무부장 확인을 거쳐 일괄 상신된 인수인계서를 열람하여 직접 수정·수정 요청·반려하거나, 한 번에 일괄 최종 결재할 수 있습니다.
+              {t('c.handover.VicePrincipalHandoverTab.15')}
             </p>
           </div>
 
@@ -239,7 +241,7 @@ export function VicePrincipalHandoverTab({
               ) : (
                 <Square className="w-3.5 h-3.5 text-slate-400" />
               )}
-              <span>{allFilteredSelected ? '선택 해제' : `전체 선택 (${filteredDocs.length})`}</span>
+              <span>{allFilteredSelected ? t('deselect') : t('c.handover.AcademicHeadStagingCard.12', { length: filteredDocs.length })}</span>
             </Button>
 
             {selectedIds.length > 0 && (
@@ -255,7 +257,7 @@ export function VicePrincipalHandoverTab({
                 ) : (
                   <CheckCircle2 className="w-3.5 h-3.5" />
                 )}
-                <span>선택 일괄 최종 결재 ({selectedIds.length}건)</span>
+                <span>{t('c.handover.VicePrincipalHandoverTab.16', { length: selectedIds.length })}</span>
               </Button>
             )}
 
@@ -273,8 +275,8 @@ export function VicePrincipalHandoverTab({
               )}
               <span>
                 {batchProgress
-                  ? `결재 진행 중 (${batchProgress.done}/${batchProgress.total})`
-                  : `전체 일괄 최종 결재 (${vpDocs.length}건)`}
+                  ? t('c.handover.VicePrincipalHandoverTab.17', { done: batchProgress.done, total: batchProgress.total })
+                  : t('c.handover.VicePrincipalHandoverTab.18', { length: vpDocs.length })}
               </span>
             </Button>
           </div>
@@ -287,14 +289,14 @@ export function VicePrincipalHandoverTab({
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="업무명 / 작성자 / 부서 검색..."
+              placeholder={t('c.handover.VicePrincipalHandoverTab.19')}
               className="h-8 text-xs pl-8 bg-white border-slate-300"
             />
           </div>
           <Input
             value={batchComment}
             onChange={(e) => setBatchComment(e.target.value)}
-            placeholder="일괄 결재 시 공통으로 남길 결재 의견 (선택)"
+            placeholder={t('c.handover.VicePrincipalHandoverTab.20')}
             className="h-8 text-xs bg-white border-slate-300"
           />
         </div>
@@ -306,12 +308,12 @@ export function VicePrincipalHandoverTab({
           <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
           <p className="text-xs font-semibold text-slate-600">
             {vpDocs.length === 0
-              ? '교무부장이 확인 후 상신한 결재 대기 인수인계서가 없습니다.'
-              : '검색 조건과 일치하는 인수인계서가 없습니다.'}
+              ? t('c.handover.VicePrincipalHandoverTab.21')
+              : t('c.handover.VicePrincipalHandoverTab.22')}
           </p>
           {waitingAcademicHeadCount > 0 && vpDocs.length === 0 && (
             <p className="text-[11px] text-amber-700 font-medium">
-              현재 교무부장 총괄 관리에서 {waitingAcademicHeadCount}건의 인수인계서를 취합·확인 중입니다.
+              {t('c.handover.VicePrincipalHandoverTab.23', { waitingAcademicHeadCount })}
             </p>
           )}
         </div>
@@ -334,7 +336,7 @@ export function VicePrincipalHandoverTab({
                       type="button"
                       onClick={() => toggleSelectDoc(doc.id)}
                       className="mt-0.5 text-[#0E6EB8] hover:text-[#1f5e94] shrink-0"
-                      aria-label={`${doc.primaryDuty} 선택`}
+                      aria-label={t('c.handover.AcademicHeadStagingCard.19', { primaryDuty: doc.primaryDuty })}
                     >
                       {isChecked ? (
                         <CheckSquare className="w-4 h-4 text-[#0E6EB8]" />
@@ -353,19 +355,19 @@ export function VicePrincipalHandoverTab({
                             variant="outline"
                             className="bg-blue-50 text-[#0E6EB8] border-[#0E6EB8]/30 text-[9px] font-bold px-1.5 py-0"
                           >
-                            {doc.lastEditedByRole || '관리자'} 수정됨
+                            {doc.lastEditedByRole || t('role.admin')} {' '}{t('c.handover.VicePrincipalHandoverTab.24')}
                           </Badge>
                         )}
                       </div>
                       <p className="text-[11px] text-slate-600">
-                        작성: <b className="text-slate-800">{doc.authorName}</b>
+                        {t('c.handover.VicePrincipalHandoverTab.25')}{' '} <b className="text-slate-800">{doc.authorName}</b>
                         {doc.authorDepartment ? ` (${doc.authorDepartment})` : ''}
-                        {doc.targetSuccessorName ? ` → 인수: ${doc.targetSuccessorName}` : ''}
+                        {doc.targetSuccessorName ? t('c.handover.VicePrincipalHandoverTab.26', { targetSuccessorName: doc.targetSuccessorName }) : ''}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        교무부장 확인: {doc.academicHeadName || '확인 완료'}
+                        {t('c.handover.VicePrincipalHandoverTab.27')}{' '} {doc.academicHeadName || t('c.pe.team_balancer.ScoutingReportDialog.10')}
                         {doc.academicHeadReviewedAt ? ` (${doc.academicHeadReviewedAt.slice(0, 10)})` : ''}
-                        {' · '}항목 {(doc.items || []).length}건
+                        {t('c.handover.VicePrincipalHandoverTab.28', { v: ' · ', length: (doc.items || []).length })}
                       </p>
                     </div>
                   </div>
@@ -374,7 +376,7 @@ export function VicePrincipalHandoverTab({
                     variant="outline"
                     className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold shrink-0"
                   >
-                    교감 결재 대기
+                    {t('c.afterschool.teacher.EvidenceApprovalCard.14')}
                   </Badge>
                 </div>
 
@@ -395,7 +397,7 @@ export function VicePrincipalHandoverTab({
                         className="h-7 text-[11px] text-slate-600 hover:bg-slate-100 px-2 gap-1"
                       >
                         <ExternalLink className="w-3 h-3" />
-                        <span>폴더</span>
+                        <span>{t('c.handover.VicePrincipalHandoverTab.29')}</span>
                       </Button>
                     )}
                   </div>
@@ -410,7 +412,7 @@ export function VicePrincipalHandoverTab({
                       className="h-7 text-[11px] font-bold text-[#0E6EB8] border-[#0E6EB8]/30 hover:bg-blue-50 px-2 gap-1"
                     >
                       <Pencil className="w-3 h-3" />
-                      <span>직접 수정</span>
+                      <span>{t('c.handover.HandoverViewer.60')}</span>
                     </Button>
 
                     <Button
@@ -422,7 +424,7 @@ export function VicePrincipalHandoverTab({
                       className="h-7 text-[11px] font-bold text-orange-700 border-orange-200 hover:bg-orange-50 px-2 gap-1"
                     >
                       <MessageSquareWarning className="w-3 h-3" />
-                      <span>수정 요청</span>
+                      <span>{t('c.handover.AcademicHeadStagingCard.28')}</span>
                     </Button>
 
                     <Button
@@ -434,7 +436,7 @@ export function VicePrincipalHandoverTab({
                       className="h-7 text-[11px] font-bold text-[#C30D23] border-[#C30D23]/30 hover:bg-rose-50 px-2 gap-1"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>반려</span>
+                      <span>{t('teacher_afterschool.docs_status_rejected')}</span>
                     </Button>
 
                     <Button
@@ -445,7 +447,7 @@ export function VicePrincipalHandoverTab({
                       className="h-7 text-[11px] font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white px-2.5 gap-1"
                     >
                       <Eye className="w-3 h-3" />
-                      <span>열람 / 결재</span>
+                      <span>{t('c.handover.VicePrincipalHandoverTab.30')}</span>
                     </Button>
                   </div>
                 </div>

@@ -17,6 +17,7 @@ import {
   type HomeroomAttendanceRecord,
   type HomeroomAttendanceStatus,
 } from '@/lib/services/homeroomAttendanceSync';
+import { useTranslation } from '@/hooks/use-translation';
 
 const STATUS_LABEL: Record<HomeroomAttendanceStatus, string> = {
   ATTEND: '출석',
@@ -58,6 +59,7 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
   student,
   onTransferred,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const today = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
   const gradeClass = useMemo(() => normalizeGradeClassKey(classKey), [classKey]);
@@ -102,11 +104,11 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
       });
       if (res.success) {
         toast({
-          title: '출결 반영 완료',
-          description: `${studentName} 학생: [${STATUS_LABEL[val]}] (출석부·스쿨버스·방과후 자동 동기화)`,
+          title: t('p.teacher.homeroom.16'),
+          description: t('c.teacher.homeroom.seating.SeatingAttendanceSelect.1', { studentName, STATUS_LABEL: t(`ui.att_status.${val}`, { defaultValue: STATUS_LABEL[val] }) }),
         });
       } else {
-        toast({ variant: 'destructive', title: '출결 반영 실패', description: res.error || '저장 중 오류가 발생했습니다.' });
+        toast({ variant: 'destructive', title: t('p.teacher.homeroom.18'), description: res.error || t('c.batch_document_print_modal.13') });
       }
     } finally {
       setSaving(false);
@@ -114,12 +116,12 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
   };
 
   return (
-    <div className="flex items-center gap-1 shrink-0" title="오늘 출결 (출석부·스쿨버스 자동 반영)">
+    <div className="flex items-center gap-1 shrink-0" title={t('c.teacher.homeroom.seating.SeatingAttendanceSelect.2')}>
       {(saving || transferring) && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />}
       {transferPending && (
         <Badge
           className="h-6 px-1.5 text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap hover:bg-rose-100"
-          title={`전출 예정일 ${student?.transferPlannedDate || '-'}${student?.transferConfirmedDate ? ` · 확정일 ${student.transferConfirmedDate}` : ''}`}
+          title={`전출 예정일 ${student?.transferPlannedDate || '-'}${student?.transferConfirmedDate ? t('c.teacher.homeroom.HomeroomAttendanceTab.1', { transferConfirmedDate: student.transferConfirmedDate }) : ''}`}
         >
           {TRANSFER_TYPE_LABEL[student?.transferType || 'transfer']} {formatTransferDday(transferDday)}
         </Badge>
@@ -141,7 +143,7 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
         disabled={saving || transferring}
       >
         <SelectTrigger
-          aria-label="오늘 출결 및 버스 탑승 상태"
+          aria-label={t('c.teacher.homeroom.seating.SeatingAttendanceSelect.3')}
           className={cn(
             'h-8 px-2.5 text-xs font-bold rounded-lg border cursor-pointer min-w-[84px] whitespace-nowrap',
             current === 'ATTEND' && 'bg-emerald-50 text-emerald-700 border-emerald-300',
@@ -153,16 +155,16 @@ export const SeatingAttendanceSelect: React.FC<SeatingAttendanceSelectProps> = (
           <SelectValue />
         </SelectTrigger>
         <SelectContent container={container}>
-          <SelectItem value="ATTEND" className="text-xs font-bold text-emerald-700">출석</SelectItem>
-          <SelectItem value="ABSENT" className="text-xs font-bold text-rose-700">결석</SelectItem>
-          <SelectItem value="EARLY_LEAVE" className="text-xs font-bold text-amber-700">조퇴</SelectItem>
-          <SelectItem value="INDIVIDUAL_DISMISSAL" className="text-xs font-bold text-purple-700">개별하교</SelectItem>
+          <SelectItem value="ATTEND" className="text-xs font-bold text-emerald-700">{t('teacher_afterschool.mark_attend')}</SelectItem>
+          <SelectItem value="ABSENT" className="text-xs font-bold text-rose-700">{t('teacher_afterschool.mark_absent')}</SelectItem>
+          <SelectItem value="EARLY_LEAVE" className="text-xs font-bold text-amber-700">{t('p.teacher.duty.85')}</SelectItem>
+          <SelectItem value="INDIVIDUAL_DISMISSAL" className="text-xs font-bold text-purple-700">{t('p.teacher.homeroom.17')}</SelectItem>
           <SelectSeparator />
           <SelectItem value={TRANSFER_VALUE} className="text-xs font-bold text-slate-600">
-            {transferPending ? '전출 신청 수정' : '전출 신청'}
+            {transferPending ? t('c.teacher.homeroom.HomeroomAttendanceTab.13') : t('c.teacher.homeroom.HomeroomAttendanceTab.14')}
           </SelectItem>
           {transferPending && (
-            <SelectItem value={TRANSFER_CANCEL_VALUE} className="text-xs font-bold text-rose-700">전출 신청 취소</SelectItem>
+            <SelectItem value={TRANSFER_CANCEL_VALUE} className="text-xs font-bold text-rose-700">{t('c.teacher.homeroom.HomeroomAttendanceTab.15')}</SelectItem>
           )}
         </SelectContent>
       </Select>

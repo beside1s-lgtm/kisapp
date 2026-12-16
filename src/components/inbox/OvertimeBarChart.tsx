@@ -1,9 +1,11 @@
 'use client';
 
 import { cn } from "@/lib/utils";
+import { useTranslation } from '@/hooks/use-translation';
 
 // ─── 순수 SVG 막대 차트 컴포넌트 ─────────────────────────────────────
 export function OvertimeBarChart({ data }: { data: { month: string; hours: number }[] }) {
+  const { t } = useTranslation();
   const maxHours = Math.max(...data.map(d => d.hours), 1);
   const totalHours = parseFloat(data.reduce((s, d) => s + d.hours, 0).toFixed(1));
   const activeMonths = data.filter(d => d.hours > 0).length;
@@ -17,18 +19,18 @@ export function OvertimeBarChart({ data }: { data: { month: string; hours: numbe
       <div className="flex items-center gap-6 flex-wrap">
         <div>
           <span className="text-2xl font-black text-violet-600">{totalHours}</span>
-          <span className="text-sm text-muted-foreground ml-1">시간 (연누계)</span>
+          <span className="text-sm text-muted-foreground ml-1">{t('c.inbox.OvertimeBarChart.1')}</span>
         </div>
         <div>
           <span className="text-lg font-bold text-violet-400">{activeMonths}</span>
-          <span className="text-sm text-muted-foreground ml-1">개월 실적</span>
+          <span className="text-sm text-muted-foreground ml-1">{t('c.inbox.OvertimeBarChart.2')}</span>
         </div>
         {activeMonths > 0 && (
           <div>
             <span className="text-lg font-bold text-violet-400">
               {parseFloat((totalHours / activeMonths).toFixed(1))}
             </span>
-            <span className="text-sm text-muted-foreground ml-1">시간/월 평균</span>
+            <span className="text-sm text-muted-foreground ml-1">{t('c.inbox.OvertimeBarChart.3')}</span>
           </div>
         )}
       </div>

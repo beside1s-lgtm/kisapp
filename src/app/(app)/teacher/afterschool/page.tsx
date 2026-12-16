@@ -329,8 +329,8 @@ function AfterschoolConsole() {
 
   const handleToggleStageStatus = async () => {
     const nextStatus = stageStatus === 'OPERATING' ? 'CLOSED' : stageStatus === 'CLOSED' ? 'RECRUITING' : 'OPERATING';
-    const nextLabel = nextStatus === 'OPERATING' ? '운영중' : nextStatus === 'CLOSED' ? '종료' : '대기중';
-    if (window.confirm(`방과후학교 진행 상태를 [${nextLabel}] (으)로 변경하시겠습니까?`)) {
+    const nextLabel = nextStatus === 'OPERATING' ? t('teacher_afterschool.status_operating') : nextStatus === 'CLOSED' ? t('teacher_afterschool.status_closed') : t('teacher_afterschool.status_waiting');
+    if (window.confirm(t('p.teacher.afterschool.34', { nextLabel }))) {
       await saveTeacherApplySettings({ afterschoolStageStatus: nextStatus });
       setStageStatus(nextStatus);
     }
@@ -473,7 +473,7 @@ function AfterschoolConsole() {
           : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100",
         extraCls
       )}
-      title="클릭 시 방과후학교 진행 상태 변경"
+      title={t('p.teacher.afterschool.35')}
     >
       <span className={cn(
         "w-1.5 h-1.5 rounded-full shrink-0",
@@ -490,7 +490,7 @@ function AfterschoolConsole() {
   const isSelectedMine = myOwnCourses.some(mc => mc.id === selectedCourseId);
   const selectedCourseFullTitle = selectedCourse
     ? (isAdmin 
-        ? (isSelectedMine ? `[내 수업] ${selectedCourse.title}` : (selectedCourse.instructorName ? `[${selectedCourse.instructorName}] ${selectedCourse.title}` : selectedCourse.title))
+        ? (isSelectedMine ? t('p.teacher.afterschool.36', { title: selectedCourse.title }) : (selectedCourse.instructorName ? `[${selectedCourse.instructorName}] ${selectedCourse.title}` : selectedCourse.title))
         : selectedCourse.title)
     : (t('teacher_afterschool.select_course', '강좌 선택'));
   // 모바일 표시용 고정 글자수 (최대 12자 + 말줄임)
@@ -504,7 +504,7 @@ function AfterschoolConsole() {
       return (
         <div className={cn("h-7.5 bg-slate-100 border border-slate-200 rounded-lg flex items-center px-2.5 gap-1.5 text-xs text-slate-400 animate-pulse", triggerClassName)}>
           <Loader2 className="w-3 h-3 animate-spin text-slate-400" />
-          <span>{t('common.loading', '강좌 로딩 중…')}</span>
+          <span>{t('ui.loading_courses')}</span>
         </div>
       );
     }
@@ -530,7 +530,7 @@ function AfterschoolConsole() {
                 value={c.id}
                 className={cn("text-xs font-semibold cursor-pointer", isMine && "font-bold text-teal-800 bg-teal-50/50")}
               >
-                {isAdmin && (isMine ? `[내 수업] ` : (c.instructorName ? `[${c.instructorName}] ` : ''))}{c.title}
+                {isAdmin && (isMine ? t('p.teacher.afterschool.37') : (c.instructorName ? `[${c.instructorName}] ` : ''))}{c.title}
               </SelectItem>
             );
           })}
@@ -552,7 +552,7 @@ function AfterschoolConsole() {
       return (
         <div className="h-8 bg-slate-100 border border-slate-200 rounded-lg flex items-center px-2.5 gap-1.5 text-xs text-slate-400 w-full animate-pulse">
           <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400 shrink-0" />
-          <span className="truncate">{t('common.loading', '강좌 로딩 중…')}</span>
+          <span className="truncate">{t('ui.loading_courses')}</span>
         </div>
       );
     }
@@ -578,7 +578,7 @@ function AfterschoolConsole() {
                 value={c.id}
                 className={cn("text-xs font-semibold cursor-pointer", isMine && "font-bold text-teal-800 bg-teal-50/50")}
               >
-                {isAdmin && (isMine ? `[내 수업] ` : (c.instructorName ? `[${c.instructorName}] ` : ''))}{c.title}
+                {isAdmin && (isMine ? t('p.teacher.afterschool.37') : (c.instructorName ? `[${c.instructorName}] ` : ''))}{c.title}
               </SelectItem>
             );
           })}
@@ -609,7 +609,7 @@ function AfterschoolConsole() {
                 type="button"
                 onClick={() => router.push('/admin/afterschool')}
                 className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-300 flex items-center gap-1 transition cursor-pointer shadow-2xs whitespace-nowrap"
-                title="관리자 페이지로 돌아가기"
+                title={t('p.teacher.afterschool.38')}
               >
                 <ArrowLeft className="w-3 h-3 shrink-0" />
                 <span>{t('teacher_afterschool.admin_home', '관리자 홈')}</span>
@@ -671,7 +671,7 @@ function AfterschoolConsole() {
               type="button"
               onClick={() => router.push('/admin/afterschool')}
               className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-300 flex items-center gap-1 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-              title="관리자 페이지로 돌아가기"
+              title={t('p.teacher.afterschool.38')}
             >
               <ArrowLeft className="w-3 h-3 shrink-0" />
               <span>{t('teacher_afterschool.admin_home_short', '관리자')}</span>
@@ -723,8 +723,8 @@ function AfterschoolConsole() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 flex flex-col items-center justify-center min-h-[360px] gap-3 text-slate-500">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
             <div className="text-center">
-              <p className="text-sm font-bold text-slate-800">{t('common.loading', '출석부 데이터를 불러오는 중입니다…')}</p>
-              <p className="text-xs text-slate-400 mt-0.5">강좌 및 수강생 정보를 동기화하고 있습니다.</p>
+              <p className="text-sm font-bold text-slate-800">{t('ui.loading_attendance')}</p>
+              <p className="text-xs text-slate-400 mt-0.5">{t('p.teacher.afterschool.39')}</p>
             </div>
           </div>
         ) : activeSubTab === 'course' ? (
@@ -735,7 +735,7 @@ function AfterschoolConsole() {
               </span>
               {courseOnly ? (
                 <span className="text-[11px] font-bold text-indigo-700">
-                  {stageStatus === 'CLOSED' ? '이번 학기 운영이 종료되었습니다' : '다음 학기 강좌 신청 기간입니다'}
+                  {stageStatus === 'CLOSED' ? t('p.teacher.afterschool.40') : t('p.teacher.afterschool.41')}
                 </span>
               ) : (
                 <Button

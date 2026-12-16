@@ -18,6 +18,7 @@ import { createDocument, getTeacherOvertimeHoursByMonth, getDocumentById } from 
 import { TeacherOvertimeData } from '@/lib/types';
 import { getOrgStructure } from '@/lib/services/settingsService';
 import { getUserProfileByEmail, getUsersDirectory } from '@/lib/services/userService';
+import { useTranslation } from '@/hooks/use-translation';
 
 const overtimeSchema = z.object({
   date: z.string().min(1, '일자를 선택해주세요'),
@@ -29,6 +30,7 @@ const overtimeSchema = z.object({
 type OvertimeFormValues = z.infer<typeof overtimeSchema>;
 
 function OvertimeForm() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -79,7 +81,7 @@ function OvertimeForm() {
           setValue('startTime', data.startTime || '16:30');
           setValue('endTime', data.endTime || '18:30');
           setValue('reason', data.reason || '');
-          toast({ title: "문서 복사됨", description: "이전 초과근무 신청 내용을 불러왔습니다." });
+          toast({ title: t('c.document_form.46'), description: t('p.teacher.overtime.3') });
         }
       } catch (e) {
         console.error("Clone load error:", e);
@@ -160,8 +162,8 @@ function OvertimeForm() {
       if (latestAccumulated + calcHours > 57) {
         toast({
           variant: 'destructive',
-          title: '상신 실패',
-          description: `월간 신청 가능 초과근무 시간(57시간)을 초과하였습니다. (현재 누적 ${latestAccumulated}시간 + 신청 ${calcHours}시간 = ${latestAccumulated + calcHours}시간)`
+          title: t('p.teacher.duty.57'),
+          description: t('p.teacher.overtime.4', { latestAccumulated, calcHours, v: latestAccumulated + calcHours })
         });
         setIsSubmitting(false);
         return;
@@ -243,13 +245,13 @@ function OvertimeForm() {
       }, user.email!, profile);
 
       if (result.success) {
-        toast({ title: '상신 완료', description: '초과근무 신청서가 성공적으로 상신되었습니다.' });
+        toast({ title: t('c.document_form.111'), description: t('p.teacher.overtime.7') });
         router.push('/sent');
       } else {
         throw new Error(result.error);
       }
     } catch (error: any) {
-      toast({ variant: 'destructive', title: '상신 실패', description: error.message });
+      toast({ variant: 'destructive', title: t('p.teacher.duty.57'), description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -259,53 +261,53 @@ function OvertimeForm() {
     <div className="max-w-4xl mx-auto py-8 px-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
         <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="mr-2 h-4 w-4" /> 돌아가기
+          <ArrowLeft className="mr-2 h-4 w-4" /> {' '}{t('p.teacher.duty.58')}
         </Button>
         <div className="flex items-center gap-2 text-indigo-600 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">
           <Clock size={18} />
-          <span className="font-bold">초과근무 신청</span>
+          <span className="font-bold">{t('p.teacher.overtime.8')}</span>
         </div>
       </div>
 
       <Card className="shadow-2xl border-t-4 border-t-indigo-500 overflow-hidden">
         <CardHeader className="bg-muted/30 border-b pb-8">
-          <CardTitle className="text-2xl font-bold font-headline">초과근무 기안</CardTitle>
-          <CardDescription className="text-base mt-2">초과근무 시간 및 사유를 입력해주세요.</CardDescription>
+          <CardTitle className="text-2xl font-bold font-headline">{t('p.teacher.overtime.9')}</CardTitle>
+          <CardDescription className="text-base mt-2">{t('p.teacher.overtime.10')}</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-8 pt-8">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div className="space-y-3 col-span-1">
-                <Label className="font-bold text-sm">근무 일자</Label>
+                <Label className="font-bold text-sm">{t('p.teacher.overtime.11')}</Label>
                 <Input type="date" {...register('date')} className="h-12" />
                 {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
               </div>
               <div className="space-y-3 col-span-1">
-                <Label className="font-bold text-sm">시작 시간</Label>
+                <Label className="font-bold text-sm">{t('p.teacher.duty.90')}</Label>
                 <Input type="time" {...register('startTime')} className="h-12" />
                 {errors.startTime && <p className="text-xs text-destructive">{errors.startTime.message}</p>}
               </div>
               <div className="space-y-3 col-span-1">
-                <Label className="font-bold text-sm">종료 시간</Label>
+                <Label className="font-bold text-sm">{t('p.teacher.duty.91')}</Label>
                 <Input type="time" {...register('endTime')} className="h-12" />
                 {errors.endTime && <p className="text-xs text-destructive">{errors.endTime.message}</p>}
               </div>
               <div className="space-y-3 col-span-1 bg-indigo-50 p-4 rounded-lg flex flex-col justify-center items-center border border-indigo-100">
-                <Label className="font-bold text-sm text-indigo-600 text-center">총 근무시간</Label>
-                <span className="text-xl font-black text-indigo-700">{totalHours} 시간</span>
+                <Label className="font-bold text-sm text-indigo-600 text-center">{t('p.teacher.overtime.12')}</Label>
+                <span className="text-xl font-black text-indigo-700">{t('p.teacher.overtime.13', { totalHours })}</span>
               </div>
               <div className="space-y-3 col-span-1 bg-amber-50 p-4 rounded-lg flex flex-col justify-center items-center border border-amber-100">
-                <Label className="font-bold text-sm text-amber-600 text-center">월 누적/신청가능</Label>
+                <Label className="font-bold text-sm text-amber-600 text-center">{t('p.teacher.overtime.14')}</Label>
                 <span className="text-xl font-black text-amber-700">
-                  {isLoadingAccumulated ? '...' : `${accumulatedHours} / 57 시간`}
+                  {isLoadingAccumulated ? '...' : t('p.teacher.overtime.15', { accumulatedHours })}
                 </span>
               </div>
             </div>
 
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
-                ※ 평일(월~금) 16:30 ~ 17:30(1시간)은 공제 시간(휴게시간 등)으로 근무 시간에서 제외되며, 하루 최대 4시간까지 인정됩니다.
+                {t('p.teacher.overtime.16')}
               </p>
             </div>
 
@@ -313,17 +315,17 @@ function OvertimeForm() {
               <div className="bg-destructive/10 text-destructive p-4 rounded-lg text-sm font-semibold flex items-start gap-2 border border-destructive/20">
                 <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold">월간 초과근무 신청 한도(57시간)를 초과하였습니다.</p>
+                  <p className="font-bold">{t('p.teacher.overtime.17')}</p>
                   <p className="text-xs mt-1">이번 달 기존 누적 신청: {accumulatedHours}시간 + 이번 신청: {totalHours}시간 = 총 {accumulatedHours + totalHours}시간 (신청가능 한도 57시간)</p>
                 </div>
               </div>
             )}
 
             <div className="space-y-3">
-              <Label className="font-bold text-sm">사유</Label>
+              <Label className="font-bold text-sm">{t('p.teacher.duty.92')}</Label>
               <Textarea 
                 {...register('reason')} 
-                placeholder="초과근무 사유 및 내용을 상세히 작성해 주세요." 
+                placeholder={t('p.teacher.overtime.19')} 
                 className="min-h-[120px] text-base"
               />
               {errors.reason && <p className="text-xs text-destructive">{errors.reason.message}</p>}
@@ -332,41 +334,41 @@ function OvertimeForm() {
             {/* 결재선 지정 UI */}
             <div className="space-y-4 pt-6 border-t mt-6">
               <Label className="font-bold text-sm flex items-center gap-2">
-                <UserCheck size={16} className="text-indigo-600" /> 결재선 지정
+                <UserCheck size={16} className="text-indigo-600" /> {' '}{t('c.document_form.143')}
               </Label>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 border rounded-xl bg-muted/10">
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm text-muted-foreground">1차 결재 (부장급)</Label>
+                  <Label className="font-bold text-sm text-muted-foreground">{t('p.teacher.duty.95')}</Label>
                   <Select value={firstApprover} onValueChange={setFirstApprover}>
                     <SelectTrigger className="h-12 bg-background">
-                      <SelectValue placeholder="선택 안함" />
+                      <SelectValue placeholder={t('no_selection')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="NONE">선택 안함</SelectItem>
+                      <SelectItem value="NONE">{t('no_selection')}</SelectItem>
                       {org?.gradeHeads && Object.entries(org.gradeHeads).map(([grade, email]) => {
                         if (!email || email === 'unassigned') return null;
                         const name = getUserByEmail(email as string)?.name || '미지정';
-                        return <SelectItem key={`GRADE_${grade}`} value={`GRADE_${grade}`}>{grade}학년 부장 ({name})</SelectItem>
+                        return <SelectItem key={`GRADE_${grade}`} value={`GRADE_${grade}`}>{t('p.teacher.duty.96', { grade, name })}</SelectItem>
                       })}
                       {org?.departments && org.departments.map((dept: any) => {
                         if (!dept.headEmail || dept.headEmail === 'unassigned') return null;
                         const name = getUserByEmail(dept.headEmail)?.name || '미지정';
-                        return <SelectItem key={`DEPT_${dept.id}`} value={`DEPT_${dept.id}`}>{dept.name} 부장 ({name})</SelectItem>
+                        return <SelectItem key={`DEPT_${dept.id}`} value={`DEPT_${dept.id}`}>{t('p.teacher.duty.97', { name: dept.name, name2: name })}</SelectItem>
                       })}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm text-muted-foreground">최종 결재 (관리자)</Label>
+                  <Label className="font-bold text-sm text-muted-foreground">{t('p.teacher.duty.98')}</Label>
                   <Select value={finalApprover} onValueChange={(val: 'VP' | 'PRINCIPAL') => setFinalApprover(val)}>
                     <SelectTrigger className="h-12 bg-background">
-                      <SelectValue placeholder="최종 결재자 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.99')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="VP">교감 전결 ({org?.vicePrincipalName || (org?.vicePrincipal ? getUserByEmail(org.vicePrincipal)?.name : '') || '미지정'})</SelectItem>
-                      <SelectItem value="PRINCIPAL">교장 결재 ({org?.principalName || (org?.principal ? getUserByEmail(org.principal)?.name : '') || '미지정'})</SelectItem>
+                      <SelectItem value="VP">{t('p.teacher.duty.100')}{org?.vicePrincipalName || (org?.vicePrincipal ? getUserByEmail(org.vicePrincipal)?.name : '') || t('c.document_form.166')})</SelectItem>
+                      <SelectItem value="PRINCIPAL">{t('p.teacher.duty.101')}{org?.principalName || (org?.principal ? getUserByEmail(org.principal)?.name : '') || t('c.document_form.166')})</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -376,15 +378,15 @@ function OvertimeForm() {
 
           <CardFooter className="bg-muted/30 border-t p-8 flex justify-between items-center mt-6">
             <p className="text-sm text-muted-foreground hidden md:block">
-              결재선은 설정된 조직도를 기반으로 구성됩니다.
+              {t('p.teacher.overtime.20')}
             </p>
             <div className="flex gap-4 w-full md:w-auto">
               <Button type="button" variant="outline" onClick={() => router.back()} className="flex-1 md:flex-none h-12 px-8">
-                취소
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting || (accumulatedHours + totalHours > 57)} className="flex-1 md:flex-none h-12 px-10 font-bold text-lg shadow-lg hover:shadow-xl transition-all bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50">
                 {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
-                결재 상신
+                {t('teacher_afterschool.docs_submit')}
               </Button>
             </div>
           </CardFooter>

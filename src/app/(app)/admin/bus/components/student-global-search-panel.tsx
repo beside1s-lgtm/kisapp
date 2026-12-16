@@ -304,8 +304,8 @@ export const StudentGlobalSearchPanel = ({
         if (currentStudentId && currentStudentId !== selectedGlobalStudent?.id) {
             const seatedStudent = students.find(s => s.id === currentStudentId);
             toast({
-                title: "이미 배정된 좌석",
-                description: `${seatedStudent ? getStudentName(seatedStudent, i18n.language) : '다른 학생'}이(가) 배정되어 있습니다. 빈자리를 선택하세요.`,
+                title: t('p.admin.bus.components.student_global_search_panel.31'),
+                description: `${seatedStudent ? getStudentName(seatedStudent, i18n.language) : t('p.admin.bus.components.student_global_search_panel.32')}이(가) 배정되어 있습니다. 빈자리를 선택하세요.`,
                 variant: "destructive"
             });
             return;
@@ -334,13 +334,13 @@ export const StudentGlobalSearchPanel = ({
 
             await updateRouteSeating(modalCurrentRoute.id, nextSeating);
             toast({
-                title: "좌석 배정 완료",
-                description: `${getStudentName(selectedGlobalStudent, i18n.language)} 학생이 ${modalSelectedBus?.name || ''} ${assignSelectedSeatNumber}번 좌석에 배정되었습니다.`
+                title: t('p.admin.bus.components.student_global_search_panel.33'),
+                description: t('p.admin.bus.components.student_global_search_panel.34', { v: getStudentName(selectedGlobalStudent, i18n.language), v2: modalSelectedBus?.name || '', assignSelectedSeatNumber })
             });
             setIsAssignSeatModalOpen(false);
             setAssignSelectedSeatNumber(null);
         } catch (err) {
-            toast({ title: "좌석 배정 오류", description: "배정 처리 중 문제가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('p.admin.bus.components.student_global_search_panel.35'), description: t('p.admin.bus.components.student_global_search_panel.36'), variant: "destructive" });
         } finally {
             setIsAssigningSeat(false);
         }
@@ -348,13 +348,13 @@ export const StudentGlobalSearchPanel = ({
 
     const handleBatchPrintQr = () => {
         if (filteredBatchStudents.length === 0) {
-            toast({ title: t('error'), description: "인쇄할 학생이 없습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_global_search_panel.37'), variant: 'destructive' });
             return;
         }
 
         const printWindow = window.open('', '_blank');
         if (!printWindow) {
-            toast({ title: t('error'), description: "팝업 차단이 활성화되어 있어 인쇄 창을 열 수 없습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.teacher.bus.17'), variant: 'destructive' });
             return;
         }
 
@@ -498,14 +498,14 @@ export const StudentGlobalSearchPanel = ({
             window.URL.revokeObjectURL(url);
         } catch (e) {
             console.error(e);
-            toast({ title: t('error'), description: "이미지 다운로드에 실패했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_global_search_panel.39'), variant: 'destructive' });
         }
     };
 
     const handlePrintQr = (student: Student) => {
         const printWindow = window.open('', '_blank');
         if (!printWindow) {
-            toast({ title: t('error'), description: "팝업 차단이 활성화되어 있어 인쇄 창을 열 수 없습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.teacher.bus.17'), variant: 'destructive' });
             return;
         }
 
@@ -696,14 +696,14 @@ export const StudentGlobalSearchPanel = ({
             await updateStudent(studentId, updates);
             toast({ 
                 title: t('success'), 
-                description: `'${suggestion}'이(가) 정식 목적지로 등록되고 학생에게 배정되었습니다.` 
+                description: t('p.admin.bus.components.student_global_search_panel.41', { suggestion }) 
             });
 
             if (selectedGlobalStudent?.id === studentId) {
                 setSelectedGlobalStudent(prev => prev ? { ...prev, ...updates } : null);
             }
         } catch (error) {
-            toast({ title: t('error'), description: "승인 처리 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_global_search_panel.42'), variant: 'destructive' });
         }
     };
 
@@ -716,13 +716,13 @@ export const StudentGlobalSearchPanel = ({
             else if (type === 'satAfternoon') updates.suggestedSatAfternoonDestination = null;
             
             await updateStudent(studentId, updates);
-            toast({ title: t('success'), description: "신청된 목적지를 거절 처리했습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_global_search_panel.43') });
 
             if (selectedGlobalStudent?.id === studentId) {
                 setSelectedGlobalStudent(prev => prev ? { ...prev, ...updates } : null);
             }
         } catch (error) {
-            toast({ title: t('error'), description: "처리 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.new_applications.acknowledge_error'), variant: 'destructive' });
         }
     };
 
@@ -731,9 +731,9 @@ export const StudentGlobalSearchPanel = ({
         try {
             await deleteStudentsInBatch([selectedGlobalStudent.id]);
             setSelectedGlobalStudent(null);
-            toast({ title: t('success'), description: "학생 신청 정보가 삭제되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_global_search_panel.44') });
         } catch (error) {
-            toast({ title: t('error'), description: "삭제 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.bus_config.suggestions.delete_all.error'), variant: 'destructive' });
         }
     };
 
@@ -743,7 +743,7 @@ export const StudentGlobalSearchPanel = ({
         if (!printArea) return;
         const printWindow = window.open('', '_blank');
         if (!printWindow) {
-            toast({ title: t('error'), description: "팝업 차단이 활성화되어 있어 인쇄 창을 열 수 없습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.teacher.bus.17'), variant: 'destructive' });
             return;
         }
         printWindow.document.write(`<html><head><title>QR 인쇄</title><style>body{margin:0;display:flex;justify-content:center;align-items:center;height:100vh;}</style></head><body>${printArea.innerHTML}</body></html>`);
@@ -763,8 +763,8 @@ export const StudentGlobalSearchPanel = ({
                     </DialogHeader>
                     <div className="space-y-3 py-2">
                         <div className="flex flex-col gap-2">
-                            <Button size="sm" variant="outline" onClick={handleDownloadAllStudents}><Download className="mr-2 h-4 w-4" /> 전체 학생 명단 다운로드</Button>
-                            <Button size="sm" variant="outline" onClick={handleDownloadRouteAssignments}><Download className="mr-2 h-4 w-4" /> 버스 배차 명단 다운로드</Button>
+                            <Button size="sm" variant="outline" onClick={handleDownloadAllStudents}><Download className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_global_search_panel.46')}</Button>
+                            <Button size="sm" variant="outline" onClick={handleDownloadRouteAssignments}><Download className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_global_search_panel.47')}</Button>
                             <Button size="sm" variant="outline" onClick={handleDownloadStudentTemplate}><Download className="mr-2 h-4 w-4" /> {t('admin.student_management.student_template')}</Button>
                             <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" /> {t('batch_upload')}</Button>
                             <input type="file" ref={fileInputRef as React.RefObject<HTMLInputElement>} onChange={handleStudentFileUpload} accept=".xlsx" className="hidden" />
@@ -773,44 +773,44 @@ export const StudentGlobalSearchPanel = ({
                             <Dialog open={isBatchQrOpen} onOpenChange={setIsBatchQrOpen}>
                                 <DialogTrigger asChild>
                                     <Button size="sm" variant="outline" className="border-primary text-primary hover:bg-primary/10">
-                                        <Printer className="mr-2 h-4 w-4" /> QR 라벨 일괄 인쇄
+                                        <Printer className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_global_search_panel.48')}
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="sm:max-w-[500px]">
                                     <DialogHeader>
-                                        <DialogTitle>QR 코드 라벨 일괄 인쇄</DialogTitle>
-                                        <DialogDescription>학년과 학급을 필터링하여 스티커 라벨 용지에 인쇄할 대상을 선택하세요.</DialogDescription>
+                                        <DialogTitle>{t('p.admin.bus.components.student_global_search_panel.49')}</DialogTitle>
+                                        <DialogDescription>{t('p.admin.bus.components.student_global_search_panel.50')}</DialogDescription>
                                     </DialogHeader>
                                     <div className="grid grid-cols-2 gap-4 py-4">
                                         <div className="space-y-1">
-                                            <Label>학년 필터</Label>
+                                            <Label>{t('c.health.HealthRecordManagement.91')}</Label>
                                             <Select value={batchGrade} onValueChange={setBatchGrade}>
-                                                <SelectTrigger><SelectValue placeholder="학년 선택" /></SelectTrigger>
+                                                <SelectTrigger><SelectValue placeholder={t('p.field_trip_registry.8')} /></SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="all">전체 학년</SelectItem>
-                                                    {uniqueGrades.map(g => <SelectItem key={g} value={g}>{g}학년</SelectItem>)}
+                                                    <SelectItem value="all">{t('p.field_trip_registry.9')}</SelectItem>
+                                                    {uniqueGrades.map(g => <SelectItem key={g} value={g}>{t('p.field_trip_registry.10', { g })}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </div>
                                         <div className="space-y-1">
-                                            <Label>학급 필터</Label>
+                                            <Label>{t('p.admin.bus.components.student_global_search_panel.51')}</Label>
                                             <Select value={batchClass} onValueChange={setBatchClass}>
-                                                <SelectTrigger><SelectValue placeholder="학반 선택" /></SelectTrigger>
+                                                <SelectTrigger><SelectValue placeholder={t('p.admin.bus.components.student_global_search_panel.52')} /></SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="all">전체 반</SelectItem>
-                                                    {uniqueClasses.map(c => <SelectItem key={c} value={c}>{c}반</SelectItem>)}
+                                                    <SelectItem value="all">{t('c.health.HealthRecordManagement.93')}</SelectItem>
+                                                    {uniqueClasses.map(c => <SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </div>
                                     </div>
                                     <div className="bg-slate-50 border rounded-md p-4 text-center text-sm font-sans mb-4">
-                                        <span>선택된 학생 수: </span>
-                                        <span className="font-bold text-primary">{filteredBatchStudents.length}명</span>
+                                        <span>{t('p.admin.bus.components.student_global_search_panel.53')}{' '} </span>
+                                        <span className="font-bold text-primary">{t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: filteredBatchStudents.length })}</span>
                                     </div>
                                     <DialogFooter>
-                                        <Button variant="outline" onClick={() => setIsBatchQrOpen(false)}>닫기</Button>
+                                        <Button variant="outline" onClick={() => setIsBatchQrOpen(false)}>{t('close')}</Button>
                                         <Button onClick={handleBatchPrintQr} disabled={filteredBatchStudents.length === 0} className="gap-2 font-bold">
-                                            <Printer className="w-4 h-4" /> 라벨 인쇄하기
+                                            <Printer className="w-4 h-4" /> {' '}{t('p.admin.bus.components.student_global_search_panel.54')}
                                         </Button>
                                     </DialogFooter>
                                 </DialogContent>
@@ -822,19 +822,19 @@ export const StudentGlobalSearchPanel = ({
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button size="sm" variant="destructive" className="w-full">
-                                        <Trash2 className="mr-2 h-4 w-4" /> 전체 학생 명단 초기화
+                                        <Trash2 className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_global_search_panel.55')}
                                     </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>정말 모든 학생 명단을 초기화하시겠습니까?</AlertDialogTitle>
+                                        <AlertDialogTitle>{t('p.admin.bus.components.student_global_search_panel.56')}</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            이 작업은 되돌릴 수 없습니다. 모든 학생 정보 및 버스 배정 내역이 영구적으로 삭제됩니다. 새 학년이 시작될 때 사용해주세요.
+                                            {t('p.admin.bus.components.student_global_search_panel.57')}
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleDeleteAllStudents}>초기화</AlertDialogAction>
+                                        <AlertDialogAction onClick={handleDeleteAllStudents}>{t('reset')}</AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
@@ -938,7 +938,7 @@ export const StudentGlobalSearchPanel = ({
                                     <SelectContent className="max-h-52 overflow-y-auto">
                                         {availableBusesForModal.map(b => (
                                             <SelectItem key={b.id} value={b.id}>
-                                                {b.name} ({b.capacity}인승)
+                                                {t('p.admin.bus.components.student_global_search_panel.58', { name: b.name, capacity: b.capacity })}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -953,7 +953,7 @@ export const StudentGlobalSearchPanel = ({
                                     <div className="font-semibold text-slate-800">
                                         {modalSelectedBus.name} {t('seat_map', '좌석표')}
                                         <span className="ml-2 font-normal text-slate-500">
-                                            ({modalCurrentRoute.seating.filter(s => s.studentId).length} / {modalSelectedBus.capacity}석 배정됨)
+                                            ({modalCurrentRoute.seating.filter(s => s.studentId).length} {' '}{t('p.admin.bus.components.student_global_search_panel.59', { capacity: modalSelectedBus.capacity })}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3 text-[11px]">
@@ -993,7 +993,7 @@ export const StudentGlobalSearchPanel = ({
                                         <span className="font-medium text-blue-900">{t('selected_seat_status', '선택 좌석:')}</span>
                                         {assignSelectedSeatNumber ? (
                                             <Badge className="bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs">
-                                                {assignSelectedSeatNumber}번 좌석
+                                                {t('p.admin.bus.components.student_global_search_panel.60', { assignSelectedSeatNumber })}
                                             </Badge>
                                         ) : (
                                             <span className="text-blue-700 text-xs">{t('click_vacant_seat_prompt', '좌석표에서 빈자리를 클릭하세요.')}</span>

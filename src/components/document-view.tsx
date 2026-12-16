@@ -45,12 +45,14 @@ import { inspectionPrintInputFromDoc, printInspection } from '@/lib/inspection/i
 import { EvidenceAttachmentSection } from './document-view/EvidenceAttachmentSection';
 import { formatOfficialDocumentHtml } from '@/lib/documentFormatter';
 import { useRef } from 'react';
+import { useTranslation } from '@/hooks/use-translation';
 type DocumentViewProps = {
   initialDoc: ApprovalDoc;
   initialConfig: DocConfig;
 };
 
 export default function DocumentView({ initialDoc, initialConfig }: DocumentViewProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const { user, profile } = useAuth();
@@ -181,8 +183,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
           <div className="flex h-full w-full items-center justify-center p-8">
               <Alert variant="destructive" className="max-w-md">
                   <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>열람 제한</AlertTitle>
-                  <AlertDescription>이 문서를 열람할 권한이 없습니다.</AlertDescription>
+                  <AlertTitle>{t('c.document_view.3')}</AlertTitle>
+                  <AlertDescription>{t('c.document_view.4')}</AlertDescription>
               </Alert>
           </div>
       );
@@ -228,8 +230,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   const executeApprove = (overrideDate?: string) => {
     if (!profile?.signature) {
       toast({
-        title: '서명 등록 안내',
-        description: '결재를 진행하려면 전자 서명이 필요합니다. 서명을 등록해 주세요.'
+        title: t('c.document_view.7'),
+        description: t('c.document_view.8')
       });
       setIsProfileModalOpen(true);
       return;
@@ -237,11 +239,11 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     
     if (isTeacherTurn) {
       if (!teacherConfirmData.confirmMethod) {
-        toast({ variant: 'destructive', title: '입력 오류', description: '확인서 내용을 먼저 입력해 주세요. (확인방법)' });
+        toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.document_view.10') });
         return;
       }
       if (!teacherConfirmData.confirmDate) {
-        toast({ variant: 'destructive', title: '입력 오류', description: '확인일시를 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.document_view.11') });
         return;
       }
     }
@@ -250,11 +252,11 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
       const todayStr = format(new Date(), 'yyyy-MM-dd');
       const docDate = overrideDate || approvalDateOverride;
       if (!docDate) {
-        toast({ variant: 'destructive', title: '입력 오류', description: '문서 작성일을 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.document_view.12') });
         return;
       }
       if (docDate > todayStr || (isTeacherTurn && (teacherConfirmData.confirmDate || '') > todayStr)) {
-        toast({ variant: 'destructive', title: '입력 오류', description: '문서 작성일·확인일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+        toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.document_view.13') });
         return;
       }
     }
@@ -281,12 +283,12 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
       );
 
       if (result.success) { 
-        toast({ title: '결재 완료!' }); 
+        toast({ title: t('c.document_view.14') }); 
         setShowTeacherApproveModal(false);
         router.push('/inbox');
         router.refresh();
       } else { 
-        toast({ variant: 'destructive', title: '결재 실패', description: result.error }); 
+        toast({ variant: 'destructive', title: t('c.document_view.15'), description: result.error }); 
       }
     });
   };
@@ -294,8 +296,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   const handleApprove = () => {
     if (!profile?.signature) {
       toast({
-        title: '서명 등록 안내',
-        description: '결재를 진행하려면 전자 서명이 필요합니다. 서명을 등록해 주세요.'
+        title: t('c.document_view.7'),
+        description: t('c.document_view.8')
       });
       setIsProfileModalOpen(true);
       return;
@@ -308,16 +310,16 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   };
   
   const handleReject = () => {
-    if (!rejectionReason) { toast({ variant: 'destructive', title: '반려 사유 입력 필요' }); return; }
+    if (!rejectionReason) { toast({ variant: 'destructive', title: t('c.document_view.16') }); return; }
     startRejectTransition(async () => {
         const result = await rejectDocument(initialDoc.id, profile, rejectionReason);
         if (result.success) { 
-          toast({ title: '반려됨' }); 
+          toast({ title: t('ui.docstatus.rejected') }); 
           setShowRejectModal(false); 
           router.push('/inbox');
           router.refresh();
         } else { 
-          toast({ variant: 'destructive', title: '반려 실패', description: result.error }); 
+          toast({ variant: 'destructive', title: t('c.document_view.17'), description: result.error }); 
         }
     });
   };
@@ -327,7 +329,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
         const identifier = user.email || user.uid;
         const result = await recallDocument(initialDoc.id, identifier);
         if (result.success) { 
-          toast({ title: '회수 완료' }); 
+          toast({ title: t('c.document_view.18') }); 
           if (initialDoc.docType === 'parent' || profile?.role === '학부모') {
             router.push('/parents/history');
           } else {
@@ -335,18 +337,18 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
           }
           router.refresh();
         } else { 
-          toast({ variant: 'destructive', title: '회수 실패', description: result.error }); 
+          toast({ variant: 'destructive', title: t('c.document_view.19'), description: result.error }); 
         }
     });
   };
 
   const handleDelete = () => {
-    if (!window.confirm("문서를 완전히 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
+    if (!window.confirm(t('c.document_view.20'))) return;
     startDeleteTransition(async () => {
         const identifier = profile?.email || user?.email || user?.uid || '';
         const result = await deleteDocument(initialDoc.id, identifier, !!profile?.isAdmin);
         if (result.success) { 
-          toast({ title: '삭제 완료' }); 
+          toast({ title: t('p.recalled.2') }); 
           if (initialDoc.docType === 'parent' || profile?.role === '학부모') {
             router.push('/parents/history');
           } else {
@@ -354,19 +356,19 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
           }
           router.refresh();
         } else { 
-          toast({ variant: 'destructive', title: '삭제 실패', description: result.error }); 
+          toast({ variant: 'destructive', title: t('p.inbox.29'), description: result.error }); 
         }
     });
   };
 
   const downloadFile = async (file: { data?: string; url?: string; name: string }) => {
     if (!hasAttachmentPermission) {
-      toast({ variant: 'destructive', title: '권한 없음', description: '첨부파일을 다운로드할 권한이 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.21'), description: t('c.document_view.22') });
       return;
     }
     const fileSrc = file.data || file.url;
     if (!fileSrc) {
-      toast({ variant: 'destructive', title: '오류', description: '파일 다운로드 주소가 올바르지 않습니다.' });
+      toast({ variant: 'destructive', title: t('error'), description: t('c.document_view.23') });
       return;
     }
     try {
@@ -415,7 +417,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     
     const activeApprover = initialDoc.approvers[initialDoc.currentStep];
     if (!activeApprover) {
-      toast({ variant: 'destructive', title: '에러', description: '진행 중인 결재선이 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.24'), description: t('c.document_view.25') });
       return;
     }
 
@@ -437,10 +439,10 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
 
       const result = await approveDocument(initialDoc.id, mockProfile as any, parentUpdateData);
       if (result.success) {
-        toast({ title: `[개발자 우회] ${activeApprover.role}(${activeApprover.name || ''}) 결재 승인 완료!` });
+        toast({ title: t('c.document_view.27', { role: activeApprover.role, v: activeApprover.name || '' }) });
         window.location.reload();
       } else {
-        toast({ variant: 'destructive', title: '우회 결재 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_view.28'), description: result.error });
       }
     });
   };
@@ -451,7 +453,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     const activeApprover = initialDoc.approvers[initialDoc.currentStep];
     if (!activeApprover) return;
 
-    const reason = window.prompt("[개발자 우회] 반려 사유를 입력해 주세요:", "테스트 반려 처리");
+    const reason = window.prompt(t('c.document_view.29'), "테스트 반려 처리");
     if (reason === null) return;
 
     startRejectTransition(async () => {
@@ -464,10 +466,10 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
 
       const result = await rejectDocument(initialDoc.id, mockProfile as any, reason);
       if (result.success) {
-        toast({ title: `[개발자 우회] ${activeApprover.role} 반려 완료!` });
+        toast({ title: t('c.document_view.31', { role: activeApprover.role }) });
         window.location.reload();
       } else {
-        toast({ variant: 'destructive', title: '우회 반려 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_view.32'), description: result.error });
       }
     });
   };
@@ -478,7 +480,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
   const handlePdfDownload = async () => {
     try {
       setIsPdfGenerating(true);
-      setPdfStatusText('PDF 변환 준비 중...');
+      setPdfStatusText(t('c.document_view.33'));
       
       const docTypeTitle = initialDoc.title || (initialDoc.docType === 'parent' ? (initialDoc.parentFormData?.type === 'absence' ? '결석계' : '교외체험학습 신청서') : '공문서');
       const studentName = initialDoc.parentFormData?.studentName ? `_${initialDoc.parentFormData.studentName}` : '';
@@ -489,7 +491,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
 
       if (sheets.length > 0) {
         await exportA4PagesToPdf(sheets, fileName, (msg) => setPdfStatusText(msg));
-        toast({ title: 'PDF 다운로드 완료', description: `${fileName} 파일이 성공적으로 다운로드되었습니다.` });
+        toast({ title: t('c.document_view.35'), description: t('c.document_view.36', { fileName }) });
         return;
       }
 
@@ -497,14 +499,14 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
       const targetElement = document.getElementById('a4-document-paper') || document.querySelector<HTMLElement>('.printable-area');
       if (targetElement) {
         await exportA4PagesToPdf([targetElement], fileName, (msg) => setPdfStatusText(msg));
-        toast({ title: 'PDF 다운로드 완료', description: `${fileName} 파일이 성공적으로 다운로드되었습니다.` });
+        toast({ title: t('c.document_view.35'), description: t('c.document_view.36', { fileName }) });
         return;
       }
 
-      toast({ variant: 'destructive', title: 'PDF 생성 불가', description: '화면에서 인쇄할 문서 요소를 찾지 못했습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.37'), description: t('c.document_view.38') });
     } catch (err: any) {
       console.error('PDF generation error:', err);
-      toast({ variant: 'destructive', title: 'PDF 생성 오류', description: err.message || 'PDF 생성 중 문제가 발생했습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.39'), description: err.message || t('c.document_view.40') });
     } finally {
       setIsPdfGenerating(false);
       setPdfStatusText('');
@@ -516,7 +518,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     if (initialDoc.docType === 'inspection') {
       const input = inspectionPrintInputFromDoc(initialDoc);
       if (input && !printInspection(input)) {
-        toast({ variant: 'destructive', title: '팝업 차단됨', description: '브라우저 팝업 차단을 해제한 뒤 다시 출력해 주세요.' });
+        toast({ variant: 'destructive', title: t('c.document_view.41'), description: t('c.document_view.42') });
       }
       return;
     }
@@ -525,7 +527,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
     const targets = sheets.length > 0 ? sheets : (fallbackEl ? [fallbackEl] : []);
 
     if (targets.length === 0) {
-      toast({ variant: 'destructive', title: '인쇄 불가', description: '인쇄할 문서 본문을 찾지 못했습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.43'), description: t('c.document_view.44') });
       return;
     }
 
@@ -575,7 +577,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
         printWin.print();
       }, 250);
     } else {
-      toast({ variant: 'destructive', title: '팝업 차단됨', description: '브라우저 팝업 차단을 해제한 뒤 다시 출력해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.41'), description: t('c.document_view.42') });
     }
   };
 
@@ -590,15 +592,15 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                      size="sm"
                      onClick={() => router.back()}
                      className="h-8 px-3 text-xs font-bold gap-1.5 bg-white hover:bg-slate-100 shadow-xs border-slate-300 shrink-0 cursor-pointer"
-                     title="이전 화면으로 돌아가기"
+                     title={t('c.document_view.45')}
                  >
                      <ArrowLeft className="h-3.5 w-3.5" />
-                     뒤로 가기
+                     {t('p.recalled.10')}
                  </Button>
 
                  {process.env.NODE_ENV === 'development' && initialDoc.status === 'pending' && (
                      <div className="flex flex-wrap gap-1.5 p-1 border border-amber-200 bg-amber-50 rounded-xl shadow-inner items-center">
-                         <span className="text-[10px] text-amber-800 font-bold px-1.5">🛠️ 우회 결재:</span>
+                         <span className="text-[10px] text-amber-800 font-bold px-1.5">{t('c.document_view.46')}</span>
                          <Button 
                              variant="outline" 
                              onClick={handleBypassApprove}
@@ -606,7 +608,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                              disabled={isApproving}
                          >
                              {isApproving ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
-                             강제 승인 ({initialDoc.approvers[initialDoc.currentStep]?.role})
+                             {t('c.document_view.47', { role: initialDoc.approvers[initialDoc.currentStep]?.role })}
                          </Button>
                          <Button 
                              variant="outline" 
@@ -614,7 +616,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                              className="bg-red-600 hover:bg-red-700 text-white text-xs h-7 px-2.5 border-none font-bold rounded-lg"
                              disabled={isRejecting}
                          >
-                             강제 반려
+                             {t('c.document_view.48')}
                          </Button>
                      </div>
                  )}
@@ -623,10 +625,10 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
             <div className="flex items-center gap-2 ml-auto flex-wrap">
               {canRecall && (
                   <AlertDialog>
-                      <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold" disabled={isRecalling}>회수하기</Button></AlertDialogTrigger>
+                      <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold" disabled={isRecalling}>{t('c.document_view.49')}</Button></AlertDialogTrigger>
                       <AlertDialogContent>
-                          <AlertDialogHeader><AlertDialogTitle>회수하시겠습니까?</AlertDialogTitle></AlertDialogHeader>
-                          <AlertDialogFooter><AlertDialogCancel>취소</AlertDialogCancel><AlertDialogAction onClick={handleRecall}>확인</AlertDialogAction></AlertDialogFooter>
+                          <AlertDialogHeader><AlertDialogTitle>{t('c.document_view.50')}</AlertDialogTitle></AlertDialogHeader>
+                          <AlertDialogFooter><AlertDialogCancel>{t('cancel')}</AlertDialogCancel><AlertDialogAction onClick={handleRecall}>{t('confirm')}</AlertDialogAction></AlertDialogFooter>
                       </AlertDialogContent>
                   </AlertDialog>
               )}
@@ -648,12 +650,12 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                           : `/edit/${initialDoc.id}`
                       }>
                           <Edit className="mr-1.5 h-3.5 w-3.5" />
-                          수정 및 재기안
+                          {t('p.rejected.14')}
                       </Link>
                   </Button>
                   <Button variant="destructive" size="sm" className="h-8 text-xs shadow-sm cursor-pointer font-bold" onClick={handleDelete} disabled={isDeleting}>
                       {isDeleting ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Trash2 className="mr-1.5 h-3.5 w-3.5" />}
-                      삭제
+                      {t('delete')}
                   </Button>
                   </>
               )}
@@ -675,7 +677,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                           : `/new?cloneId=${initialDoc.id}`
                       }>
                           <CopyPlus className="mr-1.5 h-3.5 w-3.5" />
-                          재기안 (복사)
+                          {t('c.document_view.51')}
                       </Link>
                   </Button>
               )}
@@ -694,7 +696,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                           : `/edit/${initialDoc.id}`
                       }>
                           <Edit className="mr-1.5 h-3.5 w-3.5" />
-                          내용 수정
+                          {t('c.document_view.52')}
                       </Link>
                   </Button>
               )}
@@ -709,7 +711,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                       className="h-8 text-xs cursor-pointer shadow-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold border-amber-300"
                   >
                       <FileEdit className="mr-1.5 h-3.5 w-3.5 text-amber-700" />
-                      결석계 내용 수정
+                      {t('c.document_view.53')}
                   </Button>
               )}
 
@@ -723,7 +725,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                       className="h-8 text-xs cursor-pointer shadow-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border-indigo-200"
                   >
                       <FileCheck className="mr-1.5 h-3.5 w-3.5 text-indigo-600" />
-                      통보서 받기
+                      {t('parents.history.btn_get_notification')}
                   </Button>
               )}
 
@@ -737,7 +739,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                   >
                       <a href={initialDoc.driveFileUrl} target="_blank" rel="noopener noreferrer">
                           <HardDrive className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
-                          드라이브 보관본
+                          {t('c.document_view.54')}
                       </a>
                   </Button>
               )}
@@ -753,19 +755,19 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                     className="h-8 text-xs cursor-pointer shadow-xs bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5"
                   >
                     {isPdfGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />}
-                    <span>{isPdfGenerating ? (pdfStatusText || 'PDF 생성 중...') : '출력'}</span>
+                    <span>{isPdfGenerating ? (pdfStatusText || t('c.document_view.55')) : t('c.document_view.56')}</span>
                     <ChevronDown className="h-3.5 w-3.5 opacity-80" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuItem onClick={handleIsolatedPrint} className="text-xs font-semibold cursor-pointer gap-2">
                     <Printer className="h-3.5 w-3.5 text-slate-600" />
-                    <span>프린트 (인쇄)</span>
+                    <span>{t('c.document_view.57')}</span>
                   </DropdownMenuItem>
                   {!isVolunteerDoc && !isInspectionDoc && (
                     <DropdownMenuItem onClick={handlePdfDownload} disabled={isPdfGenerating} className="text-xs font-semibold cursor-pointer gap-2">
                       <Download className="h-3.5 w-3.5 text-blue-600" />
-                      <span>PDF 다운로드</span>
+                      <span>{t('c.document_view.58')}</span>
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -779,17 +781,17 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                 <div className="p-5 bg-red-50 border-2 border-red-200 rounded-2xl shadow-sm space-y-2">
                     <div className="flex items-center gap-2 text-red-700 font-black text-base">
                         <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-                        <span>결재가 반려된 문서입니다.</span>
+                        <span>{t('c.document_view.59')}</span>
                     </div>
                     <div className="bg-white/80 p-3 rounded-xl border border-red-100 text-sm text-red-950">
-                        <p className="font-semibold text-xs text-red-600 mb-1">반려 사유:</p>
+                        <p className="font-semibold text-xs text-red-600 mb-1">{t('parents.history.reject_reason')}</p>
                         <p className="whitespace-pre-wrap font-medium">
-                            {initialDoc.comment || initialDoc.approvers.find(ap => ap.status === 'rejected')?.comment || '반려 사유가 입력되지 않았습니다.'}
+                            {initialDoc.comment || initialDoc.approvers.find(ap => ap.status === 'rejected')?.comment || t('c.document_view.60')}
                         </p>
                     </div>
                     {isRequester && (
                         <p className="text-xs text-red-600/90 font-medium pt-1">
-                            💡 상단의 <strong>[수정 및 재기안]</strong> 버튼을 누르면 내용을 보완하여 다시 상신할 수 있습니다.
+                            {t('c.document_view.61')}{' '} <strong>{t('c.document_view.63')}</strong> {' '}{t('c.document_view.62')}
                         </p>
                     )}
                 </div>
@@ -811,9 +813,9 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                 <div className="flex items-center gap-3 p-4 bg-amber-50 rounded-lg border border-amber-200">
                     <Lock className="h-5 w-5 text-amber-500 shrink-0" />
                     <div>
-                        <p className="text-sm font-semibold text-amber-700">첨부파일 열람 제한</p>
+                        <p className="text-sm font-semibold text-amber-700">{t('c.document_view.64')}</p>
                         <p className="text-xs text-amber-600 mt-0.5">
-                            이 문서는 부분공개 설정으로, 첨부파일은 기안자·결재자·참조인·관리자만 다운로드할 수 있습니다.
+                            {t('c.document_view.65')}
                         </p>
                     </div>
                 </div>
@@ -957,17 +959,17 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
         {isMyTurn && (
              <div className="print:hidden fixed bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-4">
                 <Button variant="destructive" onClick={() => setShowRejectModal(true)}>반려</Button>
-                <Button onClick={handleApprove}>결재 및 서명</Button>
+                <Button onClick={handleApprove}>{t('c.document_view.79')}</Button>
             </div>
         )}
         {showRejectModal && (
              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
                  <div className="bg-white p-6 rounded-lg max-w-lg w-full space-y-4">
-                     <h3>반려 사유</h3>
+                     <h3>{t('c.document_view.80')}</h3>
                      <Textarea value={rejectionReason} onChange={(e: any) => setRejectionReason(e.target.value)} />
                      <div className="flex justify-end gap-2">
-                         <Button variant="outline" onClick={() => setShowRejectModal(false)}>취소</Button>
-                         <Button variant="destructive" onClick={handleReject}>확인</Button>
+                         <Button variant="outline" onClick={() => setShowRejectModal(false)}>{t('cancel')}</Button>
+                         <Button variant="destructive" onClick={handleReject}>{t('confirm')}</Button>
                      </div>
                  </div>
              </div>
@@ -978,16 +980,16 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 animate-in fade-in">
             <div className="bg-white p-5 sm:p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl border">
               <div className="space-y-1">
-                <h3 className="font-bold text-base sm:text-lg text-slate-900">담임 교사 결재 확인</h3>
+                <h3 className="font-bold text-base sm:text-lg text-slate-900">{t('c.document_view.81')}</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  전화로 먼저 확인했거나 종이 신청서를 먼저 받은 경우, 실제 신청·확인한 날짜로 문서 작성일을 지정한 뒤 결재할 수 있습니다.
+                  {t('c.document_view.82')}
                 </p>
               </div>
 
               <div className="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
                 <div className="space-y-1">
                   <label htmlFor="teacher-approve-doc-date" className="font-bold text-slate-700 block">
-                    문서 작성일 <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(필수)</span>
+                    {t('c.document_view.83')}{' '} <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">{t('c.document_view.84')}</span>
                   </label>
                   <input
                     id="teacher-approve-doc-date"
@@ -1006,7 +1008,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                     )}
                   />
                   <span className="text-[11px] text-muted-foreground block mt-0.5 break-keep">
-                    * {isTeacherTurn ? '결석계' : '신청서'} 하단 날짜와 담임 결재일로 반영됩니다.
+                    * {isTeacherTurn ? t('parents.apply.tab_absence') : t('nav.apply_short')} {' '}{t('c.document_view.85')}
                   </span>
                 </div>
 
@@ -1014,7 +1016,7 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                   <>
                     <div className="space-y-1">
                       <label htmlFor="teacher-approve-confirm-date" className="font-bold text-slate-700 block">
-                        확인일 <span className="text-slate-500 font-normal">(확인서 3번 항목·하단 날짜)</span>
+                        {t('c.document_view.86')}{' '} <span className="text-slate-500 font-normal">{t('c.document_view.87')}</span>
                       </label>
                       <input
                         id="teacher-approve-confirm-date"
@@ -1028,48 +1030,48 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
                         )}
                       />
                       <span className="text-[11px] text-muted-foreground block mt-0.5 break-keep">
-                        * 문서 작성일을 바꾸면 함께 맞춰지며, 전화 확인일이 다르면 따로 지정할 수 있습니다.
+                        {t('c.document_view.88')}
                       </span>
                     </div>
 
                     <div className="space-y-1 pt-1 border-t border-slate-200">
-                      <label className="font-bold text-slate-700 block">결석 구분</label>
+                      <label className="font-bold text-slate-700 block">{t('c.document_view.89')}</label>
                       <select
                         value={teacherConfirmData.absenceType}
                         onChange={(e) => setTeacherConfirmData(prev => ({ ...prev, absenceType: e.target.value as any }))}
                         className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                       >
-                        <option value="병결">병결</option>
-                        <option value="미인정">미인정</option>
-                        <option value="기타">기타</option>
-                        <option value="출석인정">출석인정</option>
+                        <option value="병결">{t('parents.apply.absence_type_illness')}</option>
+                        <option value="미인정">{t('c.document_view.90')}</option>
+                        <option value="기타">{t('parents.apply.trip_type_other')}</option>
+                        <option value="출석인정">{t('c.document_view.91')}</option>
                       </select>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-bold text-slate-700 block">확인 방법</label>
+                      <label className="font-bold text-slate-700 block">{t('c.document_view.92')}</label>
                       <select
                         value={teacherConfirmData.confirmMethod}
                         onChange={(e) => setTeacherConfirmData(prev => ({ ...prev, confirmMethod: e.target.value as any }))}
                         className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                       >
-                        <option value="전화/문자">전화/문자</option>
-                        <option value="학부모 내교">학부모 내교</option>
-                        <option value="가정방문">가정방문</option>
-                        <option value="기타">기타</option>
+                        <option value="전화/문자">{t('c.document_view.1')}</option>
+                        <option value="학부모 내교">{t('c.document_view.93')}</option>
+                        <option value="가정방문">{t('c.document_view.94')}</option>
+                        <option value="기타">{t('parents.apply.trip_type_other')}</option>
                       </select>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-bold text-slate-700 block">확인 내용 (확인서 2번 항목)</label>
+                      <label className="font-bold text-slate-700 block">{t('c.document_view.95')}</label>
                       <Textarea
                         value={teacherConfirmData.confirmationContent ?? '결석 사유와 동일함을 확인합니다.'}
                         onChange={(e) => setTeacherConfirmData(prev => ({ ...prev, confirmationContent: e.target.value }))}
-                        placeholder="확인내용을 입력해 주세요 (예: 결석 사유와 동일함을 확인합니다.)"
+                        placeholder={t('c.document_view.96')}
                         className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs min-h-[60px] resize-y leading-relaxed"
                       />
                       <span className="text-[11px] text-muted-foreground block">
-                        * 기본 문구 외 필요한 확인 메모나 특이사항으로 직접 수정할 수 있습니다.
+                        {t('c.document_view.97')}
                       </span>
                     </div>
                   </>
@@ -1078,11 +1080,11 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
 
               <div className="flex justify-end gap-2 pt-1">
                 <Button variant="outline" size="sm" onClick={() => setShowTeacherApproveModal(false)} disabled={isApproving}>
-                  취소
+                  {t('cancel')}
                 </Button>
                 <Button size="sm" onClick={() => executeApprove(approvalDateOverride)} disabled={isApproving} className="gap-1.5 bg-primary font-bold">
                   {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  서명 및 결재 완료
+                  {t('c.document_view.98')}
                 </Button>
               </div>
             </div>
@@ -1114,8 +1116,8 @@ export default function DocumentView({ initialDoc, initialConfig }: DocumentView
             onOpenChange={setIsProfileModalOpen}
             onSaved={() => {
                 toast({
-                    title: '서명 등록 완료',
-                    description: '서명이 등록되었습니다. 이제 결재 승인을 진행할 수 있습니다.'
+                    title: t('c.document_view.99'),
+                    description: t('c.document_view.100')
                 });
             }}
         />

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { History, Loader2 } from 'lucide-react';
 import { listTermArchives, getArchivedCourses, type TermArchiveMeta } from '@/lib/afterschool/closeSemester';
+import { useTranslation } from '@/hooks/use-translation';
 
 /** 보관된 강좌를 새 학기 일괄 개설 목록 형식으로 (인원·상태·수업 일정·수강료는 새 학기 기준으로 다시) */
 const COPY_FIELDS = [
@@ -42,6 +43,7 @@ interface Props {
 }
 
 export function TermArchiveImport({ classrooms, onLoad }: Props) {
+  const { t } = useTranslation();
   const [archives, setArchives] = useState<TermArchiveMeta[] | null>(null);
   const [selected, setSelected] = useState('');
   const [onlyOpened, setOnlyOpened] = useState(true);
@@ -69,13 +71,13 @@ export function TermArchiveImport({ classrooms, onLoad }: Props) {
         .filter((c) => !onlyOpened || (c.status !== 'CANCELLED' && c.status !== 'PENDING'))
         .sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ko'));
       if (!picked.length) {
-        alert('불러올 강좌가 없습니다.');
+        alert(t('c.afterschool.teacher.TermArchiveImport.1'));
         return;
       }
-      const label = meta ? `${meta.year}학년도 ${meta.semester}` : selected;
+      const label = meta ? t('c.afterschool.teacher.TermArchiveImport.2', { year: meta.year, semester: meta.semester }) : selected;
       onLoad(picked.map((c, i) => toPreviewCourse(c, i, classrooms)), label);
     } catch (e: any) {
-      alert('지난 학기 강좌를 불러오지 못했습니다.\n' + (e?.message || ''));
+      alert(t('c.afterschool.teacher.TermArchiveImport.3') + (e?.message || ''));
     } finally {
       setLoading(false);
     }
@@ -86,16 +88,16 @@ export function TermArchiveImport({ classrooms, onLoad }: Props) {
       <div>
         <h4 className="font-bold text-slate-800 text-[14px] flex items-center gap-2">
           <History className="w-4 h-4 text-violet-600" />
-          지난 학기 강좌 불러오기
+          {t('c.afterschool.teacher.TermArchiveImport.4')}
         </h4>
         <p className="text-xs text-slate-500 mt-1">
-          [운영 종료] 때 보관된 학년도·학기의 강좌와 강사 정보를 아래 목록으로 불러옵니다. 수강 인원은 0명으로, 수강료와 수업 일정은 이번 학기 기준으로 다시 계산됩니다.
+          {t('c.afterschool.teacher.TermArchiveImport.5')}
         </p>
       </div>
       {archives === null ? (
-        <p className="text-xs text-slate-400 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> 보관된 학기를 확인하는 중…</p>
+        <p className="text-xs text-slate-400 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {' '}{t('c.afterschool.teacher.TermArchiveImport.6')}</p>
       ) : archives.length === 0 ? (
-        <p className="text-xs text-slate-400">아직 보관된 학기가 없습니다. 방과후 [운영 종료]를 누르면 그 학기 강좌가 보관됩니다.</p>
+        <p className="text-xs text-slate-400">{t('c.afterschool.teacher.TermArchiveImport.7')}</p>
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <select
@@ -105,13 +107,13 @@ export function TermArchiveImport({ classrooms, onLoad }: Props) {
           >
             {archives.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.year}학년도 {a.semester} — 강좌 {a.courseCount}개 · 강사 {a.instructorNames?.length ?? 0}명 · 수강 신청 {a.enrollmentCount}건
+                {t('c.afterschool.teacher.TermArchiveImport.8', { year: a.year, semester: a.semester, courseCount: a.courseCount, v: a.instructorNames?.length ?? 0, enrollmentCount: a.enrollmentCount })}
               </option>
             ))}
           </select>
           <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap cursor-pointer">
             <input type="checkbox" checked={onlyOpened} onChange={(e) => setOnlyOpened(e.target.checked)} className="accent-violet-600" />
-            개설된 강좌만 (폐강 제외)
+            {t('c.afterschool.teacher.TermArchiveImport.9')}
           </label>
           <button
             type="button"
@@ -120,7 +122,7 @@ export function TermArchiveImport({ classrooms, onLoad }: Props) {
             className="bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition text-xs shadow-sm whitespace-nowrap"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
-            목록으로 불러오기
+            {t('c.afterschool.teacher.TermArchiveImport.10')}
           </button>
         </div>
       )}

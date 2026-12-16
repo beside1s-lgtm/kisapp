@@ -35,9 +35,13 @@ import {
 } from '@/lib/services/homeroomClassService';
 import { format } from 'date-fns';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 // ── 상수 ───────────────────────────────────────────────────────────────────────
 const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 const FREQ_LABEL: Record<RecurringFrequency, string> = {
   weekly: '매주',
@@ -53,12 +57,12 @@ const FREQ_BADGE_COLOR: Record<RecurringFrequency, string> = {
 
 // 한국어 요일명 → 단순 텍스트
 function describeSchedule(item: RecurringHomework): string {
-  const freq = FREQ_LABEL[item.frequency];
+  const freq = i18n.t(`ui.recur.${item.frequency}`, { defaultValue: FREQ_LABEL[item.frequency] });
   if (item.frequency === 'monthly' && item.monthDay != null) {
-    return `${freq} ${item.monthDay}일`;
+    return i18n.t('ui.recur.monthly_day', { freq, day: item.monthDay });
   }
   if (item.weekDay != null) {
-    return `${freq} ${WEEK_DAYS[item.weekDay]}요일`;
+    return i18n.t('ui.recur.weekly_day', { freq, day: i18n.t(`day_short.${DAY_KEYS[item.weekDay]}`) });
   }
   return freq;
 }
@@ -73,7 +77,7 @@ function getNextTriggerDate(item: RecurringHomework): string | null {
   if (item.endDate) {
     const end = new Date(item.endDate);
     end.setHours(0, 0, 0, 0);
-    if (today > end) return '종료됨';
+    if (today > end) return i18n.t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.6');
   }
 
   if (item.frequency === 'monthly' && item.monthDay != null) {
@@ -107,7 +111,7 @@ function getNextTriggerDate(item: RecurringHomework): string | null {
     if (item.endDate) {
       const end = new Date(item.endDate);
       end.setHours(0, 0, 0, 0);
-      if (candidate > end) return '종료됨';
+      if (candidate > end) return i18n.t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.6');
     }
     return format(candidate, 'yyyy-MM-dd');
   }
@@ -133,6 +137,7 @@ interface Props {
 }
 
 export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props) {
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   // 목록 상태
@@ -224,9 +229,9 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
               <CalendarClock className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <DialogTitle className="text-base font-black text-slate-900">정기 과제 설정</DialogTitle>
+              <DialogTitle className="text-base font-black text-slate-900">{t('c.teacher.homeroom.class_management.HomeworkTabContent.15')}</DialogTitle>
               <p className="text-xs text-slate-500 mt-0.5">
-                주기적으로 반복되는 과제를 설정하면 해당 날짜에 자동으로 추가됩니다.
+                {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.7')}
               </p>
             </div>
           </div>
@@ -239,16 +244,16 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
           {showForm ? (
             <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3.5">
               <h3 className="text-sm font-black text-slate-800">
-                {editingId ? '정기 과제 수정' : '새 정기 과제 추가'}
+                {editingId ? t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.8') : t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.9')}
               </h3>
 
               {/* 과제명 */}
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">과제명 *</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.10')}</Label>
                 <Input
                   value={form.title}
                   onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="예: 주제 일기, 수학 문제집 p.30~31"
+                  placeholder={t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.11')}
                   className="h-9 text-sm bg-white"
                   autoFocus
                 />
@@ -256,7 +261,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
 
               {/* 반복 주기 */}
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">반복 주기 *</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.12')}</Label>
                 <Select
                   value={form.frequency}
                   onValueChange={(v) => setForm((p) => ({ ...p, frequency: v as RecurringFrequency }))}
@@ -265,9 +270,9 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="weekly">매주</SelectItem>
-                    <SelectItem value="biweekly">2주마다 (격주)</SelectItem>
-                    <SelectItem value="monthly">매월</SelectItem>
+                    <SelectItem value="weekly">{t('ui.recur.weekly')}</SelectItem>
+                    <SelectItem value="biweekly">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.13')}</SelectItem>
+                    <SelectItem value="monthly">{t('ui.recur.monthly')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -275,7 +280,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
               {/* 요일 선택 (weekly/biweekly) */}
               {form.frequency !== 'monthly' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-slate-700">반복 요일 *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.14')}</Label>
                   <div className="flex gap-1.5 flex-wrap">
                     {WEEK_DAYS.map((name, idx) => (
                       <button
@@ -292,7 +297,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
-                        {name}
+                        {t(`day_short.${DAY_KEYS[idx]}`, { defaultValue: name })}
                       </button>
                     ))}
                   </div>
@@ -302,7 +307,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
               {/* 날짜 선택 (monthly) */}
               {form.frequency === 'monthly' && (
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold text-slate-700">반복 날짜 *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.15')}</Label>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -314,7 +319,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                       }
                       className="h-9 w-24 text-sm bg-white text-center"
                     />
-                    <span className="text-sm font-semibold text-slate-600">일 (매월)</span>
+                    <span className="text-sm font-semibold text-slate-600">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.16')}</span>
                   </div>
                 </div>
               )}
@@ -322,7 +327,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
               {/* 기간 설정 */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold text-slate-700">시작일 *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.17')}</Label>
                   <Input
                     type="date"
                     value={form.startDate}
@@ -331,7 +336,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold text-slate-500">종료일 (선택)</Label>
+                  <Label className="text-xs font-bold text-slate-500">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.18')}</Label>
                   <Input
                     type="date"
                     value={form.endDate}
@@ -350,7 +355,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                   onCheckedChange={(v) => setForm((p) => ({ ...p, isActive: v }))}
                 />
                 <Label htmlFor="form-active" className="text-xs font-bold text-slate-700 cursor-pointer">
-                  {form.isActive ? '활성 (자동 추가 활성화)' : '일시중지 (자동 추가 중단)'}
+                  {form.isActive ? t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.19') : t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.20')}
                 </Label>
               </div>
 
@@ -366,7 +371,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                   ) : (
                     <Check className="w-3.5 h-3.5" />
                   )}
-                  {editingId ? '수정 완료' : '추가'}
+                  {editingId ? t('c.document_form.110') : t('add')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -375,7 +380,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                   className="h-9 text-xs font-bold text-slate-500 hover:text-slate-700 px-3 gap-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
-                  취소
+                  {t('cancel')}
                 </Button>
               </div>
             </div>
@@ -385,7 +390,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
               className="w-full h-10 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-2 cursor-pointer rounded-xl"
             >
               <Plus className="w-4 h-4" />
-              새 정기 과제 추가
+              {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.9')}
             </Button>
           )}
 
@@ -393,25 +398,24 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
           <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2.5 text-xs text-sky-800">
             <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sky-500" />
             <span>
-              설정된 날짜가 되면 과제가 자동으로 미확인 숙제 목록에 추가됩니다.
-              일시중지 중인 정기 과제는 해당 날짜에 추가되지 않습니다.
+              {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.21')}
             </span>
           </div>
 
           {/* ── 목록 ── */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-black text-slate-800">등록된 정기 과제</h3>
+              <h3 className="text-sm font-black text-slate-800">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.22')}</h3>
               <Badge variant="outline" className="text-xs font-bold text-slate-600 border-slate-300">
-                {items.length}개
+                {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.23', { length: items.length })}
               </Badge>
             </div>
 
             {items.length === 0 ? (
               <div className="bg-slate-50 border border-dashed border-slate-200 rounded-2xl py-10 text-center">
                 <CalendarClock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-bold text-slate-500">등록된 정기 과제가 없습니다</p>
-                <p className="text-xs text-slate-400 mt-1">위의 버튼으로 반복 과제를 추가해 보세요.</p>
+                <p className="text-sm font-bold text-slate-500">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.24')}</p>
+                <p className="text-xs text-slate-400 mt-1">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.25')}</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -450,19 +454,19 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                               </Badge>
                               {!item.isActive && (
                                 <Badge className="text-[10px] font-bold px-1.5 py-0 h-4 bg-slate-200 text-slate-500 border-0">
-                                  일시중지
+                                  {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.26')}
                                 </Badge>
                               )}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 flex-wrap">
-                              <span>시작: {item.startDate}</span>
+                              <span>{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.27', { startDate: item.startDate })}</span>
                               {item.endDate && <span>~ {item.endDate}</span>}
-                              {!item.endDate && <span className="text-emerald-600 font-semibold">무기한</span>}
+                              {!item.endDate && <span className="text-emerald-600 font-semibold">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.28')}</span>}
                               {nextDate && (
                                 <>
                                   <span>·</span>
                                   <span className={`font-bold ${nextDate === '종료됨' ? 'text-slate-400' : 'text-indigo-600'}`}>
-                                    다음: {nextDate}
+                                    {t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.29', { nextDate })}
                                   </span>
                                 </>
                               )}
@@ -474,14 +478,14 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                         <div className="flex items-center gap-1 shrink-0">
                           {isConfirmDelete ? (
                             <>
-                              <span className="text-[11px] font-bold text-rose-600 mr-1">삭제?</span>
+                              <span className="text-[11px] font-bold text-rose-600 mr-1">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.30')}</span>
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleDelete(item.id)}
                                 className="h-7 px-2 text-[11px] font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-lg cursor-pointer"
                               >
-                                확인
+                                {t('confirm')}
                               </Button>
                               <Button
                                 size="sm"
@@ -503,7 +507,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                                     ? 'text-amber-500 hover:bg-amber-50'
                                     : 'text-emerald-500 hover:bg-emerald-50'
                                 }`}
-                                title={item.isActive ? '일시중지' : '재개'}
+                                title={item.isActive ? t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.26') : t('c.teacher.homeroom.ParentConsultationTab.9')}
                               >
                                 {item.isActive ? (
                                   <Pause className="w-3.5 h-3.5" />
@@ -516,7 +520,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                                 variant="ghost"
                                 onClick={() => startEdit(item)}
                                 className="h-7 w-7 p-0 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-                                title="수정"
+                                title={t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </Button>
@@ -525,7 +529,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
                                 variant="ghost"
                                 onClick={() => setDeleteConfirmId(item.id)}
                                 className="h-7 w-7 p-0 text-rose-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
-                                title="삭제"
+                                title={t('delete')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </Button>
@@ -548,7 +552,7 @@ export function RecurringHomeworkDialog({ open, onOpenChange, classKey }: Props)
             onClick={() => onOpenChange(false)}
             className="h-9 text-xs font-bold border-slate-200 text-slate-700 cursor-pointer"
           >
-            닫기
+            {t('close')}
           </Button>
         </div>
       </DialogContent>

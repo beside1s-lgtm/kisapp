@@ -18,12 +18,14 @@ import {
   type PromotionEventDetail,
 } from '@/lib/services/praisePromotionStore';
 import { ConfettiCanvas } from './ConfettiCanvas';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface PraisePromotionModalProps {
   classKey: string;
 }
 
 export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ classKey }) => {
+  const { t } = useTranslation();
   // 등급별로 그룹화되어 높은 등급부터 순차 대기하는 큐
   const [queue, setQueue] = useState<PromotionGroup[]>([]);
   const [confettiKey, setConfettiKey] = useState<number>(0);
@@ -140,11 +142,11 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
             <div>
               <div className="flex items-center justify-center gap-1.5 text-xs font-black text-amber-600 mb-1">
                 <Sparkles className="w-4 h-4 text-amber-500 fill-amber-400" />
-                <span>성장 등급 승급 축하</span>
+                <span>{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.1')}</span>
                 <Sparkles className="w-4 h-4 text-amber-500 fill-amber-400" />
               </div>
               <DialogTitle className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                <span className="text-amber-600">[{tier.name}]</span> 등급 승급!
+                <span className="text-amber-600">[{tier.name}]</span> {' '}{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.2')}
               </DialogTitle>
             </div>
 
@@ -152,13 +154,11 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
             <p className="text-xs sm:text-sm text-slate-600 font-medium px-4">
               {isMultiple ? (
                 <>
-                  총 <span className="font-black text-amber-600">{students.length}명</span>의 학생이
-                  새로운 등급으로 함께 승급했습니다! 큰 박수로 축하해주세요!
+                  {t('p.attendance_registry.3')}{' '} <span className="font-black text-amber-600">{t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: students.length })}</span>{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.3')}
                 </>
               ) : (
                 <>
-                  <span className="font-black text-slate-900">{students[0].studentName}</span> 학생이
-                  멋진 노력으로 <span className="font-black text-amber-600">[{tier.name}]</span> 등급으로 승급했습니다!
+                  <span className="font-black text-slate-900">{students[0].studentName}</span> {' '}{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.4')}{' '} <span className="font-black text-amber-600">[{tier.name}]</span> {' '}{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.5')}
                 </>
               )}
             </p>
@@ -195,7 +195,7 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
                   <div className="flex items-center justify-center gap-1.5">
                     {students[0].studentNum && (
                       <span className="font-mono text-xs font-bold text-slate-500">
-                        {students[0].studentNum}번
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: students[0].studentNum })}
                       </span>
                     )}
                     <span className="text-lg font-black text-slate-900">
@@ -210,7 +210,7 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
                             : 'text-blue-600 border-blue-200'
                         }`}
                       >
-                        {students[0].gender === 'Female' || students[0].gender === '여' ? '여' : '남'}
+                        {students[0].gender === 'Female' || students[0].gender === '여' ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                       </Badge>
                     )}
                   </div>
@@ -254,7 +254,7 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
                         <div className="flex items-center justify-center gap-1">
                           {st.studentNum && (
                             <span className="text-[10px] font-mono text-slate-500 font-bold">
-                              {st.studentNum}번
+                              {t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: st.studentNum })}
                             </span>
                           )}
                           <span className="text-xs font-black text-slate-900 truncate max-w-[70px]">
@@ -277,10 +277,10 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
             <div className="text-xs text-slate-400 font-bold">
               {remainingCount > 0 ? (
                 <span className="text-amber-600 font-black">
-                  대기 중인 다음 승급 팝업: {remainingCount}개
+                  {t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.6', { remainingCount })}
                 </span>
               ) : (
-                <span>모든 승급 축하 완료</span>
+                <span>{t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.7')}</span>
               )}
             </div>
 
@@ -291,7 +291,7 @@ export const PraisePromotionModal: React.FC<PraisePromotionModalProps> = ({ clas
             >
               <Check className="w-4 h-4" />
               <span>
-                {remainingCount > 0 ? `다음 승급 확인하기 (${remainingCount}개 남음)` : '멋져요, 축하합니다!'}
+                {remainingCount > 0 ? t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.8', { remainingCount }) : t('c.teacher.homeroom.seating.promotion.PraisePromotionModal.9')}
               </span>
             </Button>
           </DialogFooter>

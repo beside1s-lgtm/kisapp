@@ -269,7 +269,7 @@ const AdminPageContent: React.FC<{
     const handleAcknowledgeSingle = async (studentId: string) => {
         try {
             await updateStudent(studentId, { applicationStatus: 'reviewed' });
-            toast({ title: t('success'), description: "신청 건을 확인 처리했습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.288') });
         } catch (error) {
             toast({ title: t('error'), description: t('admin.new_applications.acknowledge_error'), variant: "destructive" });
         }
@@ -278,9 +278,9 @@ const AdminPageContent: React.FC<{
     const handleDeleteSingle = async (studentId: string) => {
         try {
             await deleteStudentsInBatch([studentId]);
-            toast({ title: t('success'), description: "신청 건을 삭제했습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.289') });
         } catch (error) {
-            toast({ title: t('error'), description: "신청 건 삭제 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.admin.bus.290'), variant: "destructive" });
         }
     }
 
@@ -324,13 +324,13 @@ const AdminPageContent: React.FC<{
                         <TabsTrigger value="student-management" className="w-full text-[11px] sm:text-xs md:text-sm font-bold px-1 sm:px-2 py-1.5 sm:py-2 h-auto whitespace-nowrap rounded-xl transition-all shadow-none data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-slate-200/60">{t('admin.tabs.student_management')}</TabsTrigger>
                         {!afterschoolClosed && (
                         <TabsTrigger value="after-school-management" className="w-full text-[11px] sm:text-xs md:text-sm font-bold px-1 sm:px-2 py-1.5 sm:py-2 h-auto whitespace-nowrap rounded-xl transition-all shadow-none data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-slate-200/60">
-                            <span className="hidden sm:inline">방과후 하교 버스 조회</span>
-                            <span className="inline sm:hidden">방과후 조회</span>
+                            <span className="hidden sm:inline">{t('p.admin.bus.291')}</span>
+                            <span className="inline sm:hidden">{t('p.admin.bus.components.admin_page_filter.9')}</span>
                         </TabsTrigger>
                         )}
                         <TabsTrigger value="fare-management" className="w-full text-[11px] sm:text-xs md:text-sm font-bold px-1 sm:px-2 py-1.5 sm:py-2 h-auto whitespace-nowrap rounded-xl transition-all shadow-none data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-slate-200/60">
-                            <span className="hidden sm:inline">요금 관리</span>
-                            <span className="inline sm:hidden">요금</span>
+                            <span className="hidden sm:inline">{t('p.admin.bus.components.admin_page_filter.10')}</span>
+                            <span className="inline sm:hidden">{t('p.admin.bus.292')}</span>
                         </TabsTrigger>
                     </TabsList>
 
@@ -361,7 +361,7 @@ const AdminPageContent: React.FC<{
                                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                                             <Input
                                                 type="search"
-                                                placeholder="학생 이름 검색..."
+                                                placeholder={t('admin.student_management.search.placeholder')}
                                                 className="pl-8 h-9 sm:h-10 text-xs sm:text-sm w-full"
                                                 value={globalSearchQuery}
                                                 onChange={(e) => setGlobalSearchQuery(e.target.value)}
@@ -392,7 +392,7 @@ const AdminPageContent: React.FC<{
                                             onClick={() => setIsStudentRosterOpen(true)}
                                         >
                                             <Users2 className="w-3.5 h-3.5 sm:mr-1.5" />
-                                            <span className="hidden sm:inline">학생명단 관리</span>
+                                            <span className="hidden sm:inline">{t('p.admin.bus.components.student_management_tab.126')}</span>
                                         </Button>
                                     </div>
                                 ) : undefined}
@@ -403,15 +403,15 @@ const AdminPageContent: React.FC<{
                         <div className="sm:hidden w-full">
                             <Select value={activeTab} onValueChange={setActiveTab}>
                                 <SelectTrigger className="w-full h-9 px-3 text-xs font-semibold bg-slate-50 border-slate-200">
-                                    <SelectValue placeholder="기능 선택" />
+                                    <SelectValue placeholder={t('p.admin.bus.components.admin_page_filter.7')} />
                                 </SelectTrigger>
                                 <SelectContent position="popper" side="bottom" sideOffset={4}>
-                                    <SelectItem value="bus-registration">버스 등록</SelectItem>
-                                    <SelectItem value="teacher-management">교사 관리</SelectItem>
-                                    <SelectItem value="bus-configuration">버스 설정</SelectItem>
-                                    <SelectItem value="student-management">학생 관리</SelectItem>
-                                    {!afterschoolClosed && <SelectItem value="after-school-management">방과후 조회</SelectItem>}
-                                    <SelectItem value="fare-management">요금 관리</SelectItem>
+                                    <SelectItem value="bus-registration">{t('admin.tabs.bus_registration')}</SelectItem>
+                                    <SelectItem value="teacher-management">{t('admin.tabs.teacher_management')}</SelectItem>
+                                    <SelectItem value="bus-configuration">{t('admin.tabs.bus_configuration')}</SelectItem>
+                                    <SelectItem value="student-management">{t('p.admin.bus.components.admin_page_filter.8')}</SelectItem>
+                                    {!afterschoolClosed && <SelectItem value="after-school-management">{t('p.admin.bus.components.admin_page_filter.9')}</SelectItem>}
+                                    <SelectItem value="fare-management">{t('p.admin.bus.components.admin_page_filter.10')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -427,7 +427,7 @@ const AdminPageContent: React.FC<{
                                 <div className="flex justify-between items-center w-full">
                                     <div className="flex items-center gap-2">
                                         <AlertTitle>{t('admin.new_applications.title')}</AlertTitle>
-                                        <Badge variant="destructive">{pendingStudents.length}건</Badge>
+                                        <Badge variant="destructive">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: pendingStudents.length })}</Badge>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Button size="sm" onClick={handleAcknowledgeAll}>
@@ -449,44 +449,44 @@ const AdminPageContent: React.FC<{
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-bold text-lg">{student.name}</span>
-                                                    <Badge variant="outline">{student.grade}학년 {student.class}반</Badge>
+                                                    <Badge variant="outline">{t('p.parents.bus.student.student_page_content.4', { grade: student.grade, class: student.class })}</Badge>
                                                     <span className="text-xs text-muted-foreground">({student.contact})</span>
                                                 </div>
                                                 <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
-                                                    {student.morningDestinationId && <div>• 등교: {getDestinationName(student.morningDestinationId)}</div>}
-                                                    {student.afternoonDestinationId && <div>• 하교: {getDestinationName(student.afternoonDestinationId)}</div>}
-                                                    {student.satMorningDestinationId && <div>• 토요 등교: {getDestinationName(student.satMorningDestinationId)}</div>}
-                                                    {student.satAfternoonDestinationId && <div>• 토요 하교: {getDestinationName(student.satAfternoonDestinationId)}</div>}
+                                                    {student.morningDestinationId && <div>{t('p.admin.bus.293', { v: getDestinationName(student.morningDestinationId) })}</div>}
+                                                    {student.afternoonDestinationId && <div>{t('p.admin.bus.294', { v: getDestinationName(student.afternoonDestinationId) })}</div>}
+                                                    {student.satMorningDestinationId && <div>{t('p.admin.bus.295', { v: getDestinationName(student.satMorningDestinationId) })}</div>}
+                                                    {student.satAfternoonDestinationId && <div>{t('p.admin.bus.296', { v: getDestinationName(student.satAfternoonDestinationId) })}</div>}
                                                     {hasNewSuggestion(student) && (
                                                         <div className="text-primary font-medium flex items-center gap-1 mt-1">
-                                                            <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-primary/20">새 목적지 제안 포함</Badge>
+                                                            <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-primary/20">{t('p.admin.bus.297')}</Badge>
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
                                             <div className="flex gap-2">
                                                 <Button size="sm" variant="secondary" onClick={() => handleManageStudent(student)}>
-                                                    <UserCog className="mr-1 h-3 w-3" /> 관리
+                                                    <UserCog className="mr-1 h-3 w-3" /> {' '}{t('c.document_form.155')}
                                                 </Button>
                                                 <Button size="sm" variant="outline" onClick={() => handleAcknowledgeSingle(student.id)}>
-                                                    <Check className="mr-1 h-3 w-3" /> 확인
+                                                    <Check className="mr-1 h-3 w-3" /> {' '}{t('confirm')}
                                                 </Button>
                                                 <AlertDialog>
                                                     <AlertDialogTrigger asChild>
                                                         <Button size="sm" variant="destructive">
-                                                            <Trash2 className="mr-1 h-3 w-3" /> 삭제
+                                                            <Trash2 className="mr-1 h-3 w-3" /> {' '}{t('delete')}
                                                         </Button>
                                                     </AlertDialogTrigger>
                                                     <AlertDialogContent>
                                                         <AlertDialogHeader>
-                                                            <AlertDialogTitle>정말 이 신청을 삭제하시겠습니까?</AlertDialogTitle>
+                                                            <AlertDialogTitle>{t('p.admin.bus.298')}</AlertDialogTitle>
                                                             <AlertDialogDescription>
-                                                                {student.name} 학생의 신청 정보가 삭제됩니다. 이 작업은 되돌릴 수 없습니다.
+                                                                {t('p.admin.bus.299', { name: student.name })}
                                                             </AlertDialogDescription>
                                                         </AlertDialogHeader>
                                                         <AlertDialogFooter>
-                                                            <AlertDialogCancel>취소</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteSingle(student.id)}>삭제</AlertDialogAction>
+                                                            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteSingle(student.id)}>{t('delete')}</AlertDialogAction>
                                                         </AlertDialogFooter>
                                                     </AlertDialogContent>
                                                 </AlertDialog>
@@ -636,13 +636,13 @@ const AdminSettingsDialogContent: React.FC<{
             await saveDocConfig({ enableCumulativeStats: checked });
             setEnableCumulativeStats(checked);
             toast({
-                title: "설정 변경 완료",
+                title: t('p.admin.bus.300'),
                 description: checked 
-                    ? "연간 누계 자동 계산 기능이 켜졌습니다." 
-                    : "연간 누계 자동 계산 기능이 꺼졌습니다 (누적 일수 숨김 처리)."
+                    ? t('p.admin.bus.301') 
+                    : t('p.admin.bus.302')
             });
         } catch (e) {
-            toast({ title: "설정 저장 실패", description: "설정 저장 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('c.teacher.homeroom.ParentConsultationTab.11'), description: t('c.teacher.homeroom.ParentConsultationTab.18'), variant: "destructive" });
         } finally {
             setStatsToggleLoading(false);
         }
@@ -652,9 +652,9 @@ const AdminSettingsDialogContent: React.FC<{
         setSettingsLoading(true);
         try {
             await updateGlobalSettings({ contactPhone });
-            toast({ title: "설정 저장 완료", description: "담당자 전화번호가 저장되었습니다." });
+            toast({ title: t('c.sidebar_shortcuts_modal.3'), description: t('p.admin.bus.303') });
         } catch (e) {
-            toast({ title: "설정 저장 실패", description: "저장 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('c.teacher.homeroom.ParentConsultationTab.11'), description: t('c.batch_document_print_modal.13'), variant: "destructive" });
         } finally {
             setSettingsLoading(false);
         }
@@ -679,16 +679,16 @@ const AdminSettingsDialogContent: React.FC<{
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
-            toast({ title: "백업 완료", description: "시스템 데이터 백업 파일이 성공적으로 다운로드되었습니다." });
+            toast({ title: t('p.admin.bus.304'), description: t('p.admin.bus.305') });
         } catch (e) {
-            toast({ title: "백업 실패", description: "백업 파일 생성 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('p.admin.bus.306'), description: t('p.admin.bus.307'), variant: "destructive" });
         }
     };
 
     const handleSendBroadcast = () => {
         if (!announcement.trim()) return;
         toast({
-            title: "공지 알림 전송",
+            title: t('p.admin.bus.308'),
             description: `"${announcement.slice(0, 20)}${announcement.length > 20 ? '...' : ''}" 공지 알림이 전송되었습니다.`
         });
         setAnnouncement('');
@@ -697,7 +697,7 @@ const AdminSettingsDialogContent: React.FC<{
 
     const handleDownloadZaloTemplate = () => {
         if (!XLSXLib) {
-            toast({ title: "오류", description: "엑셀 라이브러리를 로드하는 중입니다. 잠시 후 다시 시도해 주세요.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.309'), variant: 'destructive' });
             return;
         }
         try {
@@ -714,13 +714,13 @@ const AdminSettingsDialogContent: React.FC<{
             XLSXLib.writeFile(wb, "zalo_template.xlsx");
         } catch (err) {
             console.error(err);
-            toast({ title: "오류", description: "템플릿 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.311'), variant: 'destructive' });
         }
     };
 
     const handleZaloUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (!XLSXLib) {
-            toast({ title: "오류", description: "엑셀 라이브러리가 아직 로드되지 않았습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.312'), variant: 'destructive' });
             return;
         }
         const file = event.target.files?.[0];
@@ -773,11 +773,11 @@ const AdminSettingsDialogContent: React.FC<{
                 }
 
                 toast({
-                    title: "Zalo 단체방 등록 완료",
-                    description: `성공: ${successCount}건, 실패(버스 미매칭): ${errorCount}건`
+                    title: t('p.admin.bus.313'),
+                    description: t('p.admin.bus.314', { successCount, errorCount })
                 });
             } catch (err: any) {
-                toast({ title: "엑셀 파싱 실패", description: err.message, variant: "destructive" });
+                toast({ title: t('p.admin.bus.315'), description: err.message, variant: "destructive" });
             } finally {
                 setZaloUploading(false);
                 if (zaloFileRef.current) zaloFileRef.current.value = "";
@@ -790,7 +790,7 @@ const AdminSettingsDialogContent: React.FC<{
         const file = event.target.files?.[0];
         if (!file) return;
 
-        if (!window.confirm("주의: 백업 데이터 복원 시 현재 데이터베이스의 모든 관련 데이터(버스, 학생, 노선 등)가 덮어쓰여집니다. 계속하시겠습니까?")) {
+        if (!window.confirm(t('p.admin.bus.316'))) {
             if (restoreFileRef.current) restoreFileRef.current.value = "";
             return;
         }
@@ -808,7 +808,7 @@ const AdminSettingsDialogContent: React.FC<{
                     throw new Error(`백업 파일 형식이 올바르지 않습니다. (누락된 키: ${missingKeys.join(', ')})`);
                 }
 
-                const { dismiss } = toast({ title: "데이터 복구 진행 중", description: "데이터베이스를 복원하고 있습니다..." });
+                const { dismiss } = toast({ title: t('p.admin.bus.318'), description: t('p.admin.bus.319') });
 
                 let totalRestored = 0;
                 for (const colName of keys) {
@@ -823,9 +823,9 @@ const AdminSettingsDialogContent: React.FC<{
                 }
 
                 dismiss();
-                toast({ title: "데이터 복구 완료", description: `총 ${totalRestored}개의 데이터 문서가 복원되었습니다.` });
+                toast({ title: t('p.admin.bus.320'), description: t('p.admin.bus.321', { totalRestored }) });
             } catch (err: any) {
-                toast({ title: "복구 실패", description: err.message, variant: "destructive" });
+                toast({ title: t('p.admin.bus.322'), description: err.message, variant: "destructive" });
             } finally {
                 setRestoring(false);
                 if (restoreFileRef.current) restoreFileRef.current.value = "";
@@ -839,28 +839,28 @@ const AdminSettingsDialogContent: React.FC<{
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-xl font-bold">
                     <Settings className="w-5 h-5 text-slate-700 animate-spin-slow" />
-                    시스템 관리자 설정
+                    {t('p.admin.bus.323')}
                 </DialogTitle>
                 <DialogDescription>
-                    KIS 스쿨버스 매니저 서비스의 전역 설정 및 버스별 Zalo 단체방, 백업 복구를 관리합니다.
+                    {t('p.admin.bus.324')}
                 </DialogDescription>
             </DialogHeader>
 
             <Tabs defaultValue="general" className="w-full mt-2">
                 <TabsList className="grid grid-cols-3 w-full bg-slate-100 p-1 rounded-lg">
-                    <TabsTrigger value="general" className="text-xs font-semibold py-2">일반 설정</TabsTrigger>
-                    <TabsTrigger value="zalo" className="text-xs font-semibold py-2">ZALO 관리</TabsTrigger>
-                    <TabsTrigger value="backup" className="text-xs font-semibold py-2">백업 & 복구</TabsTrigger>
+                    <TabsTrigger value="general" className="text-xs font-semibold py-2">{t('p.admin.bus.325')}</TabsTrigger>
+                    <TabsTrigger value="zalo" className="text-xs font-semibold py-2">{t('p.admin.bus.326')}</TabsTrigger>
+                    <TabsTrigger value="backup" className="text-xs font-semibold py-2">{t('p.admin.bus.327')}</TabsTrigger>
                 </TabsList>
 
                 {/* 1. 일반 설정 탭 */}
                 <TabsContent value="general" className="space-y-4 py-3">
                     <div className="space-y-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
-                        <Label className="text-sm font-bold text-slate-800">학부모 앱 담당자 전화번호</Label>
-                        <p className="text-xs text-muted-foreground mb-2">학부모 앱의 "담당자 전화" 버튼 클릭 시 다이얼러로 연결될 전화번호입니다.</p>
+                        <Label className="text-sm font-bold text-slate-800">{t('p.admin.bus.328')}</Label>
+                        <p className="text-xs text-muted-foreground mb-2">{t('p.admin.bus.329')}</p>
                         <div className="flex gap-2">
                             <Input 
-                                placeholder="예: 028-5417-9021" 
+                                placeholder={t('p.admin.bus.330')} 
                                 value={contactPhone}
                                 onChange={(e) => setContactPhone(e.target.value)}
                                 className="flex-1 text-sm h-9 bg-white"
@@ -871,24 +871,24 @@ const AdminSettingsDialogContent: React.FC<{
                                 className="h-9 px-4 bg-slate-800 hover:bg-slate-700 text-white font-medium"
                                 disabled={settingsLoading}
                             >
-                                {settingsLoading ? "저장 중..." : "저장"}
+                                {settingsLoading ? t('c.teacher.inspection.InspectionForm.26') : t('save')}
                             </Button>
                         </div>
                     </div>
 
                     <div className="space-y-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
-                        <Label className="text-sm font-bold text-slate-800">전체 공지사항 전송</Label>
-                        <p className="text-xs text-muted-foreground mb-2">학부모 및 교사용 앱을 사용하는 전체 유저에게 긴급 공지 알림을 발송합니다.</p>
+                        <Label className="text-sm font-bold text-slate-800">{t('p.admin.bus.331')}</Label>
+                        <p className="text-xs text-muted-foreground mb-2">{t('p.admin.bus.332')}</p>
                         <div className="flex gap-2">
                             <Input 
-                                placeholder="공지사항 내용을 입력하세요..." 
+                                placeholder={t('p.admin.bus.333')} 
                                 value={announcement}
                                 onChange={(e) => setAnnouncement(e.target.value)}
                                 className="flex-1 text-sm h-9 bg-white"
                             />
                             <Button onClick={handleSendBroadcast} size="sm" className="h-9 gap-1 bg-primary hover:bg-primary/95 text-white">
                                 <Send className="w-3.5 h-3.5" />
-                                전송
+                                {t('c.parents_apply.ConfirmSubmitModal.6')}
                             </Button>
                         </div>
                     </div>
@@ -898,14 +898,14 @@ const AdminSettingsDialogContent: React.FC<{
                         <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
                                 <Label className="text-sm font-bold text-slate-800 cursor-pointer" htmlFor="cumulative-stats-toggle">
-                                    연간 누계 자동 계산 기능
+                                    {t('p.admin.bus.334')}
                                 </Label>
                                 <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 font-bold", enableCumulativeStats ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-300")}>
-                                    {enableCumulativeStats ? "사용 중" : "사용 안 함"}
+                                    {enableCumulativeStats ? t('p.admin.bus.335') : t('p.admin.bus.336')}
                                 </Badge>
                             </div>
                             <p className="text-xs text-muted-foreground leading-relaxed">
-                                학부모 서비스의 체험학습 신청서 및 결석계에서 연간 누적 일수를 자동 계산하여 화면에 표시합니다. 종이 신청서 병용 시 누계 혼선을 방지하려면 이 기능을 끌 수 있습니다.
+                                {t('p.admin.bus.337')}
                             </p>
                         </div>
                         <Switch
@@ -920,15 +920,15 @@ const AdminSettingsDialogContent: React.FC<{
                 {/* 2. ZALO 관리 탭 */}
                 <TabsContent value="zalo" className="space-y-4 py-3">
                     <div className="space-y-3 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
-                        <Label className="text-sm font-bold text-slate-800">버스별 ZALO 단체방 일괄 등록</Label>
+                        <Label className="text-sm font-bold text-slate-800">{t('p.admin.bus.338')}</Label>
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                            제공되는 엑셀 양식에 맞춰 버스 번호별 Zalo 링크를 기입해 업로드하면 각 버스의 단체방이 일괄 매칭되어 등록됩니다.
+                            {t('p.admin.bus.339')}
                         </p>
                         
                         <div className="flex flex-col sm:flex-row gap-2 pt-2">
                             <Button onClick={handleDownloadZaloTemplate} variant="outline" size="sm" className="flex-1 text-xs gap-1.5 border-slate-200 bg-white">
                                 <Download className="w-3.5 h-3.5 text-slate-600" />
-                                양식 다운로드
+                                {t('c.afterschool.teacher.AdminPanel.188')}
                             </Button>
                             
                             <Button 
@@ -938,7 +938,7 @@ const AdminSettingsDialogContent: React.FC<{
                                 disabled={zaloUploading}
                             >
                                 <Upload className="w-3.5 h-3.5" />
-                                {zaloUploading ? "업로드 중..." : "엑셀 파일 업로드"}
+                                {zaloUploading ? t('c.document_form.187') : t('p.admin.bus.340')}
                             </Button>
                             <input 
                                 type="file" 
@@ -951,9 +951,9 @@ const AdminSettingsDialogContent: React.FC<{
                     </div>
 
                     <div className="text-[11px] text-slate-500 bg-blue-50/30 p-3 rounded-lg border border-blue-100/50 leading-relaxed">
-                        <strong>엑셀 작성 가이드:</strong><br />
-                        - <strong>버스 번호</strong> 열: 1, 2, 15A 등 (기존 등록된 버스 번호와 동일해야 함)<br />
-                        - <strong>ZALO LINK</strong> 열: Zalo 단체방의 단축 주소 (https://zalo.me/g/...) 기입
+                        <strong>{t('p.admin.bus.343')}</strong><br />
+                        - <strong>{t('afterschool.th_bus')}</strong> {' '}{t('p.admin.bus.341')}<br />
+                        - <strong>ZALO LINK</strong> {' '}{t('p.admin.bus.342')}
                     </div>
                 </TabsContent>
 
@@ -964,14 +964,14 @@ const AdminSettingsDialogContent: React.FC<{
                             <div>
                                 <Label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                                     <Download className="w-4 h-4 text-slate-600" />
-                                    데이터 백업
+                                    {t('p.admin.bus.344')}
                                 </Label>
                                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                                    버스, 학생, 교사, 노선 등 현재 데이터베이스의 모든 핵심 데이터를 JSON 파일로 내려받습니다.
+                                    {t('p.admin.bus.345')}
                                 </p>
                             </div>
                             <Button onClick={handleExportBackup} variant="outline" size="sm" className="w-full mt-4 border-slate-200 bg-white">
-                                백업 다운로드 (JSON)
+                                {t('p.admin.bus.346')}
                             </Button>
                         </div>
 
@@ -979,10 +979,10 @@ const AdminSettingsDialogContent: React.FC<{
                             <div>
                                 <Label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                                     <Upload className="w-4 h-4 text-slate-600" />
-                                    데이터 복구 (Restore)
+                                    {t('p.admin.bus.347')}
                                 </Label>
                                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                                    이전에 저장한 JSON 백업 파일을 업로드하여 현재 데이터베이스를 복원합니다.
+                                    {t('p.admin.bus.348')}
                                 </p>
                             </div>
                             <Button 
@@ -992,7 +992,7 @@ const AdminSettingsDialogContent: React.FC<{
                                 className="w-full mt-4"
                                 disabled={restoring}
                             >
-                                {restoring ? "복원 진행 중..." : "백업 복원하기 (JSON)"}
+                                {restoring ? t('p.admin.bus.349') : t('p.admin.bus.350')}
                             </Button>
                             <input 
                                 type="file" 
@@ -1007,7 +1007,7 @@ const AdminSettingsDialogContent: React.FC<{
             </Tabs>
 
             <DialogFooter className="pt-2 border-t border-slate-100 mt-4">
-                <Button variant="outline" onClick={onClose}>닫기</Button>
+                <Button variant="outline" onClick={onClose}>{t('close')}</Button>
             </DialogFooter>
         </DialogContent>
     );
@@ -1116,7 +1116,7 @@ export default function AdminPage() {
     }, []);
 
     const handleExecuteTransfer = async () => {
-        if (!window.confirm("방과후 신청 학생들을 요일별 정규 하교 버스 좌석에서 제외하고, 방과후 버스 노선으로 이동하시겠습니까?\n\n(※ 방과후가 시작되는 날 실행하시면 됩니다.)")) {
+        if (!window.confirm(t('p.admin.bus.352'))) {
             return;
         }
         setIsTransferring(true);
@@ -1124,20 +1124,20 @@ export default function AdminPage() {
             const res = await executeTransferAfterschoolStudentsToBus();
             if (res.success) {
                 toast({
-                    title: "방과후 노선 이동 완료",
+                    title: t('p.admin.bus.353'),
                     description: res.message
                 });
             } else {
                 toast({
-                    title: "알림",
+                    title: t('notice'),
                     description: res.message,
                     variant: "destructive"
                 });
             }
         } catch (e: any) {
             toast({
-                title: "이동 실패",
-                description: e.message || "오류가 발생했습니다.",
+                title: t('p.admin.bus.354'),
+                description: e.message || t('p.admin.bus.355'),
                 variant: "destructive"
             });
         } finally {
@@ -1146,7 +1146,7 @@ export default function AdminPage() {
     };
 
     const handleRevertTransfer = async () => {
-        if (!window.confirm("방과후 노선으로 이동된 학생들을 원래의 정규 하교 버스로 복귀시키시겠습니까?\n\n(※ 실행 시 정규 하교 버스 좌석이 복원되고 방과후 버스 노선 이동 상태가 해제됩니다.)")) {
+        if (!window.confirm(t('p.admin.bus.356'))) {
             return;
         }
         setIsTransferring(true);
@@ -1154,20 +1154,20 @@ export default function AdminPage() {
             const res = await executeRevertTransferFromAfterschoolToBus();
             if (res.success) {
                 toast({
-                    title: "하교 노선 복귀 완료",
+                    title: t('p.admin.bus.357'),
                     description: res.message
                 });
             } else {
                 toast({
-                    title: "복귀 실패",
+                    title: t('p.admin.bus.358'),
                     description: res.message,
                     variant: "destructive"
                 });
             }
         } catch (e: any) {
             toast({
-                title: "복귀 실패",
-                description: e.message || "오류가 발생했습니다.",
+                title: t('p.admin.bus.358'),
+                description: e.message || t('p.admin.bus.355'),
                 variant: "destructive"
             });
         } finally {
@@ -1179,11 +1179,11 @@ export default function AdminPage() {
         try {
             await saveDocConfig({ isBusApplyActive: checked });
             toast({
-                title: checked ? "스쿨버스 탑승 신청 기간 활성화" : "스쿨버스 탑승 신청 기간 마감",
-                description: checked ? "학부모 서비스 대시보드에서 스쿨버스 탑승 신청이 가능합니다." : "학부모 대시보드의 탑승 신청 버튼이 마감 처리됩니다."
+                title: checked ? t('p.admin.bus.359') : t('p.admin.bus.360'),
+                description: checked ? t('p.admin.bus.361') : t('p.admin.bus.362')
             });
         } catch (err) {
-            toast({ title: "오류", description: "설정 변경 실패", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.admin.bus.363'), variant: "destructive" });
         }
     };
     
@@ -1206,8 +1206,8 @@ export default function AdminPage() {
                     setIsAuthorized(false);
                     toast({
                         variant: 'destructive',
-                        title: '접근 권한 없음',
-                        description: '스쿨버스 담당자 또는 시스템 관리자만 접근할 수 있습니다.'
+                        title: t('ui.layout.access_denied'),
+                        description: t('p.admin.bus.364')
                     });
                     router.replace('/inbox');
                 }
@@ -2521,7 +2521,7 @@ ${leaderRowsHtml}
         if (typeId === 2) {
             setIsBusDocModalOpen(false);
             try {
-                toast({ title: '실제 차장 명부 조회 중...', description: 'DB에서 동승 학생 차장 명단을 불러옵니다.' });
+                toast({ title: t('p.admin.bus.500'), description: t('p.admin.bus.501') });
                 const latestBuses = buses && buses.length > 0 ? buses : await getBuses();
                 const latestStudents = students && students.length > 0 ? students : await getStudents();
                 const dbLeaders = await getAllGroupLeaderRecords(latestBuses, latestStudents);
@@ -2529,7 +2529,7 @@ ${leaderRowsHtml}
                     setEditableLeaders(dbLeaders);
                 } else {
                     setEditableLeaders([]);
-                    toast({ title: '실제 차장 명단 조회', description: 'DB에 활성화된 차장(조장) 기록이 없어 명단이 비어있습니다. [학생 추가] 양식으로 직접 등록할 수 있습니다.' });
+                    toast({ title: t('p.admin.bus.502'), description: t('p.admin.bus.503') });
                 }
             } catch (err) {
                 console.error("Failed to load group leaders from DB:", err);
@@ -2542,7 +2542,7 @@ ${leaderRowsHtml}
         // ─── typeId 3: 등교지도 수당 지급 기안 — 실제 배정표 기반 근무 내역서 생성 ────────
         if (typeId === 3) {
             setIsBusDocModalOpen(false);
-            toast({ title: '등교 지도 배정표 조회 중...', description: 'Firestore에서 실제 교사 배정표를 불러옵니다.' });
+            toast({ title: t('p.admin.bus.504'), description: t('p.admin.bus.505') });
 
             const isSecond = docSemesterName.includes('2학기') || docSemesterName.includes('2');
             const isSummer = docSemesterName.includes('여름');
@@ -2691,11 +2691,11 @@ ${sigCss}</style>
                         vacPeriodStr = `${s.getFullYear()}.${s.getMonth()+1}.${s.getDate()}. ~ ${e.getFullYear()}.${e.getMonth()+1}.${e.getDate()}.`;
                     }
                 } else {
-                    toast({ variant: 'destructive', title: '배정표 없음', description: '등교 지도 배정표가 Firestore에 저장되어 있지 않습니다. 먼저 배정표를 생성해주세요.' });
+                    toast({ variant: 'destructive', title: t('p.admin.bus.508'), description: t('p.admin.bus.509') });
                 }
             } catch (err) {
                 console.error('Failed to load duty schedule from Firestore:', err);
-                toast({ variant: 'destructive', title: '배정표 로드 오류', description: '등교 지도 배정표를 불러오는 중 오류가 발생했습니다.' });
+                toast({ variant: 'destructive', title: t('p.admin.bus.510'), description: t('p.admin.bus.511') });
             }
 
             // 근무 내역서 서명란: 프로필 등록 서명(없으면 성명 직인)을 교사별로 축소·1회 정의
@@ -2791,7 +2791,7 @@ ${sigCss}</style>
             sessionStorage.setItem('pending_doc_draft', JSON.stringify({ templateKey: 'bus_doc_3', templateName: docType3.category, title, content, attachments }));
             setIsBusDocModalOpen(false);
             router.push('/new?busTemplate=true&templateKey=bus_doc_3');
-            toast({ title: '등교지도 수당 기안 생성', description: `[${title}] 양식으로 기안 작성이 구동됩니다. (붙임 3개 — 계획서 + ${docSemesterName} 근무 내역서 + ${vacationLabel} 근무 내역서)` });
+            toast({ title: t('p.admin.bus.518'), description: t('p.admin.bus.519', { title, docSemesterName, vacationLabel }) });
             return;
         }
 
@@ -2828,12 +2828,12 @@ ${sigCss}</style>
         sessionStorage.setItem('pending_doc_draft', JSON.stringify({ templateKey: `bus_doc_${typeId}`, templateName: docType.category, title, content, attachments }));
         setIsBusDocModalOpen(false);
         router.push(`/new?busTemplate=true&templateKey=bus_doc_${typeId}`);
-        toast({ title: '스쿨버스 공문서 기안 생성', description: `[${title}] 양식으로 기안 작성이 구동됩니다.` });
+        toast({ title: t('p.admin.bus.520'), description: t('p.admin.bus.521', { title }) });
     };
 
     const handleConfirmAndCreateVolunteerDoc = () => {
         if (editableLeaders.length === 0) {
-            toast({ variant: 'destructive', title: '경고', description: '최소 1명 이상의 차장 학생이 명단에 포함되어야 합니다.' });
+            toast({ variant: 'destructive', title: t('p.admin.bus.522'), description: t('p.admin.bus.523') });
             return;
         }
 
@@ -2948,7 +2948,7 @@ ${leaderRowsHtml}
         sessionStorage.setItem('pending_doc_draft', JSON.stringify({ templateKey: 'bus_doc_2', templateName: docType.category, title, content, attachments }));
         setIsLeaderModalOpen(false);
         router.push('/new?busTemplate=true&templateKey=bus_doc_2');
-        toast({ title: '봉사활동 시간 인정 기안문 생성', description: `수정된 명단(${editableLeaders.length}명)으로 기안 작성이 구동됩니다.` });
+        toast({ title: t('p.admin.bus.532'), description: t('p.admin.bus.533', { length: editableLeaders.length }) });
     };
 
     const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState(false);
@@ -2957,7 +2957,7 @@ ${leaderRowsHtml}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
             {/* 0. 뷰 모드 (학기 중 / 방학 중) */}
             <div className="bg-slate-100/90 border border-slate-200/90 rounded-lg px-2 py-1 flex items-center gap-1 h-8 shrink-0">
-                <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap hidden md:inline">뷰 모드</span>
+                <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap hidden md:inline">{t('p.admin.bus.534')}</span>
                 <div className="flex items-center gap-0.5 bg-white rounded-md border border-slate-200/60 p-0.5">
                     <Button
                         variant={adminViewMode === 'regular' ? 'default' : 'ghost'}
@@ -2965,7 +2965,7 @@ ${leaderRowsHtml}
                         className="text-[11px] h-6 px-2 font-bold rounded whitespace-nowrap"
                         onClick={() => setAdminViewMode('regular')}
                     >
-                        학기 중
+                        {t('regular')}
                     </Button>
                     <Button
                         variant={adminViewMode === 'vacation' ? 'default' : 'ghost'}
@@ -2973,19 +2973,19 @@ ${leaderRowsHtml}
                         className="text-[11px] h-6 px-2 font-bold rounded whitespace-nowrap"
                         onClick={() => setAdminViewMode('vacation')}
                     >
-                        방학 중
+                        {t('vacation')}
                     </Button>
                 </div>
             </div>
 
             {/* 0b. 적용 모드 */}
             <div className="bg-slate-100/90 border border-slate-200/90 rounded-lg px-2 py-1 flex items-center gap-1.5 h-8 shrink-0">
-                <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap hidden md:inline">적용 모드</span>
+                <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap hidden md:inline">{t('p.admin.bus.535')}</span>
                 <Badge
                     variant={activeSystemMode === 'vacation' ? 'destructive' : 'secondary'}
                     className="text-[10px] font-bold px-1.5 py-0.5 whitespace-nowrap shrink-0"
                 >
-                    {activeSystemMode === 'vacation' ? '방학 중' : '학기 중'}
+                    {activeSystemMode === 'vacation' ? t('vacation') : t('regular')}
                 </Badge>
                 {adminViewMode !== activeSystemMode && (
                     <Button
@@ -2996,15 +2996,15 @@ ${leaderRowsHtml}
                             try {
                                 await updateGlobalSettings({ semesterMode: adminViewMode });
                                 toast({
-                                    title: '시스템 반영 성공',
-                                    description: `[${adminViewMode === 'vacation' ? '방학 중 (방과후)' : '학기 중 (일반)'}] 모드가 정상 반영되었습니다.`
+                                    title: t('p.admin.bus.536'),
+                                    description: `[${adminViewMode === 'vacation' ? '방학 중 (방과후)' : t('p.admin.bus.537')}] 모드가 정상 반영되었습니다.`
                                 });
                             } catch (e) {
-                                toast({ title: '반영 실패', description: '설정 변경 중 오류가 발생했습니다.', variant: 'destructive' });
+                                toast({ title: t('p.admin.bus.538'), description: t('p.admin.bus.539'), variant: 'destructive' });
                             }
                         }}
                     >
-                        적용
+                        {t('c.teacher.homeroom.seating.PraiseGaugeBar.17')}
                     </Button>
                 )}
             </div>
@@ -3022,7 +3022,7 @@ ${leaderRowsHtml}
                         ? "bg-indigo-50 hover:bg-indigo-100/80 border-indigo-300 text-indigo-900"
                         : "bg-amber-50 hover:bg-amber-100/80 border-amber-300 text-amber-900 animate-pulse"
                 )}
-                title={transferState?.isTransferred ? "정규 하교 버스로 즉시 복귀 (클릭 시 하교 좌석 복구 및 방과후 이동 해제)" : "방과후 시작일에 클릭하여 정규 하교 좌석에서 방과후 노선으로 이동"}
+                title={transferState?.isTransferred ? t('p.admin.bus.540') : t('p.admin.bus.541')}
             >
                 {isTransferring ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-700 shrink-0" />
@@ -3030,18 +3030,18 @@ ${leaderRowsHtml}
                     <ArrowRightLeft className={cn("w-3.5 h-3.5 shrink-0", transferState?.isTransferred ? "text-indigo-700" : "text-amber-700")} />
                 )}
                 <span className="hidden sm:inline">
-                    {transferState?.isTransferred ? "하교 노선으로 복귀" : "방과후 노선으로 이동"}
+                    {transferState?.isTransferred ? t('p.admin.bus.542') : t('c.afterschool.teacher.StudentManagement.182')}
                 </span>
                 <span className="inline sm:hidden text-[11px]">
-                    {transferState?.isTransferred ? "하교 복귀" : "방과후 이동"}
+                    {transferState?.isTransferred ? t('p.admin.bus.543') : t('p.admin.bus.544')}
                 </span>
                 {transferState?.isTransferred ? (
                     <Badge className="bg-indigo-600 text-white text-[9px] px-1 py-0 font-bold ml-0.5">
-                        복귀 가능
+                        {t('p.admin.bus.545')}
                     </Badge>
                 ) : (
                     <Badge className="bg-amber-600 text-white text-[9px] px-1 py-0 font-bold ml-0.5">
-                        실행대기
+                        {t('p.admin.bus.546')}
                     </Badge>
                 )}
             </Button>
@@ -3054,20 +3054,20 @@ ${leaderRowsHtml}
                         type="button"
                         variant="ghost"
                         className="h-8 px-2 sm:px-2.5 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/90 text-slate-700 font-bold text-xs rounded-lg shadow-none hidden sm:inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-                        title="푸시 알림 관리 및 템플릿 설정"
+                        title={t('p.admin.bus.547')}
                     >
                         <Bell className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                        <span>알림 관리</span>
+                        <span>{t('admin.tabs.notifications')}</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
                     <DialogHeader className="p-5 pb-3 border-b bg-slate-50/80 shrink-0">
                         <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
                             <Bell className="w-5 h-5 text-indigo-600" />
-                            스쿨버스 푸시 알림 관리 및 템플릿 설정
+                            {t('p.admin.bus.548')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                            방학/휴일 모드 및 학부모·교사용 승하차 푸시 알림 발송 조건을 설정합니다.
+                            {t('p.admin.bus.549')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="p-5 overflow-y-auto flex-1">
@@ -3082,18 +3082,18 @@ ${leaderRowsHtml}
                 variant="ghost"
                 onClick={() => setIsBusDocModalOpen(true)}
                 className="h-8 px-2 sm:px-2.5 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/90 text-slate-700 font-bold text-xs rounded-lg shadow-none hidden sm:inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-                title="스쿨버스 관련 공문서 작성"
+                title={t('p.admin.bus.550')}
             >
                 <FileText className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                <span>스쿨버스 공문서</span>
+                <span>{t('p.admin.bus.551')}</span>
                 <Badge variant="outline" className="bg-white text-slate-600 border-slate-200/90 text-[10px] px-1 py-0 font-bold whitespace-nowrap hidden md:inline-flex">
-                    3종
+                    {t('p.admin.bus.552')}
                 </Badge>
             </Button>
 
             {/* 2. 학부모 탑승 신청 제어 카드 (모바일 숨김) */}
-            <div className="bg-slate-100/90 border border-slate-200/90 rounded-lg px-2 sm:px-2.5 py-1 hidden sm:flex items-center gap-1.5 sm:gap-2 h-8 shadow-none shrink-0" title="학부모 탑승 신청 열림/마감">
-                <span className="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">학부모 신청</span>
+            <div className="bg-slate-100/90 border border-slate-200/90 rounded-lg px-2 sm:px-2.5 py-1 hidden sm:flex items-center gap-1.5 sm:gap-2 h-8 shadow-none shrink-0" title={t('p.admin.bus.553')}>
+                <span className="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">{t('p.admin.bus.554')}</span>
                 <Badge 
                     variant="outline"
                     className={cn(
@@ -3103,7 +3103,7 @@ ${leaderRowsHtml}
                             : "bg-white text-slate-500 border-slate-200"
                     )}
                 >
-                    {docConfig.isBusApplyActive ? '진행' : '마감'}
+                    {docConfig.isBusApplyActive ? t('p.admin.bus.555') : t('afterschool.teacher.status_closed')}
                 </Badge>
                 <Switch 
                     checked={docConfig.isBusApplyActive ?? false}
@@ -3115,7 +3115,7 @@ ${leaderRowsHtml}
             {/* 3. 시스템 설정 버튼 */}
             <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
                 <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8 p-0 cursor-pointer border-slate-200 hover:bg-slate-50 shrink-0" title="시스템 설정">
+                    <Button variant="outline" size="icon" className="h-8 w-8 p-0 cursor-pointer border-slate-200 hover:bg-slate-50 shrink-0" title={t('ui.header.duty_system')}>
                         <Settings className="h-4 w-4 text-slate-600" />
                     </Button>
                 </DialogTrigger>
@@ -3154,11 +3154,11 @@ ${leaderRowsHtml}
                     try {
                         await updateGlobalSettings({ semesterMode: adminViewMode });
                         toast({ 
-                            title: "시스템 반영 성공", 
+                            title: t('p.admin.bus.536'), 
                             description: `교사 및 학부모 앱에 [${adminViewMode === 'vacation' ? '방학 중 (방과후)' : '학기 중 (일반)'}] 모드가 정상 반영되었습니다.` 
                         });
                     } catch (e) {
-                        toast({ title: "반영 실패", description: "설정 변경 중 오류가 발생했습니다.", variant: 'destructive' });
+                        toast({ title: t('p.admin.bus.538'), description: t('p.admin.bus.539'), variant: 'destructive' });
                     }
                 }}
                 onOpenBusDocModal={async () => {
@@ -3190,13 +3190,13 @@ ${leaderRowsHtml}
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                             <FileText className="w-5 h-5 text-indigo-600 shrink-0" />
-                            <span>📝 스쿨버스 관련 공문서 기안 작성</span>
+                            <span>{t('p.admin.bus.556')}</span>
                             <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 font-bold shrink-0">
-                                전용 서식 3종
+                                {t('p.admin.bus.557')}
                             </Badge>
                         </DialogTitle>
                         <DialogDescription className="text-xs text-slate-500">
-                            기안 작성할 공문서 종류를 선택하세요. 학년도 및 학기를 설정한 후 기안 작성을 시작할 수 있습니다.
+                            {t('c.safety.education.SafetyDocModal.17')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -3204,7 +3204,7 @@ ${leaderRowsHtml}
                         {/* 학년도 / 학기 선택 바 */}
                         <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                             <div className="flex items-center gap-1.5 flex-1">
-                                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">학년도:</Label>
+                                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('c.safety.education.SafetyDocModal.18')}</Label>
                                 <Input 
                                     value={docAcademicYear} 
                                     onChange={e => setDocAcademicYear(e.target.value)} 
@@ -3213,16 +3213,16 @@ ${leaderRowsHtml}
                                 />
                             </div>
                             <div className="flex items-center gap-1.5 flex-1">
-                                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">학기/구분:</Label>
+                                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('c.safety.education.SafetyDocModal.19')}</Label>
                                 <Select value={docSemesterName} onValueChange={setDocSemesterName}>
                                     <SelectTrigger className="h-8 text-xs font-bold w-32 bg-white border-slate-200">
-                                        <SelectValue placeholder="학기 선택" />
+                                        <SelectValue placeholder={t('c.bus.morning_gate_duty_dialog.9')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="1학기" className="text-xs font-semibold">1학기</SelectItem>
-                                        <SelectItem value="2학기" className="text-xs font-semibold">2학기</SelectItem>
-                                        <SelectItem value="여름방학" className="text-xs font-semibold">여름방학</SelectItem>
-                                        <SelectItem value="겨울방학" className="text-xs font-semibold">겨울방학</SelectItem>
+                                        <SelectItem value="1학기" className="text-xs font-semibold">{t('c.document_form.17')}</SelectItem>
+                                        <SelectItem value="2학기" className="text-xs font-semibold">{t('c.document_form.130')}</SelectItem>
+                                        <SelectItem value="여름방학" className="text-xs font-semibold">{t('c.document_form.129')}</SelectItem>
+                                        <SelectItem value="겨울방학" className="text-xs font-semibold">{t('c.document_form.131')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -3231,7 +3231,7 @@ ${leaderRowsHtml}
                         {/* 공문서 3종 선택 목록 카드 */}
                         <div className="space-y-2.5">
                             <Label className="font-bold text-slate-800 text-xs">
-                                📋 결재 공문서 종류 선택 (클릭 시 미리보기 및 기안 생성)
+                                {t('c.safety.education.SafetyDocModal.26')}
                             </Label>
                             <div className="grid grid-cols-1 gap-2.5">
                                 {BUS_DOCUMENT_TYPES.map(docType => {
@@ -3253,7 +3253,7 @@ ${leaderRowsHtml}
                                                 </span>
                                                 {isSelected && (
                                                     <Badge className="bg-indigo-600 text-white text-[10px] px-2 py-0.5 font-bold flex items-center gap-1">
-                                                        <Check className="w-3 h-3" /> 선택됨
+                                                        <Check className="w-3 h-3" /> {' '}{t('p.teacher.homeroom.67')}
                                                     </Badge>
                                                 )}
                                             </div>
@@ -3279,7 +3279,7 @@ ${leaderRowsHtml}
                             onClick={() => setIsBusDocModalOpen(false)}
                             className="h-9 text-xs font-semibold text-slate-600 border-slate-300 rounded-xl"
                         >
-                            취소
+                            {t('cancel')}
                         </Button>
 
                         <Button
@@ -3289,7 +3289,7 @@ ${leaderRowsHtml}
                             className="h-9 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs disabled:opacity-50"
                         >
                             <FilePlus className="w-3.5 h-3.5 mr-1.5" />
-                            선택한 양식으로 기안 작성 시작
+                            {t('c.safety.education.SafetyDocModal.27')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -3301,10 +3301,10 @@ ${leaderRowsHtml}
                     <DialogHeader className="pb-2 border-b">
                         <DialogTitle className="text-lg font-bold flex items-center gap-2 text-emerald-800">
                             <Users className="h-5 w-5 text-emerald-600" />
-                            학생 차량 안전 도우미(차장) 봉사명단 확인 및 인정시간 편집
+                            {t('p.admin.bus.558')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-slate-600">
-                            봉사활동에 참여하지 않은 학생은 삭제하거나, 학생별 인정 봉사시간(기본 8시간)을 수정한 후 [기안문 생성]을 클릭하세요.
+                            {t('p.admin.bus.559')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -3314,13 +3314,13 @@ ${leaderRowsHtml}
                             <table className="w-full text-xs text-left border-collapse">
                                 <thead className="bg-emerald-50/80 text-emerald-900 font-bold border-b border-slate-200">
                                     <tr>
-                                        <th className="p-2 text-center w-12">순번</th>
-                                        <th className="p-2 text-center w-24">차량번호</th>
-                                        <th className="p-2 text-center w-24">소속 학급</th>
-                                        <th className="p-2 text-center w-28">학생 성명</th>
-                                        <th className="p-2 text-center w-16">성별</th>
-                                        <th className="p-2 text-center w-36">인정 봉사시간</th>
-                                        <th className="p-2 text-center w-16">삭제</th>
+                                        <th className="p-2 text-center w-12">{t('c.volunteer.ApplyTabContent.8')}</th>
+                                        <th className="p-2 text-center w-24">{t('p.admin.bus.560')}</th>
+                                        <th className="p-2 text-center w-24">{t('p.admin.bus.561')}</th>
+                                        <th className="p-2 text-center w-28">{t('p.admin.bus.562')}</th>
+                                        <th className="p-2 text-center w-16">{t('student.gender')}</th>
+                                        <th className="p-2 text-center w-36">{t('p.admin.bus.563')}</th>
+                                        <th className="p-2 text-center w-16">{t('delete')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -3328,7 +3328,7 @@ ${leaderRowsHtml}
                                         <tr key={row.id || idx} className="hover:bg-slate-50 transition">
                                             <td className="p-2 text-center font-semibold text-slate-500">{idx + 1}</td>
                                             <td className="p-2 text-center font-bold text-slate-800">{row.busNo}</td>
-                                            <td className="p-2 text-center text-slate-600">{row.grade}학년 {row.class}반</td>
+                                            <td className="p-2 text-center text-slate-600">{t('p.parents.bus.student.student_page_content.4', { grade: row.grade, class: row.class })}</td>
                                             <td className="p-2 text-center font-bold text-emerald-900">{row.name}</td>
                                             <td className="p-2 text-center text-slate-600">{row.gender}</td>
                                             <td className="p-2 text-center">
@@ -3364,29 +3364,29 @@ ${leaderRowsHtml}
                         <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
                             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                                 <PlusCircle className="h-3.5 w-3.5 text-emerald-600" />
-                                명단에 없는 학생 직접 추가하기
+                                {t('p.admin.bus.564')}
                             </div>
                             <div className="flex items-center gap-2 flex-wrap text-xs">
                                 <Input 
-                                    placeholder="호차 (예: 1호차)" 
+                                    placeholder={t('p.admin.bus.565')} 
                                     value={newLeaderForm.busNo} 
                                     onChange={e => setNewLeaderForm(p => ({ ...p, busNo: e.target.value }))}
                                     className="h-8 text-xs w-24 bg-white" 
                                 />
                                 <Input 
-                                    placeholder="학년 (예: 6)" 
+                                    placeholder={t('p.admin.bus.566')} 
                                     value={newLeaderForm.grade} 
                                     onChange={e => setNewLeaderForm(p => ({ ...p, grade: e.target.value }))}
                                     className="h-8 text-xs w-16 bg-white" 
                                 />
                                 <Input 
-                                    placeholder="반 (예: 1)" 
+                                    placeholder={t('p.admin.bus.567')} 
                                     value={newLeaderForm.class} 
                                     onChange={e => setNewLeaderForm(p => ({ ...p, class: e.target.value }))}
                                     className="h-8 text-xs w-16 bg-white" 
                                 />
                                 <Input 
-                                    placeholder="학생 성명" 
+                                    placeholder={t('p.admin.bus.562')} 
                                     value={newLeaderForm.name} 
                                     onChange={e => setNewLeaderForm(p => ({ ...p, name: e.target.value }))}
                                     className="h-8 text-xs w-28 bg-white" 
@@ -3396,12 +3396,12 @@ ${leaderRowsHtml}
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="여">여</SelectItem>
-                                        <SelectItem value="남">남</SelectItem>
+                                        <SelectItem value="여">{t('ui.gender_short.여')}</SelectItem>
+                                        <SelectItem value="남">{t('ui.gender_short.남')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Input 
-                                    placeholder="인정시간 (예: 8시간)" 
+                                    placeholder={t('p.admin.bus.568')} 
                                     value={newLeaderForm.hours} 
                                     onChange={e => setNewLeaderForm(p => ({ ...p, hours: e.target.value }))}
                                     className="h-8 text-xs w-24 bg-white" 
@@ -3412,33 +3412,33 @@ ${leaderRowsHtml}
                                     className="h-8 text-xs bg-slate-800 hover:bg-slate-900 text-white"
                                     onClick={() => {
                                         if (!newLeaderForm.name.trim() || !newLeaderForm.busNo.trim()) {
-                                            toast({ variant: 'destructive', title: '입력 오류', description: '차량번호와 학생 성명을 입력해 주세요.' });
+                                            toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.admin.bus.569') });
                                             return;
                                         }
                                         setEditableLeaders(prev => [...prev, { id: Date.now().toString(), ...newLeaderForm }]);
                                         setNewLeaderForm({ busNo: '', grade: '6', class: '1', name: '', gender: '여', hours: '8시간' });
-                                        toast({ title: '학생 추가됨', description: `${newLeaderForm.name} 학생이 명단에 추가되었습니다.` });
+                                        toast({ title: t('p.admin.bus.570'), description: t('p.admin.bus.571', { name: newLeaderForm.name }) });
                                     }}
                                 >
-                                    학생 추가
+                                    {t('admin.student_management.add_student.button')}
                                 </Button>
                             </div>
                         </div>
 
                         {/* 하단 공문서 규격 비고 안내 박스 */}
                         <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-900 leading-relaxed">
-                            *특이사항 없는 차장의 경우 8시간 봉사 시간(봉사 내용: 학생 차량 안전 도우미, 영역: 이웃돕기활동) 부여
+                            {t('p.admin.bus.572')}
                         </div>
                     </div>
 
                     <DialogFooter className="pt-3 border-t flex justify-between items-center gap-2">
                         <div className="text-xs text-slate-500 font-medium">
-                            총 <span className="font-bold text-emerald-700">{editableLeaders.length}명</span>의 봉사 학생 선택됨
+                            {t('p.attendance_registry.3')}{' '} <span className="font-bold text-emerald-700">{t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: editableLeaders.length })}</span>{t('p.admin.bus.573')}
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setIsLeaderModalOpen(false)}>취소</Button>
+                            <Button variant="outline" onClick={() => setIsLeaderModalOpen(false)}>{t('cancel')}</Button>
                             <Button onClick={handleConfirmAndCreateVolunteerDoc} className="bg-emerald-600 hover:bg-emerald-700 font-bold text-white">
-                                수정된 명단으로 기안문 생성
+                                {t('p.admin.bus.574')}
                             </Button>
                         </div>
                     </DialogFooter>

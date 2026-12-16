@@ -15,6 +15,7 @@ import {
   TRANSFER_TYPE_LABEL,
   type TransferType,
 } from '@/lib/services/studentTransferService';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface TransferRequestFormValue {
   type: TransferType;
@@ -50,6 +51,7 @@ const defaultValue = (): TransferRequestFormValue => ({
  * 학생은 예정일까지 학급 명단에 남아 출석을 계속 입력한다.
  */
 export function TransferRequestDialog({ open, onOpenChange, studentName, initial, submitting, onSubmit, container }: Props) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<TransferRequestFormValue>(defaultValue);
   const [dateError, setDateError] = useState('');
   const dateRef = useRef<HTMLInputElement>(null);
@@ -75,12 +77,12 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
     e.preventDefault();
     if (submitting) return;
     if (!form.plannedDate) {
-      setDateError('전출 예정일을 입력해 주세요. 학생은 이 날까지 학급 명단에 남습니다.');
+      setDateError(t('c.teacher.homeroom.seating.TransferRequestDialog.1'));
       dateRef.current?.focus();
       return;
     }
     if (form.plannedDate < today && !isEdit) {
-      setDateError('지난 날짜는 고를 수 없습니다. 이미 전출했다면 오늘 날짜로 입력해 주세요.');
+      setDateError(t('c.teacher.homeroom.seating.TransferRequestDialog.2'));
       dateRef.current?.focus();
       return;
     }
@@ -98,20 +100,20 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="flex flex-col space-y-2 text-center sm:text-left">
               <DialogPrimitive.Title className="text-base font-semibold">
-                {studentName} 학생 {isEdit ? '전출 신청 수정' : '전출 신청'}
+                {t('p.parents.consultation.17', { studentName })}{' '} {isEdit ? t('c.teacher.homeroom.HomeroomAttendanceTab.13') : t('c.teacher.homeroom.HomeroomAttendanceTab.14')}
               </DialogPrimitive.Title>
               <DialogPrimitive.Description className="text-xs text-slate-600 break-keep">
-                학적 담당자에게 신청이 전달됩니다. 학생은 <b className="text-slate-800">예정일까지 학급 명단에 남으니</b> 출석은 전출하는 날까지 입력해 주세요.
+                {t('c.teacher.homeroom.seating.TransferRequestDialog.3')}{' '} <b className="text-slate-800">{t('c.teacher.homeroom.seating.TransferRequestDialog.5')}</b> {' '}{t('c.teacher.homeroom.seating.TransferRequestDialog.4')}
               </DialogPrimitive.Description>
             </div>
 
             {/* 유형 */}
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-slate-700">
-                유형 <span className="text-destructive" aria-hidden>*</span>
-                <span className="sr-only">(필수)</span>
+                {t('c.teacher.homeroom.seating.TransferRequestDialog.6')}{' '} <span className="text-destructive" aria-hidden>*</span>
+                <span className="sr-only">{t('c.document_view.84')}</span>
               </Label>
-              <div role="radiogroup" aria-label="전출 유형" className="grid grid-cols-3 gap-1.5">
+              <div role="radiogroup" aria-label={t('c.teacher.homeroom.seating.TransferRequestDialog.7')} className="grid grid-cols-3 gap-1.5">
                 {TYPES.map((t) => (
                   <button
                     key={t}
@@ -136,8 +138,8 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
             {/* 예정일 */}
             <div className="space-y-1.5">
               <Label htmlFor="transfer-planned-date" className="text-xs font-bold text-slate-700">
-                전출 예정일 <span className="text-destructive" aria-hidden>*</span>
-                <span className="sr-only">(필수)</span>
+                {t('c.teacher.homeroom.seating.TransferRequestDialog.8')}{' '} <span className="text-destructive" aria-hidden>*</span>
+                <span className="sr-only">{t('c.document_view.84')}</span>
               </Label>
               <Input
                 id="transfer-planned-date"
@@ -159,14 +161,14 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
               {isShortNotice && (
                 <p className="flex items-start gap-1 text-[11px] text-[#B01E23] break-keep">
                   <AlertTriangle className="w-3.5 h-3.5 mt-px shrink-0" />
-                  원서는 전출 7일 전까지 학부모가 학교에 방문해 작성해야 합니다. 일정이 촉박하니 학적 담당자와 바로 협의해 주세요.
+                  {t('c.teacher.homeroom.seating.TransferRequestDialog.9')}
                 </p>
               )}
             </div>
 
             {/* 가는 학교 */}
             <div className="space-y-1.5">
-              <Label htmlFor="transfer-destination" className="text-xs font-bold text-slate-700">가는 학교 (국가)</Label>
+              <Label htmlFor="transfer-destination" className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.seating.TransferRequestDialog.10')}</Label>
               <Input
                 id="transfer-destination"
                 value={form.destination}
@@ -174,12 +176,12 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
                 maxLength={100}
                 className="h-11"
               />
-              <p className="text-[11px] text-slate-500">예: 서울 ○○초등학교 (한국), ○○국제학교 (베트남)</p>
+              <p className="text-[11px] text-slate-500">{t('c.teacher.homeroom.seating.TransferRequestDialog.11')}</p>
             </div>
 
             {/* 사유 */}
             <div className="space-y-1.5">
-              <Label htmlFor="transfer-reason" className="text-xs font-bold text-slate-700">사유 (선택)</Label>
+              <Label htmlFor="transfer-reason" className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.seating.TransferRequestDialog.12')}</Label>
               <Input
                 id="transfer-reason"
                 value={form.reason}
@@ -193,25 +195,25 @@ export function TransferRequestDialog({ open, onOpenChange, studentName, initial
             <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-1.5">
               <p className="flex items-center gap-1.5 text-xs font-bold text-[#2471B2]">
                 <ClipboardList className="w-4 h-4 shrink-0" />
-                신청 후 담임이 할 일
+                {t('c.teacher.homeroom.seating.TransferRequestDialog.13')}
               </p>
               <ol className="list-decimal pl-5 space-y-0.5 text-[11px] text-slate-700 break-keep">
-                <li>학부모와 전출/면제 원서 작성 (전출 7일 전까지 학교 방문), 행정실·도서실 확인 후 원서 받기</li>
-                <li>생활기록부 모든 내용 입력 후 단면 출력, 보건실에서 건강기록부 원본 받기 (각각 학부모 신청 부수 +1부)</li>
-                <li>원서·생활기록부·건강기록부를 확정일 3일 전까지 학적 담당자에게 인계하고 [준비 완료 보내기]</li>
+                <li>{t('c.teacher.homeroom.seating.TransferRequestDialog.14')}</li>
+                <li>{t('c.teacher.homeroom.seating.TransferRequestDialog.15')}</li>
+                <li>{t('c.teacher.homeroom.seating.TransferRequestDialog.16')}</li>
               </ol>
               <p className="text-[11px] text-slate-500 break-keep">
-                신청하면 담임 업무 상단 학년·반 옆에 <b className="text-slate-700">[전출 처리 진행]</b> 버튼이 생깁니다. 누르면 단계별 체크리스트가 열리고, 다 마치면 거기서 학적 담당자에게 준비 완료를 보냅니다.
+                {t('c.teacher.homeroom.seating.TransferRequestDialog.17')}{' '} <b className="text-slate-700">{t('c.teacher.homeroom.seating.TransferRequestDialog.19')}</b> {' '}{t('c.teacher.homeroom.seating.TransferRequestDialog.18')}
               </p>
             </div>
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)} className="min-h-11 sm:min-h-10">
-                취소
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={submitting} className="min-h-11 sm:min-h-10">
                 {submitting && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
-                {submitting ? '보내는 중…' : isEdit ? '수정 내용 보내기' : '전출 신청'}
+                {submitting ? t('c.teacher.homeroom.seating.TransferRequestDialog.20') : isEdit ? t('c.teacher.homeroom.seating.TransferRequestDialog.21') : t('c.teacher.homeroom.HomeroomAttendanceTab.14')}
               </Button>
             </div>
           </form>

@@ -61,6 +61,7 @@ import type {
   HomeroomHomeworkCheck,
   HomeroomBehaviorRecord,
 } from '@/lib/types/homeroomClass';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StudentDetailModalProps {
   isOpen: boolean;
@@ -98,6 +99,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   onPraiseChange,
   studentTeamInfo,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // 뷰 모드: 'CARD' (학생 프로필 카드) | 'MANAGE' (수업·학생 관리 톱니바퀴 모드)
@@ -161,7 +163,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   if (!targetSlot || !targetSlot.studentId) return null;
 
   const studentId = targetSlot.studentId;
-  const studentName = student?.name || targetSlot.studentName || '이름 없음';
+  const studentName = student?.name || targetSlot.studentName || t('c.teacher.homeroom.seating.StudentDetailModal.7');
   const studentNum = student?.studentNum || targetSlot.studentNum || '';
 
   // 통합학생정보(student.gender)를 최우선 단일진실공급원(SSOT)으로 성별 판정
@@ -189,8 +191,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     saveCustomAvatar(classKey, studentId, avatarData);
     setCustomAvatar(avatarData);
     toast({
-      title: '학급 전용 아바타 적용 완료',
-      description: `[${studentName}] 학생의 아바타가 '${preset.name}'(으)로 변경되었습니다. 마스터 통합 사진은 안전하게 보존됩니다.`,
+      title: t('c.teacher.homeroom.seating.StudentDetailModal.8'),
+      description: t('c.teacher.homeroom.seating.StudentDetailModal.9', { studentName, name: preset.name }),
     });
   };
 
@@ -198,8 +200,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     saveCustomAvatar(classKey, studentId, null);
     setCustomAvatar(null);
     toast({
-      title: '기본 사진 복원 완료',
-      description: `[${studentName}] 학생의 아바타가 기본 학교 사진으로 복원되었습니다.`,
+      title: t('c.teacher.homeroom.seating.StudentDetailModal.10'),
+      description: t('c.teacher.homeroom.seating.StudentDetailModal.11', { studentName }),
     });
   };
 
@@ -210,8 +212,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
     if (!file.type.startsWith('image/')) {
       toast({
-        title: '이미지 파일만 등록할 수 있습니다',
-        description: 'JPG, PNG, WebP 등 이미지 파일을 선택해주세요.',
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.12'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.13'),
         variant: 'destructive',
       });
       return;
@@ -234,14 +236,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       setCustomAvatar(avatarData);
 
       toast({
-        title: '학생 사진 등록 및 용량 최적화 완료',
-        description: `사진이 성공적으로 등록되었습니다. (${result.originalSize} ➔ ${result.optimizedSize}로 자동 최적화)`,
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.15'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.16', { originalSize: result.originalSize, optimizedSize: result.optimizedSize }),
       });
     } catch (err) {
       console.error('Image optimization failed:', err);
       toast({
-        title: '사진 등록 실패',
-        description: '이미지 최적화 처리 중 오류가 발생했습니다.',
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.17'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.18'),
         variant: 'destructive',
       });
     } finally {
@@ -261,14 +263,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         !currentStatus
       );
       toast({
-        title: !currentStatus ? '과제 제출 완료' : '과제 미제출로 변경',
-        description: `[${studentName}] 학생의 과제 제출 상태가 업데이트되었습니다.`,
+        title: !currentStatus ? t('c.teacher.homeroom.seating.StudentDetailModal.19') : t('c.teacher.homeroom.seating.StudentDetailModal.20'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.21', { studentName }),
       });
     } catch (e) {
       console.error(e);
       toast({
-        title: '오류 발생',
-        description: '과제 상태 변경에 실패했습니다.',
+        title: t('c.document_form.91'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.22'),
         variant: 'destructive',
       });
     }
@@ -279,10 +281,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     if (onPraiseChange) {
       onPraiseChange(targetSlot.id, delta);
       toast({
-        title: delta > 0 ? `⭐️ 칭찬 +${delta}점 부여!` : `칭찬 ${delta}점 차감`,
+        title: delta > 0 ? t('c.teacher.homeroom.seating.StudentDetailModal.23', { delta }) : t('c.teacher.homeroom.seating.StudentDetailModal.24', { delta }),
         description: reason
-          ? `사유: ${reason}`
-          : `[${studentName}] 학생의 칭찬 점수가 변경되었습니다.`,
+          ? t('c.teacher.homeroom.seating.StudentDetailModal.25', { reason })
+          : t('c.teacher.homeroom.seating.StudentDetailModal.26', { studentName }),
       });
     }
   };
@@ -291,8 +293,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   const handleAddConsultation = async () => {
     if (!newConsultContent.trim()) {
       toast({
-        title: '내용을 입력해주세요',
-        description: '관찰 또는 상담 내용을 작성해주세요.',
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.27'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.28'),
         variant: 'destructive',
       });
       return;
@@ -310,14 +312,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       );
       setNewConsultContent('');
       toast({
-        title: '상담·관찰 기록 저장 완료',
-        description: '새로운 관찰 일지가 등록되었습니다.',
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.29'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.30'),
       });
     } catch (e) {
       console.error(e);
       toast({
-        title: '저장 실패',
-        description: '상담 기록 저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.31'),
         variant: 'destructive',
       });
     } finally {
@@ -329,14 +331,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     try {
       await deleteBehaviorRecord(classKey, recordId);
       toast({
-        title: '기록 삭제 완료',
-        description: '상담/관찰 기록이 삭제되었습니다.',
+        title: t('c.teacher.homeroom.seating.StudentDetailModal.32'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.33'),
       });
     } catch (e) {
       console.error(e);
       toast({
-        title: '삭제 실패',
-        description: '기록 삭제 중 오류가 발생했습니다.',
+        title: t('p.inbox.29'),
+        description: t('c.teacher.homeroom.seating.StudentDetailModal.34'),
         variant: 'destructive',
       });
     }
@@ -355,10 +357,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         className="sm:max-w-2xl p-0 overflow-hidden rounded-3xl border-2 border-slate-200 shadow-2xl bg-white max-h-[92vh] flex flex-col z-[99999]"
       >
         <DialogTitle className="sr-only">
-          {classLabel ? `${classLabel} ${studentName} 학생 상세 정보` : `${studentName} 학생 상세 정보`}
+          {classLabel ? t('c.teacher.homeroom.seating.StudentDetailModal.35', { classLabel, studentName }) : t('c.teacher.homeroom.seating.StudentDetailModal.36', { studentName })}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          {studentName} 학생의 학급 프로필, 과제 제출 현황, 칭찬 점수 및 행동 상담 기록을 확인하고 관리합니다.
+          {t('c.teacher.homeroom.seating.StudentDetailModal.37', { studentName })}
         </DialogDescription>
         {/* ─── 상단 헤더 바 ─── */}
         <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white select-none shrink-0">
@@ -371,13 +373,13 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 className="h-8 px-2 text-white hover:bg-white/20 -ml-2 gap-1 rounded-xl"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span className="text-xs font-bold">학생 카드로 돌아가기</span>
+                <span className="text-xs font-bold">{t('c.teacher.homeroom.seating.StudentDetailModal.38')}</span>
               </Button>
             ) : (
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
                 <span className="text-sm font-black tracking-tight">
-                  {classLabel ? `${classLabel} 학생 정보 카드` : '학생 상세 카드'}
+                  {classLabel ? t('c.teacher.homeroom.seating.StudentDetailModal.39', { classLabel }) : t('c.teacher.homeroom.seating.StudentDetailModal.40')}
                 </span>
               </div>
             )}
@@ -392,11 +394,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 className="h-8 px-3 rounded-xl bg-white/10 hover:bg-white/25 border-white/30 text-white font-bold text-xs gap-1.5 shadow-xs transition-all"
               >
                 <Settings className="w-4 h-4 text-amber-300" />
-                <span>수업·학생 관리</span>
+                <span>{t('c.teacher.homeroom.seating.StudentDetailModal.41')}</span>
               </Button>
             ) : (
               <Badge className="bg-amber-400 text-slate-900 font-black text-xs px-2.5 py-0.5 rounded-full">
-                관리 모드
+                {t('c.teacher.homeroom.seating.StudentDetailModal.42')}
               </Badge>
             )}
           </div>
@@ -426,7 +428,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         {customAvatar.emoji || '🦁'}
                       </span>
                       <span className="text-[11px] font-black mt-1 px-2 py-0.5 rounded-full bg-white/80 text-slate-800 shadow-2xs">
-                        {customAvatar.name || '학급 아바타'}
+                        {customAvatar.name || t('c.teacher.homeroom.seating.StudentDetailModal.43')}
                       </span>
                     </div>
                   )
@@ -449,7 +451,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 {/* 학급 전용 아바타/사진 적용 중 배지 */}
                 {customAvatar && (
                   <span className="absolute -top-2 -right-2 px-2.5 py-0.5 rounded-full bg-violet-600 text-white font-black text-[10px] shadow-md border-2 border-white">
-                    {customAvatar.type === 'url' ? '등록 사진' : '학급 아바타'}
+                    {customAvatar.type === 'url' ? t('c.teacher.homeroom.seating.StudentDetailModal.44') : t('c.teacher.homeroom.seating.StudentDetailModal.43')}
                   </span>
                 )}
               </div>
@@ -458,7 +460,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               <div className="flex items-center gap-2.5 mb-1.5 flex-wrap justify-center">
                 {studentNum && (
                   <Badge variant="outline" className="text-sm font-mono font-bold text-slate-500 bg-white px-2.5 py-0.5">
-                    {studentNum}번
+                    {t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum })}
                   </Badge>
                 )}
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
@@ -471,7 +473,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       : 'bg-blue-100 text-[#0E6EB8] border border-blue-200'
                   }`}
                 >
-                  {isFemale ? '여학생' : '남학생'}
+                  {isFemale ? t('c.teacher.homeroom.seating.StudentDetailModal.46') : t('c.teacher.homeroom.seating.StudentDetailModal.47')}
                 </Badge>
               </div>
 
@@ -483,14 +485,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   >
                     {studentTeamInfo.isLeader && <span>👑</span>}
                     <span>{studentTeamInfo.teamName}</span>
-                    {studentTeamInfo.isLeader && <span>(팀장)</span>}
+                    {studentTeamInfo.isLeader && <span>{t('c.teacher.homeroom.seating.StudentDetailModal.48')}</span>}
                   </span>
                 </div>
               )}
 
               {/* 좌석 정보 (분단 / 모둠) */}
               <p className="text-xs font-bold text-slate-400 mb-5">
-                {targetSlot.groupId ? `${targetSlot.groupId}분단/모둠` : '지정 좌석'} · {targetSlot.row + 1}행 {targetSlot.col + 1}열
+                {targetSlot.groupId ? t('c.teacher.homeroom.seating.StudentDetailModal.50', { groupId: targetSlot.groupId }) : t('c.teacher.homeroom.seating.StudentDetailModal.51')} {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.49', { v: targetSlot.row + 1, v2: targetSlot.col + 1 })}
               </p>
 
               {/* ─── 칭찬 · 과제 제출 · 상담·관찰: 한 줄에 같은 크기로 세 블록 ─── */}
@@ -504,7 +506,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     </span>
                     <span className="flex items-center gap-0.5 font-mono font-black text-amber-600 shrink-0">
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                      {praisePoints}점
+                      {t('c.teacher.homeroom.seating.StudentDetailModal.52', { praisePoints })}
                     </span>
                   </div>
                   <div className="w-full bg-white/80 rounded-full h-2.5 p-0.5 border border-slate-200 overflow-hidden">
@@ -518,17 +520,17 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       size="sm"
                       onClick={() => handlePraiseChange(1, '성실한 태도')}
                       className="h-7 px-1 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-lg gap-0.5 shadow-xs"
-                      title="칭찬 바로 주기 +1점"
+                      title={t('c.teacher.homeroom.seating.StudentDetailModal.55')}
                     >
-                      <Plus className="w-3.5 h-3.5" /> 1점
+                      <Plus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.53')}
                     </Button>
                     <Button
                       size="sm"
                       onClick={() => handlePraiseChange(2, '훌륭한 참여')}
                       className="h-7 px-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg gap-0.5 shadow-xs"
-                      title="칭찬 바로 주기 +2점"
+                      title={t('c.teacher.homeroom.seating.StudentDetailModal.58')}
                     >
-                      <Plus className="w-3.5 h-3.5" /> 2점
+                      <Plus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.56')}
                     </Button>
                   </div>
                 </div>
@@ -544,13 +546,13 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-500">
                     <span className="flex items-center gap-1 min-w-0">
                       <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span className="truncate">과제 제출</span>
+                      <span className="truncate">{t('c.teacher.homeroom.seating.StudentDetailModal.59')}</span>
                     </span>
                     <span className="text-blue-600 font-bold shrink-0">{hwCompletionRate}%</span>
                   </div>
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-black text-slate-900">{completedHwCount}</span>
-                    <span className="text-xs text-slate-400">/ {homeworks.length}건 완료</span>
+                    <span className="text-xs text-slate-400">{t('c.teacher.homeroom.seating.StudentDetailModal.60', { length: homeworks.length })}</span>
                   </div>
                 </div>
 
@@ -565,12 +567,12 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-500">
                     <span className="flex items-center gap-1 min-w-0">
                       <MessageSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span className="truncate">상담·관찰</span>
+                      <span className="truncate">{t('c.teacher.homeroom.seating.StudentDetailModal.61')}</span>
                     </span>
-                    <span className="text-emerald-600 font-bold shrink-0">{behaviors.length}건</span>
+                    <span className="text-emerald-600 font-bold shrink-0">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: behaviors.length })}</span>
                   </div>
                   <div className="text-xs text-slate-600 line-clamp-2 font-medium">
-                    {behaviors.length > 0 ? behaviors[0].content : '작성된 기록 없음'}
+                    {behaviors.length > 0 ? behaviors[0].content : t('c.teacher.homeroom.seating.StudentDetailModal.63')}
                   </div>
                 </div>
               </div>
@@ -588,7 +590,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 className="flex-1 h-9 rounded-xl font-bold text-xs gap-1.5 border-slate-200 hover:bg-slate-100"
               >
                 <Smile className="w-4 h-4 text-violet-500" />
-                아바타 변경
+                {t('c.teacher.homeroom.seating.StudentDetailModal.64')}
               </Button>
               <Button
                 variant="outline"
@@ -600,7 +602,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 className="flex-1 h-9 rounded-xl font-bold text-xs gap-1.5 border-slate-200 hover:bg-slate-100"
               >
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                칭찬 관리
+                {t('c.teacher.homeroom.seating.StudentDetailModal.65')}
               </Button>
               <Button
                 size="sm"
@@ -608,7 +610,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 className="flex-1 h-9 rounded-xl font-bold text-xs gap-1.5 bg-slate-900 hover:bg-slate-800 text-white shadow-xs"
               >
                 <Settings className="w-4 h-4 text-amber-300" />
-                전체 관리
+                {t('c.teacher.homeroom.seating.StudentDetailModal.66')}
               </Button>
             </div>
           </div>
@@ -621,7 +623,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             <div className="flex items-center justify-between px-6 py-2.5 bg-white border-b border-slate-200 shrink-0">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs font-bold text-slate-400">
-                  {studentNum ? `${studentNum}번` : ''}
+                  {studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum }) : ''}
                 </span>
                 <span className="font-black text-slate-900 text-base">{studentName}</span>
                 <span
@@ -629,7 +631,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     isMale ? 'bg-blue-100 text-[#0E6EB8]' : 'bg-rose-100 text-[#C30D23]'
                   }`}
                 >
-                  {isMale ? '남' : '여'}
+                  {isMale ? t('p.parents.bus.apply.21') : t('p.parents.bus.apply.22')}
                 </span>
               </div>
 
@@ -645,7 +647,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   }`}
                 >
                   <Smile className="w-3.5 h-3.5 text-violet-500" />
-                  아바타
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.67')}
                 </button>
                 <button
                   type="button"
@@ -657,7 +659,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5 text-blue-500" />
-                  과제 ({completedHwCount}/{homeworks.length})
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.68', { completedHwCount, length: homeworks.length })}
                 </button>
                 <button
                   type="button"
@@ -669,7 +671,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   }`}
                 >
                   <Star className="w-3.5 h-3.5 text-amber-500" />
-                  칭찬 ({praisePoints}점)
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.69', { praisePoints })}
                 </button>
                 <button
                   type="button"
@@ -681,7 +683,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   }`}
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-emerald-500" />
-                  상담·관찰 ({behaviors.length})
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.70', { length: behaviors.length })}
                 </button>
               </div>
             </div>
@@ -699,10 +701,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="text-xs font-black text-violet-900 mb-0.5">
-                        학급 전용 학생 사진 및 캐릭터 아바타 등록
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.71')}
                       </h4>
                       <p className="text-[11px] text-violet-700 leading-relaxed break-keep">
-                        학교 마스터 통합 계정의 원본 사진은 그대로 안전하게 보존되며, 학급 관리와 자리배치도, 수업 도구에만 표시될 학생 사진 파일이나 캐릭터 아바타를 등록할 수 있습니다.
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.72')}
                       </p>
                     </div>
                   </div>
@@ -743,9 +745,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-slate-500">현재 적용 상태:</span>
+                          <span className="text-xs font-bold text-slate-500">{t('c.teacher.homeroom.seating.StudentDetailModal.73')}</span>
                           <span className="text-xs font-black text-slate-900">
-                            {customAvatar ? customAvatar.name : '기본 학교 사진'}
+                            {customAvatar ? customAvatar.name : t('c.teacher.homeroom.seating.StudentDetailModal.74')}
                           </span>
                           {customAvatar?.fileSize && (
                             <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono text-emerald-700 border-emerald-300 bg-emerald-50">
@@ -756,9 +758,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         <p className="text-[11px] text-slate-400 mt-0.5">
                           {customAvatar
                             ? customAvatar.type === 'url'
-                              ? '직접 등록한 최적화 사진이 학급 화면에 표시되고 있습니다.'
-                              : '학급 전용 캐릭터 아바타가 화면에 표시되고 있습니다.'
-                            : '마스터 계정에 등록된 사진이 표시되고 있습니다.'}
+                              ? t('c.teacher.homeroom.seating.StudentDetailModal.75')
+                              : t('c.teacher.homeroom.seating.StudentDetailModal.76')
+                            : t('c.teacher.homeroom.seating.StudentDetailModal.77')}
                         </p>
                       </div>
                     </div>
@@ -771,7 +773,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         className="h-8 px-3 rounded-xl text-xs font-bold text-rose-600 border-rose-200 hover:bg-rose-50 gap-1 shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        기본 사진으로 복원
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.78')}
                       </Button>
                     )}
                   </div>
@@ -792,13 +794,13 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h5 className="text-xs font-black text-slate-900">내 PC에서 사진 파일 등록</h5>
+                            <h5 className="text-xs font-black text-slate-900">{t('c.teacher.homeroom.seating.StudentDetailModal.79')}</h5>
                             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] px-1.5 py-0 font-bold">
-                              용량 자동 최적화 (1:1 크롭)
+                              {t('c.teacher.homeroom.seating.StudentDetailModal.80')}
                             </Badge>
                           </div>
                           <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                            스마트폰이나 카메라 고화질 사진(5MB~10MB)도 1:1 규격(20~30KB 내외)으로 자동 압축되어 빠르게 로딩됩니다.
+                            {t('c.teacher.homeroom.seating.StudentDetailModal.81')}
                           </p>
                         </div>
                       </div>
@@ -813,12 +815,12 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         {isUploading ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>최적화 중...</span>
+                            <span>{t('c.teacher.homeroom.seating.StudentDetailModal.82')}</span>
                           </>
                         ) : (
                           <>
                             <Camera className="w-3.5 h-3.5" />
-                            <span>사진 파일 선택</span>
+                            <span>{t('c.teacher.homeroom.seating.StudentDetailModal.83')}</span>
                           </>
                         )}
                       </Button>
@@ -828,8 +830,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   {/* ─── 2. 프리셋 캐릭터 아바타 그리드 (16종) ─── */}
                   <div>
                     <h5 className="text-xs font-black text-slate-700 mb-2.5 flex items-center gap-1">
-                      <span>또는 캐릭터 아바타 선택</span>
-                      <span className="text-slate-400 font-normal">({AVATAR_PRESETS.length}종)</span>
+                      <span>{t('c.teacher.homeroom.seating.StudentDetailModal.84')}</span>
+                      <span className="text-slate-400 font-normal">{t('c.teacher.homeroom.seating.StudentDetailModal.85', { length: AVATAR_PRESETS.length })}</span>
                     </h5>
                     <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
                       {AVATAR_PRESETS.map((preset) => {
@@ -869,24 +871,24 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   <div className="p-4 bg-blue-50/60 border border-blue-200 rounded-2xl flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-black text-blue-900 mb-0.5">
-                        과제 제출 현황 (총 {completedHwCount} / {homeworks.length}건 제출)
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.86', { completedHwCount, length: homeworks.length })}
                       </h4>
                       <p className="text-[11px] text-blue-700">
-                        클릭하여 해당 과제의 제출 완료/미제출 상태를 즉시 변경할 수 있습니다.
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.87')}
                       </p>
                     </div>
                     <div className="text-right">
                       <span className="text-2xl font-black text-blue-600 font-mono">
                         {hwCompletionRate}%
                       </span>
-                      <div className="text-[10px] font-bold text-slate-400">제출 달성률</div>
+                      <div className="text-[10px] font-bold text-slate-400">{t('c.teacher.homeroom.seating.StudentDetailModal.88')}</div>
                     </div>
                   </div>
 
                   {/* 과제 목록 */}
                   {homeworks.length === 0 ? (
                     <div className="text-center py-12 text-slate-400 text-xs">
-                      등록된 학급 과제가 없습니다.
+                      {t('c.teacher.homeroom.seating.StudentDetailModal.89')}
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -927,7 +929,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                                   <span>{hw.dateWithDay || hw.date}</span>
                                   {hw.isTeacherConfirmed && (
                                     <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 text-emerald-600 border-emerald-300">
-                                      선생님 확인완료
+                                      {t('c.teacher.homeroom.seating.StudentDetailModal.90')}
                                     </Badge>
                                   )}
                                 </div>
@@ -944,7 +946,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                                   : 'border-slate-300 text-slate-600 hover:bg-slate-100'
                               }`}
                             >
-                              {isChecked ? '제출 완료' : '미제출'}
+                              {isChecked ? t('p.parents.apply.51') : t('c.teacher.disease.StaffDiseaseHistory.20')}
                             </Button>
                           </div>
                         );
@@ -965,13 +967,13 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                       <span className="text-3xl">{praiseTier.icon}</span>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-base font-black text-slate-900">{praiseTier.name} 단계</span>
+                          <span className="text-base font-black text-slate-900">{t('c.teacher.homeroom.seating.StudentDetailModal.91', { name: praiseTier.name })}</span>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${praiseTier.badgeClass}`}>
-                            {praisePoints}점
+                            {t('c.teacher.homeroom.seating.StudentDetailModal.52', { praisePoints })}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          다음 단계까지 {Math.max(0, 10 - (praisePoints % 10))}점 남았습니다.
+                          {t('c.teacher.homeroom.seating.StudentDetailModal.92', { Math: Math.max(0, 10 - (praisePoints % 10)) })}
                         </p>
                       </div>
                     </div>
@@ -984,14 +986,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         disabled={praisePoints <= 0}
                         className="h-8 px-2.5 rounded-xl border-slate-300 text-slate-600 hover:bg-slate-100 font-bold text-xs gap-1"
                       >
-                        <Minus className="w-3.5 h-3.5" /> 1점
+                        <Minus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.53')}
                       </Button>
                       <Button
                         size="sm"
                         onClick={() => handlePraiseChange(1, '성실한 수업 태도')}
                         className="h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs gap-1 shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5" /> 1점
+                        <Plus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.53')}
                       </Button>
                     </div>
                   </div>
@@ -1000,7 +1002,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   <div>
                     <h5 className="text-xs font-black text-slate-700 mb-2 flex items-center gap-1">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                      칭찬 사유 선택 시 1점 즉시 부여:
+                      {t('c.teacher.homeroom.seating.StudentDetailModal.95')}
                     </h5>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {PRAISE_QUICK_REASONS.map((reason) => (
@@ -1023,21 +1025,21 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
                   {/* 추가 가산 (+2점, +5점) */}
                   <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500">특별 칭찬 보너스:</span>
+                    <span className="text-xs font-bold text-slate-500">{t('c.teacher.homeroom.seating.StudentDetailModal.96')}</span>
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
                         onClick={() => handlePraiseChange(2, '모범 행동 특별 칭찬')}
                         className="h-8 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl gap-1 shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5" /> 2점 특별 칭찬
+                        <Plus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.97')}
                       </Button>
                       <Button
                         size="sm"
                         onClick={() => handlePraiseChange(5, '대단한 성취·선행')}
                         className="h-8 px-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl gap-1 shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5" /> 5점 대박 칭찬
+                        <Plus className="w-3.5 h-3.5" /> {' '}{t('c.teacher.homeroom.seating.StudentDetailModal.99')}
                       </Button>
                     </div>
                   </div>
@@ -1054,7 +1056,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                         <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-                        새로운 상담·관찰 일지 작성
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.101')}
                       </h4>
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -1068,7 +1070,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                     </div>
 
                     <Textarea
-                      placeholder="수업 태도, 교우 관계, 행동 특성 또는 학부모 상담 통화 내용을 기록하세요."
+                      placeholder={t('c.teacher.homeroom.seating.StudentDetailModal.102')}
                       value={newConsultContent}
                       onChange={(e) => setNewConsultContent(e.target.value)}
                       rows={3}
@@ -1083,7 +1085,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                         className="h-8 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 shadow-xs"
                       >
                         <Send className="w-3.5 h-3.5" />
-                        {isSubmittingConsult ? '저장 중...' : '기록 저장'}
+                        {isSubmittingConsult ? t('c.teacher.inspection.InspectionForm.26') : t('c.teacher.homeroom.seating.StudentDetailModal.103')}
                       </Button>
                     </div>
                   </div>
@@ -1091,12 +1093,12 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   {/* 이전 상담/관찰 기록 타임라인 리스트 */}
                   <div>
                     <h5 className="text-xs font-black text-slate-700 mb-2">
-                      누적 상담·관찰 기록 ({behaviors.length}건)
+                      {t('c.teacher.homeroom.seating.StudentDetailModal.104', { length: behaviors.length })}
                     </h5>
 
                     {behaviors.length === 0 ? (
                       <div className="text-center py-8 text-slate-400 text-xs bg-white rounded-2xl border border-slate-100">
-                        작성된 상담 및 관찰 기록이 없습니다.
+                        {t('c.teacher.homeroom.seating.StudentDetailModal.105')}
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -1126,7 +1128,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                               size="sm"
                               onClick={() => handleDeleteConsultation(item.id)}
                               className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
-                              title="기록 삭제"
+                              title={t('c.teacher.homeroom.seating.StudentDetailModal.106')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>

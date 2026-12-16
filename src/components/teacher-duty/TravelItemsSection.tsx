@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PlusCircle, Trash2, Users, CalendarDays } from 'lucide-react';
 import type { UseFormRegister, UseFormWatch, UseFormSetValue, UseFormGetValues, FieldArrayWithId, FieldErrors } from 'react-hook-form';
 import type { DutyFormValues } from '@/app/(app)/teacher/duty/page';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function TravelItemsSection({
   profile,
@@ -32,15 +33,16 @@ export function TravelItemsSection({
   users: any[];
   removeTravel: (index: number) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-muted/20 p-4 rounded-xl border border-muted-foreground/10">
         <div>
           <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-            💼 복수 출장 및 동행자 신청 목록
+            {t('c.teacher_duty.TravelItemsSection.1')}
           </h3>
           <p className="text-xs text-muted-foreground mt-1">
-            여러 날짜의 출장을 각각 한 행씩 입력하여 하나의 기안문으로 묶어 상신할 수 있습니다.
+            {t('c.teacher_duty.TravelItemsSection.2')}
           </p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
@@ -51,7 +53,7 @@ export function TravelItemsSection({
             onClick={() => openRepeatModal()}
             className="text-primary border-primary/20 hover:bg-primary/10 w-full sm:w-auto text-xs"
           >
-            <CalendarDays className="mr-1.5 h-4 w-4" /> 요일 반복 / 동행자 일괄 생성
+            <CalendarDays className="mr-1.5 h-4 w-4" /> {' '}{t('c.teacher_duty.TravelItemsSection.3')}
           </Button>
           <Button
             type="button"
@@ -68,25 +70,25 @@ export function TravelItemsSection({
             })}
             className="text-primary border-primary/20 hover:bg-primary/10 w-full sm:w-auto text-xs"
           >
-            <PlusCircle className="mr-1.5 h-4 w-4" /> 일정 추가
+            <PlusCircle className="mr-1.5 h-4 w-4" /> {' '}{t('c.teacher_duty.StudyAbroadPlanSection.20')}
           </Button>
         </div>
       </div>
 
       {errors.travelItems && (
-        <p className="text-sm font-semibold text-destructive">{(errors.travelItems as any).message || '출장 일정을 올바르게 입력해주세요.'}</p>
+        <p className="text-sm font-semibold text-destructive">{(errors.travelItems as any).message || t('c.teacher_duty.TravelItemsSection.4')}</p>
       )}
 
       <div className="border rounded-xl overflow-x-auto bg-white shadow-sm">
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr className="bg-muted/50 border-b text-muted-foreground font-semibold text-xs text-left">
-              <th className="p-3 min-w-[130px]">날짜*</th>
-              <th className="p-3 min-w-[90px]">구분*</th>
-              <th className="p-3 min-w-[150px]">목적지*</th>
-              <th className="p-3 min-w-[180px]">동행자*</th>
-              <th className="p-3 min-w-[180px]">옵션</th>
-              <th className="p-3 min-w-[200px]">사유*</th>
+              <th className="p-3 min-w-[130px]">{t('c.teacher_duty.TravelItemsSection.5')}</th>
+              <th className="p-3 min-w-[90px]">{t('c.teacher_duty.TravelItemsSection.6')}</th>
+              <th className="p-3 min-w-[150px]">{t('c.teacher_duty.TravelItemsSection.7')}</th>
+              <th className="p-3 min-w-[180px]">{t('c.teacher_duty.TravelItemsSection.8')}</th>
+              <th className="p-3 min-w-[180px]">{t('c.teacher_duty.TravelItemsSection.9')}</th>
+              <th className="p-3 min-w-[200px]">{t('c.teacher_duty.TravelItemsSection.10')}</th>
               <th className="p-3 text-center w-12"></th>
             </tr>
           </thead>
@@ -106,19 +108,19 @@ export function TravelItemsSection({
                     onValueChange={(val) => setValue(`travelItems.${index}.subType` as const, val)}
                   >
                     <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="선택" />
+                      <SelectValue placeholder={t('c.document_form.159')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="관내">관내</SelectItem>
-                      <SelectItem value="관외">관외</SelectItem>
-                      <SelectItem value="국외">국외</SelectItem>
+                      <SelectItem value="관내">{t('c.teacher_duty.RepeatTravelDialog.4')}</SelectItem>
+                      <SelectItem value="관외">{t('p.teacher.duty.79')}</SelectItem>
+                      <SelectItem value="국외">{t('p.teacher.duty.80')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </td>
                 <td className="p-2">
                   <Input
                     {...register(`travelItems.${index}.destination` as const)}
-                    placeholder="목적지 입력"
+                    placeholder={t('c.teacher_duty.RepeatTravelDialog.5')}
                     className="h-9 text-xs"
                   />
                 </td>
@@ -162,10 +164,10 @@ export function TravelItemsSection({
                       }}
                     >
                       <SelectTrigger className="h-8 text-[11px] text-muted-foreground bg-muted/30">
-                        <span className="flex items-center gap-1"><Users size={12} /> 인원 추가</span>
+                        <span className="flex items-center gap-1"><Users size={12} /> {' '}{t('c.teacher_duty.TravelItemsSection.11')}</span>
                       </SelectTrigger>
                       <SelectContent className="max-h-[200px]">
-                        <SelectItem value="ADD_SELF">본인 추가</SelectItem>
+                        <SelectItem value="ADD_SELF">{t('c.teacher_duty.TravelItemsSection.12')}</SelectItem>
                         {users.map(u => (
                           <SelectItem key={`add-${index}-${u.email}`} value={`ADD_USER_${u.email}`}>{u.name} ({u.role})</SelectItem>
                         ))}
@@ -182,7 +184,7 @@ export function TravelItemsSection({
                         onChange={(e) => setValue(`travelItems.${index}.noExpensesPaid` as const, e.target.checked)}
                         className="w-3.5 h-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                       />
-                      여비 부지급
+                      {t('c.teacher_duty.RepeatTravelDialog.6')}
                     </label>
                     <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
                       <input
@@ -191,14 +193,14 @@ export function TravelItemsSection({
                         onChange={(e) => setValue(`travelItems.${index}.useCompanyVehicle` as const, e.target.checked)}
                         className="w-3.5 h-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                       />
-                      관용차량 이용
+                      {t('c.teacher_duty.RepeatTravelDialog.7')}
                     </label>
                   </div>
                 </td>
                 <td className="p-2">
                   <Input
                     {...register(`travelItems.${index}.reason` as const)}
-                    placeholder="출장 사유 입력"
+                    placeholder={t('c.teacher_duty.TravelItemsSection.13')}
                     className="h-9 text-xs"
                   />
                 </td>

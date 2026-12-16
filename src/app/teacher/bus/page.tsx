@@ -983,11 +983,11 @@ export default function TeacherPage() {
     let newRecords = [...groupLeaderRecords];
     if (isCurrentlyLeader) {
         newRecords = newRecords.filter(r => r.studentId !== selectedStudent.id);
-        toast({ title: t('teacher_page.demote_leader'), description: `${getStudentName(selectedStudent, i18n.language)} 학생이 조장에서 해제되었습니다.` });
+        toast({ title: t('teacher_page.demote_leader'), description: t('p.teacher.bus.5', { v: getStudentName(selectedStudent, i18n.language) }) });
     } else {
-        if (activeLeaders.length >= 3) { toast({ title: t('error'), description: "동시에 활동 가능한 조장은 최대 3명입니다.", variant: 'destructive' }); return; }
+        if (activeLeaders.length >= 3) { toast({ title: t('error'), description: t('p.teacher.bus.6'), variant: 'destructive' }); return; }
         newRecords.push({ studentId: selectedStudent.id, name: `${selectedStudent.grade.toUpperCase()}${selectedStudent.class} ${getStudentName(selectedStudent, i18n.language)}`, startDate: format(new Date(), 'yyyy-MM-dd'), endDate: null, days: 1 });
-        toast({ title: t('teacher_page.promote_leader'), description: `${getStudentName(selectedStudent, i18n.language)} 학생이 조장으로 임명되었습니다.` });
+        toast({ title: t('teacher_page.promote_leader'), description: t('p.teacher.bus.7', { v: getStudentName(selectedStudent, i18n.language) }) });
     }
     setGroupLeaderRecords(newRecords);
     if (targetRoute) {
@@ -1053,7 +1053,7 @@ export default function TeacherPage() {
           updateAttendance(or.id, selectedDate, updates)
       ));
       
-      toast({ title: isAlreadyNotBoarding ? "상태 복구 완료" : t('teacher_page.not_boarding_updated') });
+      toast({ title: isAlreadyNotBoarding ? t('p.teacher.bus.8') : t('teacher_page.not_boarding_updated') });
     } catch (error) {
       toast({ title: t('error'), variant: "destructive" });
     }
@@ -1097,8 +1097,8 @@ export default function TeacherPage() {
       }
 
       toast({
-        title: "요일 제외 완료",
-        description: `${getStudentName(selectedStudent, i18n.language)} 학생이 ${t(`day.${selectedDay.toLowerCase()}`)} ${t(`route_type.${selectedRouteType.toLowerCase()}`)} 명단에서 제외되었습니다.`
+        title: t('p.teacher.bus.9'),
+        description: t('p.teacher.bus.10', { v: getStudentName(selectedStudent, i18n.language), v2: t(`day.${selectedDay.toLowerCase()}`), v3: t(`route_type.${selectedRouteType.toLowerCase()}`) })
       });
       setSelectedStudent(null);
       setLastClickedStudentId(null);
@@ -1106,7 +1106,7 @@ export default function TeacherPage() {
       console.error("Error excluding student from route:", error);
       toast({
         title: t('error'),
-        description: "요일 제외 처리 중 오류가 발생했습니다.",
+        description: t('p.teacher.bus.11'),
         variant: "destructive"
       });
     }
@@ -1129,8 +1129,8 @@ export default function TeacherPage() {
                 completedDestinations: isCompleted ? arrayRemove(destinationId) : arrayUnion(destinationId)
             });
             toast({
-                title: !isCompleted ? "도착 확인 완료" : "도착 확인 취소",
-                description: "목적지 도착 정보가 업데이트되었습니다."
+                title: !isCompleted ? t('p.teacher.bus.12') : t('p.teacher.bus.13'),
+                description: t('p.teacher.bus.14')
             });
         } catch (error) {
             toast({ title: t("error"), variant: "destructive" });
@@ -1162,7 +1162,7 @@ export default function TeacherPage() {
     if (!currentRoute) return;
     if (swapSourceSeat === null) {
       setSwapSourceSeat(seatNumber);
-      toast({ title: t('teacher_page.seat_selected'), description: "다른 좌석을 우클릭하면 교체되고, 같은 좌석을 다시 우클릭하면 선택이 취소됩니다." });
+      toast({ title: t('teacher_page.seat_selected'), description: t('p.teacher.bus.15') });
     } else {
       if (swapSourceSeat === seatNumber) {
         setSwapSourceSeat(null);
@@ -1195,13 +1195,13 @@ export default function TeacherPage() {
 
   const handlePrintSeatMap = () => {
     if (!selectedBus || !currentRoute) {
-      toast({ title: t('error'), description: '인쇄할 버스 노선 정보가 없습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.teacher.bus.16'), variant: 'destructive' });
       return;
     }
 
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      toast({ title: t('error'), description: '팝업 차단이 활성화되어 있어 인쇄 창을 열 수 없습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.teacher.bus.17'), variant: 'destructive' });
       return;
     }
 
@@ -1706,7 +1706,7 @@ updates.disembarked = arrayUnion(student.id);
         const correctBus = buses.find(b => b.id === correctRoute.busId);
         setQrAlertErrorReason('wrong_bus');
         setQrAlertStudent(student);
-        setQrAlertCorrectBusName(correctBus ? correctBus.name : '알 수 없음');
+        setQrAlertCorrectBusName(correctBus ? correctBus.name : t('lost_and_found.status.unknown'));
       } else {
         setQrAlertErrorReason('no_route');
         setQrAlertStudent(student);
@@ -1783,7 +1783,7 @@ updates.disembarked = arrayUnion(student.id);
                                             🚌 {studentBusName}
                                         </Badge>
                                     ) : (
-                                        <span className="text-[10px] text-slate-400">미배정</span>
+                                        <span className="text-[10px] text-slate-400">{t('unassigned')}</span>
                                     )}
                                 </div>
                             </div>
@@ -1988,7 +1988,7 @@ updates.disembarked = arrayUnion(student.id);
         <DialogTrigger asChild>
           <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 shrink-0 text-xs flex items-center justify-center" title={t('teacher_page.after_school_list')}>
             <GraduationCap className="h-4 w-4 shrink-0 text-slate-700" />
-            <span className="hidden xl:inline ml-1">{t('teacher_page.after_school_list')}{!isAfterSchoolActive ? (lang === 'ko' ? ' (종료)' : ' (Closed)') : ''}</span>
+            <span className="hidden xl:inline ml-1">{t('teacher_page.after_school_list')}{!isAfterSchoolActive ? (lang === 'ko' ? t('p.teacher.bus.26') : ' (Closed)') : ''}</span>
           </Button>
         </DialogTrigger>
         <AfterSchoolInquiryDialog
@@ -2037,9 +2037,9 @@ updates.disembarked = arrayUnion(student.id);
         />
       </Dialog>
 
-      <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 text-rose-500 border-rose-200 hover:bg-rose-50 shrink-0 text-xs flex items-center justify-center" onClick={handleLogout} title={lang === 'ko' ? '로그아웃' : 'Log Out'}>
+      <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 text-rose-500 border-rose-200 hover:bg-rose-50 shrink-0 text-xs flex items-center justify-center" onClick={handleLogout} title={lang === 'ko' ? t('logout.button') : 'Log Out'}>
         <LogOut className="h-4 w-4 shrink-0" />
-        <span className="hidden xl:inline ml-1">{lang === 'ko' ? '로그아웃' : 'Log Out'}</span>
+        <span className="hidden xl:inline ml-1">{lang === 'ko' ? t('logout.button') : 'Log Out'}</span>
       </Button>
     </div>
   );
@@ -2079,7 +2079,7 @@ updates.disembarked = arrayUnion(student.id);
                             <div className="bg-slate-50 border-y p-3 animate-in fade-in slide-in-from-top-2 duration-300">
                                 <div className="flex items-center gap-2 mb-2">
                                     <MapPin className="w-3.5 h-3.5 text-primary" />
-                                    <h3 className="text-xs font-bold text-slate-700">목적지 도착 확인</h3>
+                                    <h3 className="text-xs font-bold text-slate-700">{t('p.teacher.bus.29')}</h3>
                                 </div>
                                 <div className="flex flex-wrap gap-1.5 font-sans">
                                     {currentRoute.stops.map((stopId) => {
@@ -2101,7 +2101,7 @@ updates.disembarked = arrayUnion(student.id);
                                             >
                                                 {isCompleted && <CheckCircle2 className="w-3 h-3 mr-1" />}
                                                 {dest.name}
-                                                {!isCompleted && <span className="ml-1 opacity-70">도착</span>}
+                                                {!isCompleted && <span className="ml-1 opacity-70">{t('p.teacher.bus.30')}</span>}
                                             </Button>
                                         );
                                     })}
@@ -2305,13 +2305,13 @@ updates.disembarked = arrayUnion(student.id);
                                             {selectedStudent.isGroupLeader && (
                                                 <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-300 text-xs px-1.5 py-0.5 font-bold flex items-center gap-1">
                                                     <Crown className="w-3 h-3 text-amber-600" />
-                                                    {t('group_leader') || '조장'}
+                                                    {t('group_leader')}
                                                 </Badge>
                                             )}
                                         </DialogTitle>
                                         <DialogDescription className="text-xs text-muted-foreground mt-1">
                                             {selectedStudent.grade.toUpperCase()} {t('student.grade', '학년')} {selectedStudent.class} {t('student.class', '반')}
-                                            {studentNumber ? ` · ${studentNumber}번` : ''}
+                                            {studentNumber ? t('p.teacher.bus.31', { studentNumber }) : ''}
                                         </DialogDescription>
                                     </div>
                                     <div className="shrink-0">
@@ -2321,7 +2321,7 @@ updates.disembarked = arrayUnion(student.id);
                                             </Badge>
                                         ) : (
                                             <Badge variant="outline" className="text-xs text-slate-400 border-slate-200">
-                                                미배정
+                                                {t('unassigned')}
                                             </Badge>
                                         )}
                                     </div>
@@ -2331,7 +2331,7 @@ updates.disembarked = arrayUnion(student.id);
                             {/* 세부 정보 그리드 */}
                             <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50/70 p-3 rounded-lg border border-slate-200/80">
                                 <div>
-                                    <span className="text-muted-foreground block text-[11px] mb-0.5">연락처</span>
+                                    <span className="text-muted-foreground block text-[11px] mb-0.5">{t('p.parents.volunteer.61')}</span>
                                     {selectedStudent.contact ? (
                                         <a 
                                             href={`tel:${selectedStudent.contact}`}
@@ -2341,13 +2341,13 @@ updates.disembarked = arrayUnion(student.id);
                                             <span>{selectedStudent.contact}</span>
                                         </a>
                                     ) : (
-                                        <span className="text-slate-400 font-medium">연락처 없음</span>
+                                        <span className="text-slate-400 font-medium">{t('p.teacher.bus.32')}</span>
                                     )}
                                 </div>
 
                                 <div>
                                     <span className="text-muted-foreground block text-[11px] mb-0.5">
-                                        {selectedRouteType === 'Morning' ? '등교 목적지' : selectedRouteType === 'Afternoon' ? '하교 목적지' : '방과후 목적지'}
+                                        {selectedRouteType === 'Morning' ? t('p.teacher.bus.33') : selectedRouteType === 'Afternoon' ? t('p.teacher.bus.34') : t('p.teacher.bus.35')}
                                     </span>
                                     <div className="flex items-center gap-1 font-semibold text-slate-800 truncate" title={destName}>
                                         <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
@@ -2356,14 +2356,14 @@ updates.disembarked = arrayUnion(student.id);
                                 </div>
 
                                 <div className="col-span-2">
-                                    <span className="text-muted-foreground block text-[11px] mb-0.5">오늘 배정 버스</span>
+                                    <span className="text-muted-foreground block text-[11px] mb-0.5">{t('p.teacher.bus.36')}</span>
                                     <div className="flex items-center gap-2">
                                         {hasValidBusNo ? (
                                             <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 text-xs">
                                                 {studentBusNo}
                                             </span>
                                         ) : (
-                                            <span className="text-slate-400 text-xs">탑승 버스가 배정되지 않았습니다.</span>
+                                            <span className="text-slate-400 text-xs">{t('p.teacher.bus.37')}</span>
                                         )}
                                         <span className="text-[11px] text-muted-foreground">
                                             ({t(`day_short.${selectedDay.toLowerCase()}`)} {t(`route_type.${selectedRouteType.toLowerCase()}`)})
@@ -2387,7 +2387,7 @@ updates.disembarked = arrayUnion(student.id);
 
                                     return (
                                         <div className="col-span-2 pt-2 border-t border-slate-200">
-                                            <span className="text-muted-foreground block text-[11px] mb-0.5">오늘 방과후 강좌</span>
+                                            <span className="text-muted-foreground block text-[11px] mb-0.5">{t('p.teacher.bus.38')}</span>
                                             {courseTitle ? (
                                                 <div className="flex items-center gap-1.5 font-semibold text-slate-800">
                                                     <GraduationCap className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -2397,7 +2397,7 @@ updates.disembarked = arrayUnion(student.id);
                                                     )}
                                                 </div>
                                             ) : (
-                                                <span className="text-slate-400">수강 강좌 정보 없음</span>
+                                                <span className="text-slate-400">{t('p.teacher.bus.39')}</span>
                                             )}
                                         </div>
                                     );
@@ -2414,10 +2414,10 @@ updates.disembarked = arrayUnion(student.id);
                                         "w-full h-9 px-1 text-xs font-bold truncate",
                                         !isNotBoarding && "text-destructive border-destructive hover:bg-destructive/10"
                                     )}
-                                    title={isNotBoarding ? "오늘 탑승 복구" : "오늘 안 탐 처리"}
+                                    title={isNotBoarding ? t('p.teacher.bus.40') : t('teacher_page.mark_not_riding_today')}
                                 >
                                     <AlertCircle className="mr-1 h-3.5 w-3.5 shrink-0" /> 
-                                    <span className="truncate">{isNotBoarding ? "탑승 복구" : "오늘 안 탐"}</span>
+                                    <span className="truncate">{isNotBoarding ? t('p.teacher.bus.41') : t('teacher_page.status_notRiding')}</span>
                                 </Button>
 
                                 <Button 
@@ -2425,10 +2425,10 @@ updates.disembarked = arrayUnion(student.id);
                                     size="sm" 
                                     onClick={handleExcludeStudentFromDayRoute} 
                                     className="w-full h-9 px-1 text-xs font-bold text-amber-700 border-amber-300 hover:bg-amber-50 hover:text-amber-800 truncate"
-                                    title={`${t(`day.${selectedDay.toLowerCase()}`)} ${t(`route_type.${selectedRouteType.toLowerCase()}`)} 명단에서 제외`}
+                                    title={t('p.teacher.bus.42', { v: t(`day.${selectedDay.toLowerCase()}`), v2: t(`route_type.${selectedRouteType.toLowerCase()}`) })}
                                 >
                                     <CalendarX className="mr-1 h-3.5 w-3.5 shrink-0 text-amber-600" /> 
-                                    <span className="truncate">요일 제외</span>
+                                    <span className="truncate">{t('p.teacher.bus.43')}</span>
                                 </Button>
 
                                 <Button 
@@ -2437,17 +2437,17 @@ updates.disembarked = arrayUnion(student.id);
                                     onClick={toggleGroupLeader} 
                                     disabled={selectedRouteType === 'AfterSchool'}
                                     className="w-full h-9 px-1 text-xs font-bold truncate"
-                                    title={selectedRouteType === 'AfterSchool' ? "방과후 노선에서는 조장을 임명할 수 없습니다." : (selectedStudent.isGroupLeader ? "조장 해제" : "조장 임명")}
+                                    title={selectedRouteType === 'AfterSchool' ? t('p.teacher.bus.44') : (selectedStudent.isGroupLeader ? t('teacher_page.demote_leader') : t('teacher_page.promote_leader'))}
                                 >
                                     {selectedStudent.isGroupLeader ? (
                                         <>
                                             <UserX className="mr-1 h-3.5 w-3.5 shrink-0" /> 
-                                            <span className="truncate">조장 해제</span>
+                                            <span className="truncate">{t('teacher_page.demote_leader')}</span>
                                         </>
                                     ) : (
                                         <>
                                             <Crown className="mr-1 h-3.5 w-3.5 shrink-0" /> 
-                                            <span className="truncate">조장 임명</span>
+                                            <span className="truncate">{t('teacher_page.promote_leader')}</span>
                                         </>
                                     )}
                                 </Button>
@@ -2495,7 +2495,7 @@ updates.disembarked = arrayUnion(student.id);
               
               <div className="flex justify-end gap-2 mt-4">
                   <Button variant="outline" onClick={() => setIsQrScannerOpen(false)}>
-                      {lang === 'ko' ? '닫기' : 'Close'}
+                      {lang === 'ko' ? t('close') : 'Close'}
                   </Button>
               </div>
           </DialogContent>
@@ -2557,7 +2557,7 @@ updates.disembarked = arrayUnion(student.id);
                       setQrAlertStudent(null);
                       setQrAlertCorrectBusName(null);
                   }}>
-                      {lang === 'ko' ? '확인' : 'Confirm'}
+                      {lang === 'ko' ? t('confirm') : 'Confirm'}
                   </Button>
               </div>
           </DialogContent>

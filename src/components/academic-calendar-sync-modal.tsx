@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar, Globe, Sun, Clock, Bell, BellOff, Sparkles, AlertCircle, Download } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 // 대시보드 및 내부 서비스 경로 확인 (로그인 화면, 루트 리다이렉트, 약관 페이지 제외)
 function isDashboardRoute(pathname: string | null): boolean {
@@ -81,7 +83,7 @@ function buildEventVEvent(ev: AcademicEvent): string[] {
     `SUMMARY:[${category}] ${ev.title}`,
     `DTSTART;VALUE=DATE:${start}`,
     `DTEND;VALUE=DATE:${end}`,
-    `DESCRIPTION:구분: ${category} (수업일 ${ev.isSchoolDay ? '포함' : '제외'})`,
+    `DESCRIPTION:구분: ${category} (수업일 ${ev.isSchoolDay ? '포함' : i18n.t('c.document_form.160')})`,
     'STATUS:CONFIRMED',
     'END:VEVENT',
   ];
@@ -123,6 +125,7 @@ function buildDutyVEvent(slot: TeacherDutySlotDetail, teacherName: string): stri
 }
 
 export function AcademicCalendarSyncModal() {
+  const { t } = useTranslation();
   const { user, profile, loading } = useAuth();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -347,20 +350,20 @@ export function AcademicCalendarSyncModal() {
         <DialogHeader className="pb-1">
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] px-2 py-0.5 flex items-center gap-1 shadow-xs animate-pulse">
-              <Sparkles className="w-3 h-3 text-white" /> 학사일정 알림
+              <Sparkles className="w-3 h-3 text-white" /> {' '}{t('c.academic_calendar_sync_modal.17')}
             </Badge>
             {academicCal.lastPublishedAt && (
               <span className="text-[11px] text-muted-foreground">
-                업데이트: {academicCal.lastPublishedAt.split('T')[0]}
+                {t('c.academic_calendar_sync_modal.18', { v: academicCal.lastPublishedAt.split('T')[0] })}
               </span>
             )}
           </div>
           <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-            <span>추가/변경된 학사 일정이 있습니다</span>
+            <span>{t('c.academic_calendar_sync_modal.19')}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-600 leading-relaxed">
-            {academicCal.year || 2026}학년도 최신 학사 일정(휴업일, 행사){!isParent ? '과 선생님 맞춤 등교지도 근무일정이' : '이'} 업데이트되었습니다. 원하는 항목만 선택하여 내 캘린더에 동기화하세요.
+            {t('c.academic_calendar_sync_modal.20', { v: academicCal.year || 2026 })}{!isParent ? t('c.academic_calendar_sync_modal.22') : t('c.academic_calendar_sync_modal.23')} {' '}{t('c.academic_calendar_sync_modal.21')}
           </DialogDescription>
         </DialogHeader>
 
@@ -380,19 +383,19 @@ export function AcademicCalendarSyncModal() {
                   />
                   <Label htmlFor="gateDutyCheck" className="font-bold text-amber-950 text-xs cursor-pointer flex items-center gap-1.5">
                     <Sun className="w-3.5 h-3.5 text-amber-600" />
-                    나의 등교지도 근무일정 포함
+                    {t('c.academic_calendar_sync_modal.24')}
                   </Label>
-                  <Badge className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-1.5 py-0 font-bold">선생님 맞춤</Badge>
+                  <Badge className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-1.5 py-0 font-bold">{t('c.academic_calendar_sync_modal.25')}</Badge>
                 </div>
 
                 {includeGateDuty && allTeacherNames.length > 0 && (
                   <Select value={selectedTeacherName} onValueChange={setSelectedTeacherName}>
                     <SelectTrigger className="h-7 w-auto min-w-[110px] text-xs font-bold bg-white border-amber-300 text-amber-950">
-                      <SelectValue placeholder="교사 선택" />
+                      <SelectValue placeholder={t('c.academic_calendar_sync_modal.26')} />
                     </SelectTrigger>
                     <SelectContent className="max-h-56">
                       {allTeacherNames.map(name => (
-                        <SelectItem key={name} value={name} className="text-xs">{name} 선생님</SelectItem>
+                        <SelectItem key={name} value={name} className="text-xs">{t('c.academic_calendar_sync_modal.27', { name })}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -405,7 +408,7 @@ export function AcademicCalendarSyncModal() {
                   <div className="flex items-center justify-between text-[11px] text-amber-900 font-semibold">
                     <span>
                       <Bell className="w-3 h-3 text-amber-600 inline mr-1" />
-                      07:40~08:20 (07:35까지 현장도착) · {futureDutySlots.length}회 남음 · 1일 전/1시간 전/10분 전 3중 알림
+                      {t('c.academic_calendar_sync_modal.28', { length: futureDutySlots.length })}
                     </span>
                     {futureDutySlots.length > 0 && (
                       <button
@@ -419,7 +422,7 @@ export function AcademicCalendarSyncModal() {
                           }
                         }}
                       >
-                        {selectedDutyCount === futureDutySlots.length ? '전체 해제' : '전체 선택'}
+                        {selectedDutyCount === futureDutySlots.length ? t('deselect_all') : t('select_all')}
                       </button>
                     )}
                   </div>
@@ -458,17 +461,17 @@ export function AcademicCalendarSyncModal() {
                             )}
                             <Clock className="w-3 h-3 shrink-0" />
                             <span className={isPast ? 'line-through' : ''}>{slot.dateStr} ({slot.dayOfWeekName})</span>
-                            {slot.roundNumber && <span className="font-normal">[{slot.roundNumber}회차]</span>}
+                            {slot.roundNumber && <span className="font-normal">{t('c.academic_calendar_sync_modal.31', { roundNumber: slot.roundNumber })}</span>}
                             {!isPast && (
                               <a
                                 href={googleUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="ml-0.5 text-[9px] font-bold bg-amber-200 hover:bg-amber-300 text-amber-900 px-1.5 py-0.5 rounded transition-colors whitespace-nowrap"
-                                title="이 근무일 구글 캘린더에 바로 등록"
+                                title={t('c.academic_calendar_sync_modal.32')}
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                +캘린더
+                                {t('p.inbox.49')}
                               </a>
                             )}
                           </div>
@@ -477,7 +480,7 @@ export function AcademicCalendarSyncModal() {
                     </div>
                   ) : (
                     <div className="p-2 bg-white/80 rounded-lg border border-amber-100 text-center text-slate-500 text-[11px]">
-                      {selectedTeacherName} 선생님으로 배정된 등교지도 일정이 없습니다.
+                      {t('c.academic_calendar_sync_modal.33', { selectedTeacherName })}
                     </div>
                   )}
                 </div>
@@ -487,10 +490,10 @@ export function AcademicCalendarSyncModal() {
 
           {/* ── 학기 기간 안내 요약 ── */}
           <div className="p-3 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-1.5">
-            <span className="font-bold text-indigo-950 text-xs block">{academicCal.year || 2026}학년도 학기 및 방학 운영 일정</span>
+            <span className="font-bold text-indigo-950 text-xs block">{t('c.academic_calendar_sync_modal.34', { v: academicCal.year || 2026 })}</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
               {(['sem1', 'vacationSummer', 'sem2', 'vacationWinter'] as const).map((key) => {
-                const labels: Record<string, string> = { sem1: '1학기', vacationSummer: '여름방학', sem2: '2학기', vacationWinter: '겨울방학' };
+                const labels: Record<string, string> = { sem1: t('c.academic_calendar_sync_modal.13'), vacationSummer: t('c.document_form.129'), sem2: t('c.document_form.130'), vacationWinter: t('c.document_form.131') };
                 const sem = (academicCal.semesters as any)?.[key];
                 return (
                   <div key={key} className="bg-white p-2 rounded-lg border border-indigo-100 flex flex-col justify-center">
@@ -508,11 +511,11 @@ export function AcademicCalendarSyncModal() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-800 text-xs">
-                공식 학사 행사 및 휴업일 ({visibleEvents.length}건)
+                {t('c.academic_calendar_sync_modal.35', { length: visibleEvents.length })}
               </span>
               <div className="flex items-center gap-2">
                 {isParent && (
-                  <span className="text-[10px] text-slate-400">(학부모 공개 전용 일정만 표시)</span>
+                  <span className="text-[10px] text-slate-400">{t('c.academic_calendar_sync_modal.36')}</span>
                 )}
                 <button
                   type="button"
@@ -525,7 +528,7 @@ export function AcademicCalendarSyncModal() {
                     }
                   }}
                 >
-                  {selectedEventCount === visibleEvents.length ? '전체 해제' : '전체 선택'}
+                  {selectedEventCount === visibleEvents.length ? t('deselect_all') : t('select_all')}
                 </button>
               </div>
             </div>
@@ -555,7 +558,7 @@ export function AcademicCalendarSyncModal() {
                                 : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                           }`}
                         >
-                          {ev.type === 'PUBLIC_HOLIDAY' ? '공휴일' : ev.type === 'HOLIDAY' ? '휴업일' : '학교행사'}
+                          {ev.type === 'PUBLIC_HOLIDAY' ? t('c.academic_calendar_sync_modal.37') : ev.type === 'HOLIDAY' ? t('c.academic_calendar_sync_modal.38') : t('c.academic_calendar_sync_modal.3')}
                         </Badge>
                       </div>
 
@@ -571,23 +574,23 @@ export function AcademicCalendarSyncModal() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[10px] font-extrabold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-md flex items-center gap-1 transition-colors"
-                          title="구글 캘린더에 바로 등록"
+                          title={t('p.inbox.54')}
                         >
                           <Globe className="w-2.5 h-2.5" />
-                          <span>캘린더 등록</span>
+                          <span>{t('c.academic_calendar_sync_modal.40')}</span>
                         </a>
                       </div>
                     </div>
                   );
                 })
               ) : (
-                <div className="py-3 text-center text-slate-400 text-xs">등록된 학사 행사가 없습니다.</div>
+                <div className="py-3 text-center text-slate-400 text-xs">{t('c.academic_calendar_sync_modal.41')}</div>
               )}
             </div>
 
             {/* 안내 */}
             <div className="p-2.5 bg-blue-50/70 border border-blue-200 rounded-xl text-[11px] text-blue-900 font-medium leading-relaxed">
-              <strong>체크박스</strong>로 원하는 항목만 선택한 뒤 <strong>[선택 항목 .ics 다운로드]</strong>를 누르세요. 각 행의 <strong>[캘린더 등록]</strong> 버튼으로 개별 일정을 구글 캘린더에 즉시 등록할 수 있습니다.
+              <strong>{t('c.academic_calendar_sync_modal.45')}</strong>{t('c.academic_calendar_sync_modal.42')}{' '} <strong>{t('c.academic_calendar_sync_modal.46')}</strong>{t('c.academic_calendar_sync_modal.43')}{' '} <strong>{t('c.academic_calendar_sync_modal.47')}</strong> {' '}{t('c.academic_calendar_sync_modal.44')}
             </div>
           </div>
         </div>
@@ -600,7 +603,7 @@ export function AcademicCalendarSyncModal() {
             className="h-9 text-xs font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl px-3 flex items-center gap-1.5"
           >
             <BellOff className="w-4 h-4 text-slate-400" />
-            <span>다시 띄우지 않기</span>
+            <span>{t('c.academic_calendar_sync_modal.48')}</span>
           </Button>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -610,10 +613,10 @@ export function AcademicCalendarSyncModal() {
               onClick={handleDownloadIcs}
               disabled={totalSelected === 0}
               className="h-9 text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-100 rounded-xl px-3"
-              title="선택된 항목만 ICS 파일로 다운로드"
+              title={t('c.academic_calendar_sync_modal.50')}
             >
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              선택 {totalSelected}건 .ics 다운로드
+              {t('c.academic_calendar_sync_modal.49', { totalSelected })}
             </Button>
           </div>
         </DialogFooter>

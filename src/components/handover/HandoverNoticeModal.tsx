@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { HandoverNotice } from '@/lib/types/handover';
 import { dismissHandoverNoticeForToday } from '@/lib/services/handoverService';
 import { FileSpreadsheet, ArrowRight, BellRing, Clock } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HandoverNoticeModalProps {
   open: boolean;
@@ -29,6 +30,7 @@ export function HandoverNoticeModal({
   notice,
   currentUserEmail,
 }: HandoverNoticeModalProps) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const handleGoToWrite = () => {
@@ -48,11 +50,11 @@ export function HandoverNoticeModal({
           <div className="flex items-center justify-between">
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-xs font-bold gap-1 px-2.5 py-0.5">
               <BellRing className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
-              교무기획부 공식 공지
+              {t('c.handover.HandoverNoticeModal.1')}
             </Badge>
             <span className="text-[11px] text-slate-400 flex items-center gap-1 font-medium">
               <Clock className="w-3 h-3" />
-              {notice.year}학년도 학년 말
+              {t('c.handover.HandoverEditor.33', { year: notice.year })}
             </span>
           </div>
 
@@ -68,12 +70,12 @@ export function HandoverNoticeModal({
 
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-500 font-medium">발신 부서 / 발신자:</span>
-            <span className="font-bold text-slate-800">교무기획부 ({notice.requestedByName || '교무부장'})</span>
+            <span className="text-slate-500 font-medium">{t('c.handover.HandoverNoticeModal.2')}</span>
+            <span className="font-bold text-slate-800">{t('c.handover.HandoverNoticeModal.3')}{notice.requestedByName || t('ui.role.교무부장')})</span>
           </div>
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-500 font-medium">인계 데이터 연동:</span>
-            <span className="font-bold text-indigo-600">지난 1년간 기안기 누적 문서 원클릭 불러오기 지원</span>
+            <span className="text-slate-500 font-medium">{t('c.handover.HandoverNoticeModal.4')}</span>
+            <span className="font-bold text-indigo-600">{t('c.handover.HandoverNoticeModal.5')}</span>
           </div>
         </div>
 
@@ -85,7 +87,7 @@ export function HandoverNoticeModal({
             onClick={handleDismissToday}
             className="text-xs text-slate-500 hover:text-slate-800 h-8"
           >
-            오늘 하루 보지 않기
+            {t('c.handover.HandoverNoticeModal.6')}
           </Button>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -96,7 +98,7 @@ export function HandoverNoticeModal({
               onClick={() => onOpenChange(false)}
               className="text-xs font-semibold h-9 px-3 border-slate-300"
             >
-              닫기
+              {t('close')}
             </Button>
             <Button
               type="button"
@@ -104,7 +106,7 @@ export function HandoverNoticeModal({
               onClick={handleGoToWrite}
               className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white h-9 px-4 gap-1.5 shadow-xs"
             >
-              <span>지금 작성하기</span>
+              <span>{t('c.handover.HandoverNoticeModal.7')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>

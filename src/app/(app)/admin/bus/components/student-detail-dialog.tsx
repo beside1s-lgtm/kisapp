@@ -141,7 +141,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
             toast({
                 variant: 'destructive',
                 title: t('error', '저장 실패'),
-                description: err?.message || '학생 정보 저장 중 오류가 발생했습니다.',
+                description: err?.message || t('p.admin.bus.components.student_detail_dialog.12'),
             });
         } finally {
             setIsSaving(false);
@@ -348,7 +348,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                             {t('family_group', '가족 그룹')} · {t('discount_rule', '가족 할인')}
                                                         </p>
                                                         <p className="text-[10px] text-indigo-600 mt-0.5">
-                                                            최고학년(첫째) 원금, 이후 형제자매 할인 적용
+                                                            {t('p.admin.bus.components.student_detail_dialog.13')}
                                                         </p>
                                                     </div>
                                                     <ul className="divide-y">
@@ -362,7 +362,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                             >
                                                                 <div className="flex items-center gap-2">
                                                                     <span className="font-medium text-slate-900">{getStudentName(sib, i18n.language)}</span>
-                                                                    <span className="text-[11px] text-muted-foreground">{sib.grade}학년 {sib.class}반</span>
+                                                                    <span className="text-[11px] text-muted-foreground">{t('p.parents.bus.student.student_page_content.4', { grade: sib.grade, class: sib.class })}</span>
                                                                 </div>
                                                                 <Badge
                                                                     variant="outline"
@@ -374,10 +374,10 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                                     )}
                                                                 >
                                                                     {isFullPrice ? (
-                                                                        <span>원금</span>
+                                                                        <span>{t('p.admin.bus.components.student_detail_dialog.14')}</span>
                                                                     ) : (
                                                                         <span className="flex items-center gap-0.5">
-                                                                            <Percent className="w-2.5 h-2.5" />할인
+                                                                            <Percent className="w-2.5 h-2.5" />{t('p.admin.bus.components.student_detail_dialog.15')}
                                                                         </span>
                                                                     )}
                                                                 </Badge>
@@ -391,7 +391,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                 )}
                             </div>
                             <DialogDescription className="text-xs text-muted-foreground">
-                                {formData.grade || student.grade} {t('student.grade', '학년')} {formData.class || student.class} {t('student.class', '반')}{(formData.number || (student as any).number) ? ` ${formData.number || (student as any).number}번` : ''} · {formData.contact || student.contact || t('none', '연락처 없음')}
+                                {formData.grade || student.grade} {t('student.grade', '학년')} {formData.class || student.class} {t('student.class', '반')}{(formData.number || (student as any).number) ? t('p.admin.bus.components.student_detail_dialog.16', { v: formData.number || (student as any).number }) : ''} · {formData.contact || student.contact || t('none', '연락처 없음')}
                             </DialogDescription>
                         </div>
 
@@ -453,8 +453,8 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                             <div className="text-center">
                                                 <div className="font-bold text-sm text-slate-900">{getStudentName(student, i18n.language)}</div>
                                                 <div className="text-xs text-muted-foreground">
-                                                    {student.grade}학년 {student.class}반
-                                                    {(student as any)?.number ? ` ${(student as any).number}번` : ''}
+                                                    {t('p.parents.bus.student.student_page_content.4', { grade: student.grade, class: student.class })}
+                                                    {(student as any)?.number ? t('p.admin.bus.components.student_detail_dialog.17', { number: (student as any).number }) : ''}
                                                 </div>
                                             </div>
                                         </div>
@@ -696,7 +696,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                 <div className="col-span-2 font-semibold text-slate-800 flex items-center gap-1">
                                                     <span>{dayLabel}</span>
                                                     {item.hasAfterSchoolCourse && (
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" title="방과후 수강 요일" />
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" title={t('p.admin.bus.components.student_detail_dialog.18')} />
                                                     )}
                                                 </div>
 
@@ -741,8 +741,8 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                                 </Button>
                                                             </div>
                                                             {item.hasAfterSchoolCourse && (
-                                                                <span className="text-[9px] text-amber-700 bg-amber-100/80 px-1 rounded leading-tight font-medium" title="방과후 수강 요일에 정규 하교 버스에 배정되어 있습니다.">
-                                                                    방과후수강중
+                                                                <span className="text-[9px] text-amber-700 bg-amber-100/80 px-1 rounded leading-tight font-medium" title={t('p.admin.bus.components.student_detail_dialog.20')}>
+                                                                    {t('p.admin.bus.components.student_detail_dialog.19')}
                                                                 </span>
                                                             )}
                                                         </div>
@@ -771,7 +771,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                             </div>
                                                         ) : item.hasAfterSchoolCourse ? (
                                                             <div className="inline-flex items-center justify-center w-full bg-rose-50 text-rose-700 border border-rose-200 rounded px-1 py-0.5 text-[10px] font-semibold">
-                                                                버스 미배정
+                                                                {t('p.admin.bus.components.student_detail_dialog.21')}
                                                             </div>
                                                         ) : (
                                                             <span className="text-slate-300 text-[10px]">{t('none', '없음')}</span>
@@ -783,7 +783,7 @@ export const StudentDetailDialog: React.FC<StudentDetailDialogProps> = React.mem
                                                                 className="w-full truncate text-[9.5px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-medium text-left"
                                                                 title={`${item.dayCourseTitle}${item.dayInstructors ? ` (${item.dayInstructors})` : ''}`}
                                                             >
-                                                                <span className="font-semibold">수업:</span> {item.dayCourseTitle}
+                                                                <span className="font-semibold">{t('p.admin.bus.components.student_detail_dialog.22')}</span> {item.dayCourseTitle}
                                                             </div>
                                                         )}
                                                     </div>

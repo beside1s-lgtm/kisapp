@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { isMaleStudent, isFemaleStudent } from '@/lib/services/seatingService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RandomPickerTabProps {
   students: MasterStudent[];
@@ -32,6 +33,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
   isFullscreen = false,
   onGrantPraise,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // 뽑을 인원수 (1 ~ 12명)
@@ -63,8 +65,8 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
   const handleRoll = () => {
     if (candidatePool.length === 0) {
       toast({
-        title: '뽑을 수 있는 학생이 없습니다',
-        description: '모든 학생이 이미 뽑혔거나 대상 학생이 없습니다. 이력을 초기화해주세요.',
+        title: t('c.teacher.homeroom.tools.RandomPickerTab.1'),
+        description: t('c.teacher.homeroom.tools.RandomPickerTab.2'),
         variant: 'destructive',
       });
       return;
@@ -123,7 +125,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
     setPickedHistory((prev) => [...prev, ...winnerIds]);
 
     toast({
-      title: '🎉 발표자 추첨 완료!',
+      title: t('c.teacher.homeroom.tools.RandomPickerTab.3'),
       description: `${winners.map((w) => w.name).join(', ')} 학생이 선정되었습니다!`,
     });
   };
@@ -139,8 +141,8 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
     setPraisedStudentIds((prev) => new Set(prev).add(sid));
 
     toast({
-      title: '칭찬 포인트 지급 완료',
-      description: `${student.name} 학생에게 칭찬 1점이 부여되었습니다!`,
+      title: t('c.teacher.homeroom.tools.RandomPickerTab.4'),
+      description: t('c.teacher.homeroom.tools.RandomPickerTab.5', { name: student.name }),
     });
   };
 
@@ -150,8 +152,8 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
     setCurrentWinners([]);
     setPraisedStudentIds(new Set());
     toast({
-      title: '추첨 이력 초기화 완료',
-      description: '모든 학생이 다시 추첨 대상에 포함됩니다.',
+      title: t('c.teacher.homeroom.tools.RandomPickerTab.6'),
+      description: t('c.teacher.homeroom.tools.RandomPickerTab.7'),
     });
   };
 
@@ -164,13 +166,13 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
           <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
             <label className="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-1.5 whitespace-nowrap break-keep">
               <Dice5 className="w-4 h-4 text-[#0E6EB8]" />
-              <span>뽑을 인원수 선택:</span>
+              <span>{t('c.teacher.homeroom.tools.RandomPickerTab.8')}</span>
               <strong className="text-[#0E6EB8] font-mono text-base ml-1">
-                {pickCount}명
+                {t('c.teacher.homeroom.tools.RandomPickerTab.9', { pickCount })}
               </strong>
             </label>
             <span className="text-xs text-slate-500 font-bold whitespace-nowrap">
-              추첨 가능 대상: <strong className="text-slate-900">{candidatePool.length}명</strong> / 총 {students.length}명
+              {t('c.teacher.homeroom.tools.RandomPickerTab.10')}{' '} <strong className="text-slate-900">{t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: candidatePool.length })}</strong> {' '}{t('c.teacher.homeroom.tools.RandomPickerTab.11', { length: students.length })}
             </span>
           </div>
 
@@ -190,7 +192,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                     : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-300'
                 }`}
               >
-                {num}명
+                {t('c.teacher.homeroom.tools.RandomPickerTab.13', { num })}
               </motion.button>
             ))}
           </div>
@@ -206,10 +208,10 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                 onChange={(e) => setAvoidPrevious(e.target.checked)}
                 className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
               />
-              <span>이미 뽑힌 학생 제외하기 (중복 방지)</span>
+              <span>{t('c.teacher.homeroom.tools.RandomPickerTab.14')}</span>
               {pickedHistory.length > 0 && (
                 <Badge variant="outline" className="text-[10px] text-slate-400 font-mono rounded-full">
-                  {pickedHistory.length}명 제외 중
+                  {t('c.teacher.homeroom.tools.RandomPickerTab.15', { length: pickedHistory.length })}
                 </Badge>
               )}
             </label>
@@ -222,7 +224,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                   onChange={(e) => setGenderBalance(e.target.checked)}
                   className="w-4 h-4 rounded text-[#0E6EB8] focus:ring-[#0E6EB8]"
                 />
-                <span>남녀 성별 균등 배분</span>
+                <span>{t('c.teacher.homeroom.tools.TeamGeneratorTab.18')}</span>
               </label>
             )}
           </div>
@@ -236,7 +238,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
               className="flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold text-[#C30D23] hover:bg-rose-50 border border-rose-200 transition-all select-none whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3 text-[#C30D23]" />
-              <span>이력 초기화</span>
+              <span>{t('c.teacher.homeroom.tools.RandomPickerTab.16')}</span>
             </motion.button>
           )}
         </div>
@@ -254,13 +256,13 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
           className="flex items-center gap-3 h-14 sm:h-16 px-8 sm:px-12 rounded-2xl bg-[#CEA320] hover:bg-[#B0872A] border-b-4 border-[#8E6D21] text-white font-black text-base sm:text-xl shadow-xl transition-all select-none disabled:opacity-50 disabled:pointer-events-none active:border-b-0 active:translate-y-1 whitespace-nowrap break-keep"
         >
           <Sparkles className={`w-6 h-6 text-white ${isRolling ? 'animate-spin' : ''}`} />
-          <span>{isRolling ? '두구두구... 추첨 중!' : `🎲 ${pickCount}명 뽑기 시작!`}</span>
+          <span>{isRolling ? t('c.teacher.homeroom.tools.RandomPickerTab.17') : t('c.teacher.homeroom.tools.RandomPickerTab.18', { pickCount })}</span>
         </motion.button>
 
         {/* 롤링 중 텍스트 */}
         {isRolling && (
           <div className="mt-4 flex items-center gap-2 text-[#CEA320] font-black text-base sm:text-lg animate-pulse whitespace-nowrap break-keep">
-            <span>추첨 중... {displayCandidates.join(' · ')}</span>
+            <span>{t('c.teacher.homeroom.tools.RandomPickerTab.19', { displayCandidates: displayCandidates.join(' · ') })}</span>
           </div>
         )}
       </div>
@@ -271,10 +273,10 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h4 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 whitespace-nowrap break-keep">
               <Award className="w-5 h-5 text-[#CEA320]" />
-              <span>선정된 발표자 ({currentWinners.length}명)</span>
+              <span>{t('c.teacher.homeroom.tools.RandomPickerTab.20', { length: currentWinners.length })}</span>
             </h4>
             <span className="text-xs text-slate-500 font-bold whitespace-nowrap">
-              칭찬 버튼을 눌러 격려 포인트를 부여하세요!
+              {t('c.teacher.homeroom.tools.RandomPickerTab.21')}
             </span>
           </div>
 
@@ -302,7 +304,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
 
               <div>
                 <span className="text-xs font-mono font-black text-slate-500">
-                  {currentWinners[0].studentNum ? `${currentWinners[0].studentNum}번` : ''}
+                  {currentWinners[0].studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: currentWinners[0].studentNum }) : ''}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight whitespace-nowrap break-keep">
                   {currentWinners[0].name}
@@ -312,7 +314,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                     ? 'bg-blue-100 text-[#0E6EB8] border border-blue-200'
                     : 'bg-rose-100 text-[#C30D23] border border-rose-200'
                 }`}>
-                  {isMaleStudent(currentWinners[0]) ? '남학생' : '여학생'}
+                  {isMaleStudent(currentWinners[0]) ? t('c.teacher.homeroom.seating.StudentDetailModal.47') : t('c.teacher.homeroom.seating.StudentDetailModal.46')}
                 </Badge>
               </div>
 
@@ -331,11 +333,11 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
               >
                 {praisedStudentIds.has(currentWinners[0].studentId || currentWinners[0].id || '') ? (
                   <>
-                    <Check className="w-4 h-4" /> 칭찬 완료!
+                    <Check className="w-4 h-4" /> {' '}{t('c.teacher.homeroom.tools.RandomPickerTab.22')}
                   </>
                 ) : (
                   <>
-                    <Star className="w-4 h-4 fill-white" /> 칭찬 +1 주기
+                    <Star className="w-4 h-4 fill-white" /> {' '}{t('c.teacher.homeroom.tools.RandomPickerTab.23')}
                   </>
                 )}
               </motion.button>
@@ -377,7 +379,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
 
                     <div className="w-full">
                       <span className="text-[10px] font-mono font-bold text-slate-400 block">
-                        {winner.studentNum ? `${winner.studentNum}번` : ''}
+                        {winner.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: winner.studentNum }) : ''}
                       </span>
                       <span className="text-sm font-black text-slate-900 tracking-tight block truncate whitespace-nowrap">
                         {winner.name}
@@ -389,7 +391,7 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                             : 'bg-rose-100 text-[#C30D23]'
                         }`}
                       >
-                        {isMale ? '남' : '여'}
+                        {isMale ? t('p.parents.bus.apply.21') : t('p.parents.bus.apply.22')}
                       </span>
                     </div>
 
@@ -407,11 +409,11 @@ export const RandomPickerTab: React.FC<RandomPickerTabProps> = ({
                     >
                       {isPraised ? (
                         <>
-                          <Check className="w-3 h-3" /> 완료
+                          <Check className="w-3 h-3" /> {' '}{t('teacher_page.bus_status_completed')}
                         </>
                       ) : (
                         <>
-                          <Star className="w-3 h-3 fill-white" /> +1점
+                          <Star className="w-3 h-3 fill-white" /> {' '}{t('c.teacher.homeroom.tools.RandomPickerTab.24')}
                         </>
                       )}
                     </motion.button>

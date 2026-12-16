@@ -10,6 +10,8 @@ import { AbsenceDiseaseSelector } from '@/components/health/disease-surveillance
 import { AbsenceEvidenceGuide } from '@/components/absence/AbsenceEvidenceGuide';
 import { getAbsenceGuidance } from '@/lib/absence/absenceGuidance';
 import { openFileInNewTab } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 export function MobileFormCard({
   currentType,
@@ -72,6 +74,7 @@ export function MobileFormCard({
   attachments?: Attachment[];
   onAttachmentsChange?: (attachments: Attachment[]) => void;
 }) {
+  useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 통합 첨부파일 목록
@@ -87,7 +90,7 @@ export function MobileFormCard({
 
     const availableSlots = 5 - currentAttachments.length;
     if (availableSlots <= 0) {
-      alert('첨부파일은 최대 5개까지만 등록할 수 있습니다.');
+      alert(i18n.t('c.parents_apply.AbsenceEditDialog.12'));
       return;
     }
 
@@ -107,7 +110,7 @@ export function MobileFormCard({
         onCertificateChange(merged[0].data, merged[0].name);
       }
     } catch (err: any) {
-      alert(err.message || '파일 처리에 실패했습니다.');
+      alert(err.message || i18n.t('p.parents.history.4'));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -161,7 +164,7 @@ export function MobileFormCard({
             {watchAbsenceTotalDays > 0 && (
               <p className="text-[11px] text-indigo-600 font-semibold">
                 {t('parents.apply.total_days', { days: watchAbsenceTotalDays }) || `총 ${watchAbsenceTotalDays}일`}
-                {absenceExcludedSummary && <span className="text-slate-500 font-normal ml-1">({absenceExcludedSummary.replace('※ 결석 기간 중 ', '').replace(` (실제 수업일수: ${watchAbsenceTotalDays}일)`, '')} 제외)</span>}
+                {absenceExcludedSummary && <span className="text-slate-500 font-normal ml-1">({absenceExcludedSummary.replace('※ 결석 기간 중 ', '').replace(` (실제 수업일수: ${watchAbsenceTotalDays}일)`, '')} {' '}{i18n.t('c.parents_apply.MobileFormCard.1')}</span>}
               </p>
             )}
             {(errors as any).absencePeriod?.startDate && <p className="text-[11px] text-destructive font-medium">{(errors as any).absencePeriod.startDate.message}</p>}
@@ -191,7 +194,7 @@ export function MobileFormCard({
               </label>
               {watch('absenceType') === '병결' && (
                 <span className="text-[10px] text-indigo-600 font-semibold">
-                  질병 분류 및 병명 검색
+                  {i18n.t('c.parents_apply.MobileFormCard.2')}
                 </span>
               )}
             </div>
@@ -259,7 +262,7 @@ export function MobileFormCard({
                           ) : (
                             <img
                               src={att.data}
-                              alt={`소견서 사진 ${idx + 1}`}
+                              alt={i18n.t('c.parents_apply.MobileFormCard.3', { v: idx + 1 })}
                               className="w-10 h-10 object-cover rounded border border-slate-300"
                             />
                           )}
@@ -272,12 +275,12 @@ export function MobileFormCard({
                               <FileImage className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             )}
                             <span className="text-xs font-bold text-slate-800 truncate">
-                              {att.name || `증빙서류_${idx + 1}`}
+                              {att.name || i18n.t('c.parents_apply.DesktopAbsenceForm.24', { v: idx + 1 })}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-[10px] text-emerald-600 font-medium">
-                              {isPdf ? 'PDF 첨부됨' : '사진 첨부됨'}
+                              {isPdf ? i18n.t('c.parents_apply.MobileFormCard.4') : i18n.t('c.teacher.inspection.InspectionItemsSection.10')}
                             </span>
                             <button
                               type="button"
@@ -285,7 +288,7 @@ export function MobileFormCard({
                               className="text-[10px] text-blue-600 hover:underline font-semibold inline-flex items-center gap-0.5"
                             >
                               <ExternalLink className="w-2.5 h-2.5" />
-                              열기
+                              {i18n.t('c.document_form.DriveFilingHandoverCard.7')}
                             </button>
                           </div>
                         </div>
@@ -293,7 +296,7 @@ export function MobileFormCard({
                           type="button"
                           onClick={() => handleRemoveAttachment(idx)}
                           className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                          title="삭제"
+                          title={i18n.t('delete')}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -308,7 +311,7 @@ export function MobileFormCard({
                     className="w-full h-8 text-xs font-bold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100 rounded-lg flex items-center justify-center gap-1.5 shadow-2xs"
                   >
                     <Camera className="w-3.5 h-3.5" />
-                    증빙서류 추가 첨부 (+{5 - currentAttachments.length})
+                    {i18n.t('c.parents_apply.MobileFormCard.5', { v: 5 - currentAttachments.length })}
                   </button>
                 )}
               </div>
@@ -316,7 +319,7 @@ export function MobileFormCard({
               <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-3 text-center space-y-2">
                 <p className="text-[11px] text-slate-500 leading-tight">
                   {getAbsenceGuidance(watch('absenceType')).evidenceHint}<br />
-                  (최대 5개까지 첨부 가능)
+                  {i18n.t('c.parents_apply.MobileFormCard.6')}
                 </p>
                 <button
                   type="button"
@@ -324,7 +327,7 @@ export function MobileFormCard({
                   className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold shadow-2xs hover:bg-slate-50"
                 >
                   <Camera className="w-4 h-4 text-indigo-600" />
-                  증빙서류 사진 또는 PDF 파일 선택 (최대 5개)
+                  {i18n.t('c.parents_apply.MobileFormCard.7')}
                 </button>
               </div>
             )}
@@ -335,17 +338,17 @@ export function MobileFormCard({
           {enableCumulative && (
             <>
               {isLoadingLimits ? (
-                <div className="bg-slate-50 rounded-lg px-3 py-2 text-xs text-slate-500 text-center">누적 현황 조회 중...</div>
+                <div className="bg-slate-50 rounded-lg px-3 py-2 text-xs text-slate-500 text-center">{i18n.t('c.parents_apply.MobileFormCard.8')}</div>
               ) : (
                 <div className={`rounded-lg px-3 py-2 text-xs flex justify-between items-center ${isOverAbsenceLimit ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-600'}`}>
                   <span className="font-medium">{t('parents.apply.accumulated_absence_label') || '올해 누적 결석'}</span>
-                  <span className="font-bold">{accumulatedAbsenceDays}일 + {t('parents.apply.applied_label') || '신청'} {watchAbsenceTotalDays}일 = {accumulatedAbsenceDays + Number(watchAbsenceTotalDays)}일 / 63일</span>
+                  <span className="font-bold">{i18n.t('c.parents_apply.MobileFormCard.9', { accumulatedAbsenceDays })}{' '} {t('parents.apply.applied_label') || '신청'} {i18n.t('c.parents_apply.MobileFormCard.10', { watchAbsenceTotalDays, v: accumulatedAbsenceDays + Number(watchAbsenceTotalDays) })}</span>
                 </div>
               )}
               {isOverAbsenceLimit && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  한해 총 결석 63일 초과 시 진급이 불가할 수 있습니다.
+                  {i18n.t('c.parents_apply.MobileFormCard.11')}
                 </div>
               )}
             </>
@@ -366,7 +369,7 @@ export function MobileFormCard({
           )}
           {loadingOriginal && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-center text-slate-500">
-              신청서 정보를 불러오는 중입니다...
+              {i18n.t('c.parents_apply.MobileFormCard.12')}
             </div>
           )}
           <div className="space-y-1.5">
@@ -418,7 +421,7 @@ export function MobileFormCard({
               />
             </div>
             {watchFieldTripTotalDays > 0 && (
-              <p className="text-[11px] text-indigo-600 font-semibold">{t('parents.apply.total_days', { days: watchFieldTripTotalDays }) || `총 ${watchFieldTripTotalDays}일`} (주말·공휴일 제외 수업일수)</p>
+              <p className="text-[11px] text-indigo-600 font-semibold">{t('parents.apply.total_days', { days: watchFieldTripTotalDays }) || `총 ${watchFieldTripTotalDays}일`} {' '}{i18n.t('c.parents_apply.MobileFormCard.13')}</p>
             )}
             {overlappedBlackoutPeriod && (
               <div className="bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-start gap-1.5 mt-1 animate-in fade-in">
@@ -442,11 +445,11 @@ export function MobileFormCard({
                 {t('parents.apply.blackout_notice_title') || '체험학습 신청 불가(불인정) 기간 안내'}
               </span>
               <Badge variant="outline" className="text-[10px] bg-red-50 text-red-600 border-red-200">
-                {blackoutPeriods.length}개 기간
+                {i18n.t('c.parents_apply.MobileFormCard.14', { length: blackoutPeriods.length })}
               </Badge>
             </summary>
             <div className="mt-2 pt-2 border-t border-slate-200 space-y-1">
-              <p className="text-[10px] text-red-600 font-medium">※ 허용 일수 초과 시, 초과 일수는 [미인정결석] 처리됩니다.</p>
+              <p className="text-[10px] text-red-600 font-medium">{i18n.t('c.parents_apply.MobileFormCard.15')}</p>
               <div className="grid grid-cols-1 gap-1 pt-1">
                 {blackoutPeriods.map((bp, i) => (
                   <div key={bp.id || i} className="flex justify-between items-center text-[10.5px] bg-white px-2 py-1 rounded border border-slate-100">
@@ -518,16 +521,16 @@ export function MobileFormCard({
 
           {/* 보호자 정보 (자동 고정 표시) */}
           <div className="bg-slate-50 rounded-lg px-3 py-2.5 border border-slate-200 space-y-1">
-            <p className="text-[11px] text-slate-500 font-medium">보호자 정보 (학부모 설정에서 자동 적용)</p>
+            <p className="text-[11px] text-slate-500 font-medium">{i18n.t('c.parents_apply.MobileFormCard.16')}</p>
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500">성명:</span>
-              <span className="font-bold text-slate-800">{profile?.parentName || '미설정'}</span>
+              <span className="text-slate-500">{i18n.t('c.parents_apply.MobileFormCard.17')}</span>
+              <span className="font-bold text-slate-800">{profile?.parentName || i18n.t('c.parents_apply.MobileFormCard.18')}</span>
               <span className="text-slate-400">|</span>
-              <span className="text-slate-500">관계:</span>
-              <span className="font-bold text-slate-800">{(profile as any)?.parentRelation || '미설정'}</span>
+              <span className="text-slate-500">{i18n.t('c.parents_apply.MobileFormCard.19')}</span>
+              <span className="font-bold text-slate-800">{(profile as any)?.parentRelation || i18n.t('c.parents_apply.MobileFormCard.18')}</span>
             </div>
             {(!(profile as any)?.parentRelation) && (
-              <p className="text-[11px] text-amber-600">⚠ 설정 페이지에서 보호자 관계를 먼저 입력해 주세요.</p>
+              <p className="text-[11px] text-amber-600">{i18n.t('c.parents_apply.MobileFormCard.20')}</p>
             )}
           </div>
 
@@ -535,7 +538,7 @@ export function MobileFormCard({
           {isOverFieldTripLimit && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              연간 교외체험학습 허용 한도(20일)를 초과하여 신청할 수 없습니다.
+              {i18n.t('c.parents_apply.DesktopFieldTripForm.6')}
             </div>
           )}
         </>

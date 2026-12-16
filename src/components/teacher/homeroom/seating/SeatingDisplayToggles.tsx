@@ -7,6 +7,7 @@
  * 칭찬·숙제 탭의 [배치도에서 확인] 체크와 자리 배치 화면이 같은 값을 쓴다 (바꾸면 바로 반영)
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface SeatingDisplayPrefs {
   praiseBar: boolean;
@@ -69,7 +70,8 @@ export const SeatingDisplayToggles: React.FC<{
   cardsLabel?: string;
   cardsTitle?: string;
   tone?: 'emerald' | 'amber';
-}> = ({ bar, cards, onBarChange, onCardsChange, barLabel = '현황 바', cardsLabel = '책상', cardsTitle, tone = 'emerald' }) => {
+}> = ({ bar, cards, onBarChange, onCardsChange, barLabel, cardsLabel, cardsTitle, tone = 'emerald' }) => {
+  const { t } = useTranslation();
   const on = tone === 'amber' ? 'bg-amber-50 border-amber-300' : 'bg-emerald-50 border-emerald-300';
   const accent = tone === 'amber' ? 'accent-amber-600' : 'accent-emerald-600';
   const item = 'flex items-center gap-1 cursor-pointer select-none whitespace-nowrap';
@@ -79,14 +81,14 @@ export const SeatingDisplayToggles: React.FC<{
         bar || cards ? on : 'bg-white border-slate-200'
       }`}
     >
-      <span className="text-slate-500 whitespace-nowrap">배치도에서 확인</span>
-      <label className={item} title="자리 배치도 위쪽에 현황 바를 표시합니다">
+      <span className="text-slate-500 whitespace-nowrap">{t('c.teacher.homeroom.seating.SeatingDisplayToggles.3')}</span>
+      <label className={item} title={t('c.teacher.homeroom.seating.SeatingDisplayToggles.4')}>
         <input type="checkbox" checked={bar} onChange={(e) => onBarChange(e.target.checked)} className={`w-3.5 h-3.5 cursor-pointer ${accent}`} />
-        <span>{barLabel}</span>
+        <span>{barLabel ?? t('ui.status_bar')}</span>
       </label>
       <label className={item} title={cardsTitle}>
         <input type="checkbox" checked={cards} onChange={(e) => onCardsChange(e.target.checked)} className={`w-3.5 h-3.5 cursor-pointer ${accent}`} />
-        <span>{cardsLabel}</span>
+        <span>{cardsLabel ?? t('ui.desk')}</span>
       </label>
     </div>
   );

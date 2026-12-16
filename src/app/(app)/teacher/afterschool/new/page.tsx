@@ -19,6 +19,7 @@ import { AfterschoolCourseData, UserProfile } from '@/lib/types';
 import { getOrgStructure, getDocConfig } from '@/lib/services/settingsService';
 import { getUsersDirectory } from '@/lib/services/userService';
 import UserSearch from '@/components/user-search';
+import { useTranslation } from '@/hooks/use-translation';
 
 const afterschoolSchema = z.object({
   courseName: z.string().min(1, '강좌명을 입력해주세요'),
@@ -33,6 +34,7 @@ type FormValues = z.infer<typeof afterschoolSchema>;
 const WEEKDAYS = ['월', '화', '수', '목', '금'] as const;
 
 function AfterschoolForm() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -107,7 +109,7 @@ function AfterschoolForm() {
           if (data.assistantTeachers && Array.isArray(data.assistantTeachers)) {
             setAssistantTeachers(data.assistantTeachers);
           }
-          toast({ title: "문서 복사됨", description: "이전 강좌 등록 내용을 불러왔습니다." });
+          toast({ title: t('c.document_form.46'), description: t('p.teacher.afterschool.new.5') });
         }
       } catch (e) {
         console.error("Clone load error:", e);
@@ -124,8 +126,8 @@ function AfterschoolForm() {
       if (selectedDays.length >= 2) {
         toast({
           variant: 'destructive',
-          title: '선택 제한',
-          description: '우리 학교 방과후 강좌는 주 2회까지만 운영할 수 있습니다.'
+          title: t('p.teacher.afterschool.new.6'),
+          description: t('p.teacher.afterschool.new.7')
         });
         return;
       }
@@ -138,13 +140,13 @@ function AfterschoolForm() {
     if (assistantTeachers.length >= requiredAssistantsLimit) {
       toast({
         variant: 'destructive',
-        title: '배정 한도 초과',
-        description: `모집 정원 ${watchMaxCapacity}명 기준, 예비 강사는 최대 ${requiredAssistantsLimit}명까지 지정 가능합니다.`
+        title: t('p.teacher.afterschool.new.8'),
+        description: t('p.teacher.afterschool.new.9', { watchMaxCapacity, requiredAssistantsLimit })
       });
       return;
     }
     if (assistantTeachers.some(a => a.email === selectedUser.email)) {
-      toast({ variant: 'destructive', title: '중복 선택', description: '이미 추가된 예비 강사입니다.' });
+      toast({ variant: 'destructive', title: t('p.teacher.afterschool.new.10'), description: t('p.teacher.afterschool.new.11') });
       return;
     }
     setAssistantTeachers([
@@ -161,12 +163,12 @@ function AfterschoolForm() {
     if (!user || !profile) return;
 
     if (selectedDays.length === 0) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '강좌 운영 요일을 1개 이상 선택해 주세요 (최대 2회).' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.teacher.afterschool.new.12') });
       return;
     }
 
     if (data.minCapacity > data.maxCapacity) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '폐강 기준 인원은 모집 정원보다 클 수 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.teacher.afterschool.new.13') });
       return;
     }
 
@@ -253,13 +255,13 @@ function AfterschoolForm() {
       }, user.uid, profile);
 
       if (!res.success) {
-        throw new Error(res.error || '상신 실패');
+        throw new Error(res.error || t('p.teacher.duty.57'));
       }
 
-      toast({ title: '방과후 강좌 등록 상신 완료', description: '결재선으로 문서가 전달되었습니다.' });
+      toast({ title: t('p.teacher.afterschool.new.17'), description: t('p.teacher.afterschool.new.18') });
       router.push('/sent');
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '상신 실패', description: err.message });
+      toast({ variant: 'destructive', title: t('p.teacher.duty.57'), description: err.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -269,7 +271,7 @@ function AfterschoolForm() {
     <div className="max-w-4xl mx-auto py-8 px-4 animate-in fade-in duration-300">
       <div className="mb-6 flex items-center justify-between">
         <Button variant="outline" size="sm" onClick={() => router.back()} className="gap-2">
-          <ArrowLeft size={16} /> 뒤로가기
+          <ArrowLeft size={16} /> {' '}{t('back')}
         </Button>
       </div>
 
@@ -280,9 +282,9 @@ function AfterschoolForm() {
               <BookOpen size={28} />
             </div>
             <div>
-              <CardTitle className="text-2xl font-bold font-headline">방과후 학교 강좌 등록 신청</CardTitle>
+              <CardTitle className="text-2xl font-bold font-headline">{t('p.teacher.afterschool.new.19')}</CardTitle>
               <CardDescription className="text-base mt-1">
-                신규 방과후 강좌 정보 및 수강료, 모집 정원, 강사 배정 내용을 작성하여 결재를 요청합니다.
+                {t('p.teacher.afterschool.new.20')}
               </CardDescription>
             </div>
           </div>
@@ -294,23 +296,23 @@ function AfterschoolForm() {
             {/* 1. 강좌 기본 정보 및 요일 선택 */}
             <div className="space-y-4">
               <h3 className="text-lg font-bold flex items-center gap-2 border-b pb-2 text-slate-800">
-                <CalendarDays className="h-5 w-5 text-primary" /> 강좌 기본 정보
+                <CalendarDays className="h-5 w-5 text-primary" /> {' '}{t('p.teacher.afterschool.new.21')}
               </h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="courseName" className="font-bold">강좌명 <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="courseName" className="font-bold">{t('afterschool.th_course_name')}{' '} <span className="text-red-500">*</span></Label>
                   <Input 
                     id="courseName" 
                     {...register('courseName')} 
-                    placeholder="예: 창의 로봇 교실 (초급)" 
+                    placeholder={t('p.teacher.afterschool.new.22')} 
                     className={errors.courseName ? 'border-red-500' : ''}
                   />
                   {errors.courseName && <p className="text-xs text-red-500">{errors.courseName.message}</p>}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-bold">운영 요일 선택 (주 2회 이하) <span className="text-red-500">*</span></Label>
+                  <Label className="font-bold">{t('p.teacher.afterschool.new.23')}{' '} <span className="text-red-500">*</span></Label>
                   <div className="flex items-center gap-2 pt-1">
                     {WEEKDAYS.map(day => {
                       const isSelected = selectedDays.includes(day);
@@ -329,17 +331,17 @@ function AfterschoolForm() {
                     })}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    선택된 요일: <span className="font-bold text-primary">{selectedDays.length > 0 ? selectedDays.join(', ') : '없음'}</span> (주 {selectedDays.length}회)
+                    {t('p.teacher.afterschool.new.24')}{' '} <span className="font-bold text-primary">{selectedDays.length > 0 ? selectedDays.join(', ') : t('none')}</span> {' '}{t('p.teacher.afterschool.new.25', { length: selectedDays.length })}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description" className="font-bold">강좌 개요 및 운영 계획</Label>
+                <Label htmlFor="description" className="font-bold">{t('p.teacher.afterschool.new.26')}</Label>
                 <Textarea 
                   id="description" 
                   {...register('description')} 
-                  placeholder="강좌의 교육 목표, 준비물, 차시별 주요 활동 내용을 자유롭게 기술해주세요." 
+                  placeholder={t('p.teacher.afterschool.new.27')} 
                   rows={3} 
                 />
               </div>
@@ -348,19 +350,19 @@ function AfterschoolForm() {
             {/* 2. 수강료 및 차시 고정 관리 */}
             <div className="space-y-4">
               <h3 className="text-lg font-bold flex items-center gap-2 border-b pb-2 text-slate-800">
-                <CheckSquare className="h-5 w-5 text-primary" /> 수강료 및 차시 설정 (관리자 고정 기준)
+                <CheckSquare className="h-5 w-5 text-primary" /> {' '}{t('p.teacher.afterschool.new.28')}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground font-semibold">차시별 수강료 (관리자 지정)</Label>
+                  <Label className="text-xs text-muted-foreground font-semibold">{t('p.teacher.afterschool.new.29')}</Label>
                   <div className="text-xl font-black text-slate-700 bg-white px-3 py-2 rounded-lg border">
-                    {feePerSession.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">원 / 차시</span>
+                    {feePerSession.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">{t('p.teacher.afterschool.new.30')}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="totalSessions" className="font-bold">총 운영 차시 <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="totalSessions" className="font-bold">{t('p.teacher.afterschool.new.31')}{' '} <span className="text-red-500">*</span></Label>
                   <Input 
                     id="totalSessions" 
                     type="number" 
@@ -372,9 +374,9 @@ function AfterschoolForm() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground font-semibold">예상 총 수강료 (자동 산출)</Label>
+                  <Label className="text-xs text-muted-foreground font-semibold">{t('p.teacher.afterschool.new.32')}</Label>
                   <div className="text-xl font-black text-primary bg-primary/10 px-3 py-2 rounded-lg border border-primary/20">
-                    {(watchTotalSessions * feePerSession).toLocaleString()} <span className="text-sm font-normal">원</span>
+                    {(watchTotalSessions * feePerSession).toLocaleString()} <span className="text-sm font-normal">{t('p.teacher.afterschool.new.33')}</span>
                   </div>
                 </div>
               </div>
@@ -383,12 +385,12 @@ function AfterschoolForm() {
             {/* 3. 폐강 기준 & 모집 정원 */}
             <div className="space-y-4">
               <h3 className="text-lg font-bold flex items-center gap-2 border-b pb-2 text-slate-800">
-                <Users className="h-5 w-5 text-primary" /> 수강생 인원 및 폐강 기준
+                <Users className="h-5 w-5 text-primary" /> {' '}{t('p.teacher.afterschool.new.34')}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="minCapacity" className="font-bold">폐강 기준 인원 (미달 시 자동 폐강) <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="minCapacity" className="font-bold">{t('p.teacher.afterschool.new.35')}{' '} <span className="text-red-500">*</span></Label>
                   <div className="flex items-center gap-2">
                     <Input 
                       id="minCapacity" 
@@ -397,14 +399,14 @@ function AfterschoolForm() {
                       {...register('minCapacity')} 
                       className="font-bold"
                     />
-                    <span className="text-sm font-bold shrink-0">명 미만</span>
+                    <span className="text-sm font-bold shrink-0">{t('p.teacher.afterschool.new.36')}</span>
                   </div>
                   {errors.minCapacity && <p className="text-xs text-red-500">{errors.minCapacity.message}</p>}
-                  <p className="text-xs text-muted-foreground">수강생 모집 인원이 해당 기준보다 적을 경우 자동으로 폐강 처리됩니다.</p>
+                  <p className="text-xs text-muted-foreground">{t('p.teacher.afterschool.new.37')}</p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="maxCapacity" className="font-bold">모집 정원 (최대 인원) <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="maxCapacity" className="font-bold">{t('p.teacher.afterschool.new.38')}{' '} <span className="text-red-500">*</span></Label>
                   <div className="flex items-center gap-2">
                     <Input 
                       id="maxCapacity" 
@@ -413,7 +415,7 @@ function AfterschoolForm() {
                       {...register('maxCapacity')} 
                       className="font-bold text-primary"
                     />
-                    <span className="text-sm font-bold shrink-0">명</span>
+                    <span className="text-sm font-bold shrink-0">{t('afterschool.teacher.person_count')}</span>
                   </div>
                   {errors.maxCapacity && <p className="text-xs text-red-500">{errors.maxCapacity.message}</p>}
                 </div>
@@ -423,31 +425,31 @@ function AfterschoolForm() {
             {/* 4. 강사 배정 (주강사 & 정원 연동 예비강사) */}
             <div className="space-y-4">
               <h3 className="text-lg font-bold flex items-center gap-2 border-b pb-2 text-slate-800">
-                <UserCheck className="h-5 w-5 text-primary" /> 강사 배정 (주강사 및 정원 연동 예비 강사)
+                <UserCheck className="h-5 w-5 text-primary" /> {' '}{t('p.teacher.afterschool.new.39')}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2 bg-slate-50 p-4 rounded-xl border">
-                  <Label className="text-xs text-muted-foreground font-semibold">주강사 (기안자 자동 지정)</Label>
+                  <Label className="text-xs text-muted-foreground font-semibold">{t('p.teacher.afterschool.new.40')}</Label>
                   <div className="font-bold text-base text-slate-800">
                     {profile?.name} <span className="text-xs text-muted-foreground font-normal">({profile?.email})</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">시스템에 로그인하여 등록을 신청한 교사가 주강사로 지정됩니다.</p>
+                  <p className="text-xs text-muted-foreground">{t('p.teacher.afterschool.new.41')}</p>
                 </div>
 
                 <div className="space-y-2 bg-slate-50 p-4 rounded-xl border">
-                  <Label className="text-xs text-muted-foreground font-semibold">정원 연동 예비 강사 허용 수</Label>
+                  <Label className="text-xs text-muted-foreground font-semibold">{t('p.teacher.afterschool.new.42')}</Label>
                   <div className="font-bold text-base">
                     {watchMaxCapacity < 20 ? (
-                      <span className="text-slate-500">0명 (정원 20명 미만)</span>
+                      <span className="text-slate-500">{t('p.teacher.afterschool.new.43')}</span>
                     ) : (
                       <span className="text-primary font-black text-lg">
-                        최대 {requiredAssistantsLimit}명 <span className="text-xs font-normal text-slate-600">(정원 {watchMaxCapacity}명 기준)</span>
+                        {t('p.teacher.afterschool.new.44', { requiredAssistantsLimit })}{' '} <span className="text-xs font-normal text-slate-600">{t('p.teacher.afterschool.new.45', { watchMaxCapacity })}</span>
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    정원 20명 이상 시 1명 배정 가능하며, 이후 5명 추가 시마다 예비 강사 1명이 추가 지정 가능합니다.
+                    {t('p.teacher.afterschool.new.46')}
                   </p>
                 </div>
               </div>
@@ -457,10 +459,10 @@ function AfterschoolForm() {
                 <div className="space-y-4 bg-amber-50/50 border border-amber-200/70 p-4 rounded-xl">
                   <div className="flex justify-between items-center">
                     <Label className="font-bold text-amber-900 flex items-center gap-1.5">
-                      <Users size={16} /> 예비 강사 지정 (kisapp 교사 풀 검색)
+                      <Users size={16} /> {' '}{t('p.teacher.afterschool.new.47')}
                     </Label>
                     <span className="text-xs font-bold text-amber-800">
-                      ({assistantTeachers.length} / {requiredAssistantsLimit} 명 지정됨)
+                      {t('p.teacher.afterschool.new.48', { length: assistantTeachers.length, requiredAssistantsLimit })}
                     </span>
                   </div>
 
@@ -470,7 +472,7 @@ function AfterschoolForm() {
                         users={users.filter(u => u.email !== profile?.email)} 
                         value="" 
                         onSelectUser={addAssistantTeacher} 
-                        placeholder="kisapp 교사 풀에서 예비 강사 검색..." 
+                        placeholder={t('p.teacher.afterschool.new.49')} 
                       />
                     </div>
                   )}
@@ -496,13 +498,13 @@ function AfterschoolForm() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-amber-700">지정된 예비 강사가 없습니다. 상단 검색창에서 교사를 선택해주세요.</p>
+                    <p className="text-xs text-amber-700">{t('p.teacher.afterschool.new.50')}</p>
                   )}
                 </div>
               ) : (
                 <div className="bg-slate-100 p-3 rounded-lg text-xs text-slate-500 flex items-center gap-2">
                   <Info size={16} />
-                  <span>모집 정원이 20명 미만이므로 예비 강사 지정 단계는 생략됩니다.</span>
+                  <span>{t('p.teacher.afterschool.new.51')}</span>
                 </div>
               )}
             </div>
@@ -510,32 +512,32 @@ function AfterschoolForm() {
             {/* 5. 결재선 설정 */}
             <div className="space-y-4 pt-4 border-t">
               <h3 className="text-lg font-bold flex items-center gap-2 border-b pb-2 text-slate-800">
-                <UserCheck className="h-5 w-5 text-primary" /> 결재선 설정
+                <UserCheck className="h-5 w-5 text-primary" /> {' '}{t('p.teacher.afterschool.new.52')}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>부장 결재 포함 여부</Label>
+                  <Label>{t('p.teacher.afterschool.new.53')}</Label>
                   <Select value={firstApprover} onValueChange={setFirstApprover}>
                     <SelectTrigger>
-                      <SelectValue placeholder="결재 단계 선택" />
+                      <SelectValue placeholder={t('p.teacher.afterschool.new.54')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="NONE">부장 결재 제외 (교감/교장 바로 진행)</SelectItem>
-                      <SelectItem value="HEAD">부장 결재 포함</SelectItem>
+                      <SelectItem value="NONE">{t('p.teacher.afterschool.new.55')}</SelectItem>
+                      <SelectItem value="HEAD">{t('p.teacher.afterschool.new.56')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>최종 결재권자</Label>
+                  <Label>{t('p.teacher.afterschool.new.57')}</Label>
                   <Select value={finalApprover} onValueChange={(val: any) => setFinalApprover(val)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="최종 결재자 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.99')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="VP">교감 전결</SelectItem>
-                      <SelectItem value="PRINCIPAL">교장 결재</SelectItem>
+                      <SelectItem value="VP">{t('c.document_form.21')}</SelectItem>
+                      <SelectItem value="PRINCIPAL">{t('c.document_form.22')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -546,11 +548,11 @@ function AfterschoolForm() {
 
           <CardFooter className="bg-slate-50/70 border-t py-4 flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>
-              취소
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={isSubmitting} className="font-bold shadow-md">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-              강좌 등록 신청 상신
+              {t('p.teacher.afterschool.new.58')}
             </Button>
           </CardFooter>
         </form>

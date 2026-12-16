@@ -23,6 +23,7 @@ import { MemoTabContent } from '../class-management/MemoTabContent';
 import { HomeworkTabContent } from '../class-management/HomeworkTabContent';
 import type { SeatingHomeworkOverlay } from '../seating/SeatingHomeworkWidget';
 import { useSeatingDisplayPrefs } from '../seating/SeatingDisplayToggles';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type ClassToolType = 'seating' | 'praise' | 'homework' | 'memo' | 'picker' | 'teams';
 
@@ -84,6 +85,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
   memoProps,
   homeworkProps,
 }) => {
+  const { t } = useTranslation();
   const [activeTool, setActiveTool] = useState<ClassToolType>(initialTool);
 
   // ─── 숙제 [배치도에서 확인]: 과제 현황 바 / (전체화면) 책상별 제출 표시를 따로 켜고 끔 — 학급별로 기억
@@ -206,7 +208,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <LayoutGrid className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && !isPickerOpen && !isTeamOpen ? 'text-white' : 'text-[#0E6EB8]'}`} />
-            <span>자리 배치</span>
+            <span>{t('c.teacher.homeroom.tools.ClassToolsMainTab.1')}</span>
           </motion.button>
 
           {/* 2. 칭찬 (신규 분리: 학교 공식 골드 #CEA320) */}
@@ -227,7 +229,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <Award className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'praise' ? 'text-white' : 'text-[#CEA320]'}`} />
-            <span>칭찬</span>
+            <span>{t('c.teacher.homeroom.tools.ClassToolsMainTab.2')}</span>
           </motion.button>
 
           {/* 3. 숙제 (숙제 확인 축약형: 학교 공식 골드 #CEA320) */}
@@ -248,7 +250,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <CheckCircle2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'homework' ? 'text-white' : 'text-[#CEA320]'}`} />
-            <span>숙제</span>
+            <span>{t('c.teacher.homeroom.tools.ClassToolsMainTab.3')}</span>
             {homeworkProps?.activeHwCount && homeworkProps.activeHwCount > 0 ? (
               <span
                 className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-black ${
@@ -280,7 +282,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'memo' ? 'text-white' : 'text-[#0E6EB8]'}`} />
-            <span>칠판</span>
+            <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.14')}</span>
           </motion.button>
 
           {/* 5. 뽑기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 골드 #CEA320) */}
@@ -301,7 +303,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <Dice5 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isPickerOpen ? 'text-white' : 'text-[#CEA320]'}`} />
-            <span>뽑기</span>
+            <span>{t('c.teacher.homeroom.tools.ClassToolsMainTab.4')}</span>
           </motion.button>
 
           {/* 6. 팀 나누기 (자리 배치 화면 내 슬라이드 다운 탭 바: 학교 공식 레드 #C30D23) */}
@@ -322,7 +324,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             }`}
           >
             <Users className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${activeTool === 'seating' && isTeamOpen ? 'text-white' : 'text-[#C30D23]'}`} />
-            <span>팀 나누기</span>
+            <span>{t('c.teacher.homeroom.seating.SeatingTeamBar.1')}</span>
           </motion.button>
         </div>
 
@@ -334,7 +336,7 @@ export const ClassToolsMainTab: React.FC<ClassToolsMainTabProps> = ({
             whileTap={{ scale: 0.95, y: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22 }}
             onClick={handleToggleFullscreen}
-            title={isFullscreen ? '전체화면 종료 (ESC)' : '교실 화면 전체를 덮는 전체화면 모드로 보기'}
+            title={isFullscreen ? t('c.teacher.homeroom.tools.ClassToolsMainTab.5') : t('c.teacher.homeroom.tools.ClassToolsMainTab.6')}
             className={`flex items-center justify-center p-2 sm:p-2.5 rounded-2xl font-black select-none border-b-4 transition-all shadow-sm shrink-0 cursor-pointer ${
               isFullscreen
                 ? 'bg-[#C30D23] hover:bg-[#9B191D] border-[#7E1519] text-white'

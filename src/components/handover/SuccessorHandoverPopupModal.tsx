@@ -37,6 +37,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SuccessorHandoverPopupModalProps {
   open: boolean;
@@ -55,6 +56,7 @@ export function SuccessorHandoverPopupModal({
   onAllChecked,
   onDocChecked
 }: SuccessorHandoverPopupModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -89,7 +91,7 @@ export function SuccessorHandoverPopupModal({
       );
 
       toast({
-        title: '인수 확인·서명 완료',
+        title: t('c.handover.HandoverViewer.2'),
         description: `[${currentDoc.primaryDuty}] ${describeReceiverCheckDone(currentDoc)}`,
       });
 
@@ -109,8 +111,8 @@ export function SuccessorHandoverPopupModal({
     } catch (err: any) {
       console.error('[SuccessorHandoverPopupModal] error:', err);
       toast({
-        title: '수신 확인 오류',
-        description: err.message || '수신 확인 처리 중 오류가 발생했습니다.',
+        title: t('c.handover.SuccessorHandoverPopupModal.1'),
+        description: err.message || t('c.handover.SuccessorHandoverPopupModal.2'),
         variant: 'destructive',
       });
     } finally {
@@ -124,8 +126,8 @@ export function SuccessorHandoverPopupModal({
     const printWin = window.open('', '_blank', 'width=900,height=960');
     if (!printWin) {
       toast({
-        title: '인쇄 팝업 차단',
-        description: '브라우저 팝업 차단을 해제해 주시기 바랍니다.',
+        title: t('c.handover.SuccessorHandoverPopupModal.3'),
+        description: t('c.handover.SuccessorHandoverPopupModal.4'),
         variant: 'destructive',
       });
       return;
@@ -153,24 +155,24 @@ export function SuccessorHandoverPopupModal({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge className="bg-[#CEA320] text-white hover:bg-[#CEA320] border-0 text-xs px-2.5 py-0.5">
-                후임 인수자 수신 확인
+                {t('c.handover.SuccessorHandoverPopupModal.5')}
               </Badge>
               <span className="text-xs text-white/80">
-                {currentDoc.year}학년도 차년도 업무 인계
+                {t('c.handover.SuccessorHandoverPopupModal.6', { year: currentDoc.year })}
               </span>
             </div>
             {activeDocs.length > 1 && (
               <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                {currentIndex + 1} / {activeDocs.length}건
+                {t('c.handover.fixture.FixtureSuccessorPopupModal.4', { v: currentIndex + 1, length: activeDocs.length })}
               </span>
             )}
           </div>
           <DialogTitle className="text-lg sm:text-xl font-bold text-white mt-1.5 flex items-center gap-2">
             <span>{currentDoc.primaryDuty}</span>
-            <span className="text-sm font-normal text-white/80">업무 인수인계서 도착</span>
+            <span className="text-sm font-normal text-white/80">{t('c.handover.SuccessorHandoverPopupModal.7')}</span>
           </DialogTitle>
           <DialogDescription className="text-xs sm:text-sm text-white/90 mt-0.5">
-            조직도 부서 설정에 따라 선생님께서 차년도 인수자로 지정되었습니다. 전달된 인수인계 사항을 검토하시고 확인하시면 인수자 서명이 등록되어 교무부장 확인 단계로 전달됩니다.
+            {t('c.handover.SuccessorHandoverPopupModal.8')}
           </DialogDescription>
 
           {/* 여러 건 수신된 경우 상단 탭 선택 */}
@@ -204,12 +206,12 @@ export function SuccessorHandoverPopupModal({
                   <div className="flex items-start gap-2">
                     <User className="w-4 h-4 text-[#0E6EB8] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-xs text-slate-500 block">전임 인계자</span>
+                      <span className="text-xs text-slate-500 block">{t('c.handover.SuccessorHandoverPopupModal.9')}</span>
                       <span className="font-semibold text-slate-800">
-                        {currentDoc.authorName} 교사
+                        {t('c.handover.SuccessorHandoverPopupModal.10', { authorName: currentDoc.authorName })}
                       </span>
                       <span className="text-xs text-slate-500 ml-1">
-                        ({currentDoc.authorDepartment || '소속 부서'})
+                        ({currentDoc.authorDepartment || t('c.teacher.disease.StaffDiseaseForm.31')})
                       </span>
                       <div className="text-xs text-slate-400">{currentDoc.authorEmail}</div>
                     </div>
@@ -218,12 +220,12 @@ export function SuccessorHandoverPopupModal({
                   <div className="flex items-start gap-2">
                     <Calendar className="w-4 h-4 text-[#0E6EB8] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-xs text-slate-500 block">제출 일시 및 항목 수</span>
+                      <span className="text-xs text-slate-500 block">{t('c.handover.SuccessorHandoverPopupModal.11')}</span>
                       <span className="font-semibold text-slate-800">
-                        {currentDoc.submittedAt ? currentDoc.submittedAt.slice(0, 10) : '제출 대기'}
+                        {currentDoc.submittedAt ? currentDoc.submittedAt.slice(0, 10) : t('c.handover.SuccessorHandoverPopupModal.12')}
                       </span>
                       <Badge variant="outline" className="ml-2 text-xs border-slate-300">
-                        총 {itemsSorted.length}개 항목
+                        {t('c.handover.SuccessorHandoverPopupModal.13', { length: itemsSorted.length })}
                       </Badge>
                     </div>
                   </div>
@@ -233,7 +235,7 @@ export function SuccessorHandoverPopupModal({
                 {currentDoc.contactInfo && (
                   <div className="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="text-slate-500">전임자 비상 연락망:</span>
+                    <span className="text-slate-500">{t('c.handover.SuccessorHandoverPopupModal.14')}</span>
                     <span className="font-medium text-slate-700">{currentDoc.contactInfo}</span>
                   </div>
                 )}
@@ -248,7 +250,7 @@ export function SuccessorHandoverPopupModal({
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E6EB8] hover:underline bg-blue-50 px-2.5 py-1.5 rounded border border-blue-200"
                     >
                       <FolderOpen className="w-4 h-4" />
-                      <span>전년도 업무 구글 드라이브 폴더 열람</span>
+                      <span>{t('c.handover.SuccessorHandoverPopupModal.15')}</span>
                       <ExternalLink className="w-3 h-3 ml-0.5 text-[#0E6EB8]" />
                     </a>
                   </div>
@@ -262,7 +264,7 @@ export function SuccessorHandoverPopupModal({
                 <CardContent className="p-4 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
                     <AlertCircle className="w-4 h-4 text-[#CEA320]" />
-                    <span>전임자 총괄 인계 사항 및 연간 운영 팁</span>
+                    <span>{t('c.handover.SuccessorHandoverPopupModal.16')}</span>
                   </div>
                   <div className="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed pl-5">
                     {currentDoc.generalGuide}
@@ -276,14 +278,14 @@ export function SuccessorHandoverPopupModal({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <Layers className="w-4 h-4 text-[#0E6EB8]" />
-                  <span>연간 인계 타임라인 항목 ({itemsSorted.length}건)</span>
+                  <span>{t('c.handover.SuccessorHandoverPopupModal.17', { length: itemsSorted.length })}</span>
                 </h4>
-                <span className="text-xs text-slate-500">시기순 정렬</span>
+                <span className="text-xs text-slate-500">{t('c.handover.SuccessorHandoverPopupModal.18')}</span>
               </div>
 
               {itemsSorted.length === 0 ? (
                 <div className="text-center py-8 text-xs text-slate-400 bg-white rounded border border-dashed border-slate-200">
-                  기록된 세부 인계 항목이 없습니다.
+                  {t('c.handover.SuccessorHandoverPopupModal.19')}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -295,7 +297,7 @@ export function SuccessorHandoverPopupModal({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 text-[11px] px-1.5 py-0">
-                            {item.period || '연간'}
+                            {item.period || t('c.safety.education.SafetyDocModal.20')}
                           </Badge>
                           <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-200">
                             {item.category}
@@ -324,7 +326,7 @@ export function SuccessorHandoverPopupModal({
                             className="inline-flex items-center gap-1 text-[11px] text-[#0E6EB8] hover:underline"
                           >
                             <ExternalLink className="w-3 h-3" />
-                            <span>관련 문서/드라이브 열기</span>
+                            <span>{t('c.handover.SuccessorHandoverPopupModal.20')}</span>
                           </a>
                         </div>
                       )}
@@ -347,7 +349,7 @@ export function SuccessorHandoverPopupModal({
               className="text-xs h-9 border-slate-300 text-slate-700 hover:bg-slate-100"
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
-              A4 인쇄 / PDF
+              {t('c.handover.SuccessorHandoverPopupModal.21')}
             </Button>
             <Button
               type="button"
@@ -357,7 +359,7 @@ export function SuccessorHandoverPopupModal({
               className="text-xs h-9 border-slate-300 text-slate-700 hover:bg-slate-100"
             >
               <FileText className="w-3.5 h-3.5 mr-1" />
-              상세 대시보드
+              {t('c.handover.SuccessorHandoverPopupModal.22')}
             </Button>
           </div>
 
@@ -369,7 +371,7 @@ export function SuccessorHandoverPopupModal({
               onClick={() => onOpenChange(false)}
               className="text-xs h-9 text-slate-500"
             >
-              다음에 확인하기
+              {t('c.handover.SuccessorHandoverPopupModal.23')}
             </Button>
             <Button
               type="button"
@@ -379,7 +381,7 @@ export function SuccessorHandoverPopupModal({
               className="text-xs h-9 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white font-semibold px-4 shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4 mr-1.5" />
-              {submitting ? '서명 처리 중...' : '인수인계서 확인 및 서명'}
+              {submitting ? t('c.handover.SuccessorHandoverPopupModal.24') : t('c.handover.SuccessorHandoverPopupModal.25')}
             </Button>
           </div>
         </DialogFooter>

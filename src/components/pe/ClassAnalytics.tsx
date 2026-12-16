@@ -96,6 +96,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { useTranslation } from '@/hooks/use-translation';
 
 const CustomBarTooltipContent = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -133,6 +134,7 @@ export default function ClassAnalytics({
   onRecordUpdate: (recordsOrId?: MeasurementRecord[] | string, action?: 'update' | 'delete') => void;
   sportsClubs: SportsClub[];
 }) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const { toast } = useToast();
 
@@ -206,9 +208,9 @@ export default function ClassAnalytics({
       handleSelectStudent(found[0]);
       setSelectedGrade(""); setSelectedClubId("");
     } else if (found.length > 1) {
-      toast({ title: "여러 명의 학생이 검색됨", description: "아래 명단에서 분석할 학생을 선택해 주세요." });
+      toast({ title: t('c.pe.ClassAnalytics.2'), description: t('c.pe.ClassAnalytics.3') });
     } else {
-      toast({ variant: "destructive", title: "학생을 찾을 수 없습니다." });
+      toast({ variant: "destructive", title: t('c.pe.ClassAnalytics.4') });
     }
   };
 
@@ -219,8 +221,8 @@ export default function ClassAnalytics({
       onRecordUpdate(recordId, 'delete');
       // Update local state for immediate feedback
       setStudentRecords(prev => prev.filter(r => r.id !== recordId));
-      toast({ title: "기록 삭제 완료" });
-    } catch (e) { toast({ variant: "destructive", title: "삭제 실패" }); }
+      toast({ title: t('c.teacher.homeroom.seating.StudentDetailModal.32') });
+    } catch (e) { toast({ variant: "destructive", title: t('p.inbox.29') }); }
   };
 
   const handleAiAnalysis = () => {
@@ -263,7 +265,7 @@ export default function ClassAnalytics({
       setAiAnalysis(result);
     } catch (e) {
       console.error('Scouting report generation error:', e);
-      toast({ variant: "destructive", title: "스카우팅 리포트 생성 실패" });
+      toast({ variant: "destructive", title: t('c.pe.AiIntelligenceCenterDialog.5') });
     }
   };
 
@@ -291,10 +293,10 @@ export default function ClassAnalytics({
   };
 
   const comparisonData = useMemo(() => {
-    if (!school || (!selectedGrade && !selectedClubId && !selectedStudent)) return { data: [], targetLabel: "대상" };
+    if (!school || (!selectedGrade && !selectedClubId && !selectedStudent)) return { data: [], targetLabel: t('c.pe.ClassAnalytics.5') };
     const itemsToAnalyze = comparisonType === "paps" ? allItems.filter((i) => i.isPaps) : allItems.filter((i) => !i.isPaps && i.goal);
     let targetData: Record<string, any> = {};
-    let label = "선택 대상";
+    let label = t('c.pe.ClassAnalytics.6');
 
     if (selectedStudent) {
       label = selectedStudent.name;
@@ -310,7 +312,7 @@ export default function ClassAnalytics({
         }
       });
     } else {
-      label = selectedClubId ? sportsClubs.find(c=>c.id === selectedClubId)?.name || '클럽' : (selectedClassNum === 'all' ? `${selectedGrade}학년 전체` : `${selectedGrade}학년 ${selectedClassNum}반`);
+      label = selectedClubId ? sportsClubs.find(c=>c.id === selectedClubId)?.name || t('c.pe.ClassAnalytics.7') : (selectedClassNum === 'all' ? t('c.pe.ClassAnalytics.8', { selectedGrade }) : t('c.pe.ClassAnalytics.9', { selectedGrade, selectedClassNum }));
       targetData = calculateAverageGrades(filteredStudents, comparisonType === "paps");
     }
 
@@ -367,7 +369,7 @@ export default function ClassAnalytics({
           name: formattedDate,
           fullDate: dateStr,
           value: foundAny ? total : null,
-          displayValue: foundAny ? `${total}점` : '-'
+          displayValue: foundAny ? t('c.pe.ClassAnalytics.10', { total }) : '-'
         };
       }).filter(d => d.value !== null);
 
@@ -411,7 +413,7 @@ export default function ClassAnalytics({
       <div className="shrink-0 z-20 pt-0 pb-1 px-0.5">
         <div className="flex items-center gap-1 sm:gap-1.5 bg-white p-1.5 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-xs w-full flex-wrap">
           <Input 
-            placeholder="학생 이름" 
+            placeholder={t('p.parents.setup.23')} 
             value={searchTerm} 
             onChange={e => setSearchTerm(e.target.value)} 
             onKeyDown={e => e.key === 'Enter' && handleSearch()} 
@@ -419,31 +421,31 @@ export default function ClassAnalytics({
           />
           <Button size="sm" onClick={handleSearch} className="h-8 w-8 p-0 sm:w-auto sm:px-2.5 text-xs font-bold shrink-0">
             <Search className="h-3.5 w-3.5 sm:mr-1" />
-            <span className="hidden sm:inline">검색</span>
+            <span className="hidden sm:inline">{t('p.parents.bus.student.student_page_content.1')}</span>
           </Button>
           <span className="text-slate-400 text-xs hidden sm:inline shrink-0">|</span>
           <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClubId(""); setSelectedClassNum("all"); setSelectedStudent(null); }}>
             <SelectTrigger className="w-[48px] sm:w-[72px] h-8 text-xs bg-slate-50 [&_svg]:hidden sm:[&_svg]:block px-1 sm:px-2 shrink-0">
-              <SelectValue placeholder="학년" />
+              <SelectValue placeholder={t('student.grade')} />
             </SelectTrigger>
-            <SelectContent>{grades.map(g=><SelectItem key={g} value={g}>{g}학년</SelectItem>)}</SelectContent>
+            <SelectContent>{grades.map(g=><SelectItem key={g} value={g}>{t('p.field_trip_registry.10', { g })}</SelectItem>)}</SelectContent>
           </Select>
           <Select value={selectedClassNum} onValueChange={v => { setSelectedClassNum(v); setSelectedStudent(null); }} disabled={!selectedGrade}>
             <SelectTrigger className="w-[40px] sm:w-[62px] h-8 text-xs bg-slate-50 [&_svg]:hidden sm:[&_svg]:block px-1 sm:px-2 shrink-0">
-              <SelectValue placeholder="반" />
+              <SelectValue placeholder={t('student.class')} />
             </SelectTrigger>
-            <SelectContent><SelectItem value="all">전체</SelectItem>{classNumsByGrade[selectedGrade]?.map(c=><SelectItem key={c} value={c}>{c}반</SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value="all">{t('teacher_page.all_buses')}</SelectItem>{classNumsByGrade[selectedGrade]?.map(c=><SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}</SelectContent>
           </Select>
           <Select value={selectedClubId} onValueChange={v => { setSelectedClubId(v); setSelectedGrade(""); setSelectedStudent(null); }}>
             <SelectTrigger className="w-[56px] sm:w-[120px] h-8 text-xs bg-slate-50 [&_svg]:hidden sm:[&_svg]:block px-1 sm:px-2 shrink-0">
-              <SelectValue placeholder="클럽" />
+              <SelectValue placeholder={t('c.pe.ClassAnalytics.7')} />
             </SelectTrigger>
             <SelectContent>{sportsClubs.map(c=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
           {(selectedGrade || selectedClubId || selectedStudent || searchTerm) && (
             <Button variant="ghost" size="sm" className="h-8 px-1.5 sm:px-2 text-xs text-slate-500 shrink-0" onClick={() => { setSelectedGrade(""); setSelectedClubId(""); setSelectedStudent(null); setSearchTerm(""); }}>
               <XIcon className="h-3.5 w-3.5 sm:mr-1" />
-              <span className="hidden sm:inline">초기화</span>
+              <span className="hidden sm:inline">{t('reset')}</span>
             </Button>
           )}
         </div>
@@ -456,12 +458,12 @@ export default function ClassAnalytics({
               <Card className="border-2 border-primary/10 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle className="text-lg">성취도 비교 분석</CardTitle>
-                    <CardDescription>{comparisonData.targetLabel} vs 학년 평균</CardDescription>
+                    <CardTitle className="text-lg">{t('c.pe.ClassAnalytics.11')}</CardTitle>
+                    <CardDescription>{t('c.pe.ClassAnalytics.12', { targetLabel: comparisonData.targetLabel })}</CardDescription>
                   </div>
                   <Select value={comparisonType} onValueChange={v => setComparisonType(v as any)}>
                     <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="paps">PAPS</SelectItem><SelectItem value="custom">기타</SelectItem></SelectContent>
+                    <SelectContent><SelectItem value="paps">PAPS</SelectItem><SelectItem value="custom">{t('ui.abroad_cat.기타')}</SelectItem></SelectContent>
                   </Select>
                 </CardHeader>
                 <CardContent className="h-[300px]">
@@ -479,7 +481,7 @@ export default function ClassAnalytics({
                 </CardContent>
                 {!selectedStudent && (
                   <CardFooter className="bg-primary/5 p-4 border-t">
-                    <AiWelcome title="학급/클럽 AI 브리핑" allStudents={allStudents} classStudents={filteredStudents} items={allItems} records={allRecords} />
+                    <AiWelcome title={t('c.pe.ClassAnalytics.13')} allStudents={allStudents} classStudents={filteredStudents} items={allItems} records={allRecords} />
                   </CardFooter>
                 )}
               </Card>
@@ -488,8 +490,8 @@ export default function ClassAnalytics({
                 <Card className="border-2 border-primary/10 shadow-sm" ref={studentDetailRef}>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
-                      <CardTitle className="text-lg">{selectedStudent.name} 성장 분석</CardTitle>
-                      <CardDescription>{selectedStudent.grade}학년 {selectedStudent.classNum}반 · 개별 성취도 및 AI 코칭</CardDescription>
+                      <CardTitle className="text-lg">{t('c.pe.ClassAnalytics.14', { name: selectedStudent.name })}</CardTitle>
+                      <CardDescription>{t('c.pe.ClassAnalytics.15', { grade: selectedStudent.grade, classNum: selectedStudent.classNum })}</CardDescription>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => setSelectedStudent(null)}><XIcon className="h-4 w-4" /></Button>
                   </CardHeader>
@@ -503,7 +505,7 @@ export default function ClassAnalytics({
                           </SelectContent>
                         </Select>
                         <span className="text-[10px] text-muted-foreground font-semibold">
-                            {isGrowthChartAvailable ? '일자별 성장 곡선' : '기록 현황'}
+                            {isGrowthChartAvailable ? t('c.pe.ClassAnalytics.16') : t('c.pe.ClassAnalytics.17')}
                         </span>
                       </div>
                       {growthData.length > 0 ? (
@@ -515,7 +517,7 @@ export default function ClassAnalytics({
                               <YAxis domain={[0, progressChartItem === "PAPS 종합 점수" ? 100 : 'auto']} fontSize={10} />
                               <Tooltip 
                                 labelFormatter={(_, payload) => payload?.[0]?.payload?.fullDate || _}
-                                formatter={(value: any, name: any, item: any) => [item?.payload?.displayValue || value, '측정 기록']}
+                                formatter={(value: any, name: any, item: any) => [item?.payload?.displayValue || value, t('c.pe.ClassAnalytics.18')]}
                               />
                               <Line type="monotone" dataKey="value" name="기록" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 6, fill: "hsl(var(--primary))" }} label={{ position: 'top', fontSize: 11, fill: 'hsl(var(--primary))', fontWeight: 'bold' }} />
                             </ComposedChart>
@@ -523,7 +525,7 @@ export default function ClassAnalytics({
                         </div>
                       ) : (
                         <div className="h-[200px] flex items-center justify-center border rounded-md bg-muted/20 text-xs text-muted-foreground italic">
-                          선택한 종목의 측정 기록이 없습니다.
+                          {t('c.pe.ClassAnalytics.19')}
                         </div>
                       )}
                     <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-3">
@@ -532,10 +534,10 @@ export default function ClassAnalytics({
                           <div className="flex items-center justify-between border-b pb-2 border-slate-200">
                             <div className="flex items-center gap-1.5 font-black text-indigo-900 text-sm">
                               <Award className="w-4 h-4 text-indigo-600" />
-                              스카우팅 종합 진단
+                              {t('c.pe.ClassAnalytics.20')}
                             </div>
                             <Button size="sm" variant="ghost" onClick={handleAiAnalysis} className="h-6 px-2 text-[11px] text-slate-500 hover:text-slate-900">
-                              다시 생성
+                              {t('c.pe.ClassAnalytics.21')}
                             </Button>
                           </div>
 
@@ -543,23 +545,23 @@ export default function ClassAnalytics({
                           <div className="bg-white p-2.5 rounded-lg border border-slate-200 space-y-1">
                             <div className="font-bold text-slate-800 flex items-center gap-1">
                               <Target className="w-3.5 h-3.5 text-indigo-600" />
-                              선수 유형: <span className="text-indigo-700">{aiAnalysis.assessment}</span>
+                              {t('c.pe.ClassAnalytics.22')}{' '} <span className="text-indigo-700">{aiAnalysis.assessment}</span>
                             </div>
                             <div className="text-[11px] text-slate-600">
-                              <strong>추천 포지션:</strong> {aiAnalysis.position}
+                              <strong>{t('c.pe.ClassAnalytics.23')}</strong> {aiAnalysis.position}
                             </div>
                           </div>
 
                           {/* 강점 및 보완점 */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div className="bg-emerald-50/70 border border-emerald-200 p-2.5 rounded-lg space-y-1">
-                              <span className="font-bold text-emerald-800 text-[11px]">핵심 강점</span>
+                              <span className="font-bold text-emerald-800 text-[11px]">{t('c.pe.ClassAnalytics.24')}</span>
                               <div className="text-[11px] text-emerald-950 whitespace-pre-line leading-relaxed">
                                 {aiAnalysis.strengths}
                               </div>
                             </div>
                             <div className="bg-amber-50/70 border border-amber-200 p-2.5 rounded-lg space-y-1">
-                              <span className="font-bold text-amber-800 text-[11px]">보완 영역</span>
+                              <span className="font-bold text-amber-800 text-[11px]">{t('c.pe.ClassAnalytics.25')}</span>
                               <div className="text-[11px] text-amber-950 whitespace-pre-line leading-relaxed">
                                 {aiAnalysis.weaknesses}
                               </div>
@@ -570,7 +572,7 @@ export default function ClassAnalytics({
                           <div className="bg-blue-50/60 border border-blue-200 p-2.5 rounded-lg space-y-1">
                             <span className="font-bold text-blue-900 text-[11px] flex items-center gap-1">
                               <Dumbbell className="w-3.5 h-3.5 text-blue-600" />
-                              맞춤 체력 향상 처방
+                              {t('c.pe.ClassAnalytics.26')}
                             </span>
                             <div className="text-[11px] text-blue-950 whitespace-pre-line leading-relaxed">
                               {aiAnalysis.suggestedTrainingMethods}
@@ -579,9 +581,9 @@ export default function ClassAnalytics({
                         </div>
                       ) : (
                         <div className="text-center py-2 space-y-2">
-                          <p className="text-xs text-muted-foreground">학생의 측정 기록을 바탕으로 즉시 스카우팅 리포트를 생성합니다.</p>
+                          <p className="text-xs text-muted-foreground">{t('c.pe.ClassAnalytics.27')}</p>
                           <Button size="sm" onClick={handleAiAnalysis} className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
-                            <Award className="mr-1.5 h-3.5 w-3.5" />스카우팅 리포트 생성
+                            <Award className="mr-1.5 h-3.5 w-3.5" />{t('c.pe.ClassAnalytics.28')}
                           </Button>
                         </div>
                       )}
@@ -597,19 +599,19 @@ export default function ClassAnalytics({
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <History className="h-5 w-5 text-primary" />
-                    측정 기록 명단 및 삭제
+                    {t('c.pe.ClassAnalytics.29')}
                   </CardTitle>
-                  <CardDescription>{selectedStudent.name} 학생의 전체 측정 기록입니다. 잘못 입력된 데이터는 개별 삭제할 수 있습니다.</CardDescription>
+                  <CardDescription>{t('c.pe.ClassAnalytics.30', { name: selectedStudent.name })}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="border rounded-md overflow-hidden">
                     <Table>
                       <TableHeader className="bg-muted/50">
                         <TableRow>
-                          <TableHead>측정일</TableHead>
-                          <TableHead>종목명</TableHead>
-                          <TableHead>기록</TableHead>
-                          <TableHead className="text-right">삭제</TableHead>
+                          <TableHead>{t('c.pe.ClassAnalytics.31')}</TableHead>
+                          <TableHead>{t('c.pe.ClassAnalytics.32')}</TableHead>
+                          <TableHead>{t('c.pe.ClassAnalytics.33')}</TableHead>
+                          <TableHead className="text-right">{t('delete')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -628,18 +630,18 @@ export default function ClassAnalytics({
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>기록 삭제</AlertDialogTitle>
+                                      <AlertDialogTitle>{t('c.teacher.homeroom.seating.StudentDetailModal.106')}</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        정말로 {record.date}에 측정된 {record.item} 기록을 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.
+                                        {t('c.pe.ClassAnalytics.34', { date: record.date, item: record.item })}
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                      <AlertDialogCancel>취소</AlertDialogCancel>
+                                      <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                                       <AlertDialogAction 
                                         onClick={() => handleDeleteRecord(record.id)}
                                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                       >
-                                        삭제
+                                        {t('delete')}
                                       </AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
@@ -665,10 +667,10 @@ export default function ClassAnalytics({
           <table className="w-full text-xs text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200 shadow-xs">
               <tr className="h-9">
-                <th className="w-[52px] text-center p-1 font-bold">번호</th>
-                <th className="p-1 pl-2 font-bold">이름</th>
-                <th className="w-[60px] text-center p-1 font-bold">성별</th>
-                <th className="w-[95px] text-right p-1 pr-3 font-bold">작업</th>
+                <th className="w-[52px] text-center p-1 font-bold">{t('student.number')}</th>
+                <th className="p-1 pl-2 font-bold">{t('student.name')}</th>
+                <th className="w-[60px] text-center p-1 font-bold">{t('student.gender')}</th>
+                <th className="w-[95px] text-right p-1 pr-3 font-bold">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -679,7 +681,7 @@ export default function ClassAnalytics({
                     <td className="py-1 px-2">
                       <div className="flex flex-col">
                         <span className="font-bold text-xs text-slate-900">{s.name}</span>
-                        <span className="text-[10px] text-muted-foreground">{s.grade}학년 {s.classNum}반</span>
+                        <span className="text-[10px] text-muted-foreground">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: s.grade, classNum: s.classNum })}</span>
                       </div>
                     </td>
                     <td className="text-center py-1 px-1 text-xs">{s.gender}</td>

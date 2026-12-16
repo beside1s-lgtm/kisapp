@@ -8,6 +8,7 @@ import { TabsContent } from '@/components/ui/tabs';
 import { Loader2, Send, CheckCircle2, CheckSquare } from 'lucide-react';
 import { format } from 'date-fns';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function BatchTabContent({
   submittedPlans,
@@ -32,6 +33,7 @@ export function BatchTabContent({
   setRejectModalDoc: (doc: ApprovalDoc | null) => void;
   setRejectReason: (reason: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="batch" className="space-y-4">
       <Card className="border shadow-xs">
@@ -39,10 +41,10 @@ export function BatchTabContent({
           <div>
             <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2">
               <CheckSquare className="w-5 h-5 text-primary" />
-              봉사활동 계획서 수합 및 일괄 기안
+              {t('c.volunteer.BatchTabContent.1')}
             </CardTitle>
             <CardDescription className="text-xs mt-1">
-              교사 및 학부모(학생)가 제출한 계획서를 다중 선택하여 공문서로 일괄 수합 기안을 상신합니다.
+              {t('c.volunteer.BatchTabContent.2')}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -54,7 +56,7 @@ export function BatchTabContent({
               disabled={loadingSubmitted}
             >
               {loadingSubmitted ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
-              새로고침
+              {t('p.recalled.12')}
             </Button>
             <Button
               size="sm"
@@ -63,7 +65,7 @@ export function BatchTabContent({
               disabled={selectedDocIds.length === 0}
             >
               <Send className="w-3.5 h-3.5 mr-1.5" />
-              선택 계획서 일괄 기안 상신 ({selectedDocIds.length}건)
+              {t('c.volunteer.BatchTabContent.3', { length: selectedDocIds.length })}
             </Button>
           </div>
         </CardHeader>
@@ -79,13 +81,13 @@ export function BatchTabContent({
                   onCheckedChange={(checked) => handleSelectAllPlans(!!checked)}
                 />
                 <label htmlFor="select-all-plans" className="font-bold text-sky-900 cursor-pointer text-xs">
-                  전체 선택 ({selectedDocIds.length}/{submittedPlans.length}건)
+                  {t('c.volunteer.BatchTabContent.4', { length: selectedDocIds.length, length2: submittedPlans.length })}
                 </label>
               </div>
             </div>
             <div className="flex items-center gap-3 text-sky-950 font-medium">
               <span>
-                총 선택 학생: <b>
+                {t('c.volunteer.BatchTabContent.5')}{' '} <b>
                   {submittedPlans
                     .filter(p => selectedDocIds.includes(p.id))
                     .reduce((sum, p) => {
@@ -95,18 +97,18 @@ export function BatchTabContent({
                         : 1;
                       return sum + count;
                     }, 0)}
-                </b>명
+                </b>{t('afterschool.teacher.person_count')}
               </span>
               <span className="text-sky-300">|</span>
               <span>
-                총 인정 시간: <b>
+                {t('c.volunteer.BatchTabContent.6')}{' '} <b>
                   {submittedPlans
                     .filter(p => selectedDocIds.includes(p.id))
                     .reduce((sum, p) => {
                       const v = (p.volunteerFormData || p.parentFormData || {}) as any;
                       return sum + (Number(v.period?.totalHours) || 0);
                     }, 0)}
-                </b>시간
+                </b>{t('c.pe.PeSubmissionsViewDialog.11')}
               </span>
             </div>
           </div>
@@ -117,15 +119,15 @@ export function BatchTabContent({
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-muted/50 text-[11px] font-bold border-b text-slate-700">
                   <tr>
-                    <th className="p-2.5 text-center w-10">선택</th>
-                    <th className="p-2.5 text-center w-14">구분</th>
-                    <th className="p-2.5 w-36">신청자/학생</th>
-                    <th className="p-2.5 w-24 text-center">학년/반</th>
-                    <th className="p-2.5">대상 기관 및 활동 장소</th>
-                    <th className="p-2.5 w-36 text-center">활동 기간</th>
-                    <th className="p-2.5 text-center w-16">시간</th>
-                    <th className="p-2.5 text-center w-24">제출일</th>
-                    <th className="p-2.5 text-center w-28">관리</th>
+                    <th className="p-2.5 text-center w-10">{t('c.document_form.159')}</th>
+                    <th className="p-2.5 text-center w-14">{t('p.teacher.registry.1')}</th>
+                    <th className="p-2.5 w-36">{t('c.volunteer.BatchTabContent.7')}</th>
+                    <th className="p-2.5 w-24 text-center">{t('student.grade_class')}</th>
+                    <th className="p-2.5">{t('c.volunteer.BatchTabContent.8')}</th>
+                    <th className="p-2.5 w-36 text-center">{t('c.volunteer.RegistryTabContent.8')}</th>
+                    <th className="p-2.5 text-center w-16">{t('c.pe.PeSubmissionsViewDialog.11')}</th>
+                    <th className="p-2.5 text-center w-24">{t('c.volunteer.BatchTabContent.9')}</th>
+                    <th className="p-2.5 text-center w-28">{t('c.document_form.155')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y text-xs">
@@ -133,15 +135,15 @@ export function BatchTabContent({
                     <tr>
                       <td colSpan={9} className="p-8 text-center text-muted-foreground">
                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-                        수합 대기 계획서를 조회하고 있습니다...
+                        {t('c.volunteer.BatchTabContent.10')}
                       </td>
                     </tr>
                   ) : submittedPlans.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="p-12 text-center text-muted-foreground">
                         <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-muted-foreground/50" />
-                        <p className="font-bold text-sm">현재 수합 대기 중인 봉사활동 계획서가 없습니다.</p>
-                        <p className="text-xs text-muted-foreground mt-1">교사나 학부모가 새 계획서를 제출하면 이곳에 자동으로 표시됩니다.</p>
+                        <p className="font-bold text-sm">{t('c.volunteer.BatchTabContent.11')}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{t('c.volunteer.BatchTabContent.12')}</p>
                       </td>
                     </tr>
                   ) : (
@@ -150,9 +152,9 @@ export function BatchTabContent({
                       const isGroup = v.category === 'group' || v.type === 'volunteer-group-plan';
                       const isSelected = selectedDocIds.includes(p.id);
                       const studentName = isGroup
-                        ? `${v.groupStudents?.[0]?.name || ''} 외 ${(v.groupStudents?.length || 1) - 1}명`
+                        ? t('ui.name_and_n_more', { name: v.groupStudents?.[0]?.name || '', n: (v.groupStudents?.length || 1) - 1 })
                         : (v.studentName || p.title);
-                      const gradeClass = isGroup ? '단체' : (v.gradeClassNumber || `${v.grade || ''}-${v.classNum || ''}`);
+                      const gradeClass = isGroup ? t('ui.group_activity') : (v.gradeClassNumber || `${v.grade || ''}-${v.classNum || ''}`);
 
                       return (
                         <tr key={p.id} className={`hover:bg-muted/30 transition-colors ${isSelected ? 'bg-primary/5' : ''}`}>
@@ -164,20 +166,20 @@ export function BatchTabContent({
                           </td>
                           <td className="p-2.5 text-center">
                             <Badge variant="outline" className={`text-[10px] ${isGroup ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
-                              {isGroup ? '단체' : '개인'}
+                              {isGroup ? t('ui.group_activity') : t('c.afterschool.teacher.AdminControlRoom.155')}
                             </Badge>
                           </td>
                           <td className="p-2.5 font-bold">
                             <div className="flex flex-col">
                               <span>{studentName}</span>
-                              <span className="text-[10px] text-muted-foreground font-normal">신청: {p.requesterName}</span>
+                              <span className="text-[10px] text-muted-foreground font-normal">{t('c.volunteer.BatchTabContent.13', { requesterName: p.requesterName })}</span>
                             </div>
                           </td>
                           <td className="p-2.5 text-center text-muted-foreground font-medium">
                             {gradeClass}
                           </td>
                           <td className="p-2.5">
-                            <div className="font-semibold truncate max-w-[200px]">{v.institution || '미입력'}</div>
+                            <div className="font-semibold truncate max-w-[200px]">{v.institution || t('p.parents.volunteer.79')}</div>
                             <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">{v.location || ''}</div>
                           </td>
                           <td className="p-2.5 text-center text-[11px] text-muted-foreground whitespace-nowrap">
@@ -196,9 +198,9 @@ export function BatchTabContent({
                                 variant="ghost"
                                 className="h-7 px-2 text-xs"
                                 onClick={() => setPreviewDoc(p)}
-                                title="계획서 미리보기"
+                                title={t('c.volunteer.BatchTabContent.14')}
                               >
-                                미리보기
+                                {t('c.document_view.EvidenceAttachmentSection.16')}
                               </Button>
                               <Button
                                 size="sm"
@@ -208,9 +210,9 @@ export function BatchTabContent({
                                   setRejectModalDoc(p);
                                   setRejectReason('');
                                 }}
-                                title="접수 반려"
+                                title={t('c.volunteer.BatchTabContent.15')}
                               >
-                                반려
+                                {t('teacher_afterschool.docs_status_rejected')}
                               </Button>
                             </div>
                           </td>

@@ -12,8 +12,10 @@ import {
     Sparkles, AlertCircle, Info, Receipt, ChevronRight, X
 } from 'lucide-react';
 import { cn } from '@/lib/kisbus/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function ParentBusFareModal() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const [bill, setBill] = useState<BusFareBill | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -95,18 +97,18 @@ export function ParentBusFareModal() {
         <DialogHeader className="bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white p-5 pb-4 shrink-0 text-left">
           <div className="flex items-center justify-between">
             <Badge className="bg-blue-500/40 text-blue-100 border-blue-400/50 text-[11px] font-bold px-2 py-0.5">
-              📅 평일 정규 등하교 버스 요금 청구
+              {t('c.bus.parent_bus_fare_modal.1')}
             </Badge>
             <span className="text-[11px] text-indigo-200">
-              발행일: {new Date(bill.issuedAt).toLocaleDateString()}
+              {t('c.bus.parent_bus_fare_modal.2', { v: new Date(bill.issuedAt).toLocaleDateString() })}
             </span>
           </div>
           <DialogTitle className="text-lg sm:text-xl font-black text-white mt-1 flex items-center gap-2">
             <Receipt className="w-5 h-5 text-indigo-300" />
-            ≪ {bill.quarterName} ≫ 평일 스쿨버스 청구서
+            {t('c.bus.parent_bus_fare_modal.3', { quarterName: bill.quarterName })}
           </DialogTitle>
           <DialogDescription className="text-xs text-indigo-200 mt-0.5">
-            <b>{bill.studentName}</b> 학생 ({bill.grade ? `${bill.grade}학년 ${bill.studentClass}반` : '탑승 학생'})의 <b>평일(월~금) 정규 등하교 버스</b> 분기 이용료 산출 내역입니다.
+            <b>{bill.studentName}</b> {' '}{t('c.bus.parent_bus_fare_modal.4')}{bill.grade ? t('c.bus.parent_bus_fare_modal.7', { grade: bill.grade, studentClass: bill.studentClass }) : t('c.bus.parent_bus_fare_modal.8')}{t('c.bus.parent_bus_fare_modal.5')}{' '} <b>{t('c.bus.parent_bus_fare_modal.9')}</b> {' '}{t('c.bus.parent_bus_fare_modal.6')}
           </DialogDescription>
         </DialogHeader>
 
@@ -114,12 +116,12 @@ export function ParentBusFareModal() {
         <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs text-slate-700 flex-1">
           {/* 1. 최종 청구 금액 강조 카드 */}
           <div className="bg-gradient-to-br from-indigo-50 via-slate-50 to-blue-50/50 p-4 rounded-xl border border-indigo-200/90 text-center space-y-1 shadow-xs">
-            <div className="text-[11px] text-indigo-900 font-bold">이번 분기 평일 버스 최종 납부 청구 금액</div>
+            <div className="text-[11px] text-indigo-900 font-bold">{t('c.bus.parent_bus_fare_modal.10')}</div>
             <div className="text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight">
               {bill.finalQuarterFare.toLocaleString()} <span className="text-sm font-extrabold text-indigo-950">{bill.currency}</span>
             </div>
             <div className="text-[10px] text-slate-500 font-medium pt-0.5">
-              ※ 스쿨뱅킹 자동 출금 또는 가상계좌 개별 안내에 따라 납부됩니다.
+              {t('c.bus.parent_bus_fare_modal.11')}
             </div>
           </div>
 
@@ -128,7 +130,7 @@ export function ParentBusFareModal() {
           <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 shadow-2xs">
             <div className="p-2.5 bg-slate-50/80 font-bold text-[11px] text-slate-800 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>청구 금액 산출 내역 상세</span>
+              <span>{t('c.bus.parent_bus_fare_modal.12')}</span>
             </div>
 
             {/* 1단계: 기간 및 적용 등교일수 */}
@@ -136,17 +138,17 @@ export function ParentBusFareModal() {
               <div className="flex items-center justify-between font-bold text-slate-800">
                 <span className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                  1. 분기 기간 & 적용 등교일수
+                  {t('c.bus.parent_bus_fare_modal.13')}
                 </span>
                 <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-xs">
-                  {bill.finalQuarterDays}일 적용
+                  {t('c.bus.parent_bus_fare_modal.14', { finalQuarterDays: bill.finalQuarterDays })}
                 </Badge>
               </div>
               <div className="text-[11px] text-slate-600 pl-5 leading-relaxed">
-                • 운영 기간: {bill.quarterPeriod} (기본 평일 등교일수 {bill.baseQuarterDays}일)
+                {t('c.bus.parent_bus_fare_modal.15', { quarterPeriod: bill.quarterPeriod, baseQuarterDays: bill.baseQuarterDays })}
                 {bill.excludedDays > 0 && (
                   <div className="text-rose-600 font-bold pt-0.5">
-                    • 학년별 공통 미이용 차감: -{bill.excludedDays}일 제외 ({bill.gradeExceptionReason || '수학여행 등'})
+                    {t('c.bus.parent_bus_fare_modal.16', { excludedDays: bill.excludedDays })}{bill.gradeExceptionReason || t('c.bus.parent_bus_fare_modal.17')})
                   </div>
                 )}
               </div>
@@ -157,18 +159,18 @@ export function ParentBusFareModal() {
               <div className="flex items-center justify-between font-bold text-slate-800">
                 <span className="flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                  2. 탑승 정류장 & 일일 요금
+                  {t('c.bus.parent_bus_fare_modal.18')}
                 </span>
                 <span className="text-xs font-extrabold text-slate-900">
-                  일일 {bill.totalDailyFare.toLocaleString()} {bill.currency}
+                  {t('c.bus.parent_bus_fare_modal.19', { v: bill.totalDailyFare.toLocaleString(), currency: bill.currency })}
                 </span>
               </div>
               <div className="text-[11px] text-slate-600 pl-5 leading-relaxed">
-                • 탑승 목적지: <b>{bill.destinationName}</b> ({bill.zone})
-                <div>• 거리별 기본요금: {bill.baseDailyFare.toLocaleString()} {bill.currency} / 일</div>
+                {t('c.bus.parent_bus_fare_modal.20')}{' '} <b>{bill.destinationName}</b> ({bill.zone})
+                <div>{t('c.bus.parent_bus_fare_modal.21', { v: bill.baseDailyFare.toLocaleString(), currency: bill.currency })}</div>
                 {bill.isSmallGroup && bill.smallGroupSurcharge > 0 && (
                   <div className="text-rose-600 font-semibold pt-0.5">
-                    • 3명 이하 소수 목적지 가산: +{bill.smallGroupSurcharge.toLocaleString()} {bill.currency} / 일 (총 {bill.destinationRiderCount}명 탑승)
+                    {t('c.bus.parent_bus_fare_modal.22', { v: bill.smallGroupSurcharge.toLocaleString(), currency: bill.currency, destinationRiderCount: bill.destinationRiderCount })}
                   </div>
                 )}
               </div>
@@ -177,7 +179,7 @@ export function ParentBusFareModal() {
             {/* 3단계: 기본 분기 요금 */}
             <div className="p-3 flex items-center justify-between bg-slate-50/50">
               <span className="font-semibold text-slate-700 pl-5">
-                3. 분기 기본 원금 (일일 {bill.totalDailyFare.toLocaleString()} × {bill.finalQuarterDays}일)
+                {t('c.bus.parent_bus_fare_modal.23', { v: bill.totalDailyFare.toLocaleString(), finalQuarterDays: bill.finalQuarterDays })}
               </span>
               <span className="font-bold text-slate-800">
                 {bill.subtotalFare.toLocaleString()} {bill.currency}
@@ -189,19 +191,19 @@ export function ParentBusFareModal() {
               <div className="flex items-center justify-between font-bold text-slate-800">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-amber-500" />
-                  4. 형제/자매 복수 탑승 할인
+                  {t('c.bus.parent_bus_fare_modal.24')}
                 </span>
                 {bill.isSiblingDiscounted ? (
                   <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 font-extrabold text-xs">
-                    {bill.discountRate}% 할인 적용
+                    {t('c.bus.parent_bus_fare_modal.25', { discountRate: bill.discountRate })}
                   </Badge>
                 ) : (
-                  <span className="text-slate-400 font-normal">해당 없음 (첫째 또는 단독 탑승)</span>
+                  <span className="text-slate-400 font-normal">{t('c.bus.parent_bus_fare_modal.26')}</span>
                 )}
               </div>
               {bill.isSiblingDiscounted && (
                 <div className="text-[11px] text-amber-800 pl-5 font-medium flex justify-between pt-0.5">
-                  <span>• 둘째 이하 자녀 10% 감면:</span>
+                  <span>{t('c.bus.parent_bus_fare_modal.27')}</span>
                   <span className="font-bold text-rose-600">-{bill.discountAmount.toLocaleString()} {bill.currency}</span>
                 </div>
               )}
@@ -213,7 +215,7 @@ export function ParentBusFareModal() {
                 <div className="flex items-center justify-between font-bold text-slate-800">
                   <span className="flex items-center gap-1.5 text-amber-900">
                     <Info className="w-3.5 h-3.5 text-amber-600" />
-                    5. 특별 사유 개별 조정
+                    {t('c.bus.parent_bus_fare_modal.28')}
                   </span>
                   <span className={cn("font-bold", bill.adjustmentAmount > 0 ? "text-indigo-700" : "text-rose-600")}>
                     {bill.adjustmentAmount > 0 ? `+${bill.adjustmentAmount.toLocaleString()}` : bill.adjustmentAmount.toLocaleString()} {bill.currency}
@@ -221,7 +223,7 @@ export function ParentBusFareModal() {
                 </div>
                 {bill.adjustmentReason && (
                   <div className="text-[11px] text-amber-900 pl-5">
-                    • 사유: {bill.adjustmentReason}
+                    {t('c.bus.parent_bus_fare_modal.29', { adjustmentReason: bill.adjustmentReason })}
                   </div>
                 )}
               </div>
@@ -230,14 +232,14 @@ export function ParentBusFareModal() {
 
           {/* ℹ️ 방학 / 토요 방과후 버스비 분리 안내 박스 */}
           <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-            💡 <b>안내:</b> 본 청구서는 <b>평일(월~금) 정규 등하교 스쿨버스 이용료</b>입니다. (방학 및 토요 방과후학교 스쿨버스비는 방과후 수강료와 함께 별도 청구됩니다)
+            💡 <b>{t('c.bus.parent_bus_fare_modal.32')}</b> {' '}{t('c.bus.parent_bus_fare_modal.30')}{' '} <b>{t('c.bus.parent_bus_fare_modal.33')}</b>{t('c.bus.parent_bus_fare_modal.31')}
           </div>
         </div>
 
         {/* 하단 확인 버튼 */}
         <DialogFooter className="p-4 bg-slate-50 border-t flex flex-row items-center justify-between gap-2 shrink-0">
           <div className="text-[11px] text-slate-500 font-medium">
-            문의사항: 행정실 또는 담당 교사
+            {t('c.bus.parent_bus_fare_modal.34')}
           </div>
           <Button
             type="button"
@@ -245,7 +247,7 @@ export function ParentBusFareModal() {
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-5 rounded-xl shadow-xs cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
-            청구 내역 확인 완료
+            {t('c.bus.parent_bus_fare_modal.35')}
           </Button>
         </DialogFooter>
 

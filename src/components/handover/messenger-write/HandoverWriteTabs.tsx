@@ -9,6 +9,8 @@ import { getHandoverDeadlineInfo } from '@/lib/handover/handoverDeadline';
 import { getFixtureDocuments } from '@/lib/services/fixtureHandoverService';
 import { DutyHandoverWriteView } from './DutyHandoverWriteView';
 import { FixtureHandoverWriteView } from './FixtureHandoverWriteView';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /**
  * 메신저 작성 전용 창 — 업무·비품 인수인계서 통합 탭 (/handover-write)
@@ -19,6 +21,7 @@ type Tab = 'duty' | 'fixture';
 const FIXTURE_EDITABLE = ['DRAFT', 'REJECTED'];
 
 export function HandoverWriteTabs({ profile, initialTab }: { profile: UserProfile; initialTab?: Tab }) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab | null>(initialTab || null);
   const [status, setStatus] = useState<{ duty: number; fixture: number } | null>(null);
   const [deadline, setDeadline] = useState<string | null>(null);
@@ -50,15 +53,15 @@ export function HandoverWriteTabs({ profile, initialTab }: { profile: UserProfil
   const allSubmitted = !!status && status.duty > 0 && status.fixture > 0;
 
   const tabs: { key: Tab; label: string; icon: typeof FileText }[] = [
-    { key: 'duty', label: '업무 인수인계서', icon: FileText },
-    { key: 'fixture', label: '비품 인수인계서', icon: Package },
+    { key: 'duty', label: t('c.handover.messenger_write.HandoverWriteTabs.1'), icon: FileText },
+    { key: 'fixture', label: t('c.handover.messenger_write.HandoverWriteTabs.2'), icon: Package },
   ];
 
   return (
     <div className="min-h-screen w-full bg-slate-50">
       <div className="fixed top-0 inset-x-0 z-[50] h-14 bg-white border-b border-slate-200 flex items-center gap-2 px-3 sm:px-5">
         <span className="hidden sm:inline text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">
-          {CURRENT_SCHOOL_YEAR}학년도 학년 말 인수인계
+          {t('c.handover.messenger_write.HandoverWriteTabs.3', { CURRENT_SCHOOL_YEAR })}
         </span>
         <div role="tablist" className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
           {tabs.map(t => {
@@ -81,10 +84,10 @@ export function HandoverWriteTabs({ profile, initialTab }: { profile: UserProfil
                 {status && (
                   submitted ? (
                     <span className="flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3" />{submitted}건 제출
+                      <CheckCircle2 className="w-3 h-3" />{i18n.t('c.handover.messenger_write.HandoverWriteTabs.4', { submitted })}
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-rose-50 text-[#C30D23] border border-rose-200">미제출</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-rose-50 text-[#C30D23] border border-rose-200">{i18n.t('c.teacher.disease.StaffDiseaseHistory.20')}</span>
                   )
                 )}
               </button>
@@ -101,7 +104,7 @@ export function HandoverWriteTabs({ profile, initialTab }: { profile: UserProfil
                 : 'bg-slate-50 text-slate-700 border-slate-300'
             )}
           >
-            <span className="hidden sm:inline">제출 기한 {deadline} · </span>{deadlineInfo.label}
+            <span className="hidden sm:inline">{t('c.handover.messenger_write.HandoverWriteTabs.5', { deadline })}{' '} </span>{deadlineInfo.label}
           </span>
         )}
       </div>

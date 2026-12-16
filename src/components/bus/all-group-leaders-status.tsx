@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getGroupLeaderRecords, saveGroupLeaderRecords } from '@/lib/kisbus';
 import { normalizeString, getStudentName } from '@/lib/kisbus/utils';
 import type { Bus, Student, Route, GroupLeaderRecord } from '@/lib/kisbus/types';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /**
  * "전체 조장 현황" 카드 (teacher/bus/page.tsx에서 순수 이동).
@@ -25,6 +27,7 @@ import type { Bus, Student, Route, GroupLeaderRecord } from '@/lib/kisbus/types'
  * 독립 컴포넌트였기 때문에 그대로 파일만 옮긴 것이다 (동작 변경 없음).
  */
 export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatStudentName, t }: { relevantRoutes: Route[]; students: Student[]; buses: Bus[]; formatStudentName: (student: Student) => string; t: any; }) => {
+  useTranslation();
     const [leadersMap, setLeadersMap] = useState<Record<string, { names: string[]; days: number; leaders: { studentId: string; label: string }[] } | null>>({});
     const [selectedBusIds, setSelectedBusIds] = useState<Set<string>>(new Set());
     const [editingBusId, setEditingBusId] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
                 const days = differenceInDays(new Date(), new Date(minDate)) + 1;
                 const leaders = active.map(l => {
                     const student = students.find(s => s.id === l.studentId);
-                    return { studentId: l.studentId, label: student ? formatStudentName(student) : (l.name || "알 수 없음") };
+                    return { studentId: l.studentId, label: student ? formatStudentName(student) : (l.name || i18n.t('lost_and_found.status.unknown')) };
                 });
                 results[busId] = { names: leaders.map(x => x.label), days, leaders };
             } else results[busId] = null;
@@ -138,10 +141,10 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
 
             if (matchCount > 0) {
                 await Promise.all(Object.entries(busUpdates).map(([bid, recs]) => saveGroupLeaderRecords("", recs, bid, "Morning")));
-                toast({ title: "일괄 처리 완료", description: `${matchCount}명의 학생이 새 조장으로 임명되었습니다.` });
+                toast({ title: i18n.t('c.bus.all_group_leaders_status.5'), description: i18n.t('c.bus.all_group_leaders_status.6', { matchCount }) });
                 fetchAll();
             } else {
-                toast({ title: "처리 실패", description: "매칭된 학생이 없거나 이미 모두 조장입니다.", variant: "destructive" });
+                toast({ title: "처리 실패", description: i18n.t('c.bus.all_group_leaders_status.7'), variant: "destructive" });
             }
         };
         reader.readAsBinaryString(file);
@@ -161,10 +164,10 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
 
     const handleBulkDemote = async () => {
         if (selectedBusIds.size === 0) return;
-        if (!confirm(`${selectedBusIds.size}개 버스의 모든 조장을 해제하시겠습니까?`)) return;
+        if (!confirm(i18n.t('c.bus.all_group_leaders_status.8', { size: selectedBusIds.size }))) return;
 
         await Promise.all(Array.from(selectedBusIds).map(bid => handleDemoteAll(bid, true)));
-        toast({ title: "일괄 해제 완료" });
+        toast({ title: i18n.t('c.bus.all_group_leaders_status.9') });
         setSelectedBusIds(new Set());
         fetchAll();
     };
@@ -186,7 +189,7 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
             next = editingBusRecords.filter(r => r.studentId !== student.id);
         } else {
             const active = editingBusRecords.filter(r => r.endDate === null);
-            if (active.length >= 3) { toast({ title: "실패", description: "조장은 최대 3명입니다.", variant: "destructive" }); return; }
+            if (active.length >= 3) { toast({ title: i18n.t('c.document_form.113'), description: i18n.t('c.bus.all_group_leaders_status.10'), variant: "destructive" }); return; }
             next = [...editingBusRecords, {
                 studentId: student.id,
                 name: formatStudentName(student),
@@ -201,7 +204,7 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
     const saveEditing = async () => {
         if (!editingBusId) return;
         await saveGroupLeaderRecords("", editingBusRecords, editingBusId, "Morning");
-        toast({ title: "수정 완료" });
+        toast({ title: i18n.t('c.document_form.110') });
         setEditingBusId(null);
         fetchAll();
     };
@@ -251,8 +254,8 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
      */
     const addVolunteerRecordSheet = async (workbook: ExcelJS.Workbook) => {
         const toNum = (v: unknown) => {
-            const t = String(v ?? '').trim();
-            return t !== '' && /^\d+$/.test(t) ? Number(t) : t;
+            const s = String(v ?? '').trim();
+            return s !== '' && /^\d+$/.test(s) ? Number(s) : s;
         };
 
         type MasterLookup = {
@@ -480,7 +483,7 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
                 <div className="flex justify-between items-center gap-2">
                     <div className="flex items-center gap-1.5 shrink-0">
                         <CardTitle className="text-base sm:text-lg">
-                            <span className="sm:hidden">조장 현황</span>
+                            <span className="sm:hidden">{i18n.t('c.bus.all_group_leaders_status.28')}</span>
                             <span className="hidden sm:inline">{t('teacher_page.all_group_leaders_view.title')}</span>
                         </CardTitle>
                         <Button
@@ -499,7 +502,7 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
                         {selectedBusIds.size > 0 && (
                             <Button variant="destructive" size="sm" onClick={handleBulkDemote} className="h-8 px-2 animate-in fade-in slide-in-from-right-2">
                                 <UserMinus className="sm:mr-2 h-4 w-4" />
-                                <span className="hidden sm:inline">{t('deselect') || '선택 해제'} ({selectedBusIds.size})</span>
+                                <span className="hidden sm:inline">{t('deselect')} ({selectedBusIds.size})</span>
                             </Button>
                         )}
                         <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="h-8 px-2">
@@ -576,12 +579,12 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
             <Dialog open={!!editingBusId} onOpenChange={(o) => !o && setEditingBusId(null)}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
-                        <DialogTitle>조장 수정 - {buses.find(b => b.id === editingBusId)?.name}</DialogTitle>
+                        <DialogTitle>{i18n.t('c.bus.all_group_leaders_status.29')}{' '} {buses.find(b => b.id === editingBusId)?.name}</DialogTitle>
                     </DialogHeader>
 
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label>기존 활동 조장</Label>
+                            <Label>{i18n.t('c.bus.all_group_leaders_status.30')}</Label>
                             <div className="flex flex-wrap gap-2">
                                 {editingBusRecords.filter(r => r.endDate === null).map(r => (
                                     <Badge key={r.studentId} variant="secondary" className="pl-1 pr-2 py-1 gap-1">
@@ -592,16 +595,16 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
                                     </Badge>
                                 ))}
                                 {editingBusRecords.filter(r => r.endDate === null).length === 0 && (
-                                    <span className="text-xs text-muted-foreground italic">임명된 조장 없음</span>
+                                    <span className="text-xs text-muted-foreground italic">{i18n.t('c.bus.all_group_leaders_status.31')}</span>
                                 )}
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <Label>신규 조장 검색</Label>
+                            <Label>{i18n.t('c.bus.all_group_leaders_status.32')}</Label>
                             <div className="relative">
                                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="학생 이름 검색..." className="pl-9" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                                <Input placeholder={i18n.t('admin.student_management.search.placeholder')} className="pl-9" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                             </div>
 
                             {filteredStudents.length > 0 && (
@@ -621,8 +624,8 @@ export const AllGroupLeadersStatus = ({ relevantRoutes, students, buses, formatS
                     </div>
 
                     <div className="flex justify-end gap-2 pt-4">
-                        <Button variant="outline" onClick={() => setEditingBusId(null)}>취소</Button>
-                        <Button onClick={saveEditing}>변경내용 저장</Button>
+                        <Button variant="outline" onClick={() => setEditingBusId(null)}>{i18n.t('cancel')}</Button>
+                        <Button onClick={saveEditing}>{i18n.t('c.bus.all_group_leaders_status.33')}</Button>
                     </div>
                 </DialogContent>
             </Dialog>

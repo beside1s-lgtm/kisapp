@@ -13,6 +13,7 @@ import { TEAM_COLOR_PALETTES, type ClassTeamData, type TeamColorTheme } from '@/
 import { getCustomAvatar } from '@/lib/types/avatars';
 import { StudentDetailModal } from './StudentDetailModal';
 import type { SeatingHomeworkOverlay } from './SeatingHomeworkWidget';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SeatingBoardViewProps {
   slots: DeskSlot[];
@@ -56,6 +57,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
   onPraiseChange,
   homeworkOverlay,
 }) => {
+  const { t } = useTranslation();
   // 우클릭 학생 상세 & 관리 모달 상태
   const [detailSlot, setDetailSlot] = useState<DeskSlot | null>(null);
 
@@ -312,7 +314,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
           <PopoverTrigger asChild>
             <button
               type="button"
-              title={`칭찬 점수: ${praisePoints}점 (${praiseTier.name}) - 클릭하여 점수 추가`}
+              title={t('c.teacher.homeroom.seating.SeatingBoardView.1', { praisePoints, name: praiseTier.name })}
               onClick={(e) => {
                 e.stopPropagation();
               }}
@@ -334,10 +336,10 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
             <div className="flex items-center justify-between gap-3 border-b border-amber-100 pb-1">
               <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                 <span>{praiseTier.icon}</span>
-                <span>{slot.studentName} 칭찬 점수</span>
+                <span>{t('c.teacher.homeroom.seating.SeatingBoardView.2', { studentName: slot.studentName })}</span>
               </span>
               <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.2 rounded-full border border-amber-200">
-                {praiseTier.name} ★ {praisePoints}점
+                {t('c.teacher.homeroom.seating.SeatingBoardView.3', { name: praiseTier.name, praisePoints })}
               </span>
             </div>
             <div className="flex items-center gap-1">
@@ -412,7 +414,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
                   key={h.id}
                   type="button"
                   disabled={!canToggle}
-                  title={`${h.no}. ${h.title} — ${done ? '제출' : '미제출'}${canToggle ? ' (눌러서 바꾸기)' : ''}`}
+                  title={`${h.no}. ${h.title} — ${done ? t('c.teacher.homeroom.seating.SeatingBoardView.4') : t('c.teacher.disease.StaffDiseaseHistory.20')}${canToggle ? t('c.teacher.homeroom.seating.SeatingBoardView.5') : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (canToggle) homeworkOverlay.onToggle!(h.id, slot.studentId!, slot.studentName!);
@@ -556,7 +558,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
           /* 빈 자리 상태: + 자리지정 */
           <div className="flex-1 flex items-center justify-center text-center">
             <span className="text-[10px] sm:text-[11px] lg:text-xs text-slate-400 font-medium group-hover:text-slate-600 truncate">
-              {movingSourceSlot ? '이동' : '+ 자리지정'}
+              {movingSourceSlot ? t('c.teacher.homeroom.seating.SeatingBoardView.6') : t('c.teacher.homeroom.seating.SeatingBoardView.7')}
             </span>
           </div>
         ) : isMini ? (
@@ -576,21 +578,21 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
             <div className="w-full min-w-0 flex items-center justify-end gap-1 shrink-0 text-slate-500 leading-none overflow-hidden">
               {slot.studentNum && (
                 <span className="text-[9px] sm:text-[10px] font-mono font-bold shrink-0">
-                  {slot.studentNum}번
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: slot.studentNum })}
                 </span>
               )}
               {renderPraiseBadge(true)}
               {studentTeamInfo && slot.studentId && isRevealed && (
                 <span
                   className={`text-[7px] sm:text-[8px] font-black px-1.5 py-0.2 rounded-full ${studentTeamInfo.theme.badge} text-white shrink-0 shadow-2xs truncate max-w-[42px] sm:max-w-[50px]`}
-                  title={`${studentTeamInfo.teamName} 소속`}
+                  title={t('c.teacher.homeroom.seating.SeatingBoardView.8', { teamName: studentTeamInfo.teamName })}
                 >
                   {studentTeamInfo.teamName.replace(/^[0-9]+모둠\s*/, '').replace(/[()]/g, '') || studentTeamInfo.teamName}
                 </span>
               )}
               {slot.isFixed && (
                 <span
-                  title="사전 고정 좌석"
+                  title={t('c.teacher.homeroom.seating.SeatingBoardView.9')}
                   className="flex items-center text-[7px] text-orange-600 font-bold bg-orange-100/90 rounded px-1 py-0.2 gap-0.5 shrink-0"
                 >
                   <Pin className="w-2 h-2 fill-orange-500 text-orange-600" />
@@ -617,7 +619,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
                       : 'bg-blue-100 text-blue-700 border border-blue-200'
                   }`}
                 >
-                  {isFemale ? '여' : '남'}
+                  {isFemale ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                 </span>
               )}
             </div>
@@ -634,13 +636,13 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
                     alt={customAvatar.name || slot.studentName}
                     style={photoStyle}
                     className="w-[66px] h-[66px] sm:w-[74px] sm:h-[74px] lg:w-[80px] lg:h-[80px] rounded-full object-cover border-2 sm:border-[2.5px] border-amber-300 shadow-sm select-none"
-                    title={`등록된 학생 사진: ${customAvatar.name || ''}`}
+                    title={t('c.teacher.homeroom.seating.SeatingBoardView.10', { v: customAvatar.name || '' })}
                   />
                 ) : (
                   <div
                     style={photoStyle ? { ...photoStyle, fontSize: Math.round(photoPx * 0.55) } : undefined}
                     className={`w-[66px] h-[66px] sm:w-[74px] sm:h-[74px] lg:w-[80px] lg:h-[80px] rounded-full flex items-center justify-center text-3xl sm:text-4xl lg:text-5xl border-2 sm:border-[2.5px] shadow-sm select-none ${customAvatar.bgClass || 'bg-amber-100'} ${customAvatar.borderClass || 'border-amber-300'}`}
-                    title={`학급 아바타: ${customAvatar.name || ''}`}
+                    title={t('c.teacher.homeroom.seating.SeatingBoardView.11', { v: customAvatar.name || '' })}
                   >
                     <span className="select-none filter drop-shadow-xs">{customAvatar.emoji || '🦁'}</span>
                   </div>
@@ -670,21 +672,21 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
             <div className={`absolute flex items-center gap-1 z-10 select-none ${fsLayout ? 'top-0 right-0.5' : 'top-1 sm:top-1.5 right-1 sm:right-2'}`}>
               {slot.studentNum && (
                 <span className="text-[10px] sm:text-[11px] lg:text-xs font-mono text-slate-500 font-bold shrink-0">
-                  {slot.studentNum}번
+                  {t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: slot.studentNum })}
                 </span>
               )}
               {renderPraiseBadge(false)}
               {studentTeamInfo && slot.studentId && isRevealed && (
                 <span
                   className={`text-[7px] sm:text-[8px] font-black px-1.5 py-0.2 rounded-full ${studentTeamInfo.theme.badge} text-white shrink-0 shadow-2xs truncate max-w-[45px] sm:max-w-[58px]`}
-                  title={`${studentTeamInfo.teamName} 소속`}
+                  title={t('c.teacher.homeroom.seating.SeatingBoardView.8', { teamName: studentTeamInfo.teamName })}
                 >
                   {studentTeamInfo.teamName.replace(/^[0-9]+모둠\s*/, '').replace(/[()]/g, '') || studentTeamInfo.teamName}
                 </span>
               )}
               {slot.isFixed && (
                 <span
-                  title="사전 고정 좌석"
+                  title={t('c.teacher.homeroom.seating.SeatingBoardView.9')}
                   className="flex items-center text-[8px] text-orange-600 font-bold bg-orange-100/90 rounded px-1 py-0.2 gap-0.5"
                 >
                   <Pin className="w-2.5 h-2.5 fill-orange-500 text-orange-600" />
@@ -711,7 +713,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
                       : 'bg-blue-100 text-blue-700 border border-blue-200'
                   }`}
                 >
-                  {isFemale ? '여' : '남'}
+                  {isFemale ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                 </span>
               )}
             </div>
@@ -747,7 +749,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
               <Badge
                 className="bg-[#0E6EB8] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#1A5384] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
               >
-                {divNum}분단
+                {t('c.teacher.homeroom.seating.SeatingBoardView.12', { divNum })}
               </Badge>
               <div
                 className={`w-full rounded-xl sm:rounded-2xl bg-slate-50/80 border-2 border-slate-200/80 shadow-inner ${
@@ -806,7 +808,7 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
               <Badge
                 className="bg-[#CEA320] text-white font-black text-[10px] sm:text-[11px] lg:text-xs px-2 sm:px-2.5 py-0.5 rounded-full border-b border-[#8E6D21] shadow-xs select-none whitespace-nowrap shrink-0 mb-1"
               >
-                {gId}모둠
+                {t('c.teacher.homeroom.seating.SeatingBoardView.13', { gId })}
               </Badge>
               <div className={`grid grid-cols-2 gap-1 w-full min-w-0 ${isFullscreen ? 'flex-1 min-h-0' : ''}`}>
                 {groupSlots.map((slot) => {
@@ -852,9 +854,9 @@ export const SeatingBoardView: React.FC<SeatingBoardViewProps> = ({
     >
       {/* ─── 상단 칠판(교탁) 영역 (학교 공식 블루 #0E6EB8 테마 듀오링고 스타일) ─── */}
       <div className="shrink-0 w-full max-w-2xl bg-[#0E6EB8] text-white rounded-xl sm:rounded-2xl py-1 sm:py-1.5 px-4 sm:px-6 shadow-sm border-b-[3px] border-[#1A5384] flex items-center justify-between text-xs sm:text-sm font-black tracking-widest select-none whitespace-nowrap break-keep">
-        <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">[ 앞 ]</span>
-        <span className="text-xs sm:text-sm lg:text-base font-black text-white tracking-widest">칠 판</span>
-        <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">[ 교탁 ]</span>
+        <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">{t('c.teacher.homeroom.seating.SeatingBoardView.14')}</span>
+        <span className="text-xs sm:text-sm lg:text-base font-black text-white tracking-widest">{t('c.teacher.homeroom.seating.SeatingBoardView.15')}</span>
+        <span className="text-[9px] sm:text-[10px] text-blue-200 font-bold">{t('c.teacher.homeroom.seating.SeatingBoardView.16')}</span>
       </div>
 
       {/* ─── 대형 유형별 좌석 그리드 (전체 너비 100% 수용 및 양 옆 잘림 방지) ─── */}

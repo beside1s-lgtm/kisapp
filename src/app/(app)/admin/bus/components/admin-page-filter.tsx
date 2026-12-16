@@ -117,15 +117,15 @@ export const AdminPageFilter = ({
                         <div className="min-w-0">
                             <Select value={activeTab || 'student-management'} onValueChange={(val) => onTabChange?.(val)}>
                                 <SelectTrigger className="w-full h-8 px-1.5 text-[11px] font-semibold bg-slate-50 border-slate-200">
-                                    <SelectValue placeholder="기능 선택" />
+                                    <SelectValue placeholder={t('p.admin.bus.components.admin_page_filter.7')} />
                                 </SelectTrigger>
                                 <SelectContent position="popper" side="bottom" sideOffset={4}>
-                                    <SelectItem value="bus-registration">버스 등록</SelectItem>
-                                    <SelectItem value="teacher-management">교사 관리</SelectItem>
-                                    <SelectItem value="bus-configuration">버스 설정</SelectItem>
-                                    <SelectItem value="student-management">학생 관리</SelectItem>
-                                    {!hideAfterSchool && <SelectItem value="after-school-management">방과후 조회</SelectItem>}
-                                    <SelectItem value="fare-management">요금 관리</SelectItem>
+                                    <SelectItem value="bus-registration">{t('admin.tabs.bus_registration')}</SelectItem>
+                                    <SelectItem value="teacher-management">{t('admin.tabs.teacher_management')}</SelectItem>
+                                    <SelectItem value="bus-configuration">{t('admin.tabs.bus_configuration')}</SelectItem>
+                                    <SelectItem value="student-management">{t('p.admin.bus.components.admin_page_filter.8')}</SelectItem>
+                                    {!hideAfterSchool && <SelectItem value="after-school-management">{t('p.admin.bus.components.admin_page_filter.9')}</SelectItem>}
+                                    <SelectItem value="fare-management">{t('p.admin.bus.components.admin_page_filter.10')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -137,7 +137,7 @@ export const AdminPageFilter = ({
                                     <SelectValue placeholder={t('select_bus')} />
                                 </SelectTrigger>
                                 <SelectContent position="popper" side="bottom" sideOffset={4} className="max-h-[40vh] overflow-y-auto">
-                                    <SelectItem value="all">전체 (All)</SelectItem>
+                                    <SelectItem value="all">{t('p.admin.bus.components.admin_page_filter.11')}</SelectItem>
                                     {filteredBuses.map((bus) => (
                                         <SelectItem key={bus.id} value={bus.id}>
                                             {bus.name}
@@ -192,7 +192,7 @@ export const AdminPageFilter = ({
                                 <SelectValue placeholder={t('select_bus')} />
                             </SelectTrigger>
                             <SelectContent position="popper" side="bottom" sideOffset={4} className="max-h-[40vh] overflow-y-auto">
-                                <SelectItem value="all">전체 (All)</SelectItem>
+                                <SelectItem value="all">{t('p.admin.bus.components.admin_page_filter.11')}</SelectItem>
                                 {filteredBuses.map((bus) => (
                                     <SelectItem key={bus.id} value={bus.id}>
                                         {bus.name}
@@ -228,7 +228,7 @@ export const AdminPageFilter = ({
                     </div>
                     {showRouteStops && currentRouteStops && (
                         <div className="flex-1 min-w-0">
-                            <Label className="text-xs font-semibold text-slate-700">노선도</Label>
+                            <Label className="text-xs font-semibold text-slate-700">{t('p.admin.bus.components.admin_page_filter.12')}</Label>
                             <div 
                                 className="text-xs sm:text-sm h-10 px-2.5 flex items-center bg-muted/80 rounded-md border border-slate-200/60 truncate font-medium text-slate-800 cursor-default"
                                 title={fullRouteStops || undefined}

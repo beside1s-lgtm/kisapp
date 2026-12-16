@@ -66,6 +66,7 @@ import {
   getCustomDutyWorkspaceId,
   upsertCustomDutyStandardDoc,
 } from '@/lib/services/customDutyService';
+import { useTranslation } from '@/hooks/use-translation';
 
 const approverSchema = z.object({
   name: z.string().optional().default(''),
@@ -114,6 +115,7 @@ type DocumentFormProps = {
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB 제한
 
 export default function DocumentForm({ docToEdit, category = 'draft' }: DocumentFormProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
@@ -235,14 +237,14 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
     setSelectedPresetId(presetId);
     toast({
-      title: "결재선 프리셋 적용",
-      description: `"${selected.name}" 프리셋이 적용되었습니다.`
+      title: t('c.document_form.5'),
+      description: t('c.document_form.6', { name: selected.name })
     });
   };
 
   const handleSavePreset = async () => {
     if (!newPresetName.trim()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '프리셋 이름을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.document_form.7') });
       return;
     }
 
@@ -252,7 +254,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
     const activeApprovers = currentApprovers.filter(a => a.active && a.name && a.name.trim() !== '');
     
     if (activeApprovers.length === 0) {
-      toast({ variant: 'destructive', title: '저장 불가', description: '활성화되고 이름이 입력된 결재자가 최소 한 명 이상 필요합니다.' });
+      toast({ variant: 'destructive', title: t('c.document_form.8'), description: t('c.document_form.9') });
       return;
     }
 
@@ -275,7 +277,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       } else {
         const dept = allDepartments.find(d => d.id === selectedDeptIdForPreset);
         if (!dept) {
-          toast({ variant: 'destructive', title: '저장 실패', description: '선택한 부서 정보를 찾을 수 없습니다.' });
+          toast({ variant: 'destructive', title: t('c.document_form.10'), description: t('c.document_form.11') });
           return;
         }
         newPreset.departmentId = dept.id;
@@ -291,10 +293,10 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       setPresets(prev => [...prev, addedPreset]);
       setSelectedPresetId(docRef.id);
       setNewPresetName('');
-      toast({ title: '프리셋 저장 완료', description: `"${newPresetName}" 결재선 프리셋이 저장되었습니다.` });
+      toast({ title: t('c.document_form.12'), description: t('c.document_form.13', { newPresetName }) });
     } catch (e: any) {
       console.error("Save Preset Error:", e);
-      toast({ variant: 'destructive', title: '저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.10'), description: e.message });
     }
   };
 
@@ -302,7 +304,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
     const selected = presets.find(p => p.id === presetId);
     if (!selected) return;
 
-    if (!window.confirm(`"${selected.name}" 프리셋을 삭제하시겠습니까?`)) return;
+    if (!window.confirm(t('c.document_form.14', { name: selected.name }))) return;
 
     try {
       await deleteDoc(doc(getDb(), 'approval_presets', presetId));
@@ -310,10 +312,10 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       if (selectedPresetId === presetId) {
         setSelectedPresetId('');
       }
-      toast({ title: '프리셋 삭제 완료', description: `"${selected.name}" 프리셋이 삭제되었습니다.` });
+      toast({ title: t('c.document_form.15'), description: t('c.document_form.16', { name: selected.name }) });
     } catch (e: any) {
       console.error("Delete Preset Error:", e);
-      toast({ variant: 'destructive', title: '삭제 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('p.inbox.29'), description: e.message });
     }
   };
 
@@ -384,8 +386,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
     replaceApprovers(updated);
     setSelectedDelegationId(rule.id);
     toast({ 
-      title: "전결규정 적용 완료", 
-      description: `[${rule.subType || rule.mainType}] 전결규정(${isDeptFinal ? '부장 전결' : isVpFinal ? '교감 전결' : '교장 결재'})에 따라 결재선이 설정되었습니다.` 
+      title: t('c.document_form.19'), 
+      description: t('ui.docform.delegation_applied', { rule: rule.subType || rule.mainType, level: isDeptFinal ? t('ui.docform.head_final') : isVpFinal ? t('ui.docform.vp_final') : t('ui.docform.principal_approval') }) 
     });
   };
 
@@ -429,8 +431,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       form.setValue('approvers', updated, { shouldDirty: true, shouldValidate: true });
       replaceApprovers(updated);
       toast({
-        title: "템플릿 결재선 적용",
-        description: isDept ? '부서업무공문 (부장 전결) 결재선이 설정되었습니다.' : isVp ? '세부계획공문 (교감 전결) 결재선이 설정되었습니다.' : '연간계획공문 (교장 결재) 결재선이 설정되었습니다.'
+        title: t('c.document_form.30'),
+        description: isDept ? t('c.document_form.31') : isVp ? t('c.document_form.32') : t('c.document_form.33')
       });
     }
 
@@ -446,8 +448,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
           replaceAttachments(normalizedAtts);
         }
         toast({
-          title: '저장된 표준 기본값 불러오기 완료',
-          description: `[${targetRuleName}] 수정 기본값이 본문에 적용되었습니다.`,
+          title: t('c.document_form.34'),
+          description: t('c.document_form.35', { targetRuleName }),
         });
       } else {
         setHasCustomOverride(false);
@@ -719,10 +721,10 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                                 ? (draft.dutyName || '커스텀 업무')
                                 : '스쿨버스';
                     toast({
-                        title: `${templateName} 기안 불러오기 완료`,
+                        title: t('c.document_form.40', { templateName }),
                         description: loadedOverride
-                            ? `[${finalTitle}] 저장된 사용자 기본 서식이 적용되었습니다.`
-                            : `[${finalTitle}] 양식 및 첨부파일(${initialAttachments.length}건)이 탑재되었습니다.`,
+                            ? t('c.document_form.41', { finalTitle })
+                            : t('c.document_form.42', { finalTitle, length: initialAttachments.length }),
                     });
                     return;
                 } catch (err) {
@@ -780,7 +782,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                 if (fetched) {
                     targetData = fetched;
                     isClone = true;
-                    toast({ title: "문서 복사됨", description: "이전 문서 내용을 불러왔습니다." });
+                    toast({ title: t('c.document_form.46'), description: t('c.document_form.47') });
                 }
             } catch(e) { console.error(e); }
         } 
@@ -1069,8 +1071,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
     if (!titleVal || !contentVal) {
       toast({
         variant: 'destructive',
-        title: '입력 필요',
-        description: '기본값으로 저장할 제목과 본문 내용을 먼저 입력하세요.',
+        title: t('c.document_form.68'),
+        description: t('c.document_form.69'),
       });
       return;
     }
@@ -1095,7 +1097,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             id: docId,
             templateKey: targetKey,
             title: titleVal,
-            description: '기안 작성기에서 기본값으로 저장된 표준 문서',
+            description: t('c.document_form.70'),
             content: contentVal,
             docType: docTypeVal === 'external' ? 'external' : 'internal',
             attachments: includeAttachments ? attsVal : [],
@@ -1111,8 +1113,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       if (!targetKey) {
         toast({
           variant: 'destructive',
-          title: '저장 대상 필요',
-          description: '저장할 업무 또는 표준 서식 대상을 선택하세요.',
+          title: t('c.document_form.71'),
+          description: t('c.document_form.72'),
         });
         return;
       }
@@ -1138,15 +1140,15 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
       }
 
       toast({
-        title: '표준 기안문서 기본값 저장 완료',
-        description: `[${saved.templateName}] 서식이 수정된 상태로 저장되어 다음 업무 실행 시 기본으로 적용됩니다.`,
+        title: t('c.document_form.73'),
+        description: t('c.document_form.74', { templateName: saved.templateName }),
       });
     } catch (err: any) {
       console.error('Save template default error:', err);
       toast({
         variant: 'destructive',
-        title: '기본값 저장 실패',
-        description: err?.message || '표준 서식 저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.75'),
+        description: err?.message || t('c.document_form.76'),
       });
     } finally {
       setIsSavingTemplateDefault(false);
@@ -1155,7 +1157,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
   const handleResetTemplateDefault = async () => {
     if (!activeTemplateKey) return;
-    if (!window.confirm('수정된 기본 서식을 삭제하고 시스템 초기 양식으로 되돌리시겠습니까?')) {
+    if (!window.confirm(t('c.document_form.77'))) {
       return;
     }
 
@@ -1168,14 +1170,14 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         setAfterschoolRebuildTick((c) => c + 1);
       }
       toast({
-        title: '초기 서식 복원 완료',
-        description: '사용자 수정 기본값이 초기화되었습니다. 다음 열기부터 시스템 초기 양식이 적용됩니다.',
+        title: t('c.document_form.78'),
+        description: t('c.document_form.79'),
       });
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '초기화 실패',
-        description: err?.message || '초기화 중 오류가 발생했습니다.',
+        title: t('c.document_form.80'),
+        description: err?.message || t('admin.teacher_assignment.reset.error'),
       });
     } finally {
       setIsResettingTemplateDefault(false);
@@ -1206,8 +1208,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         XLSX.writeFile(workbook, field.name);
         
         toast({
-          title: "다운로드 완료",
-          description: `"${field.name}" 엑셀 파일이 성공적으로 생성되어 다운로드되었습니다.`
+          title: t('c.document_form.82'),
+          description: t('c.document_form.83', { name: field.name })
         });
         return;
       } catch (err) {
@@ -1236,8 +1238,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         XLSX.writeFile(workbook, field.name);
         
         toast({
-          title: "다운로드 완료",
-          description: `"${field.name}" 종합 취합본(정산총괄표, 출석부, 강사출근부) 파일이 다운로드되었습니다.`
+          title: t('c.document_form.82'),
+          description: t('c.document_form.84', { name: field.name })
         });
         return;
       } catch (err) {
@@ -1275,8 +1277,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
     } else {
       toast({
         variant: "destructive",
-        title: "오류",
-        description: "다운로드할 수 없는 첨부파일이거나 데이터가 유실되었습니다."
+        title: t('error'),
+        description: t('c.document_form.85')
       });
     }
   };
@@ -1288,12 +1290,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
   const handleGenerateContent = async () => {
     if (docConfig.enableAiDraft === false) {
-        toast({ variant: "destructive", title: "AI 기능 잠김", description: "관리자 설정에 의해 AI 초안 생성이 비활성화되어 있습니다." });
+        toast({ variant: "destructive", title: t('c.document_form.86'), description: t('c.document_form.87') });
         return;
     }
     const { title, approvers, attachments } = form.getValues();
     if (!title) {
-        toast({ variant: "destructive", title: "제목 필요", description: "제목을 먼저 입력해주세요." });
+        toast({ variant: "destructive", title: t('c.document_form.88'), description: t('c.document_form.89') });
         return;
     }
     
@@ -1306,12 +1308,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             });
             if (result.success && result.content) {
                 form.setValue('content', result.content.replace(/\n/g, '<br>')); 
-                toast({ title: "AI 콘텐츠 생성됨" });
+                toast({ title: t('c.document_form.90') });
             } else {
-                throw new Error(result.error || "오류 발생");
+                throw new Error(result.error || t('c.document_form.91'));
             }
         } catch(e: any) {
-            toast({ variant: "destructive", title: "생성 실패", description: e.message });
+            toast({ variant: "destructive", title: t('c.document_form.92'), description: e.message });
         }
     });
   };
@@ -1330,8 +1332,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             if (file.size > MAX_FILE_SIZE) {
                 toast({
                     variant: "destructive",
-                    title: "용량 초과",
-                    description: `${file.name} 파일이 너무 큽니다 (최대 50MB).`,
+                    title: t('c.document_form.93'),
+                    description: t('c.document_form.94', { name: file.name }),
                 });
                 return null;
             }
@@ -1359,14 +1361,14 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         });
 
         if (count > 0) {
-            toast({ title: "업로드 완료", description: `${count}개의 파일이 첨부되었습니다.` });
+            toast({ title: t('c.document_form.95'), description: t('c.document_form.96', { count }) });
         }
     } catch (error: any) {
         console.error("File upload error:", error);
         toast({ 
             variant: "destructive", 
-            title: "업로드 실패", 
-            description: "파일 전송 중 오류가 발생했습니다. 네트워크 상태나 스토리지 설정을 확인해주세요." 
+            title: t('c.document_form.97'), 
+            description: t('c.document_form.98') 
         });
     } finally {
         setIsUploadingFiles(false);
@@ -1378,29 +1380,29 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
   const onInvalid = (errors: any) => {
     console.error("Form Invalid Details:", errors);
-    let msg = "입력 내용을 확인해주세요.";
+    let msg = t('c.document_form.99');
     if (errors.title?.message) msg = String(errors.title.message);
     else if (errors.content?.message) msg = String(errors.content.message);
-    else if (errors.approvers) msg = "결재선 정보를 확인해주세요.";
+    else if (errors.approvers) msg = t('c.document_form.100');
     else {
       const firstKey = Object.keys(errors)[0];
       if (firstKey && errors[firstKey]?.message) {
         msg = String(errors[firstKey].message);
       }
     }
-    toast({ variant: "destructive", title: "입력 확인 필요", description: msg });
+    toast({ variant: "destructive", title: t('c.document_form.101'), description: msg });
   };
 
   const handleClientSubmit = async (data: FormData) => {
      if (!user || !profile) {
-         return { success: false, error: "로그인 정보가 없습니다." };
+         return { success: false, error: t('c.document_form.102') };
      }
 
      try {
          const activeApprovers = data.approvers.filter(a => a.active && a.name && a.name.trim() !== '');
          
          if (activeApprovers.length === 0 && !isEditMode) { 
-             return { success: false, error: '최소 한 명 이상의 결재자를 지정해 주세요. (우측 결재선에서 부장, 교감, 교장 등 결재자를 선택해 주세요.)' };
+             return { success: false, error: t('c.document_form.103') };
          }
 
          const payload: any = {
@@ -1474,7 +1476,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
          if (isEditMode && docToEdit && docToEdit.id) {
              const docRef = doc(getDb(), 'approvals', docToEdit.id);
              const docSnap = await getDoc(docRef);
-             if (!docSnap.exists()) throw new Error("문서를 찾을 수 없습니다.");
+             if (!docSnap.exists()) throw new Error(t('p.documents.id.2'));
              const docData = docSnap.data() as ApprovalDoc;
 
              const normalizedUserEmail = profile.email.trim().toLowerCase();
@@ -1482,7 +1484,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
              const isCurrentApprover = docData.status === 'pending' && 
                                      docData.approvers[docData.currentStep]?.email?.trim().toLowerCase() === normalizedUserEmail;
 
-             if (!isRequester && !isCurrentApprover) throw new Error("수정 권한이 없습니다.");
+             if (!isRequester && !isCurrentApprover) throw new Error(t('c.document_form.104'));
 
              let mergedApprovers = payload.approvers;
              let newStep = 0;
@@ -1567,29 +1569,29 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
   const onSubmit = (data: FormData) => {
      if (!user || !profile) {
-         toast({ variant: "destructive", title: "권한 오류", description: "로그인이 필요합니다." });
+         toast({ variant: "destructive", title: t('c.document_form.108'), description: t('c.document_form.109') });
          return;
      }
 
      startTransition(async () => {
          const result = await handleClientSubmit(data);
          if(result.success) {
-             toast({ title: isEditMode ? "수정 완료" : "상신 완료", description: "문서가 처리되었습니다." });
+             toast({ title: isEditMode ? t('c.document_form.110') : t('c.document_form.111'), description: t('c.document_form.112') });
              router.push('/inbox');
              router.refresh();
          } else {
-             toast({ variant: "destructive", title: "실패", description: result.error });
+             toast({ variant: "destructive", title: t('c.document_form.113'), description: result.error });
          }
      });
   };
 
   const handleFaceToFaceSubmit = (data: FormData) => {
      if (!user || !profile) {
-         toast({ variant: "destructive", title: "권한 오류", description: "로그인이 필요합니다." });
+         toast({ variant: "destructive", title: t('c.document_form.108'), description: t('c.document_form.109') });
          return;
      }
      if (!faceToFaceDocNo.trim()) {
-         toast({ variant: "destructive", title: "문서 번호 필요", description: "대면 결재 시 문서 번호를 직접 입력해야 합니다." });
+         toast({ variant: "destructive", title: t('c.document_form.114'), description: t('c.document_form.115') });
          return;
      }
 
@@ -1708,12 +1710,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                  }).catch(e => console.warn('[HandoverTimeline] 대면 결재 타임라인 동기화 오류:', e));
              }
 
-             toast({ title: "대면 결재 완료", description: `문서 번호 [${faceToFaceDocNo.trim()}]로 대면결재문서대장에 등록되었습니다.` });
+             toast({ title: t('c.document_form.116'), description: t('c.document_form.117', { faceToFaceDocNo: faceToFaceDocNo.trim() }) });
              router.push('/registry');
              router.refresh();
          } catch (error: any) {
              console.error("FaceToFace Submit Error:", error);
-             toast({ variant: "destructive", title: "대면 결재 실패", description: error.message });
+             toast({ variant: "destructive", title: t('c.document_form.118'), description: error.message });
          }
      });
   };
@@ -1731,21 +1733,21 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             <div className="flex items-center gap-2 border-b pb-2.5">
               <Settings2 className="h-5 w-5 text-indigo-600" />
               <div>
-                <h3 className="font-bold text-slate-800 text-sm">방과후학교 일괄 기안 도우미 설정</h3>
-                <p className="text-[10px] text-slate-500">선택된 항목에 따라 결재 기안서 본문 및 제목이 실시간으로 동적 조립됩니다.</p>
+                <h3 className="font-bold text-slate-800 text-sm">{t('c.document_form.119')}</h3>
+                <p className="text-[10px] text-slate-500">{t('c.document_form.120')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
               {/* 1. 관련 기안문 선택 */}
               <div className="md:col-span-2 space-y-1.5">
-                <Label className="font-semibold text-slate-600">1. 관련 기안문 선택 (기존 결재 완료 문서)</Label>
+                <Label className="font-semibold text-slate-600">{t('c.document_form.121')}</Label>
                 <Select value={selectedRelatedDocId} onValueChange={setSelectedRelatedDocId}>
                   <SelectTrigger className="bg-white h-10 rounded-xl border-slate-300">
-                    <SelectValue placeholder="관련 공문을 선택해 주세요..." />
+                    <SelectValue placeholder={t('c.document_form.122')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">(관련 문서 없음 - 디폴트 기본문서 자동 반영)</SelectItem>
+                    <SelectItem value="none">{t('c.document_form.123')}</SelectItem>
                     {approvedDocs.map(doc => (
                       <SelectItem key={doc.id} value={doc.id}>
                         {doc.docNo || '예체능방과후부-' + doc.id.slice(0, 4).toUpperCase()} | {doc.title}
@@ -1757,22 +1759,22 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
               {/* 2. 학년도 선택 */}
               <div className="space-y-1.5">
-                <Label className="font-semibold text-slate-600">2. 학년도 설정</Label>
+                <Label className="font-semibold text-slate-600">{t('c.document_form.124')}</Label>
                 <Select value={selectedYear} onValueChange={setSelectedYear}>
                   <SelectTrigger className="bg-white h-10 rounded-xl border-slate-300">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="2025">2025학년도</SelectItem>
-                    <SelectItem value="2026">2026학년도</SelectItem>
-                    <SelectItem value="2027">2027학년도</SelectItem>
+                    <SelectItem value="2025">{t('c.document_form.125')}</SelectItem>
+                    <SelectItem value="2026">{t('c.document_form.126')}</SelectItem>
+                    <SelectItem value="2027">{t('c.document_form.127')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {/* 3. 학기 및 운영 구분 */}
               <div className="space-y-1.5">
-                <Label className="font-semibold text-slate-600">3. 학기 및 운영 시점</Label>
+                <Label className="font-semibold text-slate-600">{t('c.document_form.128')}</Label>
                 <div className="flex gap-2">
                   <Select value={selectedSemester} onValueChange={(val) => {
                     setSelectedSemester(val);
@@ -1786,11 +1788,11 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1학기">1학기</SelectItem>
-                      <SelectItem value="여름방학">여름방학</SelectItem>
-                      <SelectItem value="2학기">2학기</SelectItem>
-                      <SelectItem value="겨울방학">겨울방학</SelectItem>
-                      <SelectItem value="특별강좌">특별강좌</SelectItem>
+                      <SelectItem value="1학기">{t('c.document_form.17')}</SelectItem>
+                      <SelectItem value="여름방학">{t('c.document_form.129')}</SelectItem>
+                      <SelectItem value="2학기">{t('c.document_form.130')}</SelectItem>
+                      <SelectItem value="겨울방학">{t('c.document_form.131')}</SelectItem>
+                      <SelectItem value="특별강좌">{t('c.document_form.132')}</SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -1799,8 +1801,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="학기중">학기중</SelectItem>
-                      <SelectItem value="방학중">방학중</SelectItem>
+                      <SelectItem value="학기중">{t('c.document_form.18')}</SelectItem>
+                      <SelectItem value="방학중">{t('c.document_form.36')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1819,7 +1821,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('general')}
               className="h-7 text-xs px-1 bg-white hover:bg-slate-100 border-indigo-200 text-indigo-900 font-bold"
             >
-              교장 결재
+              {t('c.document_form.22')}
             </Button>
             <Button
               type="button"
@@ -1828,7 +1830,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('detail')}
               className="h-7 text-xs px-1 bg-white hover:bg-slate-100 border-emerald-200 text-emerald-900 font-bold"
             >
-              교감 전결
+              {t('c.document_form.21')}
             </Button>
             <Button
               type="button"
@@ -1837,7 +1839,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('dept')}
               className="h-7 text-xs px-1 bg-white hover:bg-slate-100 border-amber-200 text-amber-900 font-bold"
             >
-              부장 전결
+              {t('c.document_form.20')}
             </Button>
           </div>
         </div>
@@ -1845,7 +1847,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         <div className="hidden sm:flex flex-wrap items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
           <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 shrink-0">
             <FileText className="w-3.5 h-3.5 text-indigo-600" />
-            전결규정 템플릿:
+            {t('c.document_form.133')}
           </span>
           <div className="flex flex-wrap gap-1.5">
             <Button
@@ -1855,7 +1857,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('general')}
               className="h-7 text-xs px-2.5 bg-white hover:bg-slate-100"
             >
-              기본 기안문 (교장 결재)
+              {t('c.document_form.134')}
             </Button>
             <Button
               type="button"
@@ -1864,7 +1866,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('annual')}
               className="h-7 text-xs px-2.5 bg-white hover:bg-slate-100 border-indigo-200 text-indigo-900"
             >
-              연간계획공문 (교장 결재)
+              {t('c.document_form.135')}
             </Button>
             <Button
               type="button"
@@ -1873,7 +1875,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('detail')}
               className="h-7 text-xs px-2.5 bg-white hover:bg-slate-100 border-emerald-200 text-emerald-900 font-semibold"
             >
-              세부계획공문 (교감 전결)
+              {t('c.document_form.136')}
             </Button>
             <Button
               type="button"
@@ -1882,7 +1884,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               onClick={() => handleQuickTemplate('dept')}
               className="h-7 text-xs px-2.5 bg-white hover:bg-slate-100 border-amber-200 text-amber-900 font-semibold"
             >
-              부서업무공문 (부장 전결)
+              {t('c.document_form.137')}
             </Button>
           </div>
         </div>
@@ -1902,8 +1904,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             afterschoolOverrideLockedRef.current = false;
             setAfterschoolRebuildTick((c) => c + 1);
             toast({
-              title: '최신 강좌 데이터 반영',
-              description: '현재 개설 강좌 및 정산 데이터 기준으로 본문이 다시 생성되었습니다.',
+              title: t('c.document_form.138'),
+              description: t('c.document_form.139'),
             });
           }}
         />
@@ -1913,9 +1915,9 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-lg font-bold">제목</FormLabel>
+              <FormLabel className="text-lg font-bold">{t('c.document_form.140')}</FormLabel>
               <FormControl>
-                <Input placeholder={isFamily ? "가정통신문 제목" : "문서 제목"} {...field} className="h-12 text-base" />
+                <Input placeholder={isFamily ? t('c.document_form.141') : t('c.document_form.142')} {...field} className="h-12 text-base" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -1926,7 +1928,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
           <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 p-3 sm:p-6 pb-3 sm:pb-4 border-b">
             <div className="flex items-center gap-2">
               <FolderOpen className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              <CardTitle className="text-base sm:text-lg">결재선 지정</CardTitle>
+              <CardTitle className="text-base sm:text-lg">{t('c.document_form.143')}</CardTitle>
             </div>
             <div className="grid grid-cols-3 gap-1.5 w-full sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:w-auto">
               {/* 위임전결규정 선택 셀렉트 */}
@@ -1940,12 +1942,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     }}
                   >
                     <SelectTrigger className="h-8 sm:h-9 bg-background text-[11px] sm:text-xs px-1.5 sm:px-3 truncate">
-                      <SelectValue placeholder="전결규정" />
+                      <SelectValue placeholder={t('c.document_form.144')} />
                     </SelectTrigger>
                     <SelectContent>
                       {delegationRules.map(rule => (
                         <SelectItem key={rule.id} value={rule.id} className="text-xs">
-                          {rule.subType || rule.mainType} ({rule.finalApprover === 'VP' ? '교감전결' : rule.finalApprover === 'PRINCIPAL' ? '교장결재' : rule.finalApprover === 'GRADE_HEAD' ? '부장전결' : '전결'})
+                          {rule.subType || rule.mainType} ({rule.finalApprover === 'VP' ? t('c.document_form.145') : rule.finalApprover === 'PRINCIPAL' ? t('c.document_form.146') : rule.finalApprover === 'GRADE_HEAD' ? t('c.document_form.147') : t('c.document_form.148')})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1957,13 +1959,13 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
               <div className="w-full sm:w-[200px]">
                 <Select value={selectedPresetId} onValueChange={handleApplyPreset}>
                   <SelectTrigger className="h-8 sm:h-9 bg-background text-[11px] sm:text-xs px-1.5 sm:px-3 truncate">
-                    <SelectValue placeholder="프리셋" />
+                    <SelectValue placeholder={t('c.document_form.149')} />
                   </SelectTrigger>
                   <SelectContent>
                     {/* 개인 프리셋 목록 */}
                     {presets.filter(p => p.type === 'personal').length > 0 && (
                       <>
-                        <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground bg-muted/40 rounded-sm">개인 프리셋</div>
+                        <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground bg-muted/40 rounded-sm">{t('c.document_form.150')}</div>
                         {presets.filter(p => p.type === 'personal').map(preset => (
                           <SelectItem key={preset.id} value={preset.id!}>
                             {preset.name}
@@ -1975,20 +1977,20 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     {/* 부서 프리셋 목록 */}
                     {presets.filter(p => p.type === 'department').length > 0 && (
                       <>
-                        <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground bg-muted/40 rounded-sm mt-1">부서 프리셋</div>
+                        <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground bg-muted/40 rounded-sm mt-1">{t('c.document_form.151')}</div>
                         {presets.filter(p => p.type === 'department').map(preset => {
                           const isMyDept = myDepartments.some(d => d.id === preset.departmentId);
                           return (
                             <SelectItem key={preset.id} value={preset.id!}>
-                              [{preset.departmentName || '부서'}] {preset.name}
-                              {isMyDept && ' (소속)'}
+                              [{preset.departmentName || t('c.document_form.152')}] {preset.name}
+                              {isMyDept && t('c.document_form.153')}
                             </SelectItem>
                           );
                         })}
                       </>
                     )}
                     {presets.length === 0 && (
-                      <div className="text-xs text-muted-foreground text-center py-2">등록된 프리셋이 없습니다.</div>
+                      <div className="text-xs text-muted-foreground text-center py-2">{t('c.document_form.154')}</div>
                     )}
                   </SelectContent>
                 </Select>
@@ -2005,8 +2007,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                 className="h-8 sm:h-9 text-[11px] sm:text-xs px-1.5 sm:px-3 gap-1 shrink-0 w-full sm:w-auto"
               >
                 <Settings2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                <span className="sm:hidden">관리</span>
-                <span className="hidden sm:inline">프리셋 관리</span>
+                <span className="sm:hidden">{t('c.document_form.155')}</span>
+                <span className="hidden sm:inline">{t('c.document_form.156')}</span>
               </Button>
             </div>
           </CardHeader>
@@ -2036,7 +2038,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     {/* 상단: 직책 + 온/오프 체크박스 */}
                     <div className="flex items-center justify-between gap-0.5 border-b border-slate-100 pb-1">
                       <span className="text-[11px] font-black text-slate-800 truncate">
-                        {targetRole === '협조' ? (field.role === '행정실장' ? '행정' : '협조') : targetRole}
+                        {targetRole === '협조' ? (field.role === '행정실장' ? t('ui.role.행정') : t('c.document_form.4')) : t(`ui.role.${targetRole}`, { defaultValue: targetRole })}
                       </span>
                       <input 
                         type="checkbox"
@@ -2048,7 +2050,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                           updateApprover(index, { ...cur, active: checked });
                         }}
                         className="w-3 h-3 accent-indigo-600 rounded cursor-pointer shrink-0"
-                        title={isActive ? "결재선 포함" : "결재선 제외"}
+                        title={isActive ? t('c.document_form.157') : t('c.document_form.158')}
                       />
                     </div>
 
@@ -2068,18 +2070,18 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                           }}
                         >
                           <SelectTrigger className="h-6 text-[11px] font-black p-0 border-none justify-center focus:ring-0 text-slate-900 truncate">
-                            <span className="truncate">{approverName || '선택'}</span>
+                            <span className="truncate">{approverName || t('c.document_form.159')}</span>
                           </SelectTrigger>
                           <SelectContent className="max-h-60">
                             {filteredUsers.map(u => (
                               <SelectItem key={u.email} value={u.name} className="text-xs">
-                                {u.name} ({u.role || targetRole})
+                                {u.name} ({t(`ui.role.${u.role || targetRole}`, { defaultValue: u.role || targetRole })})
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-medium">제외</span>
+                        <span className="text-[10px] text-slate-400 font-medium">{t('c.document_form.160')}</span>
                       )}
                     </div>
 
@@ -2101,9 +2103,9 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                             ? "bg-purple-100 text-purple-800 border-purple-300" 
                             : "bg-slate-100 text-slate-600 border-slate-200"
                         )}
-                        title="클릭하여 일반/전결/대결 전환"
+                        title={t('c.document_form.161')}
                       >
-                        {approverType === 'final' ? '전결' : approverType === 'proxy' ? '대결' : '일반'}
+                        {approverType === 'final' ? t('c.document_form.148') : approverType === 'proxy' ? t('c.document_form.162') : t('c.document_form.163')}
                       </button>
                     ) : (
                       <div className="h-4" />
@@ -2118,7 +2120,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                 className="flex flex-col justify-between rounded-lg border border-indigo-200 bg-indigo-50/60 p-1 text-center min-h-[92px] cursor-pointer hover:bg-indigo-100/70 transition-all shadow-2xs"
               >
                 <div className="flex items-center justify-between border-b border-indigo-100 pb-1">
-                  <span className="text-[11px] font-black text-indigo-900">공람</span>
+                  <span className="text-[11px] font-black text-indigo-900">{t('c.document_form.164')}</span>
                   <span className="px-1 py-0 bg-indigo-600 text-white rounded-full text-[8px] font-bold">
                     {circularFields.length}
                   </span>
@@ -2128,15 +2130,15 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                   {circularFields.length > 0 ? (
                     <span className="text-[10px] font-bold text-indigo-950 truncate max-w-full">
                       {circularFields[0].name}
-                      {circularFields.length > 1 ? ` 외 ${circularFields.length - 1}` : ''}
+                      {circularFields.length > 1 ? t('c.document_form.165', { v: circularFields.length - 1 }) : ''}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-slate-400">미지정</span>
+                    <span className="text-[10px] text-slate-400">{t('c.document_form.166')}</span>
                   )}
                 </div>
 
                 <div className="w-full py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white shadow-2xs">
-                  공람 설정
+                  {t('c.document_form.167')}
                 </div>
               </div>
             </div>
@@ -2177,8 +2179,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="협조">협조</SelectItem>
-                            <SelectItem value="행정실장">행정실장</SelectItem>
+                            <SelectItem value="협조">{t('c.document_form.4')}</SelectItem>
+                            <SelectItem value="행정실장">{t('ui.role.행정실장')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2222,7 +2224,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                                         }
                                         updateApprover(index, { ...cur, role: updatedRole, name: u.name, email: u.email });
                                     }}
-                                    placeholder={`${targetRole} 검색...`}
+                                    placeholder={t('c.document_form.168', { targetRole })}
                                   />
                                 </FormControl>
                              </FormItem>
@@ -2241,12 +2243,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                                 }}
                              >
                                  <SelectTrigger>
-                                     <SelectValue placeholder="결재 유형" />
+                                     <SelectValue placeholder={t('c.document_form.169')} />
                                  </SelectTrigger>
                                  <SelectContent>
-                                     <SelectItem value="normal">일반</SelectItem>
-                                     <SelectItem value="final">전결</SelectItem>
-                                     <SelectItem value="proxy">대결</SelectItem>
+                                     <SelectItem value="normal">{t('c.document_form.163')}</SelectItem>
+                                     <SelectItem value="final">{t('c.document_form.148')}</SelectItem>
+                                     <SelectItem value="proxy">{t('c.document_form.162')}</SelectItem>
                                  </SelectContent>
                              </Select>
                           )}
@@ -2274,7 +2276,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         {!isFamily && (
         <div className="hidden sm:grid md:grid-cols-2 gap-8 items-start">
             <Card className={!docConfig.enableFaceToFaceApproval ? 'md:col-span-2' : ''}>
-            <CardHeader><CardTitle>공람</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('c.document_form.164')}</CardTitle></CardHeader>
             <CardContent>
                 <div className="mb-4">
                 <UserSearch
@@ -2285,12 +2287,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     if (!circularFields.some(f => f.email === u.email)) appendCircular({name: u.name, email: u.email, role: u.role});
                     setCircularQuery(''); 
                     }}
-                    placeholder="공람자 검색..."
+                    placeholder={t('c.document_form.170')}
                 />
                 </div>
                 <div className="flex flex-wrap gap-2 min-h-[36px] items-center p-2 rounded-lg bg-slate-50/60 border border-dashed border-slate-200">
                     {circularFields.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">지정된 공람자가 없습니다. (필요 시 검색하여 추가)</span>
+                        <span className="text-xs text-muted-foreground">{t('c.document_form.171')}</span>
                     ) : (
                         circularFields.map((field, i) => (
                             <div key={field.id} className="bg-white border shadow-xs px-2.5 py-1 rounded-md flex gap-2 items-center text-xs font-semibold">
@@ -2311,15 +2313,15 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-amber-700 shrink-0" />
                   <Label htmlFor="faceToFaceDocNo" className="font-bold text-amber-900 text-sm cursor-pointer">
-                    문서 번호
+                    {t('c.document_form.172')}
                   </Label>
-                  <span className="text-xs text-amber-700 font-medium">(대면 결재 시 등록대장 번호를 직접 입력)</span>
+                  <span className="text-xs text-amber-700 font-medium">{t('c.document_form.173')}</span>
                 </div>
                 <Input
                   id="faceToFaceDocNo"
                   value={faceToFaceDocNo}
                   onChange={(e) => setFaceToFaceDocNo(e.target.value)}
-                  placeholder="예: 교무-2026-001"
+                  placeholder={t('c.document_form.174')}
                   className="h-10 text-sm font-semibold border-amber-300 bg-white focus-visible:ring-amber-400"
                 />
               </div>
@@ -2331,17 +2333,17 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     name="publishStatus"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-lg font-bold">게시 상태</FormLabel>
+                        <FormLabel className="text-lg font-bold">{t('p.registry.14')}</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="게시 상태 선택" />
+                                    <SelectValue placeholder={t('c.document_form.175')} />
                                 </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                <SelectItem value="공개">공개</SelectItem>
-                                <SelectItem value="비공개">비공개</SelectItem>
-                                <SelectItem value="부분공개">부분공개</SelectItem>
+                                <SelectItem value="공개">{t('p.registry.15')}</SelectItem>
+                                <SelectItem value="비공개">{t('c.document_list.3')}</SelectItem>
+                                <SelectItem value="부분공개">{t('c.document_list.4')}</SelectItem>
                             </SelectContent>
                         </Select>
                         <FormMessage />
@@ -2352,16 +2354,16 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                   name="docType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-lg font-bold">문서 종류</FormLabel>
+                      <FormLabel className="text-lg font-bold">{t('p.registry.16')}</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="문서 종류 선택" />
+                            <SelectValue placeholder={t('c.document_form.176')} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="internal">내부결재</SelectItem>
-                          <SelectItem value="external">대외공문</SelectItem>
+                          <SelectItem value="internal">{t('p.registry.17')}</SelectItem>
+                          <SelectItem value="external">{t('p.registry.18')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -2371,10 +2373,10 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                  {formDocType === 'external' && (
                     <div className="grid grid-cols-2 gap-4">
                         <FormField control={form.control} name="receiverName" render={({field}) => (
-                           <FormItem><FormLabel>수신처명</FormLabel><FormControl><Input placeholder="예: KISH" {...field} /></FormControl></FormItem>
+                           <FormItem><FormLabel>{t('c.document_form.177')}</FormLabel><FormControl><Input placeholder={t('c.document_form.178')} {...field} /></FormControl></FormItem>
                         )}/>
                          <FormField control={form.control} name="receiverEmail" render={({field}) => (
-                           <FormItem><FormLabel>수신처 이메일</FormLabel><FormControl><Input placeholder="수신처 이메일" {...field} /></FormControl></FormItem>
+                           <FormItem><FormLabel>{t('c.document_form.179')}</FormLabel><FormControl><Input placeholder={t('c.document_form.179')} {...field} /></FormControl></FormItem>
                         )}/>
                     </div>
                 )}
@@ -2404,12 +2406,12 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         <div className="grid sm:hidden grid-cols-3 gap-1.5 w-full bg-slate-50 p-2.5 rounded-xl border border-slate-200">
           {/* 1. 문서 번호 */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold text-slate-700">문서 번호</Label>
+            <Label className="text-[11px] font-bold text-slate-700">{t('c.document_form.172')}</Label>
             {docConfig.enableFaceToFaceApproval ? (
               <Input
                 value={faceToFaceDocNo}
                 onChange={(e) => setFaceToFaceDocNo(e.target.value)}
-                placeholder="문서번호"
+                placeholder={t('c.document_form.180')}
                 className="h-8 text-[11px] font-semibold bg-white border-slate-300 px-2"
               />
             ) : (
@@ -2427,7 +2429,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             name="publishStatus"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormLabel className="text-[11px] font-bold text-slate-700">게시 상태</FormLabel>
+                <FormLabel className="text-[11px] font-bold text-slate-700">{t('p.registry.14')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger className="h-8 text-[11px] font-semibold bg-white border-slate-300 px-2">
@@ -2435,9 +2437,9 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="공개" className="text-xs">공개</SelectItem>
-                    <SelectItem value="비공개" className="text-xs">비공개</SelectItem>
-                    <SelectItem value="부분공개" className="text-xs">부분공개</SelectItem>
+                    <SelectItem value="공개" className="text-xs">{t('p.registry.15')}</SelectItem>
+                    <SelectItem value="비공개" className="text-xs">{t('c.document_list.3')}</SelectItem>
+                    <SelectItem value="부분공개" className="text-xs">{t('c.document_list.4')}</SelectItem>
                   </SelectContent>
                 </Select>
               </FormItem>
@@ -2450,7 +2452,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             name="docType"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormLabel className="text-[11px] font-bold text-slate-700">문서 종류</FormLabel>
+                <FormLabel className="text-[11px] font-bold text-slate-700">{t('p.registry.16')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger className="h-8 text-[11px] font-semibold bg-white border-slate-300 px-2">
@@ -2458,8 +2460,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="internal" className="text-xs">내부결재</SelectItem>
-                    <SelectItem value="external" className="text-xs">대외공문</SelectItem>
+                    <SelectItem value="internal" className="text-xs">{t('p.registry.17')}</SelectItem>
+                    <SelectItem value="external" className="text-xs">{t('p.registry.18')}</SelectItem>
                   </SelectContent>
                 </Select>
               </FormItem>
@@ -2498,7 +2500,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             return (
               <FormItem>
                 <div className="flex justify-between items-center">
-                  <FormLabel className="text-lg font-bold">내용</FormLabel>
+                  <FormLabel className="text-lg font-bold">{t('c.document_form.181')}</FormLabel>
                   {isAiDraftEnabled ? (
                     <Button 
                       type="button" 
@@ -2507,7 +2509,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                       className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
                     >
                       {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-300" />}
-                      AI로 생성
+                      {t('c.document_form.182')}
                     </Button>
                   ) : (
                     <Button 
@@ -2515,10 +2517,10 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                       disabled 
                       variant="outline" 
                       className="opacity-60 cursor-not-allowed text-xs text-slate-400 border-slate-200 bg-slate-50 flex items-center gap-1"
-                      title="시스템 관리자에 의해 AI 초안 생성이 잠겨 있습니다."
+                      title={t('c.document_form.184')}
                     >
                       <Lock className="w-3.5 h-3.5 text-slate-400" />
-                      AI 초안 생성 잠김
+                      {t('c.document_form.183')}
                     </Button>
                   )}
                 </div>
@@ -2534,8 +2536,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
         <Card>
             <CardHeader className="flex flex-row items-center justify-between p-3 sm:p-6 pb-2 sm:pb-4 border-b sm:border-b-0">
                 <CardTitle className="text-sm sm:text-base flex items-center gap-1.5 sm:gap-2">
-                  <span>첨부파일</span>
-                  <span className="text-xs text-muted-foreground font-normal hidden sm:inline">(파일당 최대 50MB)</span>
+                  <span>{t('c.document_form.185')}</span>
+                  <span className="text-xs text-muted-foreground font-normal hidden sm:inline">{t('c.document_form.186')}</span>
                 </CardTitle>
                 <div className="flex items-center gap-2">
                   <Input 
@@ -2553,7 +2555,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                       disabled={isUploadingFiles}
                       className="h-7 sm:h-8 text-xs font-bold gap-1 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
                   >
-                      {isUploadingFiles ? <><Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> 업로드 중...</> : <><Paperclip className="h-3.5 w-3.5" /> 파일 선택</>}
+                      {isUploadingFiles ? <><Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> {' '}{t('c.document_form.187')}</> : <><Paperclip className="h-3.5 w-3.5" /> {' '}{t('c.document_form.188')}</>}
                   </Button>
                 </div>
             </CardHeader>
@@ -2562,14 +2564,14 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                     {/* 데스크톱 전용 대형 드래그 앤 드롭 영역 (모바일에서는 숨김) */}
                     <div className="hidden sm:flex p-6 border-2 border-dashed rounded-lg flex-col items-center justify-center text-center">
                         <Paperclip className="h-10 w-10 text-muted-foreground mb-2" />
-                        <p className="mb-2 text-sm text-muted-foreground">파일을 드래그 앤 드롭하거나 클릭하여 업로드하세요.</p>
+                        <p className="mb-2 text-sm text-muted-foreground">{t('c.document_form.189')}</p>
                         <Button 
                             type="button" 
                             variant="outline" 
                             onClick={() => attachmentInputRef.current?.click()}
                             disabled={isUploadingFiles}
                         >
-                            {isUploadingFiles ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> 업로드 중...</> : '파일 선택'}
+                            {isUploadingFiles ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {' '}{t('c.document_form.187')}</> : t('c.document_form.188')}
                         </Button>
                     </div>
 
@@ -2581,7 +2583,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                         return (
                             <div className="space-y-2 pt-2 border-t border-slate-100">
                                 <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1">
-                                    <span>📎 첨부된 파일 ({listToRender.length}건)</span>
+                                    <span>{t('c.document_form.190', { length: listToRender.length })}</span>
                                 </div>
                                 {listToRender.map((field: any, index: number) => (
                                     <div key={field.id || index} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
@@ -2590,7 +2592,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                                             <span 
                                                 className="text-xs font-bold hover:underline cursor-pointer text-indigo-700 truncate"
                                                 onClick={() => handleDownloadAttachment(field)}
-                                                title="파일 다운로드 받기"
+                                                title={t('c.document_form.191')}
                                             >
                                                 {field.name}
                                             </span>
@@ -2636,7 +2638,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
           >
             {isPending || isUploadingFiles
               ? <Loader2 className="animate-spin" />
-              : (isEditMode ? '수정 후 재상신' : '결재 상신')}
+              : (isEditMode ? t('c.document_form.192') : t('teacher_afterschool.docs_submit'))}
           </Button>
 
           {docConfig.enableFaceToFaceApproval && (
@@ -2652,7 +2654,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
             >
               {isFaceToFacePending
                 ? <Loader2 className="animate-spin" />
-                : '대면 결재'}
+                : t('c.document_form.193')}
             </Button>
           )}
         </div>

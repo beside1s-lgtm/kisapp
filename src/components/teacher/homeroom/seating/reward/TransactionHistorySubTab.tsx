@@ -15,6 +15,7 @@ import {
 import type { PointTransaction, TransactionType } from '@/lib/types/praiseReward';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface TransactionHistorySubTabProps {
   transactions: PointTransaction[];
@@ -24,6 +25,7 @@ interface TransactionHistorySubTabProps {
 export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> = ({
   transactions,
 }) => {
+  const { t } = useTranslation();
   const [filterType, setFilterType] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
@@ -47,7 +49,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
             onClick={() => setFilterType('ALL')}
             className="h-7 text-[11px] px-2.5 rounded-xl font-bold"
           >
-            전체 ({transactions.length})
+            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.1', { length: transactions.length })}
           </Button>
           <Button
             type="button"
@@ -58,7 +60,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
               filterType === 'EARN' ? 'bg-emerald-600 text-white' : ''
             }`}
           >
-            적립 (+)
+            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.2')}
           </Button>
           <Button
             type="button"
@@ -69,7 +71,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
               filterType === 'SPEND' ? 'bg-rose-600 text-white' : ''
             }`}
           >
-            보상 교환 (-)
+            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.3')}
           </Button>
           <Button
             type="button"
@@ -80,7 +82,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
               filterType === 'ADJUST' ? 'bg-blue-600 text-white' : ''
             }`}
           >
-            수동 조정
+            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.4')}
           </Button>
         </div>
 
@@ -88,7 +90,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
-            placeholder="학생명 또는 사유 검색..."
+            placeholder={t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.5')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-7 text-xs pl-8 bg-slate-50 border-slate-200 rounded-xl"
@@ -100,7 +102,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
       <div className="max-h-[380px] overflow-y-auto space-y-1.5 pr-1 divide-y divide-slate-100 border rounded-2xl bg-white shadow-2xs">
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-400">
-            기록된 포인트 거래 내역이 없습니다.
+            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.6')}
           </div>
         ) : (
           filtered.map((tx) => {
@@ -150,7 +152,7 @@ export const TransactionHistorySubTab: React.FC<TransactionHistorySubTabProps> =
                     {isPositive ? `+${tx.amount}` : tx.amount}P
                   </span>
                   <p className="text-[10px] text-slate-400 font-mono">
-                    잔액 {tx.balanceAfter}P
+                    {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.7', { balanceAfter: tx.balanceAfter })}
                   </p>
                 </div>
               </div>

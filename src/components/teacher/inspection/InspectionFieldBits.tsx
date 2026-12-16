@@ -4,6 +4,7 @@ import React, { useRef } from 'react';
 import { Camera, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 /** 입력칸 아래 인라인 오류 메시지 */
 export function FieldError({ message, id }: { message?: string; id?: string }) {
@@ -41,6 +42,7 @@ export function PhotoPickButton({
   onFiles: (files: File[]) => void;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -66,7 +68,7 @@ export function PhotoPickButton({
         className={cn('h-10 gap-1.5 shrink-0 font-semibold', invalid && 'border-destructive text-destructive', className)}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-        <span>{busy ? '올리는 중' : label}</span>
+        <span>{busy ? t('c.teacher.inspection.InspectionFieldBits.1') : label}</span>
         {!!count && count > 0 && (
           <span className="ml-0.5 rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-foreground">{count}</span>
         )}
@@ -77,14 +79,15 @@ export function PhotoPickButton({
 
 /** 올린 사진 썸네일 + 삭제 */
 export function PhotoThumb({ url, caption, onRemove }: { url: string; caption?: string; onRemove: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="relative w-24 shrink-0">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={caption || '사진'} className="h-24 w-24 rounded-lg border object-cover bg-slate-50" />
+      <img src={url} alt={caption || t('lost_and_found.photo')} className="h-24 w-24 rounded-lg border object-cover bg-slate-50" />
       <button
         type="button"
         onClick={onRemove}
-        aria-label="사진 삭제"
+        aria-label={t('c.teacher.disease.StaffDiseaseForm.54')}
         className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/80 text-white shadow"
       >
         <X className="h-4 w-4" />

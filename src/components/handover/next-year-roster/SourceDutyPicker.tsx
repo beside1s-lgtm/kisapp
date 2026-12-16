@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { normalizeDutyName } from '@/lib/handover/handoverReceivers';
 import type { ThisYearDutyCatalogItem } from '@/lib/services/handoverRosterService';
 import { ROSTER_ITEM_CLICKABLE } from './AssigneePicker';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 차년도 업무분장표 — 넘겨받을 '올해 업무' 다중 선택
@@ -27,6 +28,7 @@ export function SourceDutyPicker({
   invalid?: boolean;
   triggerId?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const selectedKeys = new Set(selected.map(normalizeDutyName));
@@ -47,23 +49,23 @@ export function SourceDutyPicker({
           )}
         >
           <Plus className="w-3.5 h-3.5" />
-          올해 업무 선택
+          {t('c.handover.next_year_roster.SourceDutyPicker.1')}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[340px] p-0" align="start">
         <Command>
-          <CommandInput placeholder="올해 업무명·담당자 검색" value={search} onValueChange={setSearch} />
+          <CommandInput placeholder={t('c.handover.next_year_roster.SourceDutyPicker.2')} value={search} onValueChange={setSearch} />
           <CommandList className="max-h-[300px]">
-            <CommandEmpty>일치하는 올해 업무가 없습니다.</CommandEmpty>
+            <CommandEmpty>{t('c.handover.next_year_roster.SourceDutyPicker.3')}</CommandEmpty>
             {canAddCustom && (
-              <CommandGroup heading="직접 입력">
+              <CommandGroup heading={t('apply.custom_dest_prompt_short')}>
                 <CommandItem className={ROSTER_ITEM_CLICKABLE} value={`__custom__ ${search}`} onSelect={() => { onToggle(search.trim()); setSearch(''); }}>
                   <Plus className="w-3.5 h-3.5 mr-1.5 text-[#0E6EB8]" />
-                  &lsquo;{search.trim()}&rsquo; 추가
+                  {t('c.handover.next_year_roster.SourceDutyPicker.4', { search: search.trim() })}
                 </CommandItem>
               </CommandGroup>
             )}
-            <CommandGroup heading={`올해 업무 (${catalog.length})`}>
+            <CommandGroup heading={t('c.handover.next_year_roster.SourceDutyPicker.5', { length: catalog.length })}>
               {catalog.map(item => {
                 const on = selectedKeys.has(normalizeDutyName(item.duty));
                 return (
@@ -77,8 +79,8 @@ export function SourceDutyPicker({
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-800 break-keep">{item.duty}</div>
                       <div className="text-[10px] text-slate-500 truncate">
-                        올해 담당: {item.owners.map(o => o.name).join(', ') || '-'}
-                        {item.submittedCount > 0 && <span className="ml-1 text-emerald-700 font-bold">· 인계서 {item.submittedCount}건 제출</span>}
+                        {t('c.handover.next_year_roster.SourceDutyPicker.6')}{' '} {item.owners.map(o => o.name).join(', ') || '-'}
+                        {item.submittedCount > 0 && <span className="ml-1 text-emerald-700 font-bold">{t('c.handover.next_year_roster.SourceDutyPicker.7', { submittedCount: item.submittedCount })}</span>}
                       </div>
                     </div>
                   </CommandItem>

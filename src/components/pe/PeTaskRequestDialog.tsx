@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { cn } from '@/lib/utils';
 import type { PeEvent } from '@/lib/pe/types';
 import type { TeacherOption } from './PeEventManagement';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "학년별 세부 운영계획 업무 요청" 모달.
@@ -56,6 +57,7 @@ export function PeTaskRequestDialog({
   isRequestingTask,
   onSendGradeTaskRequest,
 }: PeTaskRequestDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -63,10 +65,10 @@ export function PeTaskRequestDialog({
         <DialogHeader className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-white shrink-0 sticky top-0 z-20 text-left">
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 pr-8">
             <Send className="w-5 h-5 text-indigo-600 shrink-0" />
-            학년별 세부 운영계획 업무 요청
+            {t('c.pe.PeTaskRequestDialog.1')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 mt-0.5">
-            각 학년 담당 교사(학년부장/담임교사)를 지정하여 세부 타임테이블 시나리오 및 PPT 제출을 요청합니다.
+            {t('c.pe.PeTaskRequestDialog.2')}
           </DialogDescription>
         </DialogHeader>
 
@@ -74,7 +76,7 @@ export function PeTaskRequestDialog({
           <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
             <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">제출 마감일 설정</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeTaskRequestDialog.3')}</Label>
                 <Input
                   type="date"
                   value={taskDeadline}
@@ -83,7 +85,7 @@ export function PeTaskRequestDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">요청 지침 및 안내 사항</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.pe.PeTaskRequestDialog.4')}</Label>
                 <Textarea
                   value={taskNotice}
                   onChange={e => setTaskNotice(e.target.value)}
@@ -98,10 +100,10 @@ export function PeTaskRequestDialog({
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-indigo-600" />
-                  업무 요청 대상 학년 및 담당 교사 지정 ({selectedGradesForTask.length}개 학년 선택됨)
+                  {t('c.pe.PeTaskRequestDialog.5', { length: selectedGradesForTask.length })}
                 </Label>
                 <span className="text-[11px] text-slate-500">
-                  학년 체크 후 원하는 담당 선생님을 클릭해 주세요.
+                  {t('c.pe.PeTaskRequestDialog.6')}
                 </span>
               </div>
 
@@ -163,17 +165,17 @@ export function PeTaskRequestDialog({
                             "font-bold text-xs px-2.5 py-0.5",
                             isChecked ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-600"
                           )}>
-                            {grade}학년
+                            {t('c.pe.PeTaskRequestDialog.7', { grade })}
                           </Badge>
                           <span className="text-xs font-bold text-slate-900">
-                            {grade}학년 세부 운영계획서 제출 요청
+                            {t('c.pe.PeTaskRequestDialog.8', { grade })}
                           </span>
                         </div>
 
                         {isChecked && current.name && (
                           <div className="flex items-center gap-1.5 text-xs text-indigo-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs">
                             <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                            <span>지정 교사: {current.name}</span>
+                            <span>{t('c.pe.PeTaskRequestDialog.9', { name: current.name })}</span>
                             <span className="text-[10px] text-slate-400 font-normal">({current.email})</span>
                           </div>
                         )}
@@ -183,7 +185,7 @@ export function PeTaskRequestDialog({
                       {isChecked && (
                         <div className="p-3.5 space-y-2.5 bg-white">
                           <div className="text-[11px] font-bold text-slate-600 flex items-center justify-between">
-                            <span>★ {grade}학년부 소속 선생님 ({gradeTeachers.length}명) - 담당자로 지정할 교사를 체크하세요:</span>
+                            <span>{t('c.pe.PeTaskRequestDialog.10', { grade, length: gradeTeachers.length })}</span>
                           </div>
 
                           {gradeTeachers.length > 0 ? (
@@ -239,14 +241,14 @@ export function PeTaskRequestDialog({
                             </div>
                           ) : (
                             <div className="py-2 text-center text-xs text-slate-400">
-                              등록된 {grade}학년부 교사가 없습니다.
+                              {t('c.pe.PeTaskRequestDialog.11', { grade })}
                             </div>
                           )}
 
                           {/* 타 학년/부서 교사 선택이 필요한 경우 인라인 셀렉트 */}
                           <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
                             <span className="text-[11px] text-slate-500 font-medium">
-                              목록 외 다른 교사를 지정하시겠습니까?
+                              {t('c.pe.PeTaskRequestDialog.12')}
                             </span>
                             <Select
                               value={current.email}
@@ -264,7 +266,7 @@ export function PeTaskRequestDialog({
                               }}
                             >
                               <SelectTrigger className="h-7 text-xs bg-slate-50 w-[240px]">
-                                <SelectValue placeholder="전체 교직원 목록에서 직접 선택..." />
+                                <SelectValue placeholder={t('c.pe.PeTaskRequestDialog.13')} />
                               </SelectTrigger>
                               <SelectContent className="max-h-56">
                                 {teacherList.map(t => (
@@ -295,7 +297,7 @@ export function PeTaskRequestDialog({
             disabled={isRequestingTask}
             className="text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -305,7 +307,7 @@ export function PeTaskRequestDialog({
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>업무 요청 발송 ({selectedGradesForTask.length}개 학년)</span>
+            <span>{t('c.pe.PeTaskRequestDialog.14', { length: selectedGradesForTask.length })}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

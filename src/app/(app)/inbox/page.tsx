@@ -92,8 +92,10 @@ import {
   getCustomDutyHref,
 } from "@/lib/services/customDutyService";
 import type { CustomDutyWorkspace } from "@/lib/types/customDuty";
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function InboxPage() {
+  const { t } = useTranslation();
     const { user, profile, isParent, updateProfile } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
@@ -144,12 +146,12 @@ export default function InboxPage() {
         const res = await setDepartmentTasksHidden(ids, me, hidden);
         setHidingTasks(false);
         if (!res.success) {
-            toast({ variant: 'destructive', title: '목록 정리 실패', description: res.error });
+            toast({ variant: 'destructive', title: t('p.inbox.1'), description: res.error });
             return;
         }
         toast({
-            title: hidden ? `${ids.length}건을 목록에서 숨겼습니다` : '목록에 다시 표시했습니다',
-            description: hidden ? '데이터는 그대로이며 [숨긴 업무 보기]에서 되돌릴 수 있습니다.' : undefined,
+            title: hidden ? t('p.inbox.2', { length: ids.length }) : t('p.inbox.3'),
+            description: hidden ? t('p.inbox.4') : undefined,
         });
     };
 
@@ -221,7 +223,7 @@ export default function InboxPage() {
         if (deptTasks.length === 0) return; // 구독 데이터 도착 대기
         const target = deptTasks.find(t => t.id === pendingOpenTaskId);
         if (!target) {
-            toast({ variant: 'destructive', title: '업무를 찾을 수 없음', description: '삭제되었거나 접근할 수 없는 업무입니다.' });
+            toast({ variant: 'destructive', title: t('p.inbox.5'), description: t('p.inbox.6') });
             clearParam();
             return;
         }
@@ -233,7 +235,7 @@ export default function InboxPage() {
             setCreatedTaskFilter(isRequesterDone(target) ? 'done' : 'active');
             setViewingSubmissionsTask(target);
         } else {
-            toast({ variant: 'destructive', title: '할당 대상 아님', description: '이 업무의 할당 대상자가 아닙니다.' });
+            toast({ variant: 'destructive', title: t('p.inbox.7'), description: t('p.inbox.8') });
         }
         clearParam();
     }, [pendingOpenTaskId, deptTasks, profile?.email, profile?.isAdmin, toast]);
@@ -284,7 +286,7 @@ export default function InboxPage() {
                 const isParent = roleLower.includes('parent') || roleLower.includes('학부모') || !!u.parentName || !!u.parentPhone;
                 return !isStudent && !isParent && !!u.email && !!u.name;
             });
-            setAllFaculty(facultyOnly.map(u => ({ email: u.email, name: u.name, dept: u.dept || u.role || '교직원' })));
+            setAllFaculty(facultyOnly.map(u => ({ email: u.email, name: u.name, dept: u.dept || u.role || t('ui.role.교직원') })));
         }).catch(err => {
             console.warn("Failed to load faculty directory:", err);
         });
@@ -316,8 +318,8 @@ export default function InboxPage() {
 
         if (tasksWithDeadline.length === 0) {
             toast({
-                title: "동기화할 업무 없음",
-                description: "마감기한(날짜)이 지정된 할당 업무가 없습니다."
+                title: t('p.inbox.9'),
+                description: t('p.inbox.10')
             });
             return;
         }
@@ -337,20 +339,20 @@ export default function InboxPage() {
                 const userPrefix = myEmail ? myEmail.split('@')[0] : 'user';
                 downloadIcsFile(ics, `kis_assigned_tasks_${userPrefix}.ics`);
                 toast({
-                    title: "구글 캘린더 등록 창 열림",
-                    description: `'${primaryTask.title}' 등록 창이 열렸으며, 전체 ${tasksWithDeadline.length}건이 담긴 캘린더 파일도 함께 저장되었습니다.`
+                    title: t('p.inbox.11'),
+                    description: t('p.inbox.12', { title: primaryTask.title, length: tasksWithDeadline.length })
                 });
             } else {
                 toast({
-                    title: "구글 캘린더 등록 창 열림",
-                    description: `'${primaryTask.title}' 업무를 구글 캘린더에 바로 저장하세요.`
+                    title: t('p.inbox.11'),
+                    description: t('p.inbox.13', { title: primaryTask.title })
                 });
             }
         } catch (e: any) {
             toast({
                 variant: "destructive",
-                title: "동기화 오류",
-                description: e?.message || "캘린더 등록 중 오류가 발생했습니다."
+                title: t('p.inbox.14'),
+                description: e?.message || t('p.inbox.15')
             });
         }
     };
@@ -380,8 +382,8 @@ export default function InboxPage() {
     const myBelongingInfo = useMemo(() => {
         if (!profile?.email || !orgData) {
             return {
-                belongs: profile?.dept || '소속 정보 없음',
-                managers: '일반 교직원',
+                belongs: profile?.dept || t('ui.header.no_affiliation'),
+                managers: t('ui.header.general_staff'),
                 homeroom: null as string | null,
                 department: null as string | null,
                 isHead: false,
@@ -396,13 +398,13 @@ export default function InboxPage() {
         let department: string | null = null;
         let isHead = false;
 
-        if (orgData.principal?.toLowerCase() === emailLower) belongsList.push('교장');
-        if (orgData.vicePrincipal?.toLowerCase() === emailLower) belongsList.push('교감');
+        if (orgData.principal?.toLowerCase() === emailLower) belongsList.push(t('ui.role.교장'));
+        if (orgData.vicePrincipal?.toLowerCase() === emailLower) belongsList.push(t('ui.role.교감'));
 
         if (orgData.gradeHeads) {
             for (const [grade, headEmail] of Object.entries(orgData.gradeHeads)) {
                 if ((headEmail as string)?.toLowerCase() === emailLower) {
-                    belongsList.push(`${grade}학년 부장`);
+                    belongsList.push(t('p.inbox.16', { grade }));
                     isHead = true;
                 }
             }
@@ -411,7 +413,7 @@ export default function InboxPage() {
         if (orgData.homerooms) {
             for (const [gradeClass, teacherEmail] of Object.entries(orgData.homerooms)) {
                 if ((teacherEmail as string)?.toLowerCase() === emailLower) {
-                    belongsList.push(`${gradeClass} 담임`);
+                    belongsList.push(t('p.inbox.17', { gradeClass }));
                     homeroom = gradeClass;
                 }
             }
@@ -420,30 +422,30 @@ export default function InboxPage() {
         if (orgData.departments) {
             for (const dept of orgData.departments) {
                 if (dept.headEmail?.toLowerCase() === emailLower) {
-                    belongsList.push(`${dept.name} (부장)`);
+                    belongsList.push(t('p.inbox.18', { name: dept.name }));
                     department = dept.name;
                     isHead = true;
                 }
                 if (dept.memberEmails?.some((m: string) => m?.toLowerCase() === emailLower)) {
-                    belongsList.push(`${dept.name} (부원)`);
+                    belongsList.push(t('p.inbox.19', { name: dept.name }));
                     if (!department) department = dept.name;
                 }
             }
         }
 
         if (orgData.systemManagers?.map((m: string) => m.toLowerCase()).includes(emailLower) || profile.isAdmin) {
-            managerList.push('시스템 설정');
+            managerList.push(t('ui.header.duty_system'));
         }
         if (orgData.afterschoolManagers?.map((m: string) => m.toLowerCase()).includes(emailLower)) {
-            managerList.push('방과후학교');
+            managerList.push(t('nav.afterschool'));
         }
         if (orgData.busManagers?.map((m: string) => m.toLowerCase()).includes(emailLower)) {
-            managerList.push('스쿨버스');
+            managerList.push(t('nav.bus'));
         }
 
         return {
-            belongs: belongsList.length > 0 ? belongsList.join(' · ') : (profile?.dept || '일반 교직원'),
-            managers: managerList.length > 0 ? managerList.join(', ') : '해당 없음',
+            belongs: belongsList.length > 0 ? belongsList.join(' · ') : (profile?.dept || t('ui.header.general_staff')),
+            managers: managerList.length > 0 ? managerList.join(', ') : t('p.inbox.20'),
             homeroom,
             department,
             isHead,
@@ -528,10 +530,10 @@ export default function InboxPage() {
             return {
                 id: `custom__${cd.workspaceId}`,
                 name: cd.dutyName,
-                badge: isUpgraded ? '맞춤업무' : isRequested ? '요청접수' : '신규/빈페이지',
+                badge: isUpgraded ? t('p.inbox.21') : isRequested ? t('p.inbox.22') : t('p.inbox.23'),
                 description: isUpgraded
-                    ? ws?.upgradedSummary || `${cd.dutyName} 맞춤형 관리 기능`
-                    : `${cd.dutyName} 표준 기안서 등록 및 업무기능 추가 요청`,
+                    ? ws?.upgradedSummary || t('p.inbox.24', { dutyName: cd.dutyName })
+                    : t('p.inbox.25', { dutyName: cd.dutyName }),
                 getHref: () => getCustomDutyHref(cd.dutyName, ws?.upgradedRoute),
                 themeColor: isUpgraded ? 'emerald' : 'indigo',
                 checkAssigned: () => true,
@@ -714,18 +716,18 @@ export default function InboxPage() {
     }, [deptTasks, profile]);
 
     const handleDeleteProposal = async (proposalId: string, title: string) => {
-        if (!window.confirm(`제안하신 [${title}] 일정을 삭제하시겠습니까?`)) {
+        if (!window.confirm(t('p.inbox.26', { title }))) {
             return;
         }
         try {
             const res = await deleteWeeklyProposal(proposalId);
             if (res.success) {
-                toast({ title: "제안 삭제 완료", description: "주간 일정 제안이 삭제되었습니다." });
+                toast({ title: t('p.inbox.27'), description: t('p.inbox.28') });
             } else {
-                toast({ title: "삭제 실패", description: res.error || "삭제 중 오류가 발생했습니다.", variant: "destructive" });
+                toast({ title: t('p.inbox.29'), description: res.error || t('admin.bus_config.suggestions.delete_all.error'), variant: "destructive" });
             }
         } catch (e: any) {
-            toast({ title: "삭제 실패", description: e.message || "삭제 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('p.inbox.29'), description: e.message || t('admin.bus_config.suggestions.delete_all.error'), variant: "destructive" });
         }
     };
 
@@ -795,7 +797,7 @@ export default function InboxPage() {
         <MainLayout 
             title={
                 <>
-                    <span className="hidden sm:inline">전자결재 </span>대시보드
+                    <span className="hidden sm:inline">{t('ui.feature_cat.approval')}{' '} </span>{t('ui.common.dashboard')}
                 </>
             } 
             contentClassName="p-2 sm:p-3 lg:p-3.5 lg:h-full lg:max-h-full flex flex-col gap-2.5 lg:gap-3 font-body"
@@ -814,8 +816,8 @@ export default function InboxPage() {
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                                         <h2 className="text-sm sm:text-base font-bold text-slate-900 font-headline whitespace-nowrap">
-                                            <span className="sm:hidden">결재 대기</span>
-                                            <span className="hidden sm:inline">결재 대기 문서 목록</span>
+                                            <span className="sm:hidden">{t('teacher_afterschool.docs_status_pending')}</span>
+                                            <span className="hidden sm:inline">{t('p.inbox.30')}</span>
                                         </h2>
                                         <Badge className="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0 rounded-full shrink-0">
                                             {inboxDocs.length}
@@ -826,12 +828,12 @@ export default function InboxPage() {
                             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0">
                                 <Button asChild variant="outline" size="sm" className="h-7 text-xs font-semibold gap-1 px-2 sm:px-2.5">
                                     <Link href="/sent">
-                                        <Send className="w-3 h-3" /> <span className="hidden sm:inline">상신함</span><span className="sm:hidden">상신</span>
+                                        <Send className="w-3 h-3" /> <span className="hidden sm:inline">{t('ui.feature.sent')}</span><span className="sm:hidden">{t('p.inbox.31')}</span>
                                     </Link>
                                 </Button>
                                 <Button asChild variant="outline" size="sm" className="h-7 text-xs font-semibold gap-1 text-primary border-primary/30 px-2 sm:px-2.5">
                                     <Link href="/registry">
-                                        대장 →
+                                        {t('p.inbox.32')}
                                     </Link>
                                 </Button>
                             </div>
@@ -841,7 +843,7 @@ export default function InboxPage() {
                             {inboxDocs.length === 0 ? (
                                 <div className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-slate-50/60 rounded-xl border border-dashed text-slate-400">
                                     <Inbox className="w-4 h-4 text-slate-400 shrink-0 stroke-[1.5]" />
-                                    <p className="text-xs font-semibold text-slate-600 truncate">현재 결재 대기 중인 문서가 없습니다.</p>
+                                    <p className="text-xs font-semibold text-slate-600 truncate">{t('p.inbox.33')}</p>
                                 </div>
                             ) : (
                                 <DocumentList documents={inboxDocs} />
@@ -859,11 +861,11 @@ export default function InboxPage() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                                         <h2 className="text-sm sm:text-base font-bold text-slate-900 font-headline whitespace-nowrap shrink-0">
-                                            <span className="sm:hidden">일정</span>
-                                            <span className="hidden sm:inline">주요 학교 일정</span>
+                                            <span className="sm:hidden">{t('p.inbox.34')}</span>
+                                            <span className="hidden sm:inline">{t('p.inbox.35')}</span>
                                         </h2>
                                     </div>
-                                    <p className="text-[11px] text-muted-foreground hidden sm:block truncate">오늘 기준 향후 1주일간의 주요 학교 일정입니다.</p>
+                                    <p className="text-[11px] text-muted-foreground hidden sm:block truncate">{t('p.inbox.36')}</p>
                                 </div>
                             </div>
 
@@ -873,33 +875,33 @@ export default function InboxPage() {
                                     variant="outline"
                                     onClick={() => setIsScheduleSyncModalOpen(true)}
                                     className="h-7 px-1.5 sm:px-2.5 border-blue-200 text-blue-700 hover:bg-blue-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title="주간 및 월간 교육 일정을 내 캘린더에 동기화"
+                                    title={t('p.inbox.37')}
                                 >
                                     <CalendarCheck className="w-3 h-3 text-blue-600 shrink-0" />
-                                    <span className="sm:hidden">동기화</span>
-                                    <span className="hidden sm:inline">내 캘린더 동기화</span>
+                                    <span className="sm:hidden">{t('p.inbox.38')}</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.39')}</span>
                                 </Button>
                                 <Button 
                                     size="sm" 
                                     variant="outline"
                                     onClick={() => setIsWeeklyPlanModalOpen(true)}
                                     className="h-7 px-1.5 sm:px-2.5 border-blue-200 text-blue-700 hover:bg-blue-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title="유초등 주간교육계획 조회 및 관리"
+                                    title={t('p.inbox.40')}
                                 >
                                     <CalendarDays className="w-3 h-3 text-blue-600 shrink-0" />
-                                    <span className="sm:hidden">주간</span>
-                                    <span className="hidden sm:inline">주간 일정</span>
+                                    <span className="sm:hidden">{t('p.inbox.41')}</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.42')}</span>
                                 </Button>
                                 <Button 
                                     size="sm" 
                                     variant="outline"
                                     onClick={() => setIsMonthlyPlanModalOpen(true)}
                                     className="h-7 px-1.5 sm:px-2.5 border-blue-200 text-blue-700 hover:bg-blue-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title="유초등 월간 교육활동 계획 조회 및 관리"
+                                    title={t('p.inbox.43')}
                                 >
                                     <Calendar className="w-3 h-3 text-blue-600 shrink-0" />
-                                    <span className="sm:hidden">월간</span>
-                                    <span className="hidden sm:inline">월간 일정</span>
+                                    <span className="sm:hidden">{t('p.inbox.44')}</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.45')}</span>
                                 </Button>
                             </div>
                         </div>
@@ -908,14 +910,14 @@ export default function InboxPage() {
                             {mainSchoolSchedules.length === 0 ? (
                                 <div className="w-full flex items-center justify-center gap-2 py-3 px-3 bg-slate-50/60 rounded-xl border border-dashed text-slate-400 my-auto">
                                     <Calendar className="w-4 h-4 text-slate-400 shrink-0 stroke-[1.5]" />
-                                    <p className="text-xs font-semibold text-slate-600">해당 기간(오늘 ~ D+7)에 예정된 학교 일정이 없습니다.</p>
+                                    <p className="text-xs font-semibold text-slate-600">{t('p.inbox.46')}</p>
                                 </div>
                             ) : (
                                 mainSchoolSchedules.map((item) => {
                                     const dateObj = new Date(item.date);
                                     const month = dateObj.getMonth() + 1;
                                     const day = dateObj.getDate();
-                                    const dayOfWeekNames = ['일', '월', '화', '수', '목', '금', '토'];
+                                    const dayOfWeekNames = [t('day_short.sunday'), t('day_short.monday'), t('day_short.tuesday'), t('day_short.wednesday'), t('day_short.thursday'), t('day_short.friday'), t('day_short.saturday')];
                                     const dayName = dayOfWeekNames[dateObj.getDay()];
 
                                     return (
@@ -940,7 +942,7 @@ export default function InboxPage() {
                                                 )}>
                                                     <span className="text-[11px] leading-none">{month}.{day}({dayName})</span>
                                                     {item.isToday ? (
-                                                        <span className="text-[9px] text-amber-300 leading-none mt-0.5">오늘</span>
+                                                        <span className="text-[9px] text-amber-300 leading-none mt-0.5">{t('teacher_afterschool.today')}</span>
                                                     ) : item.diffDays > 0 ? (
                                                         <span className="text-[9px] text-slate-400 leading-none mt-0.5">D-{item.diffDays}</span>
                                                     ) : (
@@ -953,7 +955,7 @@ export default function InboxPage() {
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         {item.isAcademic && (
                                                             <Badge className="bg-indigo-600 text-white text-[9px] px-1 py-0 font-bold">
-                                                                학사일정
+                                                                {t('p.inbox.47')}
                                                             </Badge>
                                                         )}
                                                         {item.deptName && (
@@ -963,7 +965,7 @@ export default function InboxPage() {
                                                         )}
                                                         {item.isPrivateDept && (
                                                             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[9px] px-1 py-0 font-semibold flex items-center gap-0.5">
-                                                                <Lock className="w-2.5 h-2.5" /> 자체종료
+                                                                <Lock className="w-2.5 h-2.5" /> {' '}{t('p.inbox.48')}
                                                             </Badge>
                                                         )}
                                                         {item.endDate && item.endDate !== item.date && (
@@ -982,29 +984,29 @@ export default function InboxPage() {
                                                 {/* 구글 캘린더 바로 등록 버튼 */}
                                                 <a
                                                     href={buildGoogleCalendarUrl({
-                                                        title: item.isAcademic ? `[학사] ${item.title}` : `[${item.deptName || '학교'}] ${item.title}`,
+                                                        title: item.isAcademic ? t('p.inbox.50', { title: item.title }) : `[${item.deptName || t('p.inbox.51')}] ${item.title}`,
                                                         startDateStr: item.date,
                                                         endDateStr: item.endDate,
-                                                        description: item.content || (item.isAcademic ? '호치민시한국국제학교 공식 학사 일정입니다.' : '학교 주요 업무 일정입니다.')
+                                                        description: item.content || (item.isAcademic ? t('p.inbox.52') : t('p.inbox.53'))
                                                     })}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="text-[9px] font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded transition-colors whitespace-nowrap"
-                                                    title="구글 캘린더에 바로 등록"
+                                                    title={t('p.inbox.54')}
                                                 >
-                                                    +캘린더
+                                                    {t('p.inbox.49')}
                                                 </a>
 
                                                 {/* 삭제 버튼 (부서 일정 작성자/관리자) */}
                                                 {item.canDelete && (
                                                     <button
                                                         onClick={async () => {
-                                                            if (confirm(`'${item.title}' 일정을 삭제하시겠습니까?`)) {
+                                                            if (confirm(t('p.inbox.55', { title: item.title }))) {
                                                                 await deleteDepartmentWeeklySchedule(item.id);
                                                             }
                                                         }}
                                                         className="text-slate-300 hover:text-rose-500 p-1 transition-colors shrink-0"
-                                                        title="일정 삭제"
+                                                        title={t('p.inbox.56')}
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </button>
@@ -1027,7 +1029,7 @@ export default function InboxPage() {
                             </div>
                             <div className="min-w-0">
                                 <h2 className="text-sm sm:text-base font-bold text-slate-900 font-headline whitespace-nowrap">
-                                    나의 업무
+                                    {t('p.inbox.57')}
                                 </h2>
                             </div>
                         </div>
@@ -1039,11 +1041,11 @@ export default function InboxPage() {
                                 variant="outline"
                                 onClick={() => setIsMajorTasksModalOpen(true)}
                                 className="h-7 px-1.5 sm:px-2.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                title="대시보드 주요 업무 바로가기 설정"
+                                title={t('p.inbox.58')}
                             >
                                 <SlidersHorizontal className="w-3 h-3 text-indigo-600 shrink-0" />
-                                <span className="hidden sm:inline">주요 업무 설정</span>
-                                <span className="sm:hidden">설정</span>
+                                <span className="hidden sm:inline">{t('p.inbox.59')}</span>
+                                <span className="sm:hidden">{t('ui.sidebar.settings')}</span>
                             </Button>
 
                             {isDepartmentHead ? (
@@ -1058,11 +1060,11 @@ export default function InboxPage() {
                                         }
                                     }}
                                     className="relative h-7 px-1.5 sm:px-2.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title={pendingProposalsForHead.length > 0 ? `부서원 건의 ${pendingProposalsForHead.length}건 검토 대기 중` : "부서 주간 일정 등록"}
+                                    title={pendingProposalsForHead.length > 0 ? t('p.inbox.60', { length: pendingProposalsForHead.length }) : t('p.inbox.61')}
                                 >
                                     <CalendarDays className="w-3 h-3 text-indigo-600 shrink-0" />
-                                    <span className="hidden sm:inline">일정 등록</span>
-                                    <span className="sm:hidden">등록</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.62')}</span>
+                                    <span className="sm:hidden">{t('p.inbox.63')}</span>
                                     {pendingProposalsForHead.length > 0 && (
                                         <span className="min-w-4 h-4 px-1 rounded-full bg-red-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs animate-pulse ml-0.5">
                                             {pendingProposalsForHead.length}
@@ -1075,11 +1077,11 @@ export default function InboxPage() {
                                     variant="outline"
                                     onClick={() => setIsCreateProposalOpen(true)}
                                     className="h-7 px-1.5 sm:px-2.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title="부장에게 주간 일정 건의"
+                                    title={t('p.inbox.64')}
                                 >
                                     <CalendarPlus className="w-3 h-3 text-blue-600 shrink-0" />
-                                    <span className="hidden sm:inline">일정 건의</span>
-                                    <span className="sm:hidden">건의</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.65')}</span>
+                                    <span className="sm:hidden">{t('p.inbox.66')}</span>
                                 </Button>
                             )}
 
@@ -1087,11 +1089,11 @@ export default function InboxPage() {
                                 size="sm" 
                                 onClick={() => setIsCreateTaskOpen(true)}
                                 className="h-7 px-1.5 sm:px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg shadow-xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                title="새 업무 요청"
+                                title={t('p.inbox.67')}
                             >
                                 <Plus className="w-3 h-3 text-amber-300 shrink-0" />
-                                <span className="hidden sm:inline">새 업무 요청</span>
-                                <span className="sm:hidden">요청</span>
+                                <span className="hidden sm:inline">{t('p.inbox.67')}</span>
+                                <span className="sm:hidden">{t('p.inbox.68')}</span>
                             </Button>
                         </div>
                     </div>
@@ -1106,13 +1108,13 @@ export default function InboxPage() {
                                             <BellRing className="w-3.5 h-3.5" />
                                         </div>
                                         <span className="font-bold text-xs text-purple-950">
-                                            정기 루틴 업무 알림 ({activeRoutineTasks.length}건)
+                                            {t('p.inbox.69', { length: activeRoutineTasks.length })}
                                         </span>
                                         <Badge className="bg-purple-600 text-white text-[9px] px-1.5 py-0 font-bold animate-pulse">
-                                            제출 주간
+                                            {t('p.inbox.70')}
                                         </Badge>
                                     </div>
-                                    <span className="text-[10px] text-purple-700 font-medium">정기 작성/점검 주기</span>
+                                    <span className="text-[10px] text-purple-700 font-medium">{t('p.inbox.71')}</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 max-h-28 overflow-y-auto scrollbar-thin">
                                     {activeRoutineTasks.map(({ task, cycleInfo }) => (
@@ -1124,18 +1126,18 @@ export default function InboxPage() {
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
                                                     <Badge className="text-[9px] px-1 py-0 bg-purple-100 text-purple-800 font-bold border-0">
-                                                        {task.routineConfig?.cycle === 'weekly' ? '주간 루틴' : '월간 루틴'}
+                                                        {task.routineConfig?.cycle === 'weekly' ? t('p.inbox.72') : t('p.inbox.73')}
                                                     </Badge>
                                                     <span className="text-xs font-bold text-slate-900 truncate">
                                                         {task.title}
                                                     </span>
                                                 </div>
                                                 <p className="text-[10.5px] text-purple-700 truncate mt-0.5">
-                                                    {cycleInfo.reminderText} · 마감: <strong>{formatDateToYYYYMMDD(cycleInfo.cycleDeadline)}</strong>
+                                                    {t('p.inbox.74', { reminderText: cycleInfo.reminderText })}{' '} <strong>{formatDateToYYYYMMDD(cycleInfo.cycleDeadline)}</strong>
                                                 </p>
                                             </div>
                                             <Button size="sm" className="h-6 text-[10px] px-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold shrink-0 shadow-2xs">
-                                                작성 →
+                                                {t('p.inbox.75')}
                                             </Button>
                                         </div>
                                     ))}
@@ -1152,13 +1154,13 @@ export default function InboxPage() {
                                             <MessageSquare className="w-3.5 h-3.5" />
                                         </div>
                                         <span className="font-bold text-xs text-amber-950">
-                                            부서원 주간 일정 제안 검토
+                                            {t('p.inbox.76')}
                                         </span>
                                         <Badge className="bg-amber-600 text-white text-[9px] px-1.5 py-0 font-bold">
-                                            {pendingProposalsForHead.length}건 대기
+                                            {t('p.inbox.77', { length: pendingProposalsForHead.length })}
                                         </Badge>
                                     </div>
-                                    <span className="text-[10px] text-amber-700 font-medium">부서 일정 반영 / 부서내 종결</span>
+                                    <span className="text-[10px] text-amber-700 font-medium">{t('p.inbox.78')}</span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5 max-h-28 overflow-y-auto scrollbar-thin">
                                     {pendingProposalsForHead.map((p) => (
@@ -1177,11 +1179,11 @@ export default function InboxPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                                                    제안: <strong>{p.submitterName}</strong> 선생님 ({p.startDate} ~ {p.endDate})
+                                                    {t('p.inbox.79')}{' '} <strong>{p.submitterName}</strong> {' '}{t('p.inbox.80', { startDate: p.startDate, endDate: p.endDate })}
                                                 </p>
                                             </div>
                                             <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-indigo-700 border-indigo-200 font-bold shrink-0">
-                                                검토 →
+                                                {t('p.inbox.81')}
                                             </Button>
                                         </div>
                                     ))}
@@ -1195,13 +1197,13 @@ export default function InboxPage() {
                                 <div className="flex items-center justify-between">
                                     <span className="font-bold text-indigo-950 flex items-center gap-1 text-[11px]">
                                         <MessageSquare className="w-3 h-3 text-indigo-600" />
-                                        내가 제안한 주간 일정 ({mySubmittedProposals.length}건)
+                                        {t('p.inbox.82', { length: mySubmittedProposals.length })}
                                     </span>
                                     <button 
                                         onClick={() => setIsCreateProposalOpen(true)}
                                         className="text-[10px] text-indigo-600 font-bold hover:underline"
                                     >
-                                        + 추가 제안
+                                        {t('p.inbox.83')}
                                     </button>
                                 </div>
                                 <div className="space-y-1">
@@ -1216,13 +1218,13 @@ export default function InboxPage() {
                                                     p.status === 'rejected' ? "bg-rose-50 text-rose-700 border-rose-300" :
                                                     "bg-blue-50 text-blue-700 border-blue-300"
                                                 )}>
-                                                    {p.status === 'approved' ? '승인반영' : p.status === 'closed_internal' ? '부서종결' : p.status === 'rejected' ? '반려' : '검토대기'}
+                                                    {p.status === 'approved' ? t('p.inbox.84') : p.status === 'closed_internal' ? t('p.inbox.85') : p.status === 'rejected' ? t('teacher_afterschool.docs_status_rejected') : t('p.inbox.86')}
                                                 </Badge>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDeleteProposal(p.id, p.title)}
                                                     className="text-slate-400 hover:text-rose-600 p-0.5 rounded transition-colors"
-                                                    title="제안 삭제"
+                                                    title={t('p.inbox.87')}
                                                 >
                                                     <Trash2 className="w-3 h-3" />
                                                 </button>
@@ -1242,22 +1244,22 @@ export default function InboxPage() {
                                         const openCourses = afterschoolCourses.filter(c => c.status === 'OPEN');
                                         const isTimerOpen = afterschoolTimer?.masterStatus === 'OPEN';
 
-                                        let stageBadge = '강좌 개설';
-                                        let stageTitle = '방과후학교';
-                                        let stageDesc = `신규 강좌 ${pendingCourses.length}건 심사 대기`;
+                                        let stageBadge = t('p.inbox.88');
+                                        let stageTitle = t('nav.afterschool');
+                                        let stageDesc = t('p.inbox.89', { length: pendingCourses.length });
 
                                         if (isTimerOpen) {
-                                            stageBadge = '수강신청 접수';
-                                            stageDesc = `수강신청 총 ${afterschoolEnrollments.length}건 접수`;
+                                            stageBadge = t('p.inbox.90');
+                                            stageDesc = t('p.inbox.91', { length: afterschoolEnrollments.length });
                                         } else if (pendingCourses.length > 0) {
-                                            stageBadge = '강좌 심사';
-                                            stageDesc = `계획서 ${pendingCourses.length}건 검토·승인`;
+                                            stageBadge = t('p.inbox.92');
+                                            stageDesc = t('p.inbox.93', { length: pendingCourses.length });
                                         } else if (openCourses.length > 0) {
-                                            stageBadge = '운영 관리';
-                                            stageDesc = `총 ${openCourses.length}개 강좌·출석 관리`;
+                                            stageBadge = t('p.inbox.94');
+                                            stageDesc = t('p.inbox.95', { length: openCourses.length });
                                         } else {
-                                            stageBadge = '방과후 총괄';
-                                            stageDesc = '강좌 개설, 수강 확정, 출석부';
+                                            stageBadge = t('p.inbox.96');
+                                            stageDesc = t('p.inbox.97');
                                         }
 
                                         return (
@@ -1299,17 +1301,17 @@ export default function InboxPage() {
                                                     <div className="space-y-0.5 min-w-0">
                                                         <div className="flex items-center justify-between">
                                                             <Badge className="bg-blue-600 text-white text-[9px] px-1.5 py-0 font-bold leading-tight">
-                                                                {isBusManager ? '스쿨버스 관리' : '스쿨버스 탑승'}
+                                                                {isBusManager ? t('p.inbox.98') : t('ui.mnav.bus_boarding')}
                                                             </Badge>
                                                             <span className="text-[10px] text-blue-600 font-bold group-hover:translate-x-0.5 transition-transform">
                                                                 →
                                                             </span>
                                                         </div>
                                                         <h4 className="font-bold text-slate-900 text-xs truncate mt-0.5">
-                                                            스쿨버스
+                                                            {t('nav.bus')}
                                                         </h4>
                                                         <p className="text-[10.5px] text-slate-500 truncate">
-                                                            {isBusManager ? '버스 등록, 노선, 좌석 및 탑승 관리' : '호차별 탑승 명단 및 실시간 체크'}
+                                                            {isBusManager ? t('p.inbox.99') : t('p.inbox.100')}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -1320,16 +1322,16 @@ export default function InboxPage() {
                                     const def = myAvailableTasks.find(t => t.id === taskId) || ALL_MAJOR_TASKS.find(t => t.id === taskId);
                                     if (!def) return null;
 
-                                    let title = def.name;
-                                    let desc = def.description;
+                                    let title = t(`ui.major.${def.id}.name`, { defaultValue: def.name });
+                                    let desc = t(`ui.major.${def.id}.desc`, { defaultValue: def.description });
 
                                     if (taskId === 'homeroom' && myBelongingInfo.homeroom) {
-                                        title = `${myBelongingInfo.homeroom} 담임 업무`;
+                                        title = t('p.inbox.101', { homeroom: myBelongingInfo.homeroom });
                                     } else if (taskId === 'duty') {
-                                        desc = `연가 잔여 ${dutyStats?.annualRemaining ?? 21}일 / 사용 ${dutyStats?.annualUsed ?? 0}일`;
+                                        desc = t('p.inbox.102', { v: dutyStats?.annualRemaining ?? 21, v2: dutyStats?.annualUsed ?? 0 });
                                     } else if (taskId === 'overtime') {
                                         const totalOt = Array.isArray(overtimeChart) ? overtimeChart.reduce((acc: number, cur: any) => acc + (cur.hours || 0), 0) : 0;
-                                        desc = `올해 총 ${totalOt.toFixed(1)}시간 인정`;
+                                        desc = t('p.inbox.103', { totalOt: totalOt.toFixed(1) });
                                     }
 
                                     const href = def.getHref(profile?.isAdmin, myBelongingInfo.isHead);
@@ -1351,7 +1353,7 @@ export default function InboxPage() {
                                                 <div className="space-y-0.5 min-w-0">
                                                     <div className="flex items-center justify-between">
                                                         <Badge className={cn("text-white text-[9px] px-1.5 py-0 font-bold leading-tight", cStyle.badge)}>
-                                                            {def.badge}
+                                                            {t(`ui.major.${def.id}.badge`, { defaultValue: def.badge })}
                                                         </Badge>
                                                         <span className={cn("text-[10px] font-bold group-hover:translate-x-0.5 transition-transform", cStyle.text)}>
                                                             →
@@ -1371,14 +1373,14 @@ export default function InboxPage() {
                             </div>
                         ) : myAvailableTasks.length > 0 ? (
                             <div className="p-2.5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/30 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                                <span className="font-medium text-[11px] text-slate-600">선생님의 담당 업무 중 대시보드 상단에 표시할 바로가기를 설정해 보세요.</span>
+                                <span className="font-medium text-[11px] text-slate-600">{t('p.inbox.104')}</span>
                                 <Button 
                                     size="sm" 
                                     variant="outline" 
                                     className="h-6.5 px-2 text-[11px] font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-100 shrink-0" 
                                     onClick={() => setIsMajorTasksModalOpen(true)}
                                 >
-                                    업무 선택
+                                    {t('p.inbox.105')}
                                 </Button>
                             </div>
                         ) : null}
@@ -1392,7 +1394,7 @@ export default function InboxPage() {
                             return (
                                 <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-indigo-50/50 border border-indigo-100">
                                     <span className="text-[10.5px] font-extrabold text-indigo-900 shrink-0 mr-1">
-                                        맞춤 업무 페이지:
+                                        {t('p.inbox.106')}
                                     </span>
                                     {unpinnedCustomDuties.map((cd) => {
                                         const ws = customWorkspacesMap[cd.workspaceId];
@@ -1415,7 +1417,7 @@ export default function InboxPage() {
                                                               : "bg-slate-100 text-slate-600"
                                                     )}
                                                 >
-                                                    {isUpgraded ? '기능활성' : isRequested ? '요청됨' : '서식/요청'}
+                                                    {isUpgraded ? t('p.inbox.107') : isRequested ? t('p.inbox.108') : t('p.inbox.109')}
                                                 </span>
                                             </Link>
                                         );
@@ -1451,13 +1453,13 @@ export default function InboxPage() {
                                                 )}
                                             >
                                                 <Inbox className="w-3 h-3 shrink-0" />
-                                                <span className="hidden sm:inline">나에게 할당된 업무</span>
-                                                <span className="sm:hidden">할당 업무</span>
+                                                <span className="hidden sm:inline">{t('p.inbox.110')}</span>
+                                                <span className="sm:hidden">{t('p.inbox.111')}</span>
                                                 <Badge className={cn("px-1 py-0 text-[9px] h-3.5 leading-none font-bold shrink-0", activeTaskSubTab === 'assigned' ? "bg-white text-indigo-700" : "bg-slate-300 text-slate-800")}>
                                                     {assignedCount}
                                                 </Badge>
                                                 {unreadAssignedCount > 0 && (
-                                                    <Badge className="px-1 py-0 text-[9px] h-3.5 leading-none font-black shrink-0 bg-rose-500 text-white animate-pulse" title="확인하지 않은 새 업무 요청">
+                                                    <Badge className="px-1 py-0 text-[9px] h-3.5 leading-none font-black shrink-0 bg-rose-500 text-white animate-pulse" title={t('p.inbox.112')}>
                                                         NEW {unreadAssignedCount}
                                                     </Badge>
                                                 )}
@@ -1472,11 +1474,11 @@ export default function InboxPage() {
                                                         ? "bg-indigo-600 text-white shadow-xs"
                                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                                 )}
-                                                title="제출을 마친 업무 (제출 내용 확인·수정 가능)"
+                                                title={t('p.inbox.113')}
                                             >
                                                 <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                                <span className="hidden sm:inline">완료한 업무</span>
-                                                <span className="sm:hidden">완료</span>
+                                                <span className="hidden sm:inline">{t('p.inbox.114')}</span>
+                                                <span className="sm:hidden">{t('teacher_page.bus_status_completed')}</span>
                                                 <Badge className={cn("px-1 py-0 text-[9px] h-3.5 leading-none font-bold shrink-0", activeTaskSubTab === 'completed' ? "bg-white text-indigo-700" : "bg-slate-300 text-slate-800")}>
                                                     {completedCount}
                                                 </Badge>
@@ -1493,7 +1495,7 @@ export default function InboxPage() {
                                                 )}
                                             >
                                                 <Send className="w-3 h-3 shrink-0" />
-                                                <span>요청 업무</span>
+                                                <span>{t('p.inbox.115')}</span>
                                                 <Badge className={cn("px-1 py-0 text-[9px] h-3.5 leading-none font-bold shrink-0", activeTaskSubTab === 'created' ? "bg-white text-indigo-700" : "bg-slate-300 text-slate-800")}>
                                                     {createdCount}
                                                 </Badge>
@@ -1508,11 +1510,11 @@ export default function InboxPage() {
                                     variant="outline"
                                     onClick={handleSyncAssignedTasksToCalendar}
                                     className="h-7 px-2 sm:px-2.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold rounded-lg shadow-2xs flex items-center gap-1 shrink-0 whitespace-nowrap"
-                                    title="마감기한이 지정된 할당 업무를 내 캘린더(오전 08:30 알림)에 동기화"
+                                    title={t('p.inbox.116')}
                                 >
                                     <CalendarCheck className="w-3 h-3 text-indigo-600 shrink-0" />
-                                    <span className="sm:hidden">동기화</span>
-                                    <span className="hidden sm:inline">내 캘린더 동기화</span>
+                                    <span className="sm:hidden">{t('p.inbox.38')}</span>
+                                    <span className="hidden sm:inline">{t('p.inbox.39')}</span>
                                 </Button>
                             </div>
 
@@ -1528,7 +1530,7 @@ export default function InboxPage() {
                                     return (
                                         <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
                                             <ClipboardList className="w-4 h-4 text-slate-300 shrink-0" />
-                                            <span className="text-xs font-medium">처리할 부서 및 학년 업무가 없습니다.</span>
+                                            <span className="text-xs font-medium">{t('p.inbox.117')}</span>
                                         </div>
                                     );
                                 }
@@ -1568,7 +1570,7 @@ export default function InboxPage() {
                                             {controls}
                                             <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
                                                 <CheckCircle2 className="w-4 h-4 text-slate-300 shrink-0" />
-                                                <span className="text-xs font-medium">{hiddenDone.length > 0 ? '목록이 깨끗합니다. 완료한 업무는 모두 숨겨져 있습니다.' : '완료한 업무가 없습니다.'}</span>
+                                                <span className="text-xs font-medium">{hiddenDone.length > 0 ? t('p.inbox.118') : t('p.inbox.119')}</span>
                                             </div>
                                         </div>
                                     );
@@ -1621,8 +1623,8 @@ export default function InboxPage() {
                                 ) : null;
 
                                 const filterBar = (
-                                    <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="요청 업무 상태">
-                                        {([['active', '진행 중', activeCreated.length], ['done', '완료', doneCreated.length]] as const).map(([key, label, cnt]) => (
+                                    <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label={t('p.inbox.120')}>
+                                        {([['active', t('p.inbox.121'), activeCreated.length], ['done', t('teacher_page.bus_status_completed'), doneCreated.length]] as const).map(([key, label, cnt]) => (
                                             <button
                                                 key={key}
                                                 type="button"
@@ -1640,7 +1642,7 @@ export default function InboxPage() {
                                             </button>
                                         ))}
                                         <span className="text-[10px] text-slate-400 ml-1 truncate">
-                                            {createdTaskFilter === 'active' ? '제출 확인 후 [조회] → [업무 완료]를 누르면 완료로 이동' : '업무 재개 시 진행 중으로 돌아갑니다'}
+                                            {createdTaskFilter === 'active' ? t('p.inbox.122') : t('p.inbox.123')}
                                         </span>
                                     </div>
                                 );
@@ -1652,7 +1654,7 @@ export default function InboxPage() {
                                             {doneControls}
                                             <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl py-2.5 px-3 text-center text-slate-400 flex items-center justify-center gap-2">
                                                 <Send className="w-4 h-4 text-slate-300 shrink-0" />
-                                                <span className="text-xs font-medium">{createdTaskFilter === 'done' ? (hiddenCreated.length > 0 ? '목록이 깨끗합니다. 완료한 요청 업무는 모두 숨겨져 있습니다.' : '완료한 요청 업무가 없습니다.') : '진행 중인 요청 업무가 없습니다.'}</span>
+                                                <span className="text-xs font-medium">{createdTaskFilter === 'done' ? (hiddenCreated.length > 0 ? t('p.inbox.124') : t('p.inbox.125')) : t('p.inbox.126')}</span>
                                             </div>
                                         </div>
                                     );
@@ -1707,24 +1709,24 @@ export default function InboxPage() {
                                                             {task.category === 'routine' && (
                                                                 <Badge className="bg-purple-600 text-white text-[9px] px-1 py-0 font-bold flex items-center gap-0.5">
                                                                     <Repeat className="w-2.5 h-2.5" />
-                                                                    <span>{task.routineConfig?.cycle === 'weekly' ? '루틴 (주간)' : '루틴 (월간)'}</span>
+                                                                    <span>{task.routineConfig?.cycle === 'weekly' ? t('p.inbox.127') : t('p.inbox.128')}</span>
                                                                 </Badge>
                                                             )}
                                                             <span className="text-[10px] text-slate-500 font-semibold">
-                                                                제출: {submittedCount}/{total}명 ({pct}%)
+                                                                {t('p.inbox.129', { submittedCount, total, pct })}
                                                             </span>
                                                             {task.status === 'completed' && (
                                                                 <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-bold">
-                                                                    업무 완료
+                                                                    {t('p.inbox.130')}
                                                                 </Badge>
                                                             )}
                                                             {task.status === 'closed' && (
                                                                 <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-300 text-[9px] px-1.5 py-0 font-semibold">
-                                                                    마감됨
+                                                                    {t('p.inbox.131')}
                                                                 </Badge>
                                                             )}
                                                             <span className="text-[10px] text-rose-600">
-                                                                마감: {task.deadline}
+                                                                {t('p.inbox.132', { deadline: task.deadline })}
                                                             </span>
                                                         </div>
                                                         <h4 className="font-bold text-slate-900 text-xs truncate">{task.title}</h4>
@@ -1743,7 +1745,7 @@ export default function InboxPage() {
                                                         onClick={() => setViewingSubmissionsTask(task)}
                                                         className="h-6 px-2 text-[10px] font-bold rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50 shrink-0"
                                                     >
-                                                        조회
+                                                        {t('p.inbox.133')}
                                                     </Button>
                                                     </div>
                                                 </div>
@@ -1811,10 +1813,10 @@ export default function InboxPage() {
               <DialogContent className="sm:max-w-md p-6">
                 <DialogHeader className="text-center">
                   <DialogTitle className="text-lg font-bold flex items-center justify-center gap-2">
-                    <Bus className="h-5 w-5 text-blue-500" />스쿨버스 서비스 연결
+                    <Bus className="h-5 w-5 text-blue-500" />{t('p.inbox.134')}
                   </DialogTitle>
                   <DialogDescription className="text-xs pt-1">
-                    스쿨버스 담당자 권한을 가지고 있습니다. 이동할 페이지를 선택해주세요.
+                    {t('p.inbox.135')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-3 py-4">
@@ -1828,8 +1830,8 @@ export default function InboxPage() {
                   >
                     <ShieldAlert className="mr-3 h-5 w-5 text-blue-600 shrink-0" />
                     <div className="flex flex-col">
-                      <span>스쿨버스 관리자 페이지 이동</span>
-                      <span className="text-[11px] text-muted-foreground font-normal">노선 기안, 버스 배치, 전반적인 데이터 셋업</span>
+                      <span>{t('p.inbox.136')}</span>
+                      <span className="text-[11px] text-muted-foreground font-normal">{t('p.inbox.137')}</span>
                     </div>
                   </Button>
                   <Button 
@@ -1842,8 +1844,8 @@ export default function InboxPage() {
                   >
                     <Navigation className="mr-3 h-5 w-5 text-slate-500 shrink-0" />
                     <div className="flex flex-col">
-                      <span>스쿨버스 선생님/도우미 페이지 이동</span>
-                      <span className="text-[11px] text-muted-foreground font-normal">노선 조회, 학생 탑승 출결 등록 및 체크</span>
+                      <span>{t('p.inbox.138')}</span>
+                      <span className="text-[11px] text-muted-foreground font-normal">{t('p.inbox.139')}</span>
                     </div>
                   </Button>
                 </div>
@@ -1855,10 +1857,10 @@ export default function InboxPage() {
               <DialogContent className="sm:max-w-md p-6">
                 <DialogHeader className="text-center">
                   <DialogTitle className="text-lg font-bold flex items-center justify-center gap-2">
-                    <BookOpen className="h-5 w-5 text-teal-500" />방과후학교 서비스 연결
+                    <BookOpen className="h-5 w-5 text-teal-500" />{t('p.inbox.140')}
                   </DialogTitle>
                   <DialogDescription className="text-xs pt-1">
-                    방과후학교 담당자 권한을 가지고 있습니다. 이동할 페이지를 선택해주세요.
+                    {t('p.inbox.141')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-3 py-4">
@@ -1872,8 +1874,8 @@ export default function InboxPage() {
                   >
                     <ShieldAlert className="mr-3 h-5 w-5 text-teal-600 shrink-0" />
                     <div className="flex flex-col">
-                      <span>방과후학교 관리자 콘솔 이동</span>
-                      <span className="text-[11px] text-muted-foreground font-normal">강좌 개설, 수강생 승인, 대기 현황 관리</span>
+                      <span>{t('p.inbox.142')}</span>
+                      <span className="text-[11px] text-muted-foreground font-normal">{t('p.inbox.143')}</span>
                     </div>
                   </Button>
                   <Button 
@@ -1886,8 +1888,8 @@ export default function InboxPage() {
                   >
                     <Navigation className="mr-3 h-5 w-5 text-slate-500 shrink-0" />
                     <div className="flex flex-col">
-                      <span>방과후학교 선생님 페이지 이동</span>
-                      <span className="text-[11px] text-muted-foreground font-normal">강사 일지 및 강좌별 출석부 체크</span>
+                      <span>{t('p.inbox.144')}</span>
+                      <span className="text-[11px] text-muted-foreground font-normal">{t('p.inbox.145')}</span>
                     </div>
                   </Button>
                 </div>
@@ -1927,8 +1929,8 @@ export default function InboxPage() {
                   }
                   await saveMajorTaskIds(newIds, profile.email);
                   toast({
-                    title: "주요 업무 설정 저장 완료",
-                    description: "선택하신 주요 업무 바로가기가 계정에 영구 저장되었습니다.",
+                    title: t('p.inbox.146'),
+                    description: t('p.inbox.147'),
                   });
                 }
               }}

@@ -1,3 +1,28 @@
+export type LegacyGrowthEntry = {
+  height?: number;
+  weight?: number;
+  bmiGrade?: string;
+  stdWeightGrade?: string;
+};
+
+export type LegacyAbilityEntry = {
+  shuttleRunVal?: string;
+  runWalk1000Val?: string;
+  runWalk1600Val?: string;
+  runWalk1200Val?: string;
+  stepTestVal?: string;
+  sitAndReachVal?: string;
+  totalFlexibilityVal?: string;
+  pushUpsVal?: string;
+  sitUpsVal?: string;
+  gripHangingVal?: string;
+  run50mVal?: string;
+  standingLongJumpVal?: string;
+  bodyFatVal?: string;
+  totalScore?: number;
+  totalGrade?: string;
+};
+
 export type Student = {
   id: string;
   school: string;
@@ -27,6 +52,9 @@ export type Student = {
     };
   };
   otherExams?: OtherExam[];
+  // 기존 시스템에서 이관된 과거 학년 신체발달/체력능력 폴백 데이터
+  legacyGrowth?: Record<string, LegacyGrowthEntry>;
+  legacyAbility?: Record<string, LegacyAbilityEntry>;
 };
 
 export type RecordType = 'time' | 'count' | 'distance' | 'weight' | 'level' | 'compound';

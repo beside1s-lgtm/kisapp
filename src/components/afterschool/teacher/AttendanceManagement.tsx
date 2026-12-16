@@ -57,11 +57,12 @@ export const OfficialSeal: React.FC<{ name: string; signatureUrl?: string; size?
   signatureUrl,
   size = 'sm',
 }) => {
+  const { t } = useTranslation();
   if (isActualSignature(signatureUrl)) {
     return (
       <img
         src={signatureUrl}
-        alt={`${name} 서명`}
+        alt={t('c.afterschool.teacher.AttendanceManagement.1', { name })}
         className="object-contain inline-block shrink-0 max-w-[20mm] max-h-[15mm] w-auto h-auto print:max-w-[20mm] print:max-h-[15mm]"
         style={{
           maxWidth: '20mm',
@@ -75,8 +76,8 @@ export const OfficialSeal: React.FC<{ name: string; signatureUrl?: string; size?
     <span
       className="inline-block rounded-full select-none shrink-0"
       style={{ width: '15mm', height: '15mm', minWidth: '15mm', minHeight: '15mm', border: '1px dashed #94a3b8' }}
-      title={`${name} 서명란 (서명 파일 미등록 — 출력 후 직접 서명)`}
-      aria-label={`${name} 서명란`}
+      title={t('c.afterschool.teacher.AttendanceManagement.2', { name })}
+      aria-label={t('c.afterschool.teacher.AttendanceManagement.3', { name })}
     >
     </span>
   );
@@ -118,7 +119,7 @@ const AttendMarkCell: React.FC<{
       <td
         className="border-r text-center select-none bg-slate-100/70 text-slate-300 font-bold"
         style={{ minWidth: '36px', padding: '4px 2px' }}
-        title="수강 요일이 아닙니다 (주 1회 수강생)"
+        title={t('c.afterschool.teacher.AttendanceManagement.4')}
       >
         <span className="text-sm">―</span>
       </td>
@@ -188,7 +189,7 @@ const MobileMarkButton: React.FC<{
     return (
       <div
         className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-slate-100 text-slate-400 min-w-[78px] justify-center select-none border border-slate-200"
-        title="수강 요일이 아닙니다 (주 1회 수강생)"
+        title={t('c.afterschool.teacher.AttendanceManagement.4')}
       >
         <span>{t('teacher_afterschool.mark_not_enrolled', '미수강 (―)')}</span>
       </div>
@@ -230,7 +231,7 @@ const MobileMarkButton: React.FC<{
       type="button"
       onClick={handleCycleClick}
       className={`flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-2xs border min-w-[78px] justify-center cursor-pointer select-none ${bg} ${text}`}
-      title="탭하여 출석(○) -> 지각/개별(△) -> 결석(×) -> 미체크 순환 변경"
+      title={t('c.afterschool.teacher.AttendanceManagement.5')}
     >
       <span className="text-base leading-none font-black">{symbol}</span>
       <span className="text-xs font-extrabold">{label}</span>
@@ -312,7 +313,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
   const handleActivateOperating = async () => {
     await saveTeacherApplySettings({ afterschoolStageStatus: 'OPERATING' });
     setStageStatus('OPERATING');
-    alert('🎉 방과후학교 진행 상태가 [운영 중]으로 변경되었습니다! 출석부가 공식 활성화되었습니다.');
+    alert(t('c.afterschool.teacher.AttendanceManagement.6'));
   };
 
   const { profile } = useAuth();
@@ -719,7 +720,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
       }
 
       if (matchedCount > 0) {
-        const label = mark === 'V' ? '개별하교 (버스 미탑승)' : mark === 'X' ? '결석 (버스 미탑승)' : '출석 (탑승 복구)';
+        const label = mark === 'V' ? t('c.afterschool.teacher.AttendanceManagement.7') : mark === 'X' ? t('c.afterschool.teacher.AttendanceManagement.8') : t('c.afterschool.teacher.AttendanceManagement.9');
         console.log(`[BusSync] ${studentName} ${targetDateStr} [${label}] → kisbus ${matchedCount}개 노선 동기화 완료`);
       }
     } catch (err) {
@@ -853,8 +854,8 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
     const already = approvalDocs.find((d) => d.courseId === currentCourse.id && d.status !== 'REJECTED');
     if (already) {
       alert(evidenceStage(already) === 'APPROVED'
-        ? '해당 강좌의 증빙 서류는 이미 교감 결재까지 완료되었습니다.'
-        : `이미 해당 강좌의 서류가 결재 진행 중입니다. (${EVIDENCE_STAGE_LABEL[evidenceStage(already)]})`);
+        ? t('c.afterschool.teacher.AttendanceManagement.10')
+        : t('c.afterschool.teacher.AttendanceManagement.11', { EVIDENCE_STAGE_LABEL: EVIDENCE_STAGE_LABEL[evidenceStage(already)] }));
       return;
     }
     // 강좌의 모든 강사·보결 강사 서명을 각자 시스템 계정에서 가져와 서류에 담는다
@@ -878,7 +879,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
     };
     setApprovalDocs((prev) => [...prev, newDoc]);
     await submitAfterschoolApprovalDoc(newDoc).catch(err => console.error('[ApprovalDoc] Firestore 저장 실패:', err));
-    alert(`[${currentCourse.title}] 출석부/출근부가 담당 부장에게 전송되었습니다.`);
+    alert(t('c.afterschool.teacher.AttendanceManagement.14', { title: currentCourse.title }));
   };
 
   const teacherPeriods = [
@@ -1094,19 +1095,18 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
   const handleDeleteApprovalDoc = async (docId: string, courseTitle: string) => {
     const target = approvalDocs.find((d) => d.id === docId);
     if (target && !canTeacherRecall(target)) {
-      alert(`[${courseTitle}] 서류는 이미 부장 결재가 끝나 회수할 수 없습니다.
-수정이 필요하면 방과후 담당 부장에게 상신 취소를 요청해 주세요.`);
+      alert(t('c.afterschool.teacher.AttendanceManagement.16', { courseTitle }));
       return;
     }
-    if (!window.confirm(`[${courseTitle}] 제출된 서류를 회수(삭제)하시겠습니까?\n삭제 시 관리자 검토 대기 목록 및 제출함에서 즉시 제거됩니다.`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AttendanceManagement.17', { courseTitle }))) {
       return;
     }
     const res = await deleteAfterschoolApprovalDoc(docId);
     if (res.success) {
       setApprovalDocs((prev) => prev.filter((d) => d.id !== docId));
-      alert('제출된 서류가 성공적으로 회수(삭제)되었습니다.');
+      alert(t('c.afterschool.teacher.AttendanceManagement.18'));
     } else {
-      alert(`서류 삭제 실패: ${res.error}`);
+      alert(t('c.afterschool.teacher.AttendanceManagement.19', { error: res.error }));
     }
   };
 
@@ -1116,8 +1116,8 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
         <div className="p-3 bg-slate-100 rounded-full text-slate-400 mb-3">
           <Users className="h-8 w-8" />
         </div>
-        <p className="text-sm font-bold text-slate-800">배정된 수강 학생이 없습니다.</p>
-        <p className="text-xs text-slate-500 mt-1">담당하고 있는 나의 강좌에 등록된 수강생이 존재하지 않습니다.</p>
+        <p className="text-sm font-bold text-slate-800">{t('c.afterschool.teacher.AttendanceManagement.20')}</p>
+        <p className="text-xs text-slate-500 mt-1">{t('c.afterschool.teacher.AttendanceManagement.21')}</p>
       </div>
     );
   }
@@ -1168,7 +1168,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
               {/* 데스크톱용 회차 네비게이션 및 수강 확정생 배지 */}
               <div className="hidden sm:flex items-center gap-1">
                 <span className="bg-emerald-100 text-emerald-800 font-extrabold text-[11px] px-2 py-0.5 rounded-full mr-1 whitespace-nowrap">
-                  {t('teacher_afterschool.enrolled_count', { count: courseStudents.length, defaultValue: `수강 확정생 ${courseStudents.length}명` })}
+                  {t('teacher_afterschool.enrolled_count', { count: courseStudents.length, defaultValue: t('c.afterschool.teacher.AttendanceManagement.22', { length: courseStudents.length }) })}
                 </span>
                 <button
                   onClick={() => handleSelectDay(Math.max(1, activeSessionNo - 1))}
@@ -1193,17 +1193,17 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
             {/* 모바일 전용: 확정생 배지와 액션 버튼들을 한 줄로 시원하게 배치 */}
             <div className="flex sm:hidden items-center justify-between gap-1.5 w-full pt-0.5">
               <span className="bg-emerald-100 text-emerald-800 font-extrabold text-[11px] px-2 py-1 rounded-full whitespace-nowrap shrink-0">
-                {t('teacher_afterschool.enrolled_count', { count: courseStudents.length, defaultValue: `수강 확정생 ${courseStudents.length}명` })}
+                {t('teacher_afterschool.enrolled_count', { count: courseStudents.length, defaultValue: t('c.afterschool.teacher.AttendanceManagement.22', { length: courseStudents.length }) })}
               </span>
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => activeDay && handleBulkAttendDay(activeDay.dayIndex)}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white p-1.5 rounded-lg transition shadow-xs shrink-0 flex items-center gap-1 cursor-pointer active:scale-95"
-                  title={t('teacher_afterschool.all_present', '전원 출석')}
-                  aria-label={t('teacher_afterschool.all_present', '전원 출석')}
+                  title={t('teacher_afterschool.all_present')}
+                  aria-label={t('teacher_afterschool.all_present')}
                 >
                   <CheckCheck className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] font-bold whitespace-nowrap">{t('teacher_afterschool.all_present', '전원출석')}</span>
+                  <span className="text-[11px] font-bold whitespace-nowrap">{t('teacher_afterschool.all_present')}</span>
                 </button>
                 <button
                   onClick={handleCopyShareLink}
@@ -1231,15 +1231,15 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                 <button
                   onClick={() => activeDay && handleBulkAttendDay(activeDay.dayIndex)}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs shrink-0 flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
-                  title="현재 회차의 수강 확정생 전원 출석(○) 처리"
+                  title={t('c.afterschool.teacher.AttendanceManagement.23')}
                 >
                   <CheckCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('teacher_afterschool.all_present', '전원출석')}</span>
+                  <span>{t('teacher_afterschool.all_present')}</span>
                 </button>
                 <button
                   onClick={handleCopyShareLink}
                   className="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs shrink-0 flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
-                  title="외부 강사가 로그인 없이 접속하여 출석 체크만 할 수 있는 전용 링크를 클립보드에 복사합니다"
+                  title={t('c.afterschool.teacher.AttendanceManagement.24')}
                 >
                   <Share2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{t('teacher_afterschool.share_sheet', '출석부 공유')}</span>
@@ -1247,7 +1247,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                 <button
                   onClick={() => setIsPrintModalOpen(true)}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs shrink-0 flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
-                  title="A4 세로 공식 출석부 인쇄"
+                  title={t('c.afterschool.teacher.AttendanceManagement.25')}
                 >
                   <Printer className="w-3.5 h-3.5 shrink-0" />
                   <span>{t('teacher_afterschool.print_sheet', '출석부 인쇄')}</span>
@@ -1329,7 +1329,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                           )}
                           {enrollment.selectedDays && enrollment.selectedDays.length > 0 && (
                             <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-1.5 py-0.5 rounded border border-amber-300">
-                              주1회({enrollment.selectedDays.join(',')})
+                              {t('c.afterschool.teacher.AttendanceManagement.26', { v: enrollment.selectedDays.join(',') })}
                             </span>
                           )}
                           <span className="text-[11px] text-slate-500 font-semibold">
@@ -1452,7 +1452,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                             type="button"
                             onClick={() => setModalStudent(sInfo)}
                             className="inline-flex items-center gap-2.5 hover:bg-indigo-50/80 p-1.5 rounded-xl transition cursor-pointer group"
-                            title="학생 프로필 카드 보기"
+                            title={t('c.afterschool.teacher.AttendanceManagement.27')}
                           >
                             <Avatar className="w-9 h-9 rounded-xl border border-slate-200 shrink-0 shadow-2xs">
                               {sInfo.photoUrl ? (
@@ -1474,8 +1474,8 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                                   </span>
                                 )}
                                 {enrollment.selectedDays && enrollment.selectedDays.length > 0 && (
-                                  <span className="text-[9px] bg-amber-100 text-amber-900 font-black px-1 py-0.2 rounded border border-amber-300 whitespace-nowrap" title={`주 1회 (${enrollment.selectedDays.join(', ')}) 수강생`}>
-                                    주1회({enrollment.selectedDays.join(',')})
+                                  <span className="text-[9px] bg-amber-100 text-amber-900 font-black px-1 py-0.2 rounded border border-amber-300 whitespace-nowrap" title={t('c.afterschool.teacher.AttendanceManagement.28', { v: enrollment.selectedDays.join(', ') })}>
+                                    {t('c.afterschool.teacher.AttendanceManagement.26', { v: enrollment.selectedDays.join(',') })}
                                   </span>
                                 )}
                               </div>
@@ -1495,7 +1495,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                                       const dKo = { 'Monday': '월', 'Tuesday': '화', 'Wednesday': '수', 'Thursday': '목', 'Friday': '금', 'Saturday': '토' }[dEn] || dEn;
                                       const bNo = sInfo.busesByDay[dEn];
                                       return (
-                                        <span key={dEn} className="text-[8.5px] bg-slate-100 text-slate-600 font-medium px-1 py-0.2 rounded border border-slate-200" title={`${dKo}요일 배정 버스`}>
+                                        <span key={dEn} className="text-[8.5px] bg-slate-100 text-slate-600 font-medium px-1 py-0.2 rounded border border-slate-200" title={t('c.afterschool.teacher.AttendanceManagement.29', { dKo })}>
                                           {dKo}:{bNo}
                                         </span>
                                       );
@@ -1531,7 +1531,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                                   const dKo = { 'Monday': '월', 'Tuesday': '화', 'Wednesday': '수', 'Thursday': '목', 'Friday': '금', 'Saturday': '토' }[dEn] || dEn;
                                   const bNo = sInfo.busesByDay[dEn];
                                   return (
-                                    <span key={dEn} className="text-[8.5px] bg-slate-100 text-slate-600 px-1 rounded border border-slate-200" title={`${dKo}요일 배정 버스`}>
+                                    <span key={dEn} className="text-[8.5px] bg-slate-100 text-slate-600 px-1 rounded border border-slate-200" title={t('c.afterschool.teacher.AttendanceManagement.29', { dKo })}>
                                       {dKo}:{bNo}
                                     </span>
                                   );
@@ -1565,7 +1565,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
           <div className="bg-indigo-50 border border-indigo-200 p-3.5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
             <div>
               <span className="font-bold text-indigo-900">{t('teacher_afterschool.work_register_title', '방과후학교 강사 출근부')}</span>
-              <p className="text-indigo-700 mt-0.5">학생 출석부 체크 시 해당 날짜 회차에 강사 서명이 자동 연동되어 기입됩니다.</p>
+              <p className="text-indigo-700 mt-0.5">{t('c.afterschool.teacher.AttendanceManagement.30')}</p>
             </div>
             <button
               type="button"
@@ -1609,7 +1609,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                 <Package className="w-4 h-4 text-emerald-600" />{t('teacher_afterschool.tab_docs', '증빙 문서 관리')}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                출석부와 강사출근부 증빙 서류를 부장에게 전송하거나 엑셀/공식 A4 서식으로 인쇄할 수 있습니다.
+                {t('c.afterschool.teacher.AttendanceManagement.31')}
               </p>
             </div>
 
@@ -1618,7 +1618,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
               <button
                 onClick={handleSendToDeptHead}
                 className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
-                title="담당 부장에게 결재 서류 전송"
+                title={t('c.afterschool.teacher.AttendanceManagement.32')}
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{t('teacher_afterschool.docs_submit', '증빙 서류 부장 전송')}</span>
@@ -1627,7 +1627,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
               <button
                 onClick={() => exportAttendanceToExcel(currentCourse, enrollments, sessions, attendanceRecords)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
-                title="엑셀 다운로드"
+                title={t('teacher_afterschool.btn_save_excel')}
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>{t('teacher_afterschool.btn_save_excel', '엑셀 다운로드')}</span>
@@ -1636,7 +1636,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
               <button
                 onClick={() => setIsPrintModalOpen(true)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
-                title="A4 인쇄"
+                title={t('p.parents.volunteer.82')}
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{t('teacher_afterschool.print_sheet', '공식 출석부 인쇄')}</span>
@@ -1647,8 +1647,8 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
           {validApprovalDocs.length === 0 ? (
             <div className="py-12 text-center space-y-2 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
               <AlertCircle className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-slate-500 font-bold text-sm">전송된 증빙 서류가 없습니다.</p>
-              <p className="text-xs text-slate-400">상단의 [증빙 서류 부장 전송] 버튼을 눌러 서류를 기안함으로 전송하세요.</p>
+              <p className="text-slate-500 font-bold text-sm">{t('c.afterschool.teacher.AttendanceManagement.33')}</p>
+              <p className="text-xs text-slate-400">{t('c.afterschool.teacher.AttendanceManagement.34')}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -1656,7 +1656,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                 <div key={doc.id} className="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-slate-900 text-sm truncate">{doc.courseTitle}</div>
-                    <div className="text-[11px] text-slate-500">강사: {doc.instructorName} · {doc.submittedAt}</div>
+                    <div className="text-[11px] text-slate-500">{t('c.afterschool.teacher.AttendanceManagement.35', { instructorName: doc.instructorName, submittedAt: doc.submittedAt })}</div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
@@ -1664,25 +1664,25 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                         : evidenceStage(doc) === 'VP_PENDING' ? 'bg-blue-100 text-blue-800'
                         : evidenceStage(doc) === 'RETURNED' ? 'bg-rose-100 text-rose-800'
                         : 'bg-amber-100 text-amber-800'
-                    }`} title={doc.vpRejectReason ? `교감 반려 사유: ${doc.vpRejectReason}` : undefined}>
+                    }`} title={doc.vpRejectReason ? t('c.afterschool.teacher.AttendanceManagement.36', { vpRejectReason: doc.vpRejectReason }) : undefined}>
                       {EVIDENCE_STAGE_LABEL[evidenceStage(doc)]}
                     </span>
                     {canTeacherRecall(doc) && <button
                       type="button"
                       onClick={() => handleDeleteApprovalDoc(doc.id, doc.courseTitle)}
                       className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                      title="제출 서류 회수(삭제)"
+                      title={t('c.afterschool.teacher.AttendanceManagement.37')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>회수/삭제</span>
+                      <span>{t('c.afterschool.teacher.AttendanceManagement.38')}</span>
                     </button>}
                   </div>
                 </div>
               ))}
 
               <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-800">
-                <div className="font-bold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />결재 방법 안내</div>
-                <p className="mt-0.5">방과후 담당 부장이 [방과후학교 관리자] → [전자결재 일괄 기안] 탭에서 증빙서류를 결재하여 교감 선생님께 상신하고, 교감 선생님이 [방과후 증빙서류 결재] 페이지에서 최종 결재합니다. 부장 결재 후에는 회수할 수 없습니다.</p>
+                <div className="font-bold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />{t('c.afterschool.teacher.AttendanceManagement.39')}</div>
+                <p className="mt-0.5">{t('c.afterschool.teacher.AttendanceManagement.40')}</p>
               </div>
             </div>
           )}
@@ -1719,7 +1719,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                   <p className="text-xs text-slate-400 font-semibold mt-0.5">({modalStudent.rawName})</p>
                 )}
                 <p className="text-xs font-bold text-slate-500 mt-0.5">
-                  {modalStudent.grade}학년 {modalStudent.classNum}반 {modalStudent.studentNum ? `${modalStudent.studentNum}번` : ''}
+                  {t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: modalStudent.grade, classNum: modalStudent.classNum })}{' '} {modalStudent.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: modalStudent.studentNum }) : ''}
                 </p>
               </div>
             </div>
@@ -1731,7 +1731,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                   <span className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
                     {t('teacher_afterschool.student_card_bus', '스쿨버스')}
                     {modalStudent.targetDayKo && (
-                      <span className="text-[10.5px] text-sky-700 font-bold">({modalStudent.targetDayKo}요일 회차)</span>
+                      <span className="text-[10.5px] text-sky-700 font-bold">{t('c.afterschool.teacher.AttendanceManagement.41', { targetDayKo: modalStudent.targetDayKo })}</span>
                     )}
                   </span>
                   <span className={`text-xs font-extrabold px-2.5 py-1 rounded-xl border shadow-2xs ${
@@ -1746,14 +1746,14 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                 </div>
                 {modalStudent.busesByDay && Object.keys(modalStudent.busesByDay).length > 0 && (
                   <div className="pt-1.5 border-t border-sky-200/60 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] text-sky-700 font-bold">요일별 배정 현황:</span>
+                    <span className="text-[10px] text-sky-700 font-bold">{t('c.afterschool.teacher.AttendanceManagement.42')}</span>
                     {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((dEn) => {
                       const dKo = { 'Monday': '월', 'Tuesday': '화', 'Wednesday': '수', 'Thursday': '목', 'Friday': '금' }[dEn];
                       const bNo = modalStudent.busesByDay?.[dEn];
                       if (!bNo) return null;
                       return (
                         <span key={dEn} className="text-[11px] bg-white text-sky-900 font-extrabold px-2 py-0.5 rounded-lg border border-sky-300 shadow-2xs">
-                          {dKo}요일: {String(bNo)}
+                          {t('c.afterschool.teacher.AttendanceManagement.43', { dKo, v: String(bNo) })}
                         </span>
                       );
                     })}
@@ -1775,7 +1775,7 @@ const getTeacherAttendanceRow = (sNos: number[]) => {
                     <span>{modalStudent.contact} ({t('teacher_afterschool.student_card_call', '통화하기')})</span>
                   </a>
                 ) : (
-                  <p className="text-xs text-slate-400 text-center py-1 font-semibold">등록된 연락처가 없습니다.</p>
+                  <p className="text-xs text-slate-400 text-center py-1 font-semibold">{t('c.afterschool.teacher.AttendanceManagement.44')}</p>
                 )}
               </div>
             </div>

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, FileCheck } from 'lucide-react';
 import { exportA4PagesToPdf } from '@/lib/pdf-export';
+import { useTranslation } from '@/hooks/use-translation';
 
 type ParentNotificationModalProps = {
   doc: ApprovalDoc | null;
@@ -15,6 +16,7 @@ type ParentNotificationModalProps = {
 };
 
 export function ParentNotificationModal({ doc, open, onOpenChange }: ParentNotificationModalProps) {
+  const { t } = useTranslation();
   const printSheetRef = useRef<HTMLDivElement>(null);
   const [isPdfGenerating, setIsPdfGenerating] = useState(false);
 
@@ -92,7 +94,7 @@ export function ParentNotificationModal({ doc, open, onOpenChange }: ParentNotif
         <DialogHeader className="flex flex-row items-center justify-between border-b pb-3 pr-6">
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <FileCheck className="w-5 h-5 text-indigo-600" />
-            「학교장허가 교외체험학습」 통보서
+            {'「학교장허가 교외체험학습」 통보서'}
           </DialogTitle>
           <Button 
             variant="default"
@@ -101,7 +103,7 @@ export function ParentNotificationModal({ doc, open, onOpenChange }: ParentNotif
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md cursor-pointer"
           >
             {isPdfGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            {isPdfGenerating ? 'PDF 생성 중...' : '통보서 PDF 다운로드'}
+            {isPdfGenerating ? t('c.document_view.55') : t('c.parent_notification_modal.2')}
           </Button>
         </DialogHeader>
 
@@ -134,7 +136,7 @@ export function ParentNotificationModal({ doc, open, onOpenChange }: ParentNotif
             <div className="border-2 border-black p-8 sm:p-10 my-auto text-center flex-1 flex flex-col justify-between">
               <div>
                 <h2 className="text-[17pt] font-bold mb-10 tracking-wide">
-                  「학교장허가 교외체험학습」 통보서
+                  {'「학교장허가 교외체험학습」 통보서'}
                 </h2>
 
                 <div className="text-left text-[11.5pt] leading-loose space-y-6 max-w-lg mx-auto mb-10 font-medium">
@@ -152,7 +154,7 @@ export function ParentNotificationModal({ doc, open, onOpenChange }: ParentNotif
                   </div>
 
                   <div className="pt-4 text-[12pt] font-bold text-center">
-                    위와 같이 교외체험학습을 승인 및 통보합니다.
+                    {'위와 같이 교외체험학습을 승인 및 통보합니다.'}
                   </div>
                 </div>
               </div>

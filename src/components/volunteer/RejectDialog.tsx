@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function RejectDialog({
   rejectModalDoc,
@@ -20,32 +21,33 @@ export function RejectDialog({
   setRejectReason: (val: string) => void;
   handleRejectSubmission: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={!!rejectModalDoc} onOpenChange={open => !open && setRejectModalDoc(null)}>
       <DialogContent className="max-w-md p-4 sm:p-6 space-y-3">
         <DialogHeader>
           <DialogTitle className="text-base font-bold text-red-600 flex items-center gap-2">
-            봉사활동 계획서 접수 반려
+            {t('c.volunteer.RejectDialog.1')}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            선택한 봉사활동 계획서를 수합하지 않고 기안자에게 반려합니다.
+            {t('c.volunteer.RejectDialog.2')}
           </DialogDescription>
         </DialogHeader>
 
         {rejectModalDoc && (
           <div className="bg-muted/30 p-3 rounded-lg border text-xs space-y-1">
-            <div><b>제목:</b> {rejectModalDoc.title}</div>
-            <div><b>신청자:</b> {rejectModalDoc.requesterName} ({rejectModalDoc.requesterEmail})</div>
-            <div><b>신청일:</b> {rejectModalDoc.createdAt ? format(new Date(rejectModalDoc.createdAt), 'yyyy-MM-dd') : '-'}</div>
+            <div><b>{t('c.volunteer.RejectDialog.3')}</b> {rejectModalDoc.title}</div>
+            <div><b>{t('c.volunteer.RejectDialog.4')}</b> {rejectModalDoc.requesterName} ({rejectModalDoc.requesterEmail})</div>
+            <div><b>{t('c.volunteer.RejectDialog.5')}</b> {rejectModalDoc.createdAt ? format(new Date(rejectModalDoc.createdAt), 'yyyy-MM-dd') : '-'}</div>
           </div>
         )}
 
         <div>
-          <Label className="text-xs font-bold">반려 사유</Label>
+          <Label className="text-xs font-bold">{t('c.document_view.80')}</Label>
           <Textarea
             value={rejectReason}
             onChange={e => setRejectReason(e.target.value)}
-            placeholder="반려 사유를 구체적으로 입력하세요 (신청자에게 전달됩니다)"
+            placeholder={t('c.volunteer.RejectDialog.6')}
             rows={3}
             className="text-xs mt-1"
             autoFocus
@@ -59,7 +61,7 @@ export function RejectDialog({
             size="sm"
             onClick={() => setRejectModalDoc(null)}
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -68,7 +70,7 @@ export function RejectDialog({
             className="font-bold"
             onClick={handleRejectSubmission}
           >
-            반려 확정
+            {t('c.afterschool.teacher.AdminControlRoom.149')}
           </Button>
         </div>
       </DialogContent>

@@ -34,6 +34,7 @@ import {
   loadYearlyTemplate,
   loadEvacuationTemplate,
 } from '@/lib/safety/safetyTemplateService';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type SafetyDocTypeId = 1 | 2;
 
@@ -48,6 +49,7 @@ export function SafetyDocModal({
   onClose,
   defaultDocType = 1,
 }: SafetyDocModalProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -86,20 +88,20 @@ export function SafetyDocModal({
   const SAFETY_DOCUMENT_TYPES = [
     {
       id: 1 as SafetyDocTypeId,
-      category: '학생 안전교육 기본 계획안',
+      category: t('c.safety.education.SafetyDocModal.4'),
       displayTitle: (year: string, sem?: string, disType?: string) =>
         `${year}학년도 학생 안전교육 운영 계획 수립`,
       description:
-        '교육부 7대 표준 안전교육(51~52차시), 학년별 차시 배당, 재난대피 훈련 및 가정연계 지도 종합 계획수립 건',
+        t('c.safety.education.SafetyDocModal.6'),
       badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
     },
     {
       id: 2 as SafetyDocTypeId,
-      category: '재난대비 실무 훈련 계획안',
+      category: t('c.safety.education.SafetyDocModal.7'),
       displayTitle: (year: string, sem?: string, disType?: string) =>
         `${year}학년도 ${sem || '1학기'} ${disType || '지진'} 대피 훈련 실시 계획`,
       description:
-        '사전 준비 점검표, 당일 타임테이블(08:15~14:50), 행동요령 8대 수칙 및 1~3층 대피경로가 포함된 현장 실무 계획 건',
+        t('c.safety.education.SafetyDocModal.8'),
       badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
     },
   ];
@@ -158,8 +160,8 @@ export function SafetyDocModal({
     onClose();
     router.push(`/new?safetyTemplate=true&templateKey=${tplKey}`);
     toast({
-      title: '안전교육 공문서 기안 생성',
-      description: `[${title}] 양식으로 시스템 기안기가 구동됩니다.`,
+      title: t('c.safety.education.SafetyDocModal.13'),
+      description: t('c.safety.education.SafetyDocModal.14', { title }),
     });
   };
 
@@ -169,16 +171,16 @@ export function SafetyDocModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-extrabold text-slate-900">
             <FileText className="w-5 h-5 text-rose-600 shrink-0" />
-            <span>📝 학생 안전교육 관련 공문서 기안 작성</span>
+            <span>{t('c.safety.education.SafetyDocModal.15')}</span>
             <Badge
               variant="outline"
               className="text-[10px] bg-rose-50 text-rose-700 border-rose-200 font-bold shrink-0"
             >
-              전용 서식 2종
+              {t('c.safety.education.SafetyDocModal.16')}
             </Badge>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            기안 작성할 공문서 종류를 선택하세요. 학년도 및 학기를 설정한 후 기안 작성을 시작할 수 있습니다.
+            {t('c.safety.education.SafetyDocModal.17')}
           </DialogDescription>
         </DialogHeader>
 
@@ -186,7 +188,7 @@ export function SafetyDocModal({
           {/* 학년도 / 학기 선택 바 */}
           <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
             <div className="flex items-center gap-1.5 flex-1">
-              <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">학년도:</Label>
+              <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('c.safety.education.SafetyDocModal.18')}</Label>
               <Input
                 value={docAcademicYear}
                 onChange={(e) => setDocAcademicYear(e.target.value)}
@@ -195,15 +197,15 @@ export function SafetyDocModal({
               />
             </div>
             <div className="flex items-center gap-1.5 flex-1">
-              <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">학기/구분:</Label>
+              <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('c.safety.education.SafetyDocModal.19')}</Label>
               <Select value={docSemesterName} onValueChange={handleSemesterChange}>
                 <SelectTrigger className="h-8 text-xs font-bold w-32 bg-white border-slate-200">
-                  <SelectValue placeholder="학기 선택" />
+                  <SelectValue placeholder={t('c.bus.morning_gate_duty_dialog.9')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1학기" className="text-xs font-semibold">1학기</SelectItem>
-                  <SelectItem value="2학기" className="text-xs font-semibold">2학기</SelectItem>
-                  <SelectItem value="연간" className="text-xs font-semibold">연간</SelectItem>
+                  <SelectItem value="1학기" className="text-xs font-semibold">{t('c.document_form.17')}</SelectItem>
+                  <SelectItem value="2학기" className="text-xs font-semibold">{t('c.document_form.130')}</SelectItem>
+                  <SelectItem value="연간" className="text-xs font-semibold">{t('c.safety.education.SafetyDocModal.20')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -215,7 +217,7 @@ export function SafetyDocModal({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-blue-900 text-xs flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5 text-blue-600" />
-                  재난대피 세부 훈련 정보
+                  {t('c.safety.education.SafetyDocModal.21')}
                 </span>
                 <div className="flex items-center gap-1">
                   <Button
@@ -231,7 +233,7 @@ export function SafetyDocModal({
                       setTrainingDateTime(`${docAcademicYear}. 5. 23.(금) 7교시`);
                     }}
                   >
-                    지진 대피
+                    {t('c.safety.education.SafetyDocModal.22')}
                   </Button>
                   <Button
                     type="button"
@@ -246,14 +248,14 @@ export function SafetyDocModal({
                       setTrainingDateTime(`${docAcademicYear}. 10. 21.(수) 6교시`);
                     }}
                   >
-                    화재 대피
+                    {t('c.safety.education.SafetyDocModal.23')}
                   </Button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-[11px] text-blue-800 font-semibold">훈련 일시</Label>
+                  <Label className="text-[11px] text-blue-800 font-semibold">{t('c.safety.education.SafetyDocModal.24')}</Label>
                   <Input
                     value={trainingDateTime}
                     onChange={(e) => setTrainingDateTime(e.target.value)}
@@ -264,7 +266,7 @@ export function SafetyDocModal({
                 <div className="space-y-1">
                   <Label className="text-[11px] text-blue-800 font-semibold flex items-center gap-1">
                     <MapPin className="w-3 h-3" />
-                    훈련 장소
+                    {t('c.safety.education.SafetyDocModal.25')}
                   </Label>
                   <Input
                     value={trainingLocation}
@@ -280,7 +282,7 @@ export function SafetyDocModal({
           {/* 공문서 2종 선택 목록 카드 */}
           <div className="space-y-2.5">
             <Label className="font-bold text-slate-800 text-xs">
-              📋 결재 공문서 종류 선택 (클릭 시 미리보기 및 기안 생성)
+              {t('c.safety.education.SafetyDocModal.26')}
             </Label>
             <div className="grid grid-cols-1 gap-2.5">
               {SAFETY_DOCUMENT_TYPES.map((docType) => {
@@ -314,7 +316,7 @@ export function SafetyDocModal({
                             docType.id === 1 ? 'bg-rose-600' : 'bg-blue-600'
                           )}
                         >
-                          <Check className="w-3 h-3" /> 선택됨
+                          <Check className="w-3 h-3" /> {' '}{t('p.teacher.homeroom.67')}
                         </Badge>
                       )}
                     </div>
@@ -340,7 +342,7 @@ export function SafetyDocModal({
             onClick={onClose}
             className="h-9 text-xs font-semibold text-slate-600 border-slate-300 rounded-xl"
           >
-            취소
+            {t('cancel')}
           </Button>
 
           <Button
@@ -352,7 +354,7 @@ export function SafetyDocModal({
             )}
           >
             <FilePlus className="w-3.5 h-3.5 mr-1.5" />
-            선택한 양식으로 기안 작성 시작
+            {t('c.safety.education.SafetyDocModal.27')}
           </Button>
         </DialogFooter>
       </DialogContent>

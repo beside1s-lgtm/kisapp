@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Course, RefundRecord, Student } from '@/lib/afterschool/types';
 import { ShieldCheck, Plus, Calculator, FileSpreadsheet } from 'lucide-react';
 import { downloadRefundExcel } from '@/lib/afterschool/excel';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RefundManagementProps {
   courses: Course[];
@@ -16,6 +17,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
   setRefunds,
   studentsList,
 }) => {
+  const { t } = useTranslation();
   const [selectedCourseId] = useState<string>(courses[2]?.id || courses[0]?.id);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -67,7 +69,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
   const handleRegisterRefund = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent) {
-      alert('환불 등록할 학생을 검색하여 선택해주세요.');
+      alert(t('c.afterschool.teacher.RefundManagement.3'));
       return;
     }
 
@@ -110,12 +112,12 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="bg-rose-100 text-rose-800 text-xs px-2.5 py-1 rounded-md font-bold">
-              환불 관리
+              {t('c.afterschool.teacher.RefundManagement.4')}
             </span>
-            <h2 className="text-xl font-bold text-slate-800">강사 환불 신청 및 계산 승인</h2>
+            <h2 className="text-xl font-bold text-slate-800">{t('c.afterschool.teacher.RefundManagement.5')}</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            매뉴얼 7.1~7.2: 학생 환불 신청 등록, 분할/일할 자동 계산 및 강사확인 승인, 엑셀 출력
+            {t('c.afterschool.teacher.RefundManagement.6')}
           </p>
         </div>
 
@@ -125,14 +127,14 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            검색결과출력 (엑셀)
+            {t('c.afterschool.teacher.RefundManagement.7')}
           </button>
           <button
             onClick={() => setIsModalOpen(true)}
             className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            환불신청자 등록
+            {t('c.afterschool.teacher.RefundManagement.8')}
           </button>
         </div>
       </div>
@@ -143,25 +145,25 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
           <table className="w-full text-xs text-left text-slate-600">
             <thead className="text-slate-700 uppercase bg-slate-100 font-bold border-b">
               <tr>
-                <th className="py-3 px-4 text-center">연번</th>
-                <th className="py-3 px-4 text-center">신청상태</th>
-                <th className="py-3 px-4">강좌명</th>
-                <th className="py-3 px-4 text-center">학년</th>
-                <th className="py-3 px-4 text-center">반</th>
-                <th className="py-3 px-4 text-center">번호</th>
-                <th className="py-3 px-4">이름</th>
-                <th className="py-3 px-4">연락처</th>
-                <th className="py-3 px-4 text-right">수강료 (환불금액)</th>
-                <th className="py-3 px-4 text-right">교재비 (환불금액)</th>
-                <th className="py-3 px-4 text-right">재료비 (환불금액)</th>
-                <th className="py-3 px-4">환불 적용일자</th>
+                <th className="py-3 px-4 text-center">{t('c.afterschool.teacher.RefundManagement.9')}</th>
+                <th className="py-3 px-4 text-center">{t('c.afterschool.teacher.RefundManagement.10')}</th>
+                <th className="py-3 px-4">{t('afterschool.th_course_name')}</th>
+                <th className="py-3 px-4 text-center">{t('student.grade')}</th>
+                <th className="py-3 px-4 text-center">{t('student.class')}</th>
+                <th className="py-3 px-4 text-center">{t('student.number')}</th>
+                <th className="py-3 px-4">{t('student.name')}</th>
+                <th className="py-3 px-4">{t('p.parents.volunteer.61')}</th>
+                <th className="py-3 px-4 text-right">{t('c.afterschool.teacher.RefundManagement.11')}</th>
+                <th className="py-3 px-4 text-right">{t('c.afterschool.teacher.RefundManagement.12')}</th>
+                <th className="py-3 px-4 text-right">{t('c.afterschool.teacher.RefundManagement.13')}</th>
+                <th className="py-3 px-4">{t('c.afterschool.teacher.RefundManagement.14')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {refunds.length === 0 ? (
                 <tr>
                   <td colSpan={12} className="py-8 text-center text-slate-400">
-                    등록된 환불 신청 내역이 없습니다.
+                    {t('c.afterschool.teacher.RefundManagement.15')}
                   </td>
                 </tr>
               ) : (
@@ -180,9 +182,9 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                             : 'bg-amber-100 text-amber-800 border-amber-300'
                         }`}
                       >
-                        <option value="REQUESTED">접수</option>
-                        <option value="APPROVED">강사확인</option>
-                        <option value="CONFIRMED">최종확인</option>
+                        <option value="REQUESTED">{t('c.afterschool.teacher.RefundManagement.16')}</option>
+                        <option value="APPROVED">{t('c.afterschool.teacher.RefundManagement.17')}</option>
+                        <option value="CONFIRMED">{t('c.afterschool.teacher.RefundManagement.18')}</option>
                       </select>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-800">과학실험A_목</td>
@@ -192,13 +194,13 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                     <td className="py-3 px-4 font-bold text-slate-900">{item.studentName}</td>
                     <td className="py-3 px-4 font-mono text-slate-500">{item.phone}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-rose-600">
-                      {item.tuitionRefund.toLocaleString()}원
+                      {t('c.afterschool.teacher.RefundManagement.20', { v: item.tuitionRefund.toLocaleString() })}
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-slate-600">
-                      {item.textbookRefund.toLocaleString()}원
+                      {t('c.afterschool.teacher.RefundManagement.20', { v: item.textbookRefund.toLocaleString() })}
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-slate-600">
-                      {item.materialRefund.toLocaleString()}원
+                      {t('c.afterschool.teacher.RefundManagement.20', { v: item.materialRefund.toLocaleString() })}
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
                       {item.requestDate}
@@ -218,7 +220,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
             <div className="bg-rose-700 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" />
-                강사 환불신청자 등록 및 계산 (매뉴얼 7.1)
+                {t('c.afterschool.teacher.RefundManagement.21')}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-white font-bold">
                 &times;
@@ -227,11 +229,11 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
 
             <form onSubmit={handleRegisterRefund} className="p-6 space-y-4 text-xs">
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-                <label className="block font-bold text-slate-700">1. 대상 수강생 검색</label>
+                <label className="block font-bold text-slate-700">{t('c.afterschool.teacher.RefundManagement.22')}</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="학생 이름..."
+                    placeholder={t('c.afterschool.teacher.RefundManagement.23')}
                     value={searchStudentName}
                     onChange={(e) => setSearchStudentName(e.target.value)}
                     className="flex-1 border p-1.5 rounded"
@@ -241,7 +243,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                     onClick={handleSearchStudent}
                     className="bg-slate-700 text-white px-3 py-1.5 rounded font-bold"
                   >
-                    검색하기
+                    {t('c.afterschool.teacher.RefundManagement.24')}
                   </button>
                 </div>
                 {foundStudents.length > 0 && (
@@ -255,10 +257,10 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                         }`}
                       >
                         <span>
-                          {st.grade}학년 {st.classNum}반 {st.studentNum}번 {st.name}
+                          {t('c.afterschool.teacher.RefundManagement.25', { grade: st.grade, classNum: st.classNum, studentNum: st.studentNum, name: st.name })}
                         </span>
                         {selectedStudent?.id === st.id && (
-                          <span className="text-rose-700">선택됨 ✓</span>
+                          <span className="text-rose-700">{t('c.afterschool.teacher.RefundManagement.26')}</span>
                         )}
                       </div>
                     ))}
@@ -268,7 +270,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">최종수강일</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.27')}</label>
                   <input
                     type="date"
                     value={lastClassDate}
@@ -277,7 +279,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">환불사유</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.28')}</label>
                   <input
                     type="text"
                     value={refundReason}
@@ -289,7 +291,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">강좌 총 시수 *</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.29')}</label>
                   <input
                     type="number"
                     value={totalHours}
@@ -298,7 +300,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">강좌 수강 시수 *</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.30')}</label>
                   <input
                     type="number"
                     value={attendedHours}
@@ -309,7 +311,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
               </div>
 
               <div className="bg-rose-50 p-3 rounded-lg border border-rose-200 space-y-2">
-                <label className="block font-bold text-rose-900">환불계산 방식 선택</label>
+                <label className="block font-bold text-rose-900">{t('c.afterschool.teacher.RefundManagement.31')}</label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-1 cursor-pointer">
                     <input
@@ -318,7 +320,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                       checked={calcMethod === 'SPLIT'}
                       onChange={() => setCalcMethod('SPLIT')}
                     />
-                    분할 (1/3경과, 1/2경과 규정)
+                    {t('c.afterschool.teacher.RefundManagement.32')}
                   </label>
                   <label className="flex items-center gap-1 cursor-pointer">
                     <input
@@ -327,7 +329,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                       checked={calcMethod === 'DAILY'}
                       onChange={() => setCalcMethod('DAILY')}
                     />
-                    일할 계산
+                    {t('c.afterschool.teacher.RefundManagement.33')}
                   </label>
                   <label className="flex items-center gap-1 cursor-pointer">
                     <input
@@ -336,13 +338,13 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                       checked={calcMethod === 'DIRECT'}
                       onChange={() => setCalcMethod('DIRECT')}
                     />
-                    기타 (직접입력)
+                    {t('c.afterschool.teacher.RefundManagement.34')}
                   </label>
                 </div>
 
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-[11px] text-rose-700 font-mono">
-                    징수금액: {currentCourse.tuition.toLocaleString()}원
+                    {t('c.afterschool.teacher.RefundManagement.35', { v: currentCourse.tuition.toLocaleString() })}
                   </span>
                   <button
                     type="button"
@@ -350,14 +352,14 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                     className="bg-rose-600 text-white font-bold px-3 py-1.5 rounded flex items-center gap-1 shadow"
                   >
                     <Calculator className="w-3.5 h-3.5" />
-                    수강료 환불금액 자동 계산
+                    {t('c.afterschool.teacher.RefundManagement.36')}
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">수강료 환불금액 (원)</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.37')}</label>
                   <input
                     type="number"
                     value={tuitionRefund}
@@ -366,7 +368,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">교재비 환불금액 (원)</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.38')}</label>
                   <input
                     type="number"
                     value={textbookRefund}
@@ -375,7 +377,7 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">재료비 환불금액 (원)</label>
+                  <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.39')}</label>
                   <input
                     type="number"
                     value={materialRefund}
@@ -386,25 +388,25 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">비고 (전달사항)</label>
+                <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.40')}</label>
                 <input
                   type="text"
                   value={memo}
                   onChange={(e) => setMemo(e.target.value)}
-                  placeholder="신청자에게 전달할 메모를 입력합니다."
+                  placeholder={t('c.afterschool.teacher.RefundManagement.41')}
                   className="w-full border p-1.5 rounded"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">신청상태 변경</label>
+                <label className="block font-bold text-slate-700 mb-1">{t('c.afterschool.teacher.RefundManagement.42')}</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
                   className="w-full border p-1.5 rounded font-bold"
                 >
-                  <option value="REQUESTED">접수</option>
-                  <option value="APPROVED">강사확인 (승인)</option>
+                  <option value="REQUESTED">{t('c.afterschool.teacher.RefundManagement.16')}</option>
+                  <option value="APPROVED">{t('c.afterschool.teacher.RefundManagement.43')}</option>
                 </select>
               </div>
 
@@ -414,13 +416,13 @@ export const RefundManagement: React.FC<RefundManagementProps> = ({
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 border rounded font-medium text-slate-700"
                 >
-                  취소
+                  {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold shadow"
                 >
-                  환불신청 등록
+                  {t('c.afterschool.teacher.RefundManagement.44')}
                 </button>
               </div>
             </form>

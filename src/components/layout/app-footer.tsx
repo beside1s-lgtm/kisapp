@@ -5,8 +5,11 @@ import Link from 'next/link';
 import { Download, Smartphone, Share, PlusSquare, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Trans } from 'react-i18next';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function AppFooter({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const [isStandalone, setIsStandalone] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
@@ -19,7 +22,8 @@ export function AppFooter({ className }: { className?: string }) {
       const isStandaloneMode =
         typeof window !== 'undefined' &&
         (window.matchMedia('(display-mode: standalone)').matches ||
-          (window.navigator as any).standalone === true);
+          (window.navigator as any).standalone === true ||
+          /Electron\//.test(window.navigator.userAgent)); // KIS 메신저(PC)에서 연 웹앱 창도 앱처럼 쓰므로 설치 안내 숨김
       setIsStandalone(isStandaloneMode);
     };
 
@@ -88,21 +92,21 @@ export function AppFooter({ className }: { className?: string }) {
                 className="h-7 px-3 rounded-full border-primary/30 hover:border-primary/60 bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <Download className="w-3 h-3 text-primary stroke-[2.2]" />
-                <span>전용 앱 설치하기</span>
+                <span>{t('ui.sidebar.install_app')}</span>
                 <span className="text-[9px] bg-primary text-primary-foreground font-extrabold px-1.5 py-0.2 rounded-full ml-0.5">
-                  설치
+                  {t('ui.sidebar.install')}
                 </span>
               </Button>
             </div>
           )}
 
           <div className="flex flex-col sm:flex-row justify-center items-center gap-1 sm:gap-4">
-            <span>© {new Date().getFullYear()} KIS 통합 포털. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} {t('ui.footer.portal_name')}. All rights reserved.</span>
             <Link
               href="/privacy"
               className="font-semibold text-primary hover:underline transition-all"
             >
-              개인정보처리방침 (Privacy Policy)
+              {t('ui.footer.privacy')}
             </Link>
           </div>
         </div>
@@ -122,9 +126,9 @@ export function AppFooter({ className }: { className?: string }) {
                   <Smartphone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">전용 앱 간편 설치 안내</h3>
+                  <h3 className="font-bold text-sm text-slate-900">{t('ui.footer.install_guide_title')}</h3>
                   <p className="text-[11px] text-slate-500">
-                    홈 화면에 추가하여 앱처럼 빠르게 실행할 수 있습니다.
+                    {t('ui.footer.install_guide_desc')}
                   </p>
                 </div>
               </div>
@@ -132,7 +136,7 @@ export function AppFooter({ className }: { className?: string }) {
                 type="button"
                 onClick={() => setShowGuideModal(false)}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
-                aria-label="닫기"
+                aria-label={t('close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -141,16 +145,14 @@ export function AppFooter({ className }: { className?: string }) {
             {isIos ? (
               <div className="space-y-2.5 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-2xl border">
                 <div className="font-bold text-primary pb-1 border-b text-xs flex items-center gap-1.5">
-                  <span>아이폰 / 아이패드 (Safari)</span>
+                  <span>{t('ui.footer.ios_title')}</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary font-extrabold flex items-center justify-center shrink-0 text-[11px]">
                     1
                   </span>
                   <p>
-                    Safari 브라우저 하단의 <strong>공유 버튼</strong>(
-                    <Share className="inline w-3 h-3 text-primary mx-0.5" />
-                    )을 누릅니다.
+                    <Trans i18nKey="ui.footer.ios_step1" components={{ b: <strong />, icon: <Share className="inline w-3 h-3 text-primary mx-0.5" /> }} />
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
@@ -158,29 +160,27 @@ export function AppFooter({ className }: { className?: string }) {
                     2
                   </span>
                   <p>
-                    메뉴에서 <strong>[홈 화면에 추가]</strong>(
-                    <PlusSquare className="inline w-3 h-3 text-primary mx-0.5" />
-                    ) 항목을 선택합니다.
+                    <Trans i18nKey="ui.footer.ios_step2" components={{ b: <strong />, icon: <PlusSquare className="inline w-3 h-3 text-primary mx-0.5" /> }} />
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary font-extrabold flex items-center justify-center shrink-0 text-[11px]">
                     3
                   </span>
-                  <p>우측 상단의 <strong>[추가]</strong>를 누르면 홈 화면에 앱 아이콘이 생성됩니다.</p>
+                  <p><Trans i18nKey="ui.footer.ios_step3" components={{ b: <strong /> }} /></p>
                 </div>
               </div>
             ) : (
               <div className="space-y-2.5 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-2xl border">
                 <div className="font-bold text-primary pb-1 border-b text-xs flex items-center gap-1.5">
-                  <span>안드로이드 (Chrome / 삼성인터넷) & PC</span>
+                  <span>{t('ui.footer.android_title')}</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary font-extrabold flex items-center justify-center shrink-0 text-[11px]">
                     1
                   </span>
                   <p>
-                    브라우저 우측 상단 <strong>메뉴 [ ⋮ ]</strong> 또는 주소창의 <strong>설치 아이콘</strong>을 누릅니다.
+                    <Trans i18nKey="ui.footer.android_step1" components={{ b: <strong /> }} />
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
@@ -188,14 +188,14 @@ export function AppFooter({ className }: { className?: string }) {
                     2
                   </span>
                   <p>
-                    <strong>[앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong>를 선택합니다.
+                    <Trans i18nKey="ui.footer.android_step2" components={{ b: <strong /> }} />
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary font-extrabold flex items-center justify-center shrink-0 text-[11px]">
                     3
                   </span>
-                  <p>확인을 누르면 홈 화면에 KIS 통합 포털 앱이 즉시 추가됩니다.</p>
+                  <p>{t('ui.footer.android_step3')}</p>
                 </div>
               </div>
             )}
@@ -205,7 +205,7 @@ export function AppFooter({ className }: { className?: string }) {
               className="w-full bg-primary hover:bg-primary/90 font-bold text-xs h-9 rounded-xl text-primary-foreground cursor-pointer shadow-xs shadow-primary/20"
               onClick={() => setShowGuideModal(false)}
             >
-              확인했습니다
+              {t('ui.footer.got_it')}
             </Button>
           </div>
         </div>

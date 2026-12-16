@@ -7,12 +7,14 @@ import { useToast } from '@/hooks/use-toast';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { todayYmd } from '@/lib/services/studentTransferService';
 import { buildTransferFormHwpx, transferFormFileName } from '@/lib/students/transferFormHwpx';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 체크리스트 '원서 작성' 항목의 [원서 양식 내려받기] 버튼.
  * 학년·반·이름·성별·전출 예정일·제출일자(오늘)를 채운 한글(HWPX) 파일을 내려받는다.
  */
 export function TransferFormDownloadButton({ student }: { student: MasterStudent }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +41,7 @@ export function TransferFormDownloadButton({ student }: { student: MasterStudent
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '원서 양식 내려받기 실패', description: e?.message || '파일을 만들지 못했습니다.' });
+      toast({ variant: 'destructive', title: t('c.teacher.homeroom.transfer.TransferFormDownloadButton.1'), description: e?.message || t('c.teacher.homeroom.transfer.TransferFormDownloadButton.2') });
     } finally {
       setBusy(false);
     }
@@ -55,10 +57,10 @@ export function TransferFormDownloadButton({ student }: { student: MasterStudent
         className="min-h-11 sm:min-h-9 h-auto w-full sm:w-auto justify-start border-[#2471B2]/40 text-[#2471B2] hover:bg-blue-50 text-xs font-bold"
       >
         {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <FileDown className="w-4 h-4 mr-1.5" />}
-        원서 양식 내려받기 (한글)
+        {t('c.teacher.homeroom.transfer.TransferFormDownloadButton.3')}
       </Button>
       <p className="mt-1 text-[11px] text-slate-500 break-keep">
-        학년·반·이름·성별·사유(✔)·전출 예정일·제출일자(오늘)를 채운 파일입니다. 주민등록번호·지역/학교명·서류 부수·보호자 서명은 학부모와 함께 작성하고, 전출확정일은 비워 두세요.
+        {t('c.teacher.homeroom.transfer.TransferFormDownloadButton.4')}
       </p>
     </div>
   );

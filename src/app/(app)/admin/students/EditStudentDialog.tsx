@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Combobox } from '@/components/ui/combobox';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * "학생 마스터 정보 수정" 모달.
@@ -47,6 +48,7 @@ export function EditStudentDialog({
   onDeleteStudent,
   onPurgeStudent,
 }: EditStudentDialogProps) {
+  const { t } = useTranslation();
   const findEditTarget = (): MasterStudent | string | undefined => {
     const studentObj = students.find(
       s => s.studentId === editStudentForm.studentId || s.studentEmail === editStudentForm.studentEmail
@@ -59,28 +61,28 @@ export function EditStudentDialog({
       <DialogContent className="sm:max-w-[680px] w-[96vw] max-h-[88vh] overflow-y-auto overflow-x-hidden p-6 sm:p-7 rounded-2xl">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-base font-bold flex items-center gap-2">
-            <Edit3 className="h-4 w-4 text-indigo-600 shrink-0" /> 학생 마스터 정보 수정
+            <Edit3 className="h-4 w-4 text-indigo-600 shrink-0" /> {' '}{t('p.admin.students.EditStudentDialog.1')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            {editStudentForm.studentEmail} 학생의 계정 인적사항을 수정합니다.
+            {t('p.admin.students.EditStudentDialog.2', { studentEmail: editStudentForm.studentEmail })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-1 text-xs">
           {/* 학생 사진 등록 및 2cm 최적화 섹션 */}
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="font-bold text-slate-800 text-xs">학생 프로필 사진 (가로세로 2cm 규격)</span>
+              <span className="font-bold text-slate-800 text-xs">{t('c.teacher.homeroom.EditHomeroomStudentDialog.3')}</span>
               <Badge variant="outline" className="text-[10px] bg-indigo-50 border-indigo-200 text-indigo-700 font-medium px-2 py-0.5">
-                PC 최적 해상도 160x160 자동 압축 (초경량)
+                {t('p.admin.students.EditStudentDialog.3')}
               </Badge>
             </div>
             <div className="flex items-center gap-4">
               <Avatar className="rounded-2xl border-2 border-indigo-200 shadow-2xs shrink-0 bg-white" style={{ width: '2cm', height: '2cm' }}>
                 {editStudentForm.photoUrl ? (
-                  <AvatarImage src={editStudentForm.photoUrl} alt={editStudentForm.name || '학생'} className="object-cover rounded-2xl" />
+                  <AvatarImage src={editStudentForm.photoUrl} alt={editStudentForm.name || t('c.teacher.homeroom.tools.EditTeamModal.8')} className="object-cover rounded-2xl" />
                 ) : (
                   <AvatarFallback className="bg-indigo-50 text-indigo-700 font-bold text-xs rounded-2xl">
-                    사진 없음
+                    {t('c.teacher.homeroom.EditHomeroomStudentDialog.5')}
                   </AvatarFallback>
                 )}
               </Avatar>
@@ -101,7 +103,7 @@ export function EditStudentDialog({
                     className="h-8 text-xs px-3 bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold cursor-pointer shadow-2xs"
                   >
                     <Camera className="w-3.5 h-3.5 mr-1" />
-                    사진 업로드 / 변경
+                    {t('p.admin.students.EditStudentDialog.4')}
                   </Button>
                   {editStudentForm.photoUrl && (
                     <Button
@@ -111,24 +113,24 @@ export function EditStudentDialog({
                       onClick={() => setEditStudentForm(prev => ({ ...prev, photoUrl: '' }))}
                       className="h-8 text-xs px-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
                     >
-                      사진 삭제
+                      {t('c.teacher.disease.StaffDiseaseForm.54')}
                     </Button>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed break-words whitespace-normal">
-                  사진 등록 시 자동으로 가로세로 2cm 정사각형으로 리사이징되며, 최적 해상도로 용량이 최소화됩니다.
+                  {t('p.admin.students.EditStudentDialog.5')}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">학생 이메일 계정</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('p.admin.students.EditStudentDialog.6')}</Label>
             <Input value={editStudentForm.studentEmail || ''} disabled className="h-8 bg-slate-100 font-mono text-xs text-slate-600" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">학생 이름</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('p.parents.setup.23')}</Label>
               <Input
                 value={editStudentForm.name || ''}
                 onChange={e => setEditStudentForm(prev => ({ ...prev, name: e.target.value }))}
@@ -136,67 +138,67 @@ export function EditStudentDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">학생 영문 이름</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.parent_settings_dialog.15')}</Label>
               <Input
                 value={editStudentForm.nameEn || ''}
                 onChange={e => setEditStudentForm(prev => ({ ...prev, nameEn: e.target.value }))}
-                placeholder="예: Kang Soobin"
+                placeholder={t('p.admin.students.EditStudentDialog.7')}
                 className="h-8 text-xs font-medium"
               />
             </div>
           </div>
           <div className="grid grid-cols-4 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs text-slate-600">학년</Label>
+              <Label className="text-xs text-slate-600">{t('student.grade')}</Label>
               <Input value={editStudentForm.grade || ''} onChange={e => setEditStudentForm(prev => ({ ...prev, grade: e.target.value }))} className="h-8 text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-slate-600">반</Label>
+              <Label className="text-xs text-slate-600">{t('student.class')}</Label>
               <Input value={editStudentForm.classNum || ''} onChange={e => setEditStudentForm(prev => ({ ...prev, classNum: e.target.value }))} className="h-8 text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-slate-600">번호</Label>
+              <Label className="text-xs text-slate-600">{t('student.number')}</Label>
               <Input value={editStudentForm.studentNum || ''} onChange={e => setEditStudentForm(prev => ({ ...prev, studentNum: e.target.value }))} className="h-8 text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-slate-600">성별</Label>
+              <Label className="text-xs text-slate-600">{t('student.gender')}</Label>
               <Select
                 value={editStudentForm.gender === 'Female' ? 'Female' : 'Male'}
                 onValueChange={(val: 'Male' | 'Female') => setEditStudentForm(prev => ({ ...prev, gender: val }))}
               >
                 <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="성별 선택" />
+                  <SelectValue placeholder={t('student.select_gender')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Male">남학생</SelectItem>
-                  <SelectItem value="Female">여학생</SelectItem>
+                  <SelectItem value="Male">{t('c.teacher.homeroom.seating.StudentDetailModal.47')}</SelectItem>
+                  <SelectItem value="Female">{t('c.teacher.homeroom.seating.StudentDetailModal.46')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs text-slate-600">보호자 연락처</Label>
+            <Label className="text-xs text-slate-600">{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</Label>
             <Input value={editStudentForm.contact || ''} onChange={e => setEditStudentForm(prev => ({ ...prev, contact: e.target.value }))} className="h-8 text-xs" />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-slate-700 font-bold">등하교 목적지 (스쿨버스 정류장)</Label>
-              <span className="text-[10px] text-indigo-600 font-medium">📍 정류장 검색 선택</span>
+              <Label className="text-xs text-slate-700 font-bold">{t('p.parents.setup.24')}</Label>
+              <span className="text-[10px] text-indigo-600 font-medium">{t('p.admin.students.EditStudentDialog.8')}</span>
             </div>
             <Combobox
               options={destinationOptions}
               value={editStudentForm.address || null}
               onSelect={(val) => setEditStudentForm(prev => ({ ...prev, address: val || '' }))}
-              placeholder="스쿨버스 정류장/목적지 검색 (예: Hung Vuong KFC, Sky 1,2...)"
+              placeholder={t('p.admin.students.EditStudentDialog.9')}
               modal={true}
             />
           </div>
           <div className="space-y-1">
             <Label className="text-xs font-bold text-slate-600 flex items-center justify-between">
-              <span>배정된 스쿨버스</span>
-              <Badge variant="outline" className="text-[10px] bg-slate-100 text-slate-600 font-normal">수정 불가 (조회 전용)</Badge>
+              <span>{t('p.admin.students.StudentDetailDialog.51')}</span>
+              <Badge variant="outline" className="text-[10px] bg-slate-100 text-slate-600 font-normal">{t('p.admin.students.EditStudentDialog.10')}</Badge>
             </Label>
-            <Input value={editStudentForm.kisbusNo || editStudentForm.busSummary?.assignedBusName || '미배정 (자가 귀가)'} disabled className="h-8 bg-slate-100 font-mono text-xs text-slate-600 cursor-not-allowed" />
+            <Input value={editStudentForm.kisbusNo || editStudentForm.busSummary?.assignedBusName || t('p.admin.students.EditStudentDialog.11')} disabled className="h-8 bg-slate-100 font-mono text-xs text-slate-600 cursor-not-allowed" />
           </div>
         </div>
         <DialogFooter className="pt-2 flex items-center justify-between sm:justify-between w-full">
@@ -210,9 +212,9 @@ export function EditStudentDialog({
                 if (target) onDeleteStudent(target);
               }}
               className="text-xs text-slate-600 hover:bg-slate-100 font-medium"
-              title="실수 삭제 복구 가능 (휴지통 보관)"
+              title={t('p.admin.students.StudentDetailDialog.6')}
             >
-              <Trash2 className="w-3.5 h-3.5 mr-1" /> 삭제(휴지통)
+              <Trash2 className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.admin.students.StudentDetailDialog.5')}
             </Button>
             <Button
               type="button"
@@ -223,12 +225,12 @@ export function EditStudentDialog({
                 if (target) onPurgeStudent(target, editStudentForm.name);
               }}
               className="text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-bold"
-              title="전학/자퇴: 스쿨버스 좌석 반환, 방과후 취소, 계정 영구 삭제"
+              title={t('p.admin.students.StudentDetailDialog.8')}
             >
-              전학 완전삭제
+              {t('p.admin.students.EditStudentDialog.12')}
             </Button>
           </div>
-          <Button onClick={onSave} className="h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs px-5">수정 내용 저장</Button>
+          <Button onClick={onSave} className="h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs px-5">{t('c.handover.HandoverDirectEditDialog.27')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

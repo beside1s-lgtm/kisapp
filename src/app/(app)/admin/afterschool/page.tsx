@@ -114,7 +114,7 @@ function AfterschoolAdmin() {
       const updated = typeof newCfg === 'function' ? newCfg(prev) : newCfg;
       saveAfterschoolTimerConfig(updated).then(res => {
         if (!res.success) {
-          toast({ variant: 'destructive', title: '설정 저장 실패', description: res.error });
+          toast({ variant: 'destructive', title: t('c.teacher.homeroom.ParentConsultationTab.11'), description: res.error });
         }
       });
       return updated;
@@ -139,8 +139,8 @@ function AfterschoolAdmin() {
           setIsAuthorized(false);
           toast({
             variant: 'destructive',
-            title: '접근 권한 없음',
-            description: '방과후학교 담당자 또는 시스템 관리자만 접근할 수 있습니다.'
+            title: t('ui.layout.access_denied'),
+            description: t('p.admin.afterschool.34')
           });
           router.replace('/inbox');
         }

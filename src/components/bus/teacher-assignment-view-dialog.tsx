@@ -10,6 +10,8 @@ import { DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/c
 import { cn } from '@/lib/kisbus/utils';
 import type { Bus, Teacher, Route, DayOfWeek, RouteType } from '@/lib/kisbus/types';
 import { sortBuses } from './bus-page-utils';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /**
  * "담당 교사 배정 현황" 다이얼로그 본문 (teacher/bus/page.tsx에서 순수 이동).
@@ -37,6 +39,7 @@ export const TeacherAssignmentViewDialog = ({
     semesterMode?: 'regular' | 'vacation';
     t: any;
 }) => {
+  useTranslation();
     // Mode: 'commute' (통학버스 [등·하교 통합]), 'afterSchool' (방과후 요일별), 'saturday' (토요)
     const [viewCategory, setViewCategory] = useState<'commute' | 'afterSchool' | 'saturday'>(() => {
         if (initialDay === 'Saturday') return 'saturday';
@@ -181,7 +184,7 @@ export const TeacherAssignmentViewDialog = ({
                         variant={semesterMode === 'vacation' ? 'destructive' : 'secondary'}
                         className="text-[10px] font-bold px-2 py-0.5 shrink-0"
                     >
-                        {semesterMode === 'vacation' ? (t('vacation') || '방학 중') : (t('regular') || '학기 중')}
+                        {semesterMode === 'vacation' ? t('vacation') : t('regular')}
                     </Badge>
                 </div>
                 <DialogDescription className="text-xs text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">
@@ -192,7 +195,7 @@ export const TeacherAssignmentViewDialog = ({
             {/* Filter Selector Row */}
             <div className="flex flex-wrap items-center justify-between gap-2 py-2 border-b bg-slate-50/80 -mx-5 px-5">
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-600">구분:</span>
+                    <span className="text-xs font-bold text-slate-600">{i18n.t('c.bus.teacher_assignment_view_dialog.1')}</span>
                     <div className="flex items-center gap-1 bg-slate-200/80 p-0.5 rounded-lg">
                         <button
                             type="button"
@@ -202,7 +205,7 @@ export const TeacherAssignmentViewDialog = ({
                                 viewCategory === 'commute' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                             )}
                         >
-                            통학 (등·하교)
+                            {i18n.t('c.bus.teacher_assignment_view_dialog.2')}
                         </button>
                         <button
                             type="button"
@@ -212,7 +215,7 @@ export const TeacherAssignmentViewDialog = ({
                                 viewCategory === 'afterSchool' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                             )}
                         >
-                            방과후
+                            {i18n.t('nav.afterschool_short')}
                         </button>
                         <button
                             type="button"
@@ -222,14 +225,14 @@ export const TeacherAssignmentViewDialog = ({
                                 viewCategory === 'saturday' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                             )}
                         >
-                            토요 버스
+                            {i18n.t('c.bus.teacher_assignment_view_dialog.3')}
                         </button>
                     </div>
                 </div>
 
                 {viewCategory === 'afterSchool' && (
                     <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-600">요일:</span>
+                        <span className="text-xs font-bold text-slate-600">{i18n.t('c.bus.teacher_assignment_view_dialog.4')}</span>
                         <Select value={afterSchoolDay} onValueChange={(val) => setAfterSchoolDay(val as DayOfWeek)}>
                             <SelectTrigger className="h-8 text-xs font-semibold w-[100px] bg-white">
                                 <SelectValue />
@@ -253,7 +256,7 @@ export const TeacherAssignmentViewDialog = ({
                     </div>
                 ) : operationalBuses.length === 0 ? (
                     <div className="flex justify-center items-center py-16 text-xs text-muted-foreground">
-                        운행 중인 버스가 없습니다.
+                        {i18n.t('c.bus.teacher_assignment_view_dialog.5')}
                     </div>
                 ) : (
                     <Table>
@@ -262,7 +265,7 @@ export const TeacherAssignmentViewDialog = ({
                                 <TableHead className="w-[100px] font-bold text-slate-800">{t('admin.bus_registration.bus_number')}</TableHead>
                                 <TableHead className="w-[80px] font-bold text-slate-800">{t('type')}</TableHead>
                                 <TableHead className="font-bold text-slate-800">
-                                    {viewCategory === 'commute' ? '통학버스 담당 교사 (등·하교 공통)' : (viewCategory === 'afterSchool' ? '방과후 담당 교사' : '토요 담당 교사')}
+                                    {viewCategory === 'commute' ? i18n.t('c.bus.teacher_assignment_view_dialog.6') : (viewCategory === 'afterSchool' ? i18n.t('c.bus.teacher_assignment_view_dialog.7') : i18n.t('c.bus.teacher_assignment_view_dialog.8'))}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>

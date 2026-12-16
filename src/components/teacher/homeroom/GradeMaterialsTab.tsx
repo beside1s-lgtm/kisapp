@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getGoogleDriveConfig } from '@/lib/services/settingsService';
 import type { GoogleDriveConfig } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface GradeMaterialsTabProps {
   classKey: string;
@@ -96,6 +97,7 @@ function getFileIcon(mimeType: string, fileName: string) {
 }
 
 export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [driveConfig, setDriveConfig] = useState<GoogleDriveConfig | null>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -166,7 +168,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
       }
     } catch (err) {
       console.error(err);
-      toast({ title: '파일 목록 조회 실패', description: 'Google Drive 목록을 가져오는 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.GradeMaterialsTab.7'), description: t('c.teacher.homeroom.GradeMaterialsTab.8'), variant: 'destructive' });
     } finally {
       setIsLoadingFiles(false);
     }
@@ -179,7 +181,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
   // 파일 업로드 처리
   const handleUploadFiles = async (fileList: FileList | File[]) => {
     if (!gradeFolderId) {
-      toast({ title: '업로드 불가', description: '해당 학년의 Google Drive 폴더가 아직 생성되지 않았습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.GradeMaterialsTab.9'), description: t('c.teacher.homeroom.GradeMaterialsTab.10'), variant: 'destructive' });
       return;
     }
 
@@ -216,15 +218,15 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
 
     if (successCount > 0) {
       toast({
-        title: '업로드 완료',
-        description: `${successCount}개 파일이 ${selectedGrade}학년 Google Drive 폴더에 등록되었습니다.`
+        title: t('c.document_form.95'),
+        description: t('c.teacher.homeroom.GradeMaterialsTab.11', { successCount, selectedGrade })
       });
       fetchFiles();
     }
     if (failCount > 0) {
       toast({
-        title: '일부 파일 업로드 실패',
-        description: `${failCount}개 파일 업로드에 실패했습니다.`,
+        title: t('c.teacher.homeroom.GradeMaterialsTab.12'),
+        description: t('c.teacher.homeroom.GradeMaterialsTab.13', { failCount }),
         variant: 'destructive'
       });
     }
@@ -254,13 +256,13 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
             <HardDrive className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-bold text-slate-800 text-base">Google Drive 중앙 저장소가 연동되지 않았습니다</h3>
+            <h3 className="font-bold text-slate-800 text-base">{t('c.teacher.homeroom.GradeMaterialsTab.14')}</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              학교 Google Workspace 드라이브 중앙 저장소 연동이 완료되면, 각 학년별 수업자료 폴더(1~6학년)가 자동 연결되어 파일을 공유하고 업로드할 수 있습니다.
+              {t('c.teacher.homeroom.GradeMaterialsTab.15')}
             </p>
           </div>
           <p className="text-[11px] text-amber-700 bg-amber-50/70 p-2.5 rounded-xl border border-amber-200 inline-block">
-            * 시스템 관리자 설정 메뉴에서 [Google Drive 중앙 저장소 연동]을 활성화해 주세요.
+            {t('c.teacher.homeroom.GradeMaterialsTab.16')}
           </p>
         </CardContent>
       </Card>
@@ -276,14 +278,14 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
             <div className="flex items-center gap-2">
               <Folder className="w-5 h-5 text-indigo-600" />
               <h3 className="text-base font-black text-slate-800">
-                {currentAcademicYear}학년도 학년별 수업자료 공유소
+                {t('c.teacher.homeroom.GradeMaterialsTab.17', { currentAcademicYear })}
               </h3>
               <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-xs font-bold">
-                학년부 &gt; 학년별 폴더
+                {t('c.teacher.homeroom.GradeMaterialsTab.18')}
               </Badge>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              담임 교사 및 동학년 교사들이 학년별 수업자료, 지도안, 학습지를 열람하고 Google Drive에 직접 업로드합니다.
+              {t('c.teacher.homeroom.GradeMaterialsTab.19')}
             </p>
           </div>
 
@@ -296,19 +298,19 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-9 px-3.5 text-xs shadow-xs shrink-0 cursor-pointer gap-1.5"
             >
               <FolderOpen className="w-4 h-4" />
-              <span>{selectedGrade}학년 Drive 폴더 열기</span>
+              <span>{t('c.teacher.homeroom.GradeMaterialsTab.20', { selectedGrade })}</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </Button>
           ) : (
             <Badge variant="secondary" className="text-xs text-slate-400 font-medium py-1 px-2.5">
-              폴더 동기화 필요
+              {t('c.teacher.homeroom.GradeMaterialsTab.21')}
             </Badge>
           )}
         </div>
 
         {/* 학년 탭 선택 버튼 (1~6학년) */}
         <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100 overflow-x-auto">
-          <span className="text-xs font-bold text-slate-500 mr-1 shrink-0">학년 선택:</span>
+          <span className="text-xs font-bold text-slate-500 mr-1 shrink-0">{t('c.teacher.homeroom.GradeMaterialsTab.22')}</span>
           {GRADE_LIST.map((g) => {
             const isSelected = selectedGrade === g.key;
             const isMyClassGrade = initialGrade === g.key;
@@ -325,13 +327,13 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
                     : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                 )}
               >
-                <span>{g.label}</span>
+                <span>{t('ui.grade_n', { n: g.key })}</span>
                 {isMyClassGrade && (
                   <span className={cn(
                     "ml-1 text-[10px] px-1.5 py-0.2 rounded-full font-semibold",
                     isSelected ? "bg-white/20 text-white" : "bg-indigo-100 text-indigo-700"
                   )}>
-                    내 학년
+                    {t('c.teacher.homeroom.GradeMaterialsTab.23')}
                   </span>
                 )}
               </Button>
@@ -371,10 +373,10 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
 
           <div className="space-y-1">
             <h4 className="font-bold text-slate-800 text-sm">
-              {isUploading ? `${selectedGrade}학년 폴더에 파일 업로드 중...` : `${selectedGrade}학년 수업자료 파일 업로드`}
+              {isUploading ? t('c.teacher.homeroom.GradeMaterialsTab.24', { selectedGrade }) : t('c.teacher.homeroom.GradeMaterialsTab.25', { selectedGrade })}
             </h4>
             <p className="text-xs text-slate-500">
-              학습지, 지도안, 프레젠테이션(PPT), 문서, PDF, 이미지 등을 여기에 끌어다 놓으세요.
+              {t('c.teacher.homeroom.GradeMaterialsTab.26')}
             </p>
           </div>
 
@@ -388,7 +390,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
                 className="h-8 text-xs font-bold text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 cursor-pointer"
                 onClick={() => document.getElementById('grade-material-file-input')?.click()}
               >
-                <span>컴퓨터에서 파일 선택</span>
+                <span>{t('c.teacher.homeroom.GradeMaterialsTab.27')}</span>
               </Button>
             </label>
 
@@ -401,14 +403,14 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
                 className="h-8 text-xs font-bold text-slate-600 hover:text-slate-900"
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1" />
-                <span>Google Drive에서 직접 관리</span>
+                <span>{t('c.teacher.homeroom.GradeMaterialsTab.28')}</span>
               </Button>
             )}
           </div>
 
           {!gradeFolderId && (
             <p className="text-[11px] text-amber-600 font-semibold">
-              * 시스템 설정에서 Google Drive '표준 폴더 동기화'를 실행해야 업로드가 가능합니다.
+              {t('c.teacher.homeroom.GradeMaterialsTab.29')}
             </p>
           )}
         </div>
@@ -421,7 +423,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-600" />
               <CardTitle className="text-sm font-bold text-slate-800">
-                {selectedGrade}학년 공유 자료 목록 ({files.length}개)
+                {t('c.teacher.homeroom.GradeMaterialsTab.30', { selectedGrade, length: files.length })}
               </CardTitle>
             </div>
             <Button
@@ -432,7 +434,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
               className="h-7 text-xs font-medium text-slate-500 hover:text-slate-800 gap-1"
             >
               <RefreshCw className={cn("w-3.5 h-3.5", isLoadingFiles && "animate-spin")} />
-              <span>새로고침</span>
+              <span>{t('p.recalled.12')}</span>
             </Button>
           </div>
         </CardHeader>
@@ -441,16 +443,16 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
           {isLoadingFiles ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
               <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
-              <span className="text-xs">Google Drive 자료 목록을 불러오는 중...</span>
+              <span className="text-xs">{t('c.teacher.homeroom.GradeMaterialsTab.31')}</span>
             </div>
           ) : !gradeFolderId ? (
             <div className="py-12 text-center text-xs text-slate-400">
-              해당 학년의 Google Drive 폴더가 아직 연동되지 않았습니다.
+              {t('c.teacher.homeroom.GradeMaterialsTab.32')}
             </div>
           ) : files.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400 space-y-1">
-              <p className="font-semibold text-slate-500">등록된 수업자료가 없습니다.</p>
-              <p>위 업로드 영역에 파일을 끌어다 놓거나 Google Drive에서 추가하세요.</p>
+              <p className="font-semibold text-slate-500">{t('c.teacher.homeroom.GradeMaterialsTab.33')}</p>
+              <p>{t('c.teacher.homeroom.GradeMaterialsTab.34')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -484,7 +486,7 @@ export function GradeMaterialsTab({ classKey, classLabel }: GradeMaterialsTabPro
                       rel="noreferrer"
                       className="px-2.5 py-1 text-xs font-bold text-indigo-600 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
                     >
-                      <span>열람</span>
+                      <span>{t('c.teacher.homeroom.GradeMaterialsTab.35')}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>

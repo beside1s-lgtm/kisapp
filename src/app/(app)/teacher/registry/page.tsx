@@ -16,8 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import * as XLSX from 'xlsx';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function TeacherRegistryPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const [allDocs, setAllDocs] = useState<ApprovalDoc[]>([]);
   const [filteredDocs, setFilteredDocs] = useState<ApprovalDoc[]>([]);
@@ -200,7 +202,7 @@ export default function TeacherRegistryPage() {
     }
     return (
       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-        초과근무
+        {t('ui.major.overtime.badge')}
       </span>
     );
   };
@@ -208,10 +210,10 @@ export default function TeacherRegistryPage() {
   const getPeriodText = (doc: ApprovalDoc) => {
     if (doc.docType === 'teacher-duty') {
       const duty = doc.teacherDutyData;
-      return `${duty?.startDate} ~ ${duty?.endDate} (${duty?.totalDays}일)`;
+      return t('p.teacher.registry.12', { startDate: duty?.startDate, endDate: duty?.endDate, totalDays: duty?.totalDays });
     }
     const overtime = doc.teacherOvertimeData;
-    return `${overtime?.date} (${overtime?.startTime} ~ ${overtime?.endTime}) [${overtime?.totalHours}시간]`;
+    return t('p.teacher.registry.13', { date: overtime?.date, startTime: overtime?.startTime, endTime: overtime?.endTime, totalHours: overtime?.totalHours });
   };
 
   const getDetailText = (doc: ApprovalDoc) => {
@@ -228,7 +230,7 @@ export default function TeacherRegistryPage() {
       <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center bg-muted/10">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm font-semibold text-muted-foreground">목록을 불러오는 중입니다...</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t('p.teacher.registry.14')}</p>
         </div>
       </div>
     );
@@ -239,12 +241,12 @@ export default function TeacherRegistryPage() {
       {/* 타이틀 및 액션 헤더 */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-5">
         <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">교원 서비스 신청 내역 조회</h2>
-          <p className="text-sm text-gray-500 mt-1">최종 승인이 완료된 복무 신청서 및 초과근무 신청 내역을 조회합니다.</p>
+          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">{t('p.teacher.registry.15')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('p.teacher.registry.16')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={fetchDocuments} className="h-10">
-            <RefreshCw className="h-4 w-4 mr-2" /> 새로고침
+            <RefreshCw className="h-4 w-4 mr-2" /> {' '}{t('p.recalled.12')}
           </Button>
           <Button
             onClick={handleDownloadXlsx}
@@ -252,7 +254,7 @@ export default function TeacherRegistryPage() {
             size="sm"
             className="h-10 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
           >
-            <Download className="h-4 w-4 mr-2" /> 엑셀 다운로드
+            <Download className="h-4 w-4 mr-2" /> {' '}{t('teacher_afterschool.btn_save_excel')}
           </Button>
         </div>
       </div>
@@ -261,23 +263,23 @@ export default function TeacherRegistryPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 bg-white rounded-xl border shadow-sm">
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Search className="h-3 w-3" /> 구분
+            <Search className="h-3 w-3" /> {' '}{t('p.teacher.registry.1')}
           </label>
           <Select value={tempCategoryFilter} onValueChange={setTempCategoryFilter}>
             <SelectTrigger className="w-full h-10 border-gray-200 focus:ring-primary focus:border-primary rounded-lg text-sm bg-white">
-              <SelectValue placeholder="구분 선택" />
+              <SelectValue placeholder={t('p.teacher.duty.78')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="전체">전체</SelectItem>
-              <SelectItem value="휴가">휴가</SelectItem>
-              <SelectItem value="출장">출장</SelectItem>
-              <SelectItem value="초과근무">초과근무</SelectItem>
+              <SelectItem value="전체">{t('teacher_page.all_buses')}</SelectItem>
+              <SelectItem value="휴가">{t('p.teacher.duty.6')}</SelectItem>
+              <SelectItem value="출장">{t('p.teacher.duty.8')}</SelectItem>
+              <SelectItem value="초과근무">{t('ui.major.overtime.badge')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Calendar className="h-3 w-3" /> 시작일
+            <Calendar className="h-3 w-3" /> {' '}{t('teacher_page.group_leader_management.start_date')}
           </label>
           <Input
             type="date"
@@ -288,7 +290,7 @@ export default function TeacherRegistryPage() {
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-2">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Calendar className="h-3 w-3" /> 종료일
+            <Calendar className="h-3 w-3" /> {' '}{t('teacher_page.group_leader_management.end_date')}
           </label>
           <Input
             type="date"
@@ -299,12 +301,12 @@ export default function TeacherRegistryPage() {
         </div>
         <div className="space-y-1.5 col-span-1 md:col-span-4">
           <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-            <Search className="h-3 w-3" /> 대상자 / 문서번호 검색
+            <Search className="h-3 w-3" /> {' '}{t('p.teacher.registry.17')}
           </label>
           <div className="relative">
             <Input
               type="text"
-              placeholder="기안자 이름, 이메일, 문서번호 검색..."
+              placeholder={t('p.teacher.registry.18')}
               value={tempSearchTerm}
               onChange={(e) => setTempSearchTerm(e.target.value)}
               className="w-full h-10 pl-10 border-gray-200 focus:ring-primary focus:border-primary rounded-lg text-sm"
@@ -317,7 +319,7 @@ export default function TeacherRegistryPage() {
             onClick={handleSearch}
             className="w-full h-10 font-bold bg-primary hover:bg-primary/90 text-white rounded-lg shadow-sm"
           >
-            <Search className="h-4 w-4 mr-2" /> 조회
+            <Search className="h-4 w-4 mr-2" /> {' '}{t('p.inbox.133')}
           </Button>
         </div>
       </div>
@@ -325,9 +327,9 @@ export default function TeacherRegistryPage() {
       {/* 결과 정보 및 상태 */}
       <div className="flex items-center justify-between text-sm text-gray-500 px-1">
         <div>
-          총 <span className="font-semibold text-gray-900">{filteredDocs.length}</span> 건의 신청서 내역이 검색되었습니다.
+          {t('p.attendance_registry.3')}{' '} <span className="font-semibold text-gray-900">{filteredDocs.length}</span> {' '}{t('p.teacher.registry.19')}
         </div>
-        {isPending && <span className="text-xs text-primary animate-pulse font-semibold">필터링 적용 중...</span>}
+        {isPending && <span className="text-xs text-primary animate-pulse font-semibold">{t('p.teacher.registry.20')}</span>}
       </div>
 
       {/* 테이블 목록 */}
@@ -336,20 +338,20 @@ export default function TeacherRegistryPage() {
           <table className="w-full min-w-[900px] border-collapse text-left text-sm text-gray-500">
             <thead className="bg-gray-50 text-xs font-semibold text-gray-700 uppercase border-b">
               <tr>
-                <th scope="col" className="px-6 py-4 font-bold">문서번호</th>
-                <th scope="col" className="px-6 py-4 font-bold">구분</th>
-                <th scope="col" className="px-6 py-4 font-bold">기안자</th>
-                <th scope="col" className="px-6 py-4 font-bold">직위</th>
-                <th scope="col" className="px-6 py-4 font-bold">기간 / 일시</th>
-                <th scope="col" className="px-6 py-4 font-bold">사유 / 목적지</th>
-                <th scope="col" className="px-6 py-4 font-bold">최종승인일</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('c.document_form.180')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.teacher.registry.1')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.registry.12')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.teacher.registry.2')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.teacher.registry.21')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.teacher.registry.22')}</th>
+                <th scope="col" className="px-6 py-4 font-bold">{t('p.teacher.registry.23')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 border-t border-gray-100">
               {filteredDocs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-gray-400 font-medium">
-                    조회 조건에 부합하는 교원 서비스 신청 내역이 없습니다.
+                    {t('p.teacher.registry.24')}
                   </td>
                 </tr>
               ) : (

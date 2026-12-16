@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { unassignStudentFromAllRoutes } from '@/lib/kisbus/assignments';
 import type { DayOfWeek } from '@/lib/kisbus/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface BusUnassignTarget {
   studentId: string;
@@ -33,6 +34,7 @@ export interface BusUnassignConfirmDialogProps {
 }
 
 export function BusUnassignConfirmDialog({ target, onClose }: BusUnassignConfirmDialogProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [isUnassigning, setIsUnassigning] = useState(false);
 
@@ -46,15 +48,15 @@ export function BusUnassignConfirmDialog({ target, onClose }: BusUnassignConfirm
         target.dayOfWeek
       );
       toast({
-        title: '버스 탑승 해제 완료',
-        description: `${target.studentName} - ${target.dayLabel}요일 하교 버스(${target.busNo}) 미배정 처리되었습니다.`,
+        title: t('c.teacher.homeroom.BusUnassignConfirmDialog.1'),
+        description: t('c.teacher.homeroom.BusUnassignConfirmDialog.2', { studentName: target.studentName, dayLabel: target.dayLabel, busNo: target.busNo }),
       });
       onClose();
     } catch (err) {
       console.error('[BusUnassign]', err);
       toast({
-        title: '해제 실패',
-        description: '버스 탑승 해제 중 오류가 발생했습니다.',
+        title: t('c.teacher.homeroom.BusUnassignConfirmDialog.3'),
+        description: t('c.teacher.homeroom.BusUnassignConfirmDialog.4'),
         variant: 'destructive',
       });
     } finally {
@@ -68,16 +70,16 @@ export function BusUnassignConfirmDialog({ target, onClose }: BusUnassignConfirm
         <DialogHeader>
           <DialogTitle className="text-base font-bold flex items-center gap-2">
             <LogOut className="h-4 w-4 text-red-500 shrink-0" />
-            하교 버스 탑승 해제
+            {t('c.teacher.homeroom.BusUnassignConfirmDialog.5')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 pt-1">
             {target && (
               <>
-                <span className="font-semibold text-slate-700">{target.studentName}</span> 학생을{' '}
-                <span className="font-semibold text-blue-700">{target.dayLabel}요일 하교</span> 버스(
-                <span className="font-semibold">{target.busNo}</span>)에서 미배정 처리합니다.
+                <span className="font-semibold text-slate-700">{target.studentName}</span> {' '}{t('c.teacher.homeroom.BusUnassignConfirmDialog.6', { v: ' ' })}
+                <span className="font-semibold text-blue-700">{t('c.teacher.homeroom.BusUnassignConfirmDialog.10', { dayLabel: target.dayLabel })}</span> {' '}{t('c.teacher.homeroom.BusUnassignConfirmDialog.7')}
+                <span className="font-semibold">{target.busNo}</span>{t('c.teacher.homeroom.BusUnassignConfirmDialog.8')}
                 <br />
-                해제 후 스쿨버스 관리자/교사 페이지에 실시간 반영됩니다.
+                {t('c.teacher.homeroom.BusUnassignConfirmDialog.9')}
               </>
             )}
           </DialogDescription>
@@ -91,7 +93,7 @@ export function BusUnassignConfirmDialog({ target, onClose }: BusUnassignConfirm
             className="h-8 text-xs font-medium"
             disabled={isUnassigning}
           >
-            유지
+            {t('c.teacher.homeroom.BusUnassignConfirmDialog.11')}
           </Button>
           <Button
             type="button"
@@ -102,7 +104,7 @@ export function BusUnassignConfirmDialog({ target, onClose }: BusUnassignConfirm
             onClick={handleConfirm}
           >
             {isUnassigning ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-            해제
+            {t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}
           </Button>
         </DialogFooter>
       </DialogContent>

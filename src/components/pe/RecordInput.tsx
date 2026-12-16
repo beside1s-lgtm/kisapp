@@ -74,6 +74,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { papsGradeStandards, BMI_EVALUATION_STANDARDS, getBmiStatusText, getBmiGrade } from '@/lib/pe/paps';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RecordInputProps {
   allStudents: Student[];
@@ -117,6 +118,7 @@ export default function RecordInput({
   allTeamGroups,
   sportsClubs
 }: RecordInputProps) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const school = 'KISH';
   const { toast } = useToast();
@@ -407,7 +409,7 @@ export default function RecordInput({
     const dateStr = format(batchRecordDate, 'yyyy-MM-dd');
     const toSave = multiItems.map(item => buildMultiRecord(studentId, item, dateStr)).filter(Boolean) as any[];
     if (toSave.length === 0) {
-      toast({ variant: 'destructive', title: '저장할 기록이 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.1') });
       return;
     }
     setSavingId(studentId);
@@ -419,9 +421,9 @@ export default function RecordInput({
         toSave.forEach(r => next.add(multiKey(studentId, r.item)));
         return next;
       });
-      toast({ title: `${toSave.length}개 종목 저장 완료` });
+      toast({ title: t('c.pe.RecordInput.2', { length: toSave.length }) });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.10'), description: e.message });
     } finally {
       setSavingId(null);
     }
@@ -430,7 +432,7 @@ export default function RecordInput({
   const handleSaveMultiRecords = async () => {
     if (!batchRecordDate) return;
     if (multiItems.length === 0) {
-      toast({ variant: 'destructive', title: '입력할 종목을 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.3') });
       return;
     }
     const dateStr = format(batchRecordDate, 'yyyy-MM-dd');
@@ -442,7 +444,7 @@ export default function RecordInput({
       });
     });
     if (toSave.length === 0) {
-      toast({ variant: 'destructive', title: '저장할 데이터가 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.4') });
       return;
     }
     setIsBatchSubmitting(true);
@@ -455,9 +457,9 @@ export default function RecordInput({
         return next;
       });
       const studentCount = new Set(toSave.map(r => r.studentId)).size;
-      toast({ title: `${studentCount}명 · ${toSave.length}건 기록 일괄 저장 완료` });
+      toast({ title: t('c.pe.RecordInput.5', { studentCount, length: toSave.length }) });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '일괄 저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.6'), description: e.message });
     } finally {
       setIsBatchSubmitting(false);
     }
@@ -557,7 +559,7 @@ export default function RecordInput({
       }
 
       if (isNaN(val)) {
-        toast({ variant: 'destructive', title: '입력 오류', description: '올바른 숫자 값을 입력해주세요.' });
+        toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.pe.RecordInput.7') });
         return;
       }
 
@@ -575,9 +577,9 @@ export default function RecordInput({
 
       onRecordUpdate([rec], 'update');
       setSavedIds(prev => new Set(prev).add(studentId));
-      toast({ title: '저장 완료' });
+      toast({ title: t('c.teacher.homeroom.EditHomeroomStudentDialog.13') });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.10'), description: e.message });
     } finally {
       setSavingId(null);
     }
@@ -629,7 +631,7 @@ export default function RecordInput({
     });
 
     if (toSave.length === 0) {
-      toast({ variant: 'destructive', title: '저장할 데이터가 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.4') });
       return;
     }
 
@@ -638,9 +640,9 @@ export default function RecordInput({
       const updated = await addOrUpdateRecords(toSave);
       onRecordUpdate(updated, 'update');
       setSavedIds(new Set(toSave.map(r => r.studentId)));
-      toast({ title: `총 ${toSave.length}명의 기록 일괄 저장 완료` });
+      toast({ title: t('c.pe.RecordInput.8', { length: toSave.length }) });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '일괄 저장 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.6'), description: e.message });
     } finally {
       setIsBatchSubmitting(false);
     }
@@ -649,12 +651,12 @@ export default function RecordInput({
   // 템플릿 다운로드
   const handleDownloadTemplate = () => {
     if (studentsForBatch.length === 0) {
-      toast({ variant: 'destructive', title: '다운로드 실패', description: '먼저 학년/반 또는 그룹을 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.pe.RecordInput.9') });
       return;
     }
     if (isMultiItemMode) {
       if (multiItems.length === 0) {
-        toast({ variant: 'destructive', title: '다운로드 실패', description: '입력할 종목을 선택해주세요.' });
+        toast({ variant: 'destructive', title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.pe.RecordInput.3') });
         return;
       }
       const multiTemplate = studentsForBatch.map(s => {
@@ -672,11 +674,11 @@ export default function RecordInput({
       });
       const multiFilename = `${selectedGrade ? `${selectedGrade}학년_${selectedClassNum}반` : '그룹'}_여러종목_입력템플릿`;
       exportToExcel(multiFilename, multiTemplate);
-      toast({ title: '템플릿 다운로드 완료' });
+      toast({ title: t('c.pe.RecordInput.12') });
       return;
     }
     if (!batchRecordItem) {
-      toast({ variant: 'destructive', title: '다운로드 실패', description: '측정 종목을 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.pe.RecordInput.13') });
       return;
     }
 
@@ -691,7 +693,7 @@ export default function RecordInput({
 
     const filename = `${selectedGrade ? `${selectedGrade}학년_${selectedClassNum}반` : '그룹'}_${batchRecordItem}_입력템플릿`;
     exportToExcel(filename, templateData);
-    toast({ title: '템플릿 다운로드 완료' });
+    toast({ title: t('c.pe.RecordInput.12') });
   };
 
   const getYouTubeEmbedUrl = (url?: string) => {
@@ -709,7 +711,7 @@ export default function RecordInput({
     if (!itemStandards) {
       return (
         <td colSpan={5} className="text-center text-slate-400 py-3 text-xs">
-          등급 기준 데이터가 없습니다.
+          {t('c.pe.RecordInput.15')}
         </td>
       );
     }
@@ -762,11 +764,11 @@ export default function RecordInput({
           compact ? "w-[64px] h-7 px-1 text-[11px]" : "w-auto max-w-[110px] h-8 px-2 gap-0 text-xs justify-center"
         )}
         title={selectedPeriod
-          ? `측정 주간: ${selectedPeriod.name} (${selectedPeriod.startDate} ~ ${selectedPeriod.endDate})`
-          : '측정 주간 미지정 — 누르면 측정 주간을 고를 수 있습니다'}
+          ? t('c.pe.RecordInput.20', { name: selectedPeriod.name, startDate: selectedPeriod.startDate, endDate: selectedPeriod.endDate })
+          : t('c.pe.RecordInput.21')}
       >
         <span className="truncate whitespace-nowrap">
-          {selectedPeriod ? selectedPeriod.name : '주간X'}
+          {selectedPeriod ? selectedPeriod.name : t('c.pe.RecordInput.22')}
         </span>
       </SelectTrigger>
       <SelectContent>
@@ -775,7 +777,7 @@ export default function RecordInput({
             {p.name} <span className="font-normal text-slate-500 ml-1">{periodRangeText(p)}</span>
           </SelectItem>
         ))}
-        <SelectItem value="none" className="text-xs text-slate-600">주간 미지정 (전체 종목)</SelectItem>
+        <SelectItem value="none" className="text-xs text-slate-600">{t('c.pe.RecordInput.23')}</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -792,21 +794,21 @@ export default function RecordInput({
                 "font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 truncate",
                 compact ? "w-[74px] h-7 px-1 text-[11px]" : "w-auto max-w-[140px] h-8 px-2 text-xs"
               )}
-              title="입력할 종목 선택"
+              title={t('c.pe.RecordInput.24')}
             >
               <ListChecks className="h-3.5 w-3.5 mr-1 shrink-0" />
               <span className="truncate">
-                {multiItems.length === 0 ? '종목 선택' : compact ? `${multiItems.length}개` : `${multiItems.length}개 종목`}
+                {multiItems.length === 0 ? t('c.pe.TournamentManagement.27') : compact ? t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.23', { length: multiItems.length }) : `${multiItems.length}개 종목`}
               </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-64 p-2">
             <div className="flex items-center justify-between px-1 pb-1.5 mb-1 border-b border-slate-200">
-              <span className="text-xs font-black text-slate-800">입력할 종목 선택</span>
+              <span className="text-xs font-black text-slate-800">{t('c.pe.RecordInput.24')}</span>
               <div className="flex gap-1">
-                <button type="button" className="text-[10px] font-bold text-indigo-600 hover:underline" onClick={() => setMultiItemNames(inputItems.map(i => i.name))}>전체</button>
+                <button type="button" className="text-[10px] font-bold text-indigo-600 hover:underline" onClick={() => setMultiItemNames(inputItems.map(i => i.name))}>{t('teacher_page.all_buses')}</button>
                 <span className="text-[10px] text-slate-300">|</span>
-                <button type="button" className="text-[10px] font-bold text-slate-500 hover:underline" onClick={() => setMultiItemNames([])}>해제</button>
+                <button type="button" className="text-[10px] font-bold text-slate-500 hover:underline" onClick={() => setMultiItemNames([])}>{t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}</button>
               </div>
             </div>
             <div className="max-h-72 overflow-y-auto space-y-0.5">
@@ -828,11 +830,11 @@ export default function RecordInput({
           <SelectTrigger className={cn(
             "font-bold text-indigo-950 bg-indigo-50/60 border-indigo-200 shrink-0 [&>svg]:hidden",
             compact ? "w-[74px] h-7 px-1 text-[11px]" : "w-auto max-w-[150px] h-8 px-2 gap-0 text-xs justify-center"
-          )} title={batchRecordItem || '종목 선택'}>
+          )} title={batchRecordItem || t('c.pe.TournamentManagement.27')}>
             <span className={cn("truncate font-bold whitespace-nowrap", compact && "block w-full text-center")}>
               {compact
                 ? (batchRecordItem ? (batchRecordItem.length > 5 ? batchRecordItem.slice(0, 5) : batchRecordItem) : "종목")
-                : (batchRecordItem || "종목 선택")}
+                : (batchRecordItem || t('c.pe.TournamentManagement.27'))}
             </span>
           </SelectTrigger>
           <SelectContent>
@@ -846,15 +848,15 @@ export default function RecordInput({
         variant="outline"
         size="sm"
         onClick={() => toggleMultiItemMode(!isMultiItemMode)}
-        title={isMultiItemMode ? '여러 종목 입력 중 (누르면 한 종목씩 입력으로 돌아가기)' : '여러 종목을 한 화면에서 입력'}
-        aria-label="여러 종목 입력"
+        title={isMultiItemMode ? t('c.pe.RecordInput.25') : t('c.pe.RecordInput.26')}
+        aria-label={t('c.pe.RecordInput.27')}
         className={cn(
           "shrink-0 flex items-center justify-center font-bold",
           compact ? "h-7 px-1.5 text-[11px]" : "h-8 w-8 p-0 text-xs",
           isMultiItemMode ? "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 hover:text-white" : "border-slate-300 text-slate-700"
         )}
       >
-        {compact ? <span className="whitespace-nowrap">여러</span> : <Layers className="h-3.5 w-3.5" />}
+        {compact ? <span className="whitespace-nowrap">{t('c.pe.RecordInput.28')}</span> : <Layers className="h-3.5 w-3.5" />}
       </Button>
     </>
   );
@@ -869,7 +871,7 @@ export default function RecordInput({
           <button
             type="button"
             onClick={() => setIsToolbarCollapsed(false)}
-            title="필터 툴바 펼치기 (클릭)"
+            title={t('c.pe.RecordInput.29')}
             className="absolute top-[3px] right-16 w-7 h-4 bg-white border border-slate-300 border-t-0 rounded-b-md shadow-2xs flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-400 transition-all cursor-pointer z-10"
           >
             <ChevronDown className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -887,24 +889,24 @@ export default function RecordInput({
               <button
                 type="button"
                 onClick={() => setActiveTab('batch')}
-                title="학급/팀별 기록"
+                title={t('c.pe.RecordInput.31')}
                 className={cn(
                   "px-2 py-1 text-xs font-bold rounded-md transition-all whitespace-nowrap",
                   activeTab === 'batch' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                학급/팀
+                {t('c.pe.RecordInput.30')}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('individual')}
-                title="개별 기록"
+                title={t('c.pe.RecordInput.33')}
                 className={cn(
                   "px-2 py-1 text-xs font-bold rounded-md transition-all whitespace-nowrap",
                   activeTab === 'individual' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                개별
+                {t('c.pe.RecordInput.32')}
               </button>
             </div>
 
@@ -916,37 +918,37 @@ export default function RecordInput({
 
                 {/* 학년 */}
                 <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
-                  <SelectTrigger className={toolbarFieldClass} title="학년">
-                    <span className="whitespace-nowrap">{selectedGrade ? `${selectedGrade}학년` : "학년"}</span>
+                  <SelectTrigger className={toolbarFieldClass} title={t('student.grade')}>
+                    <span className="whitespace-nowrap">{selectedGrade ? t('c.pe.RecordInput.34', { selectedGrade }) : t('student.grade')}</span>
                   </SelectTrigger>
-                  <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{g}학년</SelectItem>)}</SelectContent>
+                  <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{t('p.field_trip_registry.10', { g })}</SelectItem>)}</SelectContent>
                 </Select>
 
                 {/* 반 */}
                 <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
-                  <SelectTrigger className={toolbarFieldClass} title="반">
+                  <SelectTrigger className={toolbarFieldClass} title={t('student.class')}>
                     <span className="whitespace-nowrap">
                       {selectedClassNum === 'no-record'
-                        ? "기록 없음"
+                        ? t('c.teacher.homeroom.class_management.ReviewTabContent.4')
                         : selectedClassNum === 'all'
-                          ? "전체"
-                          : (selectedClassNum ? `${selectedClassNum}반` : "반")}
+                          ? t('teacher_page.all_buses')
+                          : (selectedClassNum ? t('c.pe.RecordInput.35', { selectedClassNum }) : t('student.class'))}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">기록 없음</SelectItem>
-                    <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
-                    {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
+                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">{t('c.teacher.homeroom.class_management.ReviewTabContent.4')}</SelectItem>
+                    <SelectItem value="all" className="text-xs font-bold">{t('teacher_page.all_buses')}</SelectItem>
+                    {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
                   </SelectContent>
                 </Select>
 
                 {/* 그룹 */}
                 <Select value={selectedGroupId} onValueChange={v => { setSelectedGroupId(v); setSelectedGrade(''); }}>
-                  <SelectTrigger className={cn(toolbarFieldClass, "font-medium max-w-[90px]")} title="그룹(팀·클럽)">
+                  <SelectTrigger className={cn(toolbarFieldClass, "font-medium max-w-[90px]")} title={t('c.pe.RecordInput.36')}>
                     <span className="whitespace-nowrap truncate">
                       {selectedGroupId
-                        ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 5) || "그룹")
-                        : "그룹"}
+                        ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 5) || t('ui.group'))
+                        : t('ui.group')}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
@@ -959,9 +961,9 @@ export default function RecordInput({
                 {/* 측정일 */}
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className={cn(toolbarFieldClass, "font-medium")} title="측정일">
+                    <Button variant="outline" className={cn(toolbarFieldClass, "font-medium")} title={t('c.pe.ClassAnalytics.31')}>
                       <span className="tabular-nums whitespace-nowrap text-slate-700">
-                        {batchRecordDate ? format(batchRecordDate, "MM/dd") : "날짜"}
+                        {batchRecordDate ? format(batchRecordDate, "MM/dd") : t('c.pe.RecordBrowser.78')}
                       </span>
                     </Button>
                   </PopoverTrigger>
@@ -974,7 +976,7 @@ export default function RecordInput({
                 {renderItemPicker(false)}
 
                 {/* 엑셀 서식 */}
-                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title="엑셀 입력 서식 다운로드" className="h-8 w-8 p-0 border-slate-300 shrink-0 flex items-center justify-center">
+                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title={t('c.pe.RecordInput.37')} className="h-8 w-8 p-0 border-slate-300 shrink-0 flex items-center justify-center">
                   <Download className="h-3.5 w-3.5 text-slate-600" />
                 </Button>
 
@@ -983,7 +985,7 @@ export default function RecordInput({
                   size="sm"
                   onClick={isMultiItemMode ? handleSaveMultiRecords : handleSaveBatchRecords}
                   disabled={isBatchSubmitting || studentsForBatch.length === 0}
-                  title="전체 저장"
+                  title={t('c.pe.RecordInput.38')}
                   className="h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 flex items-center justify-center shadow-2xs"
                 >
                   {isBatchSubmitting ? (
@@ -991,7 +993,7 @@ export default function RecordInput({
                   ) : (
                     <Save className="h-3.5 w-3.5 mr-1" />
                   )}
-                  <span className="text-xs whitespace-nowrap">전체 저장</span>
+                  <span className="text-xs whitespace-nowrap">{t('c.pe.RecordInput.38')}</span>
                 </Button>
               </>
             )}
@@ -1000,7 +1002,7 @@ export default function RecordInput({
             <div className="flex items-center gap-1 min-w-0 ml-auto">
               <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg text-xs whitespace-nowrap min-w-0" title={progressTitle}>
                 <span className="text-slate-500 font-semibold truncate min-w-0 max-w-[200px]">{progressLabel}</span>
-                <span className="text-indigo-600 font-extrabold shrink-0">{measuredCount}/{totalStudentsCount}명</span>
+                <span className="text-indigo-600 font-extrabold shrink-0">{t('c.pe.RecordInput.39', { measuredCount, totalStudentsCount })}</span>
                 <span className="font-bold text-slate-700 shrink-0">({progressPercent}%)</span>
               </div>
 
@@ -1009,7 +1011,7 @@ export default function RecordInput({
                 size="sm"
                 onClick={() => setIsToolbarCollapsed(true)}
                 className="h-8 w-7 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center"
-                title="필터 툴바 접기 (화면 세로 공간 확보)"
+                title={t('c.pe.RecordInput.40')}
               >
                 <ChevronUp className="w-4 h-4" />
               </Button>
@@ -1031,7 +1033,7 @@ export default function RecordInput({
                     activeTab === 'batch' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                   )}
                 >
-                  학급/팀별
+                  {t('c.pe.RecordInput.41')}
                 </button>
                 <button
                   type="button"
@@ -1041,13 +1043,13 @@ export default function RecordInput({
                     activeTab === 'individual' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                   )}
                 >
-                  개별
+                  {t('c.pe.RecordInput.32')}
                 </button>
               </div>
 
               <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg text-[11px] min-w-0 whitespace-nowrap" title={progressTitle}>
                 <span className="text-slate-500 font-semibold max-w-[110px] truncate">{progressLabel}</span>
-                <span className="text-indigo-600 font-extrabold">{measuredCount} / {totalStudentsCount}명</span>
+                <span className="text-indigo-600 font-extrabold">{t('c.pe.RecordInput.42', { measuredCount, totalStudentsCount })}</span>
                 <span className="font-bold text-slate-700">({progressPercent}%)</span>
               </div>
             </div>
@@ -1060,25 +1062,25 @@ export default function RecordInput({
 
                 <Select value={selectedGrade} onValueChange={v => { setSelectedGrade(v); setSelectedClassNum('all'); setSelectedGroupId(''); }}>
                   <SelectTrigger className="w-[44px] h-7 px-1 text-[11px] bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden">
-                    <span className="truncate block w-full text-center font-bold">{selectedGrade ? `${selectedGrade}학년` : "학년"}</span>
+                    <span className="truncate block w-full text-center font-bold">{selectedGrade ? t('c.pe.RecordInput.34', { selectedGrade }) : t('student.grade')}</span>
                   </SelectTrigger>
-                  <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{g}학년</SelectItem>)}</SelectContent>
+                  <SelectContent>{grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{t('p.field_trip_registry.10', { g })}</SelectItem>)}</SelectContent>
                 </Select>
 
                 <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
                   <SelectTrigger className={cn("h-7 px-1 text-[11px] bg-slate-50 font-bold border-slate-300 shrink-0 [&_svg]:hidden", selectedClassNum === 'no-record' ? "w-auto px-1.5 text-rose-600" : "w-[36px]")}>
                     <span className="truncate block w-full text-center font-bold">
                       {selectedClassNum === 'no-record'
-                        ? "기록 없음"
+                        ? t('c.teacher.homeroom.class_management.ReviewTabContent.4')
                         : selectedClassNum === 'all'
-                          ? "전체"
-                          : (selectedClassNum ? `${selectedClassNum}반` : "반")}
+                          ? t('teacher_page.all_buses')
+                          : (selectedClassNum ? t('c.pe.RecordInput.35', { selectedClassNum }) : t('student.class'))}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">기록 없음</SelectItem>
-                    <SelectItem value="all" className="text-xs font-bold">전체</SelectItem>
-                    {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
+                    <SelectItem value="no-record" className="text-xs font-bold text-rose-600">{t('c.teacher.homeroom.class_management.ReviewTabContent.4')}</SelectItem>
+                    <SelectItem value="all" className="text-xs font-bold">{t('teacher_page.all_buses')}</SelectItem>
+                    {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
                   </SelectContent>
                 </Select>
 
@@ -1086,8 +1088,8 @@ export default function RecordInput({
                   <SelectTrigger className="w-[48px] h-7 px-1 text-[11px] bg-slate-50 font-medium border-slate-300 shrink-0 [&_svg]:hidden truncate">
                     <span className="truncate block w-full text-center">
                       {selectedGroupId 
-                        ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 4) || "그룹")
-                        : "그룹"}
+                        ? (((allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.description || (allTeamGroups as any[]).concat(sportsClubs as any[]).find(g => g.id === selectedGroupId)?.name)?.slice(0, 4) || t('ui.group'))
+                        : t('ui.group')}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
@@ -1104,7 +1106,7 @@ export default function RecordInput({
                       className="h-7 px-1 text-[11px] font-medium bg-slate-50 border-slate-300 shrink-0 inline-flex items-center justify-center w-[46px]"
                     >
                       <span className="tabular-nums whitespace-nowrap text-slate-700">
-                        {batchRecordDate ? format(batchRecordDate, "MM/dd") : "날짜"}
+                        {batchRecordDate ? format(batchRecordDate, "MM/dd") : t('c.pe.RecordBrowser.78')}
                       </span>
                     </Button>
                   </PopoverTrigger>
@@ -1115,7 +1117,7 @@ export default function RecordInput({
 
                 {renderItemPicker(true)}
 
-                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title="엑셀 템플릿 다운로드" className="h-7 w-7 p-0 border-slate-300 shrink-0 flex items-center justify-center">
+                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title={t('c.pe.RecordInput.43')} className="h-7 w-7 p-0 border-slate-300 shrink-0 flex items-center justify-center">
                   <Download className="h-3.5 w-3.5 text-slate-600" />
                 </Button>
 
@@ -1123,7 +1125,7 @@ export default function RecordInput({
                   size="sm"
                   onClick={isMultiItemMode ? handleSaveMultiRecords : handleSaveBatchRecords}
                   disabled={isBatchSubmitting || studentsForBatch.length === 0}
-                  title="전체 저장"
+                  title={t('c.pe.RecordInput.38')}
                   className="h-7 w-7 p-0 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 flex items-center justify-center shadow-2xs"
                 >
                   {isBatchSubmitting ? (
@@ -1138,7 +1140,7 @@ export default function RecordInput({
                   size="sm"
                   onClick={() => setIsToolbarCollapsed(true)}
                   className="h-7 w-6 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center ml-auto"
-                  title="필터 툴바 접기 (화면 세로 공간 확보)"
+                  title={t('c.pe.RecordInput.40')}
                 >
                   <ChevronUp className="w-3.5 h-3.5" />
                 </Button>
@@ -1167,16 +1169,16 @@ export default function RecordInput({
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                   <tr className="h-10">
-                    <th className="sticky left-0 z-20 bg-slate-100 p-1 pl-2 min-w-[150px] w-[170px] whitespace-nowrap">학생 정보</th>
+                    <th className="sticky left-0 z-20 bg-slate-100 p-1 pl-2 min-w-[150px] w-[170px] whitespace-nowrap">{t('teacher_page.student_info_title')}</th>
                     {multiItems.map(item => (
                       <th key={item.id} className={cn("text-center p-1 whitespace-nowrap border-l border-slate-200", item.isCompound ? "min-w-[170px]" : "min-w-[100px]")}>
                         <div className="font-black text-slate-900 text-xs">{item.name}</div>
                         <div className="text-[10px] font-medium text-slate-500">
-                          {item.isCompound ? '키(cm) / 몸무게(kg)' : (item.unit || '')}
+                          {item.isCompound ? t('c.pe.RecordInput.44') : (item.unit || '')}
                         </div>
                       </th>
                     ))}
-                    <th className="w-14 text-center p-1 border-l border-slate-200">저장</th>
+                    <th className="w-14 text-center p-1 border-l border-slate-200">{t('save')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1203,10 +1205,10 @@ export default function RecordInput({
                               <div className="flex items-center gap-1">
                                 <span className="font-black text-xs sm:text-sm text-slate-900 leading-tight truncate">{s.name}</span>
                                 <span className={cn("text-[9px] font-bold px-1 rounded-full shrink-0", isMale ? "bg-blue-100 text-blue-700" : "bg-rose-100 text-rose-700")}>
-                                  {s.gender || '남'}
+                                  {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.parents.bus.apply.21')}
                                 </span>
                               </div>
-                              <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">{s.grade}-{s.classNum} {s.studentNum}번</p>
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">{t('c.pe.RecordInput.46', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum })}</p>
                             </div>
                           </div>
                         </td>
@@ -1221,7 +1223,7 @@ export default function RecordInput({
                                 <div className="flex items-center justify-center gap-1">
                                   <Input
                                     type="number"
-                                    placeholder="키"
+                                    placeholder={t('c.pe.RecordBrowser.64')}
                                     value={cell.height || ''}
                                     data-multi-cell={`${rowIdx}::${item.name}::h`}
                                     onKeyDown={e => focusNext(e, `${item.name}::h`)}
@@ -1230,7 +1232,7 @@ export default function RecordInput({
                                   />
                                   <Input
                                     type="number"
-                                    placeholder="체중"
+                                    placeholder={t('c.pe.RecordInput.47')}
                                     value={cell.weight || ''}
                                     data-multi-cell={`${rowIdx}::${item.name}::w`}
                                     onKeyDown={e => focusNext(e, `${item.name}::w`)}
@@ -1253,8 +1255,8 @@ export default function RecordInput({
                                 {item.isCompound && bmiStr ? (
                                   <span className="font-bold text-indigo-600">BMI {bmiStr}</span>
                                 ) : prev ? (
-                                  <>이전 <span className="font-bold text-blue-600">{prev.value}{item.unit || ''}</span> · {prev.date ? prev.date.substring(5) : ''}</>
-                                ) : '이전 기록 없음'}
+                                  <>{t('c.pe.RecordInput.48')}{' '} <span className="font-bold text-blue-600">{prev.value}{item.unit || ''}</span> · {prev.date ? prev.date.substring(5) : ''}</>
+                                ) : t('c.pe.RecordInput.49')}
                               </p>
                             </td>
                           );
@@ -1265,7 +1267,7 @@ export default function RecordInput({
                             size="sm"
                             onClick={() => handleMultiRowSave(s.id)}
                             disabled={savingId === s.id}
-                            title="이 학생의 입력한 종목 모두 저장"
+                            title={t('c.pe.RecordInput.50')}
                             className={cn(
                               "h-7 px-1.5 text-[11px] font-bold rounded-lg border-slate-200 shadow-2xs",
                               rowSaved && "text-emerald-600 bg-emerald-50 border-emerald-200"
@@ -1278,7 +1280,7 @@ export default function RecordInput({
                             ) : (
                               <Save className="h-3.5 w-3.5" />
                             )}
-                            <span className="ml-0.5 hidden sm:inline">{rowSaved ? '완료' : '저장'}</span>
+                            <span className="ml-0.5 hidden sm:inline">{rowSaved ? t('teacher_page.bus_status_completed') : t('save')}</span>
                           </Button>
                         </td>
                       </tr>
@@ -1288,8 +1290,8 @@ export default function RecordInput({
                     <tr>
                       <td colSpan={multiItems.length + 2} className="h-28 text-center text-xs text-slate-400">
                         {!studentsForBatch.length
-                          ? '상단 필터에서 학년/반 또는 그룹을 선택해주세요.'
-                          : '상단의 종목 버튼을 눌러 입력할 종목을 체크해주세요.'}
+                          ? t('c.pe.RecordInput.51')
+                          : t('c.pe.RecordInput.52')}
                       </td>
                     </tr>
                   )}
@@ -1300,21 +1302,21 @@ export default function RecordInput({
                 {/* 상단 테이블 헤더 고정 (sticky top-0) */}
                 <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                   <tr className="h-9">
-                    <th className="w-12 text-center p-1">사진</th>
-                    <th className="p-1 pl-2 w-[115px] sm:w-[130px] whitespace-nowrap">학생 정보</th>
-                    <th className="w-16 text-center p-1 text-blue-700 whitespace-nowrap font-extrabold">이전 기록</th>
+                    <th className="w-12 text-center p-1">{t('lost_and_found.photo')}</th>
+                    <th className="p-1 pl-2 w-[115px] sm:w-[130px] whitespace-nowrap">{t('teacher_page.student_info_title')}</th>
+                    <th className="w-16 text-center p-1 text-blue-700 whitespace-nowrap font-extrabold">{t('c.pe.RecordInput.53')}</th>
                     {selectedItemForBatch?.isCompound ? (
                       <>
-                        <th className="w-14 text-center p-1">키(cm)</th>
-                        <th className="w-14 text-center p-1">몸무게</th>
+                        <th className="w-14 text-center p-1">{t('c.pe.RecordInput.54')}</th>
+                        <th className="w-14 text-center p-1">{t('c.pe.RecordBrowser.65')}</th>
                         <th className="w-12 text-center p-1">BMI</th>
                       </>
                     ) : (
                       <th className="w-20 text-center p-1 whitespace-nowrap">
-                        현재 기록{selectedItemForBatch?.unit ? `(${selectedItemForBatch.unit})` : ''}
+                        {t('c.pe.RecordInput.55')}{selectedItemForBatch?.unit ? `(${selectedItemForBatch.unit})` : ''}
                       </th>
                     )}
-                    <th className="w-12 text-center p-1">저장</th>
+                    <th className="w-12 text-center p-1">{t('save')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1346,11 +1348,11 @@ export default function RecordInput({
                               "text-[9px] font-bold px-1 py-0.2 rounded-full shrink-0",
                               isMale ? "bg-blue-100 text-blue-700" : "bg-rose-100 text-rose-700"
                             )}>
-                              {s.gender || '남'}
+                              {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.parents.bus.apply.21')}
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">
-                            {s.grade}-{s.classNum} {s.studentNum}번
+                            {t('c.pe.RecordInput.46', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum })}
                           </p>
                         </td>
 
@@ -1376,7 +1378,7 @@ export default function RecordInput({
                             <td className="p-1">
                               <Input
                                 type="number"
-                                placeholder="키"
+                                placeholder={t('c.pe.RecordBrowser.64')}
                                 value={current.height || ''}
                                 onChange={e => setBatchRecords({ ...batchRecords, [s.id]: { ...current, height: e.target.value } })}
                                 className="text-center h-7 text-xs px-1"
@@ -1385,7 +1387,7 @@ export default function RecordInput({
                             <td className="p-1">
                               <Input
                                 type="number"
-                                placeholder="체중"
+                                placeholder={t('c.pe.RecordInput.47')}
                                 value={current.weight || ''}
                                 onChange={e => setBatchRecords({ ...batchRecords, [s.id]: { ...current, weight: e.target.value } })}
                                 className="text-center h-7 text-xs px-1"
@@ -1408,7 +1410,7 @@ export default function RecordInput({
                                       status === '마름' ? "bg-sky-50 text-sky-700" :
                                       "bg-rose-50 text-rose-700"
                                     )}>
-                                      {status} ({grade}등급)
+                                      {t('c.pe.RecordInput.56', { status, grade })}
                                     </span>
                                   </div>
                                 );
@@ -1446,7 +1448,7 @@ export default function RecordInput({
                             ) : (
                               <Save className="h-3.5 w-3.5" />
                             )}
-                            <span className="ml-0.5 hidden sm:inline">{isSaved ? '완료' : '저장'}</span>
+                            <span className="ml-0.5 hidden sm:inline">{isSaved ? t('teacher_page.bus_status_completed') : t('save')}</span>
                           </Button>
                         </td>
                       </tr>
@@ -1455,7 +1457,7 @@ export default function RecordInput({
                   {!studentsForBatch.length && (
                     <tr>
                       <td colSpan={6} className="h-28 text-center text-xs text-slate-400">
-                        상단 필터에서 학년/반 또는 그룹을 선택해주세요.
+                        {t('c.pe.RecordInput.51')}
                       </td>
                     </tr>
                   )}
@@ -1472,14 +1474,14 @@ export default function RecordInput({
             <button
               type="button"
               onClick={() => setIsGuideCollapsed(false)}
-              title="측정 가이드 & 기준표 펼치기"
+              title={t('c.pe.RecordInput.57')}
               className="flex lg:flex-col items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl lg:rounded-2xl shadow-2xs text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-300 transition-colors py-1.5 lg:py-3"
             >
               <ChevronLeft className="w-4 h-4 shrink-0 hidden lg:block" />
               <ChevronUp className="w-4 h-4 shrink-0 lg:hidden" />
               <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" />
               <span className="text-[11px] font-black whitespace-nowrap lg:[writing-mode:vertical-rl] lg:tracking-widest">
-                측정 가이드 & 기준표
+                {t('c.pe.RecordInput.58')}
               </span>
             </button>
           ) : (
@@ -1489,7 +1491,7 @@ export default function RecordInput({
               <div className="flex items-center gap-2 min-w-0">
                 <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" />
                 <span className="text-xs font-black text-slate-900 truncate">
-                  {batchRecordItem || '종목'} 측정 가이드 & 기준표 ({selectedGrade || studentsForBatch[0]?.grade || '5'}학년)
+                  {batchRecordItem || '종목'} {' '}{t('c.pe.RecordInput.59', { v: selectedGrade || studentsForBatch[0]?.grade || '5' })}
                 </span>
               </div>
 
@@ -1497,7 +1499,7 @@ export default function RecordInput({
               {/* 여러 종목 모드에서는 가이드에 보일 종목을 고른다 */}
               {isMultiItemMode && multiItems.length > 0 && (
                 <Select value={batchRecordItem} onValueChange={setBatchRecordItem}>
-                  <SelectTrigger className="h-6 w-[110px] px-2 text-[11px] font-bold bg-slate-50 border-slate-200" title="가이드에 표시할 종목">
+                  <SelectTrigger className="h-6 w-[110px] px-2 text-[11px] font-bold bg-slate-50 border-slate-200" title={t('c.pe.RecordInput.60')}>
                     <span className="truncate">{batchRecordItem || '종목'}</span>
                   </SelectTrigger>
                   <SelectContent>
@@ -1516,7 +1518,7 @@ export default function RecordInput({
                     rightPanelViewMode === 'all' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-500 hover:text-slate-800"
                   )}
                 >
-                  나란히 보기
+                  {t('c.pe.RecordInput.61')}
                 </button>
                 <button
                   type="button"
@@ -1526,7 +1528,7 @@ export default function RecordInput({
                     rightPanelViewMode === 'standards' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-500 hover:text-slate-800"
                   )}
                 >
-                  기준표만
+                  {t('c.pe.RecordInput.62')}
                 </button>
                 {currentVideoUrl && (
                   <button
@@ -1537,7 +1539,7 @@ export default function RecordInput({
                       rightPanelViewMode === 'video' ? "bg-white text-indigo-700 shadow-xs" : "text-slate-500 hover:text-slate-800"
                     )}
                   >
-                    영상만
+                    {t('c.pe.RecordInput.63')}
                   </button>
                 )}
               </div>
@@ -1547,7 +1549,7 @@ export default function RecordInput({
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsGuideCollapsed(true)}
-                title="측정 가이드 & 기준표 접기"
+                title={t('c.pe.RecordInput.64')}
                 className="h-6 w-6 p-0 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4 hidden lg:block" />
@@ -1567,7 +1569,7 @@ export default function RecordInput({
                   <CardHeader className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 flex flex-row items-center justify-between">
                     <CardTitle className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                       <ClipboardList className="w-3.5 h-3.5 text-blue-600" />
-                      {batchRecordItem === '체질량지수(BMI)' ? 'PAPS 체질량지수(BMI) 평가 기준표' : `${batchRecordItem} 기준표 (${selectedGrade || studentsForBatch[0]?.grade || '5'}학년)`}
+                      {batchRecordItem === '체질량지수(BMI)' ? t('c.pe.RecordInput.65') : t('c.pe.RecordInput.66', { batchRecordItem, v: selectedGrade || studentsForBatch[0]?.grade || '5' })}
                     </CardTitle>
 
                     {batchRecordItem === '체질량지수(BMI)' && (
@@ -1580,7 +1582,7 @@ export default function RecordInput({
                             bmiStandardGenderTab === 'all' ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
                           )}
                         >
-                          전체
+                          {t('teacher_page.all_buses')}
                         </button>
                         <button
                           type="button"
@@ -1590,7 +1592,7 @@ export default function RecordInput({
                             bmiStandardGenderTab === 'male' ? "bg-blue-600 text-white shadow-xs" : "text-slate-600 hover:text-blue-700"
                           )}
                         >
-                          남학생
+                          {t('c.teacher.homeroom.seating.StudentDetailModal.47')}
                         </button>
                         <button
                           type="button"
@@ -1600,7 +1602,7 @@ export default function RecordInput({
                             bmiStandardGenderTab === 'female' ? "bg-rose-600 text-white shadow-xs" : "text-slate-600 hover:text-rose-700"
                           )}
                         >
-                          여학생
+                          {t('c.teacher.homeroom.seating.StudentDetailModal.46')}
                         </button>
                       </div>
                     )}
@@ -1615,23 +1617,23 @@ export default function RecordInput({
                             <div className="flex items-baseline justify-between">
                               <span className="text-xs font-black text-blue-900 flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600 inline-block" />
-                                1. 남학생 BMI 평가 기준표
+                                {t('c.pe.RecordInput.67')}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-medium">단위: kg/m²</span>
+                              <span className="text-[10px] text-slate-400 font-medium">{t('c.pe.RecordInput.68')}</span>
                             </div>
                             <p className="text-[11px] text-slate-600 font-medium leading-tight">
-                              남학생은 학년이 올라갈수록 정상 및 비만 판정 기준 수치가 완만하게 상승합니다.
+                              {t('c.pe.RecordInput.69')}
                             </p>
                             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                               <table className="w-full text-[11px] sm:text-xs border-collapse">
                                 <thead>
                                   <tr className="bg-slate-100 text-slate-700 font-black border-b border-slate-200">
-                                    <th className="p-1.5 text-center font-bold text-slate-800">학년</th>
-                                    <th className="p-1.5 text-center font-bold text-sky-700 bg-sky-50/50">마름 (이하)</th>
-                                    <th className="p-1.5 text-center font-bold text-emerald-700 bg-emerald-50/50">정상</th>
-                                    <th className="p-1.5 text-center font-bold text-amber-700 bg-amber-50/50">과체중</th>
-                                    <th className="p-1.5 text-center font-bold text-orange-700 bg-orange-50/50">경도비만</th>
-                                    <th className="p-1.5 text-center font-bold text-rose-700 bg-rose-50/50">고도비만 (이상)</th>
+                                    <th className="p-1.5 text-center font-bold text-slate-800">{t('student.grade')}</th>
+                                    <th className="p-1.5 text-center font-bold text-sky-700 bg-sky-50/50">{t('c.pe.RecordInput.70')}</th>
+                                    <th className="p-1.5 text-center font-bold text-emerald-700 bg-emerald-50/50">{t('c.pe.RecordInput.71')}</th>
+                                    <th className="p-1.5 text-center font-bold text-amber-700 bg-amber-50/50">{t('c.pe.RecordInput.72')}</th>
+                                    <th className="p-1.5 text-center font-bold text-orange-700 bg-orange-50/50">{t('c.pe.RecordInput.73')}</th>
+                                    <th className="p-1.5 text-center font-bold text-rose-700 bg-rose-50/50">{t('c.pe.RecordInput.74')}</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-center">
@@ -1641,13 +1643,13 @@ export default function RecordInput({
                                     return (
                                       <tr key={gr} className={cn("hover:bg-slate-50/80 transition-colors", isCurr && "bg-blue-50/60 font-bold")}>
                                         <td className="p-1.5 font-black text-slate-900 bg-slate-50/40">
-                                          초{gr} {isCurr && <span className="text-[10px] text-blue-600 ml-0.5">●</span>}
+                                          {t('c.pe.RecordInput.75', { gr })} {isCurr && <span className="text-[10px] text-blue-600 ml-0.5">●</span>}
                                         </td>
-                                        <td className="p-1.5 text-slate-700">{row.underweightMax.toFixed(1)} 이하</td>
+                                        <td className="p-1.5 text-slate-700">{t('c.pe.RecordInput.76', { v: row.underweightMax.toFixed(1) })}</td>
                                         <td className="p-1.5 text-emerald-700 font-bold">{row.normalMin.toFixed(1)} ~ {row.normalMax.toFixed(1)}</td>
                                         <td className="p-1.5 text-amber-700">{row.overweightMin.toFixed(1)} ~ {row.overweightMax.toFixed(1)}</td>
                                         <td className="p-1.5 text-orange-700">{row.mildObeseMin.toFixed(1)} ~ {row.mildObeseMax.toFixed(1)}</td>
-                                        <td className="p-1.5 text-rose-700 font-semibold">{row.severeObeseMin.toFixed(1)} 이상</td>
+                                        <td className="p-1.5 text-rose-700 font-semibold">{t('c.pe.RecordInput.77', { v: row.severeObeseMin.toFixed(1) })}</td>
                                       </tr>
                                     );
                                   })}
@@ -1663,23 +1665,23 @@ export default function RecordInput({
                             <div className="flex items-baseline justify-between">
                               <span className="text-xs font-black text-rose-900 flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-rose-600 inline-block" />
-                                2. 여학생 BMI 평가 기준표
+                                {t('c.pe.RecordInput.78')}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-medium">단위: kg/m²</span>
+                              <span className="text-[10px] text-slate-400 font-medium">{t('c.pe.RecordInput.68')}</span>
                             </div>
                             <p className="text-[11px] text-slate-600 font-medium leading-tight">
-                              여학생은 남학생에 비해 성장 및 2차 성징이 상대적으로 빨라, 정상구간 및 비만 시작 기준점이 남학생보다 조금 더 높게 설정되어 있습니다.
+                              {t('c.pe.RecordInput.79')}
                             </p>
                             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                               <table className="w-full text-[11px] sm:text-xs border-collapse">
                                 <thead>
                                   <tr className="bg-slate-100 text-slate-700 font-black border-b border-slate-200">
-                                    <th className="p-1.5 text-center font-bold text-slate-800">학년</th>
-                                    <th className="p-1.5 text-center font-bold text-sky-700 bg-sky-50/50">마름 (이하)</th>
-                                    <th className="p-1.5 text-center font-bold text-emerald-700 bg-emerald-50/50">정상</th>
-                                    <th className="p-1.5 text-center font-bold text-amber-700 bg-amber-50/50">과체중</th>
-                                    <th className="p-1.5 text-center font-bold text-orange-700 bg-orange-50/50">경도비만</th>
-                                    <th className="p-1.5 text-center font-bold text-rose-700 bg-rose-50/50">고도비만 (이상)</th>
+                                    <th className="p-1.5 text-center font-bold text-slate-800">{t('student.grade')}</th>
+                                    <th className="p-1.5 text-center font-bold text-sky-700 bg-sky-50/50">{t('c.pe.RecordInput.70')}</th>
+                                    <th className="p-1.5 text-center font-bold text-emerald-700 bg-emerald-50/50">{t('c.pe.RecordInput.71')}</th>
+                                    <th className="p-1.5 text-center font-bold text-amber-700 bg-amber-50/50">{t('c.pe.RecordInput.72')}</th>
+                                    <th className="p-1.5 text-center font-bold text-orange-700 bg-orange-50/50">{t('c.pe.RecordInput.73')}</th>
+                                    <th className="p-1.5 text-center font-bold text-rose-700 bg-rose-50/50">{t('c.pe.RecordInput.74')}</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-center">
@@ -1689,13 +1691,13 @@ export default function RecordInput({
                                     return (
                                       <tr key={gr} className={cn("hover:bg-slate-50/80 transition-colors", isCurr && "bg-rose-50/60 font-bold")}>
                                         <td className="p-1.5 font-black text-slate-900 bg-slate-50/40">
-                                          초{gr} {isCurr && <span className="text-[10px] text-rose-600 ml-0.5">●</span>}
+                                          {t('c.pe.RecordInput.75', { gr })} {isCurr && <span className="text-[10px] text-rose-600 ml-0.5">●</span>}
                                         </td>
-                                        <td className="p-1.5 text-slate-700">{row.underweightMax.toFixed(1)} 이하</td>
+                                        <td className="p-1.5 text-slate-700">{t('c.pe.RecordInput.76', { v: row.underweightMax.toFixed(1) })}</td>
                                         <td className="p-1.5 text-emerald-700 font-bold">{row.normalMin.toFixed(1)} ~ {row.normalMax.toFixed(1)}</td>
                                         <td className="p-1.5 text-amber-700">{row.overweightMin.toFixed(1)} ~ {row.overweightMax.toFixed(1)}</td>
                                         <td className="p-1.5 text-orange-700">{row.mildObeseMin.toFixed(1)} ~ {row.mildObeseMax.toFixed(1)}</td>
-                                        <td className="p-1.5 text-rose-700 font-semibold">{row.severeObeseMin.toFixed(1)} 이상</td>
+                                        <td className="p-1.5 text-rose-700 font-semibold">{t('c.pe.RecordInput.77', { v: row.severeObeseMin.toFixed(1) })}</td>
                                       </tr>
                                     );
                                   })}
@@ -1707,12 +1709,12 @@ export default function RecordInput({
 
                         {/* 등급 판정 매핑 안내 바 */}
                         <div className="bg-slate-50 border border-slate-200 rounded-lg p-1.5 flex flex-wrap items-center justify-between text-[10px] gap-1 text-slate-600">
-                          <span className="font-bold text-slate-800">PAPS 등급 판정:</span>
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-100/70 text-emerald-800 font-bold">정상 1등급 (20점)</span>
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100/70 text-amber-800 font-bold">과체중 2등급 (15점)</span>
-                          <span className="px-1.5 py-0.5 rounded bg-sky-100/70 text-sky-800 font-bold">마름 3등급 (15점)</span>
-                          <span className="px-1.5 py-0.5 rounded bg-orange-100/70 text-orange-800 font-bold">경도비만 4등급 (10점)</span>
-                          <span className="px-1.5 py-0.5 rounded bg-rose-100/70 text-rose-800 font-bold">고도비만 5등급 (10점)</span>
+                          <span className="font-bold text-slate-800">{t('c.pe.RecordInput.80')}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100/70 text-emerald-800 font-bold">{t('c.pe.RecordInput.81')}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100/70 text-amber-800 font-bold">{t('c.pe.RecordInput.82')}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-sky-100/70 text-sky-800 font-bold">{t('c.pe.RecordInput.83')}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-orange-100/70 text-orange-800 font-bold">{t('c.pe.RecordInput.84')}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100/70 text-rose-800 font-bold">{t('c.pe.RecordInput.85')}</span>
                         </div>
                       </div>
                     ) : (
@@ -1720,7 +1722,7 @@ export default function RecordInput({
                       <table className="w-full text-xs border-collapse">
                         <thead>
                           <tr className="bg-slate-100 text-slate-700 font-black border-b border-slate-200">
-                            <th className="p-1.5 text-center w-12 text-xs font-bold">성별</th>
+                            <th className="p-1.5 text-center w-12 text-xs font-bold">{t('student.gender')}</th>
                             <th className="p-1.5 text-center text-xs font-bold text-blue-700">1등급</th>
                             <th className="p-1.5 text-center text-xs font-bold text-cyan-700">2등급</th>
                             <th className="p-1.5 text-center text-xs font-bold text-emerald-700">3등급</th>
@@ -1730,11 +1732,11 @@ export default function RecordInput({
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           <tr className="hover:bg-slate-50">
-                            <td className="text-center font-black text-xs text-blue-700 py-2 bg-blue-50/50">남</td>
+                            <td className="text-center font-black text-xs text-blue-700 py-2 bg-blue-50/50">{t('p.parents.bus.apply.21')}</td>
                             {renderGradeRanges('male')}
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="text-center font-black text-xs text-rose-700 py-2 bg-rose-50/50">여</td>
+                            <td className="text-center font-black text-xs text-rose-700 py-2 bg-rose-50/50">{t('p.parents.bus.apply.22')}</td>
                             {renderGradeRanges('female')}
                           </tr>
                         </tbody>
@@ -1750,7 +1752,7 @@ export default function RecordInput({
                   <CardHeader className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between flex-row">
                     <CardTitle className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                       <Youtube className="w-3.5 h-3.5 text-red-600" />
-                      {batchRecordItem} 측정 예시 영상
+                      {t('c.pe.RecordInput.86', { batchRecordItem })}
                     </CardTitle>
 
                     {currentVideoUrl && (
@@ -1760,7 +1762,7 @@ export default function RecordInput({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100/80 px-1.5 py-0.5 rounded-md border border-red-200 transition-colors"
                       >
-                        <span>유튜브 새 탭 열기</span>
+                        <span>{t('c.pe.RecordInput.87')}</span>
                         <Maximize2 className="w-2.5 h-2.5" />
                       </a>
                     )}
@@ -1772,7 +1774,7 @@ export default function RecordInput({
                           width="100%"
                           height="100%"
                           src={getYouTubeEmbedUrl(currentVideoUrl)!}
-                          title={`${batchRecordItem} 측정 참고 영상`}
+                          title={t('c.pe.RecordInput.88', { batchRecordItem })}
                           frameBorder="0"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                           allowFullScreen
@@ -1782,7 +1784,7 @@ export default function RecordInput({
                     ) : (
                       <div className="h-40 flex flex-col items-center justify-center text-slate-400 text-xs space-y-1">
                         <Youtube className="w-8 h-8 text-slate-600" />
-                        <p>등록된 측정 영상이 없습니다.</p>
+                        <p>{t('c.pe.RecordInput.89')}</p>
                       </div>
                     )}
                   </CardContent>
@@ -1799,7 +1801,7 @@ export default function RecordInput({
             <CardHeader className="p-4 border-b border-slate-100">
               <div className="flex gap-2 max-w-md">
                 <Input
-                  placeholder="학생 이름 검색..."
+                  placeholder={t('admin.student_management.search.placeholder')}
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   onKeyDown={e => {
@@ -1820,7 +1822,7 @@ export default function RecordInput({
                   }}
                   className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
-                  <Search className="mr-1 h-3.5 w-3.5" /> 검색
+                  <Search className="mr-1 h-3.5 w-3.5" /> {' '}{t('p.parents.bus.student.student_page_content.1')}
                 </Button>
               </div>
             </CardHeader>
@@ -1834,10 +1836,10 @@ export default function RecordInput({
                   </Avatar>
                   <div>
                     <p className="font-black text-base text-slate-900">{selectedStudent.name}</p>
-                    <p className="text-xs text-slate-500 font-medium">{selectedStudent.grade}학년 {selectedStudent.classNum}반 ({selectedStudent.gender})</p>
+                    <p className="text-xs text-slate-500 font-medium">{t('c.pe.RecordInput.90', { grade: selectedStudent.grade, classNum: selectedStudent.classNum, gender: selectedStudent.gender })}</p>
                   </div>
                   <Button variant="ghost" size="sm" className="ml-auto text-xs" onClick={() => setSelectedStudent(null)}>
-                    <X className="h-3.5 w-3.5" /> 변경
+                    <X className="h-3.5 w-3.5" /> {' '}{t('c.pe.RecordInput.91')}
                   </Button>
                 </div>
 
@@ -1846,7 +1848,7 @@ export default function RecordInput({
                     <PopoverTrigger asChild>
                       <Button variant="outline" className="w-full justify-start h-8 text-xs font-medium border-slate-300">
                         <CalendarIcon className="mr-2 h-3.5 w-3.5 text-slate-400" />
-                        {recordDate ? format(recordDate, "yyyy-MM-dd") : "날짜"}
+                        {recordDate ? format(recordDate, "yyyy-MM-dd") : t('c.pe.RecordBrowser.78')}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -1856,7 +1858,7 @@ export default function RecordInput({
 
                   <Select value={selectedItemName} onValueChange={setSelectedItemName}>
                     <SelectTrigger className="h-8 text-xs font-bold border-slate-300">
-                      <SelectValue placeholder="종목 선택" />
+                      <SelectValue placeholder={t('c.pe.TournamentManagement.27')} />
                     </SelectTrigger>
                     <SelectContent>
                       {activeItems.map(i => <SelectItem key={i.id} value={i.name} className="text-xs">{i.name}</SelectItem>)}
@@ -1867,7 +1869,7 @@ export default function RecordInput({
                 {selectedItemForSingle?.isCompound ? (
                   <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700">키 (cm)</Label>
+                      <Label className="text-xs font-bold text-slate-700">{t('c.pe.RecordInput.92')}</Label>
                       <Input
                         type="number"
                         value={batchRecords[selectedStudent.id]?.height || ''}
@@ -1876,7 +1878,7 @@ export default function RecordInput({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700">몸무게 (kg)</Label>
+                      <Label className="text-xs font-bold text-slate-700">{t('c.pe.RecordInput.93')}</Label>
                       <Input
                         type="number"
                         value={batchRecords[selectedStudent.id]?.weight || ''}
@@ -1885,13 +1887,13 @@ export default function RecordInput({
                       />
                     </div>
                     <div className="col-span-2 text-center pt-1">
-                      <span className="text-xs font-bold text-slate-500">자동 계산된 BMI: </span>
+                      <span className="text-xs font-bold text-slate-500">{t('c.pe.RecordInput.94')}{' '} </span>
                       <span className="text-lg font-black text-indigo-600">{calculateBmi(batchRecords[selectedStudent.id]?.height, batchRecords[selectedStudent.id]?.weight)}</span>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    <Label className="text-xs font-bold text-slate-700">기록 입력 ({selectedItemForSingle?.unit || ''})</Label>
+                    <Label className="text-xs font-bold text-slate-700">{t('c.pe.RecordInput.95', { v: selectedItemForSingle?.unit || '' })}</Label>
                     <Input
                       type="number"
                       value={recordValue}
@@ -1924,10 +1926,10 @@ export default function RecordInput({
                         weight: selectedItemForSingle?.isCompound ? (parseFloat(batchRecords[selectedStudent.id]?.weight || '') || undefined) : undefined
                       });
                       onRecordUpdate([rec], 'update');
-                      toast({ title: "기록 저장 완료" });
+                      toast({ title: t('c.pe.RecordInput.97') });
                       setRecordValue('');
                     } catch (e) {
-                      toast({ variant: 'destructive', title: '저장 실패' });
+                      toast({ variant: 'destructive', title: t('c.document_form.10') });
                     } finally {
                       setIsSubmitting(false);
                     }
@@ -1935,12 +1937,12 @@ export default function RecordInput({
                   disabled={isSubmitting || (!recordValue && !selectedItemForSingle?.isCompound)}
                 >
                   {isSubmitting ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-                  기록 저장하기
+                  {t('c.pe.RecordInput.96')}
                 </Button>
               </CardContent>
             ) : (
               <CardContent className="text-center py-12 text-xs text-slate-400 border border-dashed rounded-xl m-4">
-                학생 이름을 검색하여 선택해주세요.
+                {t('c.pe.RecordInput.98')}
               </CardContent>
             )}
           </Card>
@@ -1950,7 +1952,7 @@ export default function RecordInput({
       {/* 학생 검색 모달 */}
       <Dialog open={isSelectionDialogOpen} onOpenChange={setIsSelectionDialogOpen}>
         <DialogContent className="max-w-md p-5 rounded-2xl">
-          <DialogHeader><DialogTitle className="text-base font-black">학생 선택</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-base font-black">{t('select_student')}</DialogTitle></DialogHeader>
           <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
             {foundStudents.map((s) => (
               <div key={s.id} className="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
@@ -1961,7 +1963,7 @@ export default function RecordInput({
                   </Avatar>
                   <div>
                     <p className="font-bold text-xs text-slate-900">{s.name}</p>
-                    <p className="text-[10px] text-slate-500">{s.grade}학년 {s.classNum}반 {s.studentNum}번</p>
+                    <p className="text-[10px] text-slate-500">{t('c.afterschool.teacher.WaitingManagement.19', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum })}</p>
                   </div>
                 </div>
                 <Button
@@ -1973,12 +1975,12 @@ export default function RecordInput({
                   }}
                   className="h-7 text-xs px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
                 >
-                  선택
+                  {t('c.document_form.159')}
                 </Button>
               </div>
             ))}
             {foundStudents.length === 0 && (
-              <div className="p-6 text-center text-xs text-slate-400">일치하는 학생이 없습니다.</div>
+              <div className="p-6 text-center text-xs text-slate-400">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.13')}</div>
             )}
           </div>
         </DialogContent>

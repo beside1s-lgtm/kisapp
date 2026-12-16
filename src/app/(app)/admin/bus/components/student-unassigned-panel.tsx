@@ -95,11 +95,11 @@ export const StudentUnassignedPanel = ({
                 <CardTitle className="whitespace-nowrap font-headline text-lg">{unassignedTitle}</CardTitle>
                 <CardDescription className="flex items-center justify-between flex-wrap gap-1 mt-1">
                     <span>
-                        {unassignedView === 'current' ? '현재 노선에 맞는 학생들입니다.' : '아직 배정되지 않은 모든 학생들입니다.'}
+                        {unassignedView === 'current' ? t('p.admin.bus.components.student_unassigned_panel.6') : t('p.admin.bus.components.student_unassigned_panel.7')}
                     </span>
                     {siblingCount > 0 && (
                         <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                            <Users className="w-3.5 h-3.5" /> 형제/자매: {siblingCount}명
+                            <Users className="w-3.5 h-3.5" /> {' '}{t('p.admin.bus.components.student_unassigned_panel.8', { siblingCount })}
                         </span>
                     )}
                 </CardDescription>
@@ -110,15 +110,15 @@ export const StudentUnassignedPanel = ({
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                     <Tabs value={unassignedView} onValueChange={(v) => setUnassignedView(v as 'current'|'all')} className="shrink-0">
                         <TabsList className="h-9">
-                            <TabsTrigger value="current" className="text-xs px-3">현재 노선</TabsTrigger>
-                            <TabsTrigger value="all" className="text-xs px-3">전체</TabsTrigger>
+                            <TabsTrigger value="current" className="text-xs px-3">{t('p.admin.bus.components.student_unassigned_panel.9')}</TabsTrigger>
+                            <TabsTrigger value="all" className="text-xs px-3">{t('teacher_page.all_buses')}</TabsTrigger>
                         </TabsList>
                     </Tabs>
                     <div className="relative flex-1 min-w-[140px]">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                             type="search"
-                            placeholder={`${t('admin.student_management.unassigned.search_placeholder')} (Enter: 카드로 이동)`}
+                            placeholder={t('p.admin.bus.components.student_unassigned_panel.10', { v: t('admin.student_management.unassigned.search_placeholder') })}
                             className="pl-8 w-full h-9 text-xs"
                             value={unassignedSearchQuery}
                             onChange={(e) => setUnassignedSearchQuery(e.target.value)}

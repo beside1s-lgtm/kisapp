@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Sparkles, PartyPopper, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface CountdownOverlayProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
   isOpen,
   onFinished,
 }) => {
+  const { t } = useTranslation();
   const [count, setCount] = useState<number>(3);
   const [showStart, setShowStart] = useState<boolean>(false);
 
@@ -74,12 +76,12 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
           {showStart ? (
             <>
               <PartyPopper className="w-4 h-4 text-emerald-300 animate-bounce" />
-              <span className="whitespace-nowrap">자리 배정 완료</span>
+              <span className="whitespace-nowrap">{t('c.teacher.homeroom.seating.CountdownOverlay.1')}</span>
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4 text-amber-300 animate-spin" />
-              <span className="whitespace-nowrap">새로운 자리 랜덤 배정 중</span>
+              <span className="whitespace-nowrap">{t('c.teacher.homeroom.seating.CountdownOverlay.2')}</span>
             </>
           )}
         </div>
@@ -101,10 +103,10 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
             </div>
             <div className="text-center">
               <h3 className="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 via-teal-100 to-white drop-shadow-[0_2px_12px_rgba(52,211,153,0.7)] tracking-wide whitespace-nowrap break-keep">
-                배정 완료!
+                {t('c.teacher.homeroom.seating.CountdownOverlay.3')}
               </h3>
               <p className="mt-1.5 text-xs sm:text-sm font-medium text-emerald-200/90 whitespace-nowrap">
-                새로운 좌석 배치가 완성되었습니다
+                {t('c.teacher.homeroom.seating.CountdownOverlay.4')}
               </p>
             </div>
           </div>
@@ -112,7 +114,7 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
 
         {/* 하단 안내 문구 */}
         <p className="relative mt-6 text-slate-300 text-xs sm:text-sm font-medium tracking-tight whitespace-nowrap transition-colors duration-300">
-          {showStart ? '화면으로 이동합니다...' : '두근두근! 자리가 새롭게 바뀌는 중입니다'}
+          {showStart ? t('c.teacher.homeroom.seating.CountdownOverlay.5') : t('c.teacher.homeroom.seating.CountdownOverlay.6')}
         </p>
       </div>
     </div>

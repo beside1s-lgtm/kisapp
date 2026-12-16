@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { HomeroomHomework, HomeroomHomeworkCheck } from '@/lib/types/homeroomClass';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface HomeworkPresentationModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
   onCheckStudent,
   onSelectHw,
 }) => {
+  const { t } = useTranslation();
   const [removingKey, setRemovingKey] = useState<string | null>(null);
   const [currentHwId, setCurrentHwId] = useState<string | null>(activeHw?.id || null);
 
@@ -159,16 +161,16 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs tracking-widest text-emerald-400 font-bold uppercase bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-              {mode === 'single' ? '숙제 미제출자 확인' : '전체 숙제 미제출 현황'}
+              {mode === 'single' ? t('c.teacher.homeroom.HomeworkPresentationModal.1') : t('c.teacher.homeroom.HomeworkPresentationModal.2')}
             </span>
             {mode === 'single' && activeHomeworks.length > 0 && (
               <span className="text-xs font-semibold text-slate-300 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded">
-                미확인 과제 {currentIndex >= 0 ? currentIndex + 1 : 1} / {activeHomeworks.length}
+                {t('c.teacher.homeroom.HomeworkPresentationModal.3')}{' '} {currentIndex >= 0 ? currentIndex + 1 : 1} / {activeHomeworks.length}
               </span>
             )}
             {mode === 'single' && activeHomeworks.length > 1 && (
               <span className="text-[11px] text-slate-400 hidden sm:inline">
-                (방향키 ← / → 로 이동 가능)
+                {t('c.teacher.homeroom.HomeworkPresentationModal.4')}
               </span>
             )}
           </div>
@@ -184,13 +186,13 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                     ? 'bg-white/10 hover:bg-white/20 text-white border-white/20 active:scale-95'
                     : 'bg-white/5 text-slate-600 border-white/5 cursor-not-allowed opacity-40'
                 }`}
-                title={hasPrev ? '이전 과제 (← 키)' : '첫 번째 과제입니다'}
+                title={hasPrev ? t('c.teacher.homeroom.HomeworkPresentationModal.5') : t('c.teacher.homeroom.HomeworkPresentationModal.6')}
               >
                 <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
 
               <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight text-yellow-300 drop-shadow-sm truncate max-w-[200px] sm:max-w-md md:max-w-xl">
-                {currentHw ? currentHw.title : '미제출 학생 명단'}
+                {currentHw ? currentHw.title : t('c.teacher.homeroom.HomeworkPresentationModal.7')}
               </h1>
 
               <button
@@ -202,14 +204,14 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                     ? 'bg-white/10 hover:bg-white/20 text-white border-white/20 active:scale-95'
                     : 'bg-white/5 text-slate-600 border-white/5 cursor-not-allowed opacity-40'
                 }`}
-                title={hasNext ? '다음 과제 (→ 키)' : '마지막 과제입니다'}
+                title={hasNext ? t('c.teacher.homeroom.HomeworkPresentationModal.8') : t('c.teacher.homeroom.HomeworkPresentationModal.9')}
               >
                 <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
             </div>
           ) : (
             <h1 className="text-xl sm:text-4xl font-black tracking-tight mt-1.5 sm:mt-2 text-yellow-300 drop-shadow-sm">
-              미제출 학생 명단
+              {t('c.teacher.homeroom.HomeworkPresentationModal.7')}
             </h1>
           )}
         </div>
@@ -217,10 +219,10 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
         <button
           onClick={onClose}
           className="flex items-center gap-1.5 px-3.5 sm:px-5 py-1.5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-red-500/20 hover:bg-red-500 text-white border border-red-400/60 hover:border-red-400 transition-all cursor-pointer shadow-md shrink-0"
-          title="닫기 (ESC)"
+          title={t('c.teacher.homeroom.HomeworkPresentationModal.10')}
         >
           <X className="w-4 h-4 stroke-[2.5]" />
-          <span>닫기 (ESC)</span>
+          <span>{t('c.teacher.homeroom.HomeworkPresentationModal.10')}</span>
         </button>
       </div>
 
@@ -239,8 +241,8 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                     <div className="inline-flex p-4 bg-emerald-500/20 text-emerald-400 rounded-full mb-4">
                       <Check className="w-12 h-12 stroke-[3]" />
                     </div>
-                    <h2 className="text-3xl sm:text-5xl font-black text-white">🎉 모두 완료했어요!</h2>
-                    <p className="text-slate-400 text-sm mt-3">모든 학생이 숙제를 정상 제출하였습니다.</p>
+                    <h2 className="text-3xl sm:text-5xl font-black text-white">{t('c.teacher.homeroom.HomeworkPresentationModal.11')}</h2>
+                    <p className="text-slate-400 text-sm mt-3">{t('c.teacher.homeroom.class_management.HomeworkTabContent.37')}</p>
                   </div>
                 );
               }
@@ -261,13 +263,13 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                         }`}
                       >
                         <span className="text-[11px] sm:text-xs text-slate-400 font-semibold mb-0.5 sm:mb-1">
-                          {s.studentNum ? `${s.studentNum}번` : ''}
+                          {s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}
                         </span>
                         <span className="text-lg sm:text-2xl font-black text-white group-hover:text-emerald-300">
                           {s.name}
                         </span>
                         <span className="text-[9px] sm:text-[10px] text-slate-400 group-hover:text-emerald-400 mt-1.5 sm:mt-2 font-medium">
-                          클릭 시 제출
+                          {t('c.teacher.homeroom.HomeworkPresentationModal.12')}
                         </span>
                       </button>
                     );
@@ -291,8 +293,8 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                     <div className="inline-flex p-4 bg-emerald-500/20 text-emerald-400 rounded-full mb-4">
                       <Check className="w-12 h-12 stroke-[3]" />
                     </div>
-                    <h2 className="text-3xl sm:text-5xl font-black text-white">🎉 모든 숙제가 완료되었어요!</h2>
-                    <p className="text-slate-400 text-sm mt-3">미제출 학생이 한 명도 없습니다.</p>
+                    <h2 className="text-3xl sm:text-5xl font-black text-white">{t('c.teacher.homeroom.HomeworkPresentationModal.13')}</h2>
+                    <p className="text-slate-400 text-sm mt-3">{t('c.teacher.homeroom.HomeworkPresentationModal.14')}</p>
                   </div>
                 );
               }
@@ -313,7 +315,7 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
                         <span>{hw.title}</span>
                       </span>
                       <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                        미제출 {incomplete.length}명
+                        {t('c.teacher.homeroom.HomeworkPresentationModal.15', { length: incomplete.length })}
                       </span>
                     </div>
 
@@ -347,7 +349,7 @@ export const HomeworkPresentationModal: React.FC<HomeworkPresentationModalProps>
 
       {/* 하단 힌트 라벨 */}
       <div className="text-xs text-slate-400 tracking-wide text-center shrink-0">
-        💡 학생 이름을 클릭하면 실시간 제출 완료 처리되며 화면에서 즉시 사라집니다.
+        {t('c.teacher.homeroom.HomeworkPresentationModal.16')}
       </div>
     </div>,
     document.body

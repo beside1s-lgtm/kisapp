@@ -20,6 +20,7 @@ import type {
   RevealEffectType,
 } from '@/lib/types/seating';
 import { DEFAULT_SEATING_CONFIG } from '@/lib/types/seating';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SeatingConfigModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
   studentCount,
   onApplyConfig,
 }) => {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<SeatingConfig>(initialConfig || DEFAULT_SEATING_CONFIG);
 
   useEffect(() => {
@@ -110,18 +112,18 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
       <DialogContent className="max-w-2xl sm:max-w-3xl p-6 rounded-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-2">
           <DialogTitle className="text-lg font-bold text-slate-900 text-center">
-            자리배치도 설정
+            {t('c.teacher.homeroom.seating.SeatingConfigModal.2')}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6 pt-2">
           {/* 1. 자리배치도 이름 */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">자리배치도 이름</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.seating.SeatingConfigModal.3')}</Label>
             <Input
               value={config.title}
               onChange={(e) => setConfig({ ...config, title: e.target.value })}
-              placeholder="예: 9월 자리배치도"
+              placeholder={t('c.teacher.homeroom.seating.SeatingConfigModal.4')}
               className="h-10 text-sm rounded-xl border-slate-300"
               required
             />
@@ -129,13 +131,13 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
 
           {/* 2. 대형 유형 선택 (탭) */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold text-slate-700">대형 유형 선택</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.teacher.homeroom.seating.SeatingConfigModal.5')}</Label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { type: 'ROW', label: '분단형' },
-                  { type: 'GROUP', label: '모둠형' },
-                  { type: 'FREE', label: '자유형' },
+                  { type: 'ROW', label: t('c.teacher.homeroom.seating.SeatingConfigModal.6') },
+                  { type: 'GROUP', label: t('c.teacher.homeroom.seating.SeatingConfigModal.7') },
+                  { type: 'FREE', label: t('c.teacher.homeroom.seating.SeatingTabContent.42') },
                 ] as const
               ).map(({ type, label }) => {
                 const isActive = config.layoutType === type;
@@ -163,9 +165,9 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               {/* 분단 설정 */}
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">분단 설정</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{t('c.teacher.homeroom.seating.SeatingConfigModal.8')}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    *1열은 최대 6분단, 2열은 최대 4분단 까지 생성할 수 있습니다.
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.9')}
                   </p>
                 </div>
 
@@ -194,7 +196,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                         <div key={i} className="w-5 h-2.5 rounded-xs bg-amber-700/60" />
                       ))}
                     </div>
-                    <span className="text-xs font-bold text-slate-800">1열</span>
+                    <span className="text-xs font-bold text-slate-800">{t('c.teacher.homeroom.seating.SeatingConfigModal.10')}</span>
                   </button>
 
                   {/* 2열 카드 */}
@@ -224,7 +226,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                         </div>
                       ))}
                     </div>
-                    <span className="text-xs font-bold text-slate-800">2열</span>
+                    <span className="text-xs font-bold text-slate-800">{t('c.teacher.homeroom.seating.SeatingConfigModal.11')}</span>
                   </button>
 
                   {/* 분단 수 카운터 */}
@@ -248,7 +250,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <span className="text-[11px] font-bold text-slate-600">분단</span>
+                    <span className="text-[11px] font-bold text-slate-600">{t('c.teacher.homeroom.seating.SeatingConfigModal.12')}</span>
                   </div>
                 </div>
               </div>
@@ -256,18 +258,18 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               {/* 짝꿍 설정 */}
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">짝꿍 설정</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{t('c.teacher.homeroom.seating.SeatingConfigModal.13')}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    *자리 자동배치 시 짝꿍의 성별을 설정할 수 있습니다.
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.14')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { key: 'RANDOM', label: '랜덤', sub: '상관없음' },
-                      { key: 'OPPOSITE', label: '이성끼리', sub: '남+여' },
-                      { key: 'SAME', label: '동성끼리', sub: '남+남/여+여' },
+                      { key: 'RANDOM', label: t('c.teacher.homeroom.seating.SeatingConfigModal.15'), sub: t('c.teacher.homeroom.seating.SeatingConfigModal.16') },
+                      { key: 'OPPOSITE', label: t('c.teacher.homeroom.seating.SeatingConfigModal.17'), sub: t('c.teacher.homeroom.seating.SeatingConfigModal.18') },
+                      { key: 'SAME', label: t('c.teacher.homeroom.seating.SeatingConfigModal.19'), sub: t('c.teacher.homeroom.seating.SeatingConfigModal.20') },
                     ] as const
                   ).map(({ key, label, sub }) => {
                     const isSel = config.rowConfig.genderPair === key;
@@ -296,14 +298,14 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                           )}
                           {key === 'OPPOSITE' && (
                             <div className="flex gap-1">
-                              <span className="w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">여</span>
-                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">남</span>
+                              <span className="w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">{t('p.parents.bus.apply.22')}</span>
+                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">{t('p.parents.bus.apply.21')}</span>
                             </div>
                           )}
                           {key === 'SAME' && (
                             <div className="flex gap-1">
-                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">동</span>
-                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">동</span>
+                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">{t('c.teacher.inspection.InspectionItemsSection.22')}</span>
+                              <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">{t('c.teacher.inspection.InspectionItemsSection.22')}</span>
                             </div>
                           )}
                         </div>
@@ -328,7 +330,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                     }
                   />
                   <Label htmlFor="avoidPartnerRow" className="text-xs font-medium text-slate-700 cursor-pointer">
-                    이전 짝꿍과 같이 안 앉기
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.21')}
                   </Label>
                 </div>
               </div>
@@ -341,9 +343,9 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               {/* 모둠 설정 */}
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">모둠 설정</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{t('c.teacher.homeroom.seating.SeatingConfigModal.22')}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    *모둠에 포함할 인원수를 선택해주세요.
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.23')}
                   </p>
                 </div>
 
@@ -371,7 +373,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                             <div key={i} className="w-3.5 h-2 rounded-xs bg-amber-700/60" />
                           ))}
                         </div>
-                        <span className="text-xs font-bold text-slate-800">{size}인</span>
+                        <span className="text-xs font-bold text-slate-800">{t('c.teacher.homeroom.seating.SeatingConfigModal.24', { size })}</span>
                       </button>
                     );
                   })}
@@ -392,7 +394,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                     }
                   />
                   <Label htmlFor="mergeRemaining" className="text-xs font-medium text-slate-700 cursor-pointer">
-                    남는 학생은 기존 모둠에 합하기
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.25')}
                   </Label>
                 </div>
               </div>
@@ -400,18 +402,18 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               {/* 모둠 짝꿍 설정 */}
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">짝꿍 설정</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{t('c.teacher.homeroom.seating.SeatingConfigModal.13')}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    *자리 자동배치 시 짝꿍의 성별을 설정할 수 있습니다.
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.14')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { key: 'RANDOM', label: '랜덤' },
-                      { key: 'OPPOSITE', label: '이성끼리' },
-                      { key: 'SAME', label: '동성끼리' },
+                      { key: 'RANDOM', label: t('c.teacher.homeroom.seating.SeatingConfigModal.15') },
+                      { key: 'OPPOSITE', label: t('c.teacher.homeroom.seating.SeatingConfigModal.17') },
+                      { key: 'SAME', label: t('c.teacher.homeroom.seating.SeatingConfigModal.19') },
                     ] as const
                   ).map(({ key, label }) => {
                     const isSel = config.groupConfig.genderPair === key;
@@ -453,7 +455,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
                     }
                   />
                   <Label htmlFor="avoidPartnerGroup" className="text-xs font-medium text-slate-700 cursor-pointer">
-                    이전 짝꿍과 같이 안 앉기
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.21')}
                   </Label>
                 </div>
               </div>
@@ -465,9 +467,9 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
             <div className="border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 bg-white">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">자유 대형 설정</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{t('c.teacher.homeroom.seating.SeatingConfigModal.26')}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    *대형 안에서 학생의 자리를 자유롭게 설정할 수 있습니다. 사용할 자리를 선택해주세요.
+                    {t('c.teacher.homeroom.seating.SeatingConfigModal.27')}
                   </p>
                 </div>
                 <div className="text-xs font-bold">
@@ -479,7 +481,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               {/* 칠판 표시 */}
               <div className="w-full flex justify-center">
                 <div className="bg-emerald-800 text-white text-xs font-bold px-12 py-1.5 rounded-lg shadow-inner">
-                  칠판
+                  {t('c.teacher.homeroom.class_management.HomeworkTabContent.14')}
                 </div>
               </div>
 
@@ -510,7 +512,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
           {/* 4. 자리배치 결과보기 효과 선택 */}
           <div className="border border-slate-200 rounded-2xl p-4 bg-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <Label className="text-xs font-bold text-slate-800">
-              자리배치 결과보기 효과 선택
+              {t('c.teacher.homeroom.seating.SeatingConfigModal.28')}
             </Label>
             <RadioGroup
               value={config.revealEffect}
@@ -522,13 +524,13 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               <div className="flex items-center space-x-2 cursor-pointer">
                 <RadioGroupItem value="ONE_BY_ONE" id="effect-one" />
                 <Label htmlFor="effect-one" className="text-xs font-medium cursor-pointer">
-                  한 명씩 보기
+                  {t('c.teacher.homeroom.seating.SeatingConfigModal.29')}
                 </Label>
               </div>
               <div className="flex items-center space-x-2 cursor-pointer">
                 <RadioGroupItem value="ALL_AT_ONCE" id="effect-all" />
                 <Label htmlFor="effect-all" className="text-xs font-medium cursor-pointer">
-                  한 번에 보기
+                  {t('c.teacher.homeroom.seating.SeatingConfigModal.30')}
                 </Label>
               </div>
             </RadioGroup>
@@ -540,7 +542,7 @@ export const SeatingConfigModal: React.FC<SeatingConfigModalProps> = ({
               type="submit"
               className="w-64 h-11 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-full text-base shadow-md transition-all active:scale-95"
             >
-              만들기
+              {t('c.teacher.homeroom.seating.SeatingConfigModal.31')}
             </Button>
           </div>
         </form>

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileUp, FileDown, Plus, Trash2, Loader2 } from "lucide-react";
 import type { SchoolHistoryEntry, PreSchoolImmunization, PostSchoolImmunization, HealthExam, OtherExam } from '@/lib/pe/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 const IMMUNIZATION_DISEASES = [
   "디프테리아", "백일해", "파상풍", "홍역", "볼거리(유행성이하선염)", "풍진",
@@ -48,6 +49,7 @@ export function InputTabContent({
   handleBulkExamUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   handleSaveRecord: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="input" className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -55,22 +57,22 @@ export function InputTabContent({
         {/* 인적사항 */}
         <Card className="border border-border/70">
           <CardHeader className="bg-muted/10 pb-3 border-b">
-            <CardTitle className="text-base font-bold text-foreground">인적사항 및 재학이력</CardTitle>
+            <CardTitle className="text-base font-bold text-foreground">{t('c.health.record_management.InputTabContent.1')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>주민등록번호</Label>
                 <Input
-                  placeholder="주민번호"
+                  placeholder={t('c.health.record_management.InputTabContent.2')}
                   value={inputForm.residentRegistrationNumber}
                   onChange={e => setInputForm({...inputForm, residentRegistrationNumber: e.target.value})}
                 />
               </div>
               <div className="space-y-2">
-                <Label>보호자 성명</Label>
+                <Label>{t('c.health.record_management.InputTabContent.3')}</Label>
                 <Input
-                  placeholder="보호자명"
+                  placeholder={t('c.health.record_management.InputTabContent.4')}
                   value={inputForm.guardianName}
                   onChange={e => setInputForm({...inputForm, guardianName: e.target.value})}
                 />
@@ -80,13 +82,13 @@ export function InputTabContent({
               <div className="space-y-2">
                 <Label>혈액형</Label>
                 <Input
-                  placeholder="예: A(+)"
+                  placeholder={t('c.health.record_management.InputTabContent.5')}
                   value={inputForm.bloodType}
                   onChange={e => setInputForm({...inputForm, bloodType: e.target.value})}
                 />
               </div>
               <div className="space-y-2 col-span-2">
-                <Label>정식 재학학교명 (현재)</Label>
+                <Label>{t('c.health.record_management.InputTabContent.6')}</Label>
                 <Input
                   value={inputForm.officialSchoolName}
                   onChange={e => setInputForm({...inputForm, officialSchoolName: e.target.value})}
@@ -94,7 +96,7 @@ export function InputTabContent({
               </div>
             </div>
             <div className="space-y-2">
-              <Label>담임교사명 (현재 학년)</Label>
+              <Label>{t('c.health.record_management.InputTabContent.7')}</Label>
               <Input
                 value={inputForm.teacherName}
                 onChange={e => setInputForm({...inputForm, teacherName: e.target.value})}
@@ -103,7 +105,7 @@ export function InputTabContent({
 
             <div className="pt-2">
               <div className="flex justify-between items-center mb-2">
-                <Label className="font-bold">과거 재학이력 이력 (누적 관리)</Label>
+                <Label className="font-bold">{t('c.health.record_management.InputTabContent.8')}</Label>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -114,18 +116,18 @@ export function InputTabContent({
                     });
                   }}
                 >
-                  <Plus className="h-4 w-4 mr-1" /> 추가
+                  <Plus className="h-4 w-4 mr-1" /> {' '}{t('add')}
                 </Button>
               </div>
               <div className="border rounded-md overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-muted/10">
                     <TableRow>
-                      <TableHead>학교명</TableHead>
-                      <TableHead className="w-16">학년</TableHead>
-                      <TableHead className="w-16">반</TableHead>
-                      <TableHead className="w-16">번호</TableHead>
-                      <TableHead>담임명</TableHead>
+                      <TableHead>{t('c.health.record_management.InputTabContent.9')}</TableHead>
+                      <TableHead className="w-16">{t('student.grade')}</TableHead>
+                      <TableHead className="w-16">{t('student.class')}</TableHead>
+                      <TableHead className="w-16">{t('student.number')}</TableHead>
+                      <TableHead>{t('c.health.disease_surveillance.DiseaseTable.2')}</TableHead>
                       <TableHead className="w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -177,18 +179,18 @@ export function InputTabContent({
         {/* 예방접종 현황 */}
         <Card className="border border-border/70">
           <CardHeader className="bg-muted/10 pb-3 border-b">
-            <CardTitle className="text-base font-bold text-foreground">전염병 예방접종 현황</CardTitle>
+            <CardTitle className="text-base font-bold text-foreground">{t('c.health.record_management.InputTabContent.10')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-4 max-h-[500px] overflow-y-auto">
 
             {/* 가. 취학전 예방접종 */}
             <div>
-              <Label className="font-bold block mb-2">가. 취학전 예방접종 (접종여부 체크)</Label>
+              <Label className="font-bold block mb-2">{t('c.health.record_management.InputTabContent.11')}</Label>
               <div className="border rounded-md overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-muted/10">
                     <TableRow>
-                      <TableHead>질병명</TableHead>
+                      <TableHead>{t('c.health.record_management.InputTabContent.12')}</TableHead>
                       <TableHead className="text-center w-12">1차</TableHead>
                       <TableHead className="text-center w-12">2차</TableHead>
                       <TableHead className="text-center w-12">3차</TableHead>
@@ -227,7 +229,7 @@ export function InputTabContent({
             {/* 나. 취학후 예방접종 */}
             <div className="pt-2">
               <div className="flex justify-between items-center mb-2">
-                <Label className="font-bold">나. 취학후 예방접종 (누적기록)</Label>
+                <Label className="font-bold">{t('c.health.record_management.InputTabContent.13')}</Label>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -238,16 +240,16 @@ export function InputTabContent({
                     });
                   }}
                 >
-                  <Plus className="h-4 w-4 mr-1" /> 추가
+                  <Plus className="h-4 w-4 mr-1" /> {' '}{t('add')}
                 </Button>
               </div>
               <div className="border rounded-md overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-muted/10">
                     <TableRow>
-                      <TableHead>전염병명</TableHead>
-                      <TableHead className="w-24">학년</TableHead>
-                      <TableHead className="w-32">접종일자</TableHead>
+                      <TableHead>{t('c.health.record_management.InputTabContent.14')}</TableHead>
+                      <TableHead className="w-24">{t('student.grade')}</TableHead>
+                      <TableHead className="w-32">{t('c.health.record_management.InputTabContent.15')}</TableHead>
                       <TableHead className="w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -291,14 +293,14 @@ export function InputTabContent({
       <Card className="border border-border/70">
         <CardHeader className="bg-muted/10 pb-3 border-b flex flex-wrap justify-between items-center gap-2">
           <div>
-            <CardTitle className="text-base font-bold text-foreground">학년별 건강검진 / 구강검진 결과 입력</CardTitle>
-            <CardDescription>검진일자와 보건선생님이 지정한 검진기관을 학년별로 등록합니다. 우측 버튼을 통해 엑셀 일괄 등록을 할 수 있습니다.</CardDescription>
+            <CardTitle className="text-base font-bold text-foreground">{t('c.health.record_management.InputTabContent.16')}</CardTitle>
+            <CardDescription>{t('c.health.record_management.InputTabContent.17')}</CardDescription>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleDownloadExamTemplate}><FileDown className="h-4 w-4 mr-1" /> 일괄 양식 다운로드</Button>
+            <Button variant="outline" size="sm" onClick={handleDownloadExamTemplate}><FileDown className="h-4 w-4 mr-1" /> {' '}{t('c.health.record_management.InputTabContent.18')}</Button>
             <Button variant="outline" size="sm" onClick={() => document.getElementById("exam-bulk-upload")?.click()} disabled={isUploading}>
               {isUploading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileUp className="h-4 w-4 mr-1" />}
-              일괄 등록 업로드
+              {t('c.health.record_management.InputTabContent.19')}
             </Button>
             <input type="file" id="exam-bulk-upload" accept=".xlsx" className="hidden" onChange={handleBulkExamUpload} />
           </div>
@@ -308,16 +310,16 @@ export function InputTabContent({
             <Table>
               <TableHeader className="bg-muted/10">
                 <TableRow>
-                  <TableHead className="w-24">학년</TableHead>
-                  <TableHead className="text-center" colSpan={2}>일반 건강검진</TableHead>
-                  <TableHead className="text-center" colSpan={2}>구강검진</TableHead>
+                  <TableHead className="w-24">{t('student.grade')}</TableHead>
+                  <TableHead className="text-center" colSpan={2}>{t('c.health.record_management.InputTabContent.20')}</TableHead>
+                  <TableHead className="text-center" colSpan={2}>{t('c.health.record_management.InputTabContent.21')}</TableHead>
                 </TableRow>
                 <TableRow>
                   <TableHead></TableHead>
                   <TableHead className="text-xs">검진일자</TableHead>
-                  <TableHead className="text-xs">검진기관 (일반)</TableHead>
+                  <TableHead className="text-xs">{t('c.health.record_management.InputTabContent.22')}</TableHead>
                   <TableHead className="text-xs">검진일자</TableHead>
-                  <TableHead className="text-xs">검진기관 (구강)</TableHead>
+                  <TableHead className="text-xs">{t('c.health.record_management.InputTabContent.23')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -325,7 +327,7 @@ export function InputTabContent({
                   const gData = inputForm.healthExams[grade] || {};
                   return (
                     <TableRow key={grade}>
-                      <TableCell className="font-semibold text-xs text-center">{grade}학년</TableCell>
+                      <TableCell className="font-semibold text-xs text-center">{t('c.pe.PeTaskRequestDialog.7', { grade })}</TableCell>
                       {/* 일반건강검진 */}
                       <TableCell className="p-1">
                         <Input
@@ -351,7 +353,7 @@ export function InputTabContent({
                           }}
                         >
                           <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="지정 기관 선택" />
+                            <SelectValue placeholder={t('c.health.record_management.InputTabContent.24')} />
                           </SelectTrigger>
                           <SelectContent>
                             {generalInstitutions.map(inst => (
@@ -386,7 +388,7 @@ export function InputTabContent({
                           }}
                         >
                           <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="지정 기관 선택" />
+                            <SelectValue placeholder={t('c.health.record_management.InputTabContent.24')} />
                           </SelectTrigger>
                           <SelectContent>
                             {dentalInstitutions.map(inst => (
@@ -408,8 +410,8 @@ export function InputTabContent({
       <Card className="border border-border/70">
         <CardHeader className="bg-muted/10 pb-3 border-b flex justify-between items-center flex-row">
           <div>
-            <CardTitle className="text-base font-bold text-foreground">라. 별도검사 현황 (누적기록)</CardTitle>
-            <CardDescription>시력검사, 소변검사 등 별도로 실시한 임시 검사 항목을 누가기록합니다.</CardDescription>
+            <CardTitle className="text-base font-bold text-foreground">{t('c.health.record_management.InputTabContent.25')}</CardTitle>
+            <CardDescription>{t('c.health.record_management.InputTabContent.26')}</CardDescription>
           </div>
           <Button
             variant="ghost"
@@ -421,7 +423,7 @@ export function InputTabContent({
               });
             }}
           >
-            <Plus className="h-4 w-4 mr-1" /> 추가
+            <Plus className="h-4 w-4 mr-1" /> {' '}{t('add')}
           </Button>
         </CardHeader>
         <CardContent className="pt-4">
@@ -429,9 +431,9 @@ export function InputTabContent({
             <Table>
               <TableHeader className="bg-muted/10">
                 <TableRow>
-                  <TableHead className="w-48">검사일자</TableHead>
-                  <TableHead>검사명</TableHead>
-                  <TableHead>검사기관</TableHead>
+                  <TableHead className="w-48">{t('c.health.record_management.InputTabContent.27')}</TableHead>
+                  <TableHead>{t('c.health.record_management.InputTabContent.28')}</TableHead>
+                  <TableHead>{t('c.health.record_management.InputTabContent.29')}</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -472,7 +474,7 @@ export function InputTabContent({
       {/* 저장 단추 */}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="default" className="w-full sm:w-[150px] font-bold text-md" onClick={handleSaveRecord}>
-          건강기록부 저장
+          {t('c.health.record_management.InputTabContent.30')}
         </Button>
       </div>
     </TabsContent>

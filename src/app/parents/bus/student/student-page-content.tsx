@@ -358,7 +358,7 @@ export function StudentPageContent() {
   const headerContent = (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
         <div className="flex-1 max-w-md relative">
-            <Label htmlFor="parent-student-search" className="sr-only">검색</Label>
+            <Label htmlFor="parent-student-search" className="sr-only">{t('p.parents.bus.student.student_page_content.1')}</Label>
             <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -389,7 +389,7 @@ export function StudentPageContent() {
             variant={semesterMode === 'vacation' ? 'destructive' : 'secondary'}
             className="h-7 px-3 text-sm whitespace-nowrap self-end"
         >
-            {semesterMode === 'vacation' ? '방학 중 (방과후)' : '학기 중'}
+            {semesterMode === 'vacation' ? t('p.parents.bus.student.student_page_content.2') : t('p.parents.bus.student.student_page_content.3')}
         </Badge>
     </div>
   );
@@ -429,12 +429,12 @@ export function StudentPageContent() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                 <div>
                                     <span className="text-muted-foreground">{t('student.grade_class')}: </span>
-                                    <span className="font-semibold text-slate-800">{selectedStudent.grade}학년 {selectedStudent.class}반</span>
+                                    <span className="font-semibold text-slate-800">{t('p.parents.bus.student.student_page_content.4', { grade: selectedStudent.grade, class: selectedStudent.class })}</span>
                                 </div>
                                 {selectedStudent.number && (
                                     <div>
                                         <span className="text-muted-foreground">{t('student.number')}: </span>
-                                        <span className="font-semibold text-slate-800">{selectedStudent.number}번</span>
+                                        <span className="font-semibold text-slate-800">{t('p.parents.bus.student.student_page_content.5', { number: selectedStudent.number })}</span>
                                     </div>
                                 )}
                             </div>
@@ -464,7 +464,7 @@ export function StudentPageContent() {
                                     <div className="mb-6 bg-slate-50 border rounded-lg p-4 font-sans">
                                         <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
                                             <MapPin className="w-4 h-4 text-primary" />
-                                            <span>실시간 버스 노선 경로</span>
+                                            <span>{t('p.parents.bus.student.student_page_content.6')}</span>
                                         </h3>
                                         <div className="relative pl-6 space-y-4 border-l border-slate-300">
                                             {studentRoute.stops.map((stopId) => {
@@ -490,7 +490,7 @@ export function StudentPageContent() {
                                                             {dest.name}
                                                         </span>
                                                         <span className="text-[10px] text-muted-foreground bg-white px-2 py-0.5 rounded border">
-                                                            {isCompleted ? "도착 완료" : "운행 중"}
+                                                            {isCompleted ? t('p.parents.bus.student.student_page_content.7') : t('p.parents.bus.student.student_page_content.8')}
                                                         </span>
                                                     </div>
                                                 );

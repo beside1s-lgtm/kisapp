@@ -42,6 +42,7 @@ import {
   UserX,
   Search
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface FixtureHandoverEditorProps {
   initialDoc?: FixtureHandoverDocument | null;
@@ -74,6 +75,7 @@ export function FixtureHandoverEditor({
   onSaved,
   onCancel
 }: FixtureHandoverEditorProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const userEmail = currentUserProfile.email || '';
@@ -227,8 +229,8 @@ export function FixtureHandoverEditor({
         setItems(buildInitialFixtureItems(tpl));
         if (tpl.windowsPassword) setWindowsPassword(tpl.windowsPassword);
         toast({
-          title: '기존 서식 불러오기 완료',
-          description: `"${targetType === 'CLASSROOM' ? `${targetGrade}학년 ${targetClass}반` : targetRoom}"에 저장되어 있던 비품 목록(${tpl.items.length}개)을 불러왔습니다.`
+          title: t('c.handover.fixture.FixtureHandoverEditor.11'),
+          description: `"${targetType === 'CLASSROOM' ? t('c.handover.fixture.FixtureHandoverEditor.12', { targetGrade, targetClass }) : targetRoom}"에 저장되어 있던 비품 목록(${tpl.items.length}개)을 불러왔습니다.`
         });
       } else {
         setItems(buildInitialFixtureItems());
@@ -343,8 +345,8 @@ export function FixtureHandoverEditor({
     applySuccessorFromFacility(fac, true);
 
     toast({
-      title: '시설물 연결 완료',
-      description: `"${fac.fullName || fac.name}" 시설이 선택되었습니다.`
+      title: t('c.handover.fixture.FixtureHandoverEditor.13'),
+      description: t('c.handover.fixture.FixtureHandoverEditor.14', { v: fac.fullName || fac.name })
     });
   };
 
@@ -396,20 +398,20 @@ export function FixtureHandoverEditor({
 
   const handleSave = async (isSubmit: boolean = false) => {
     if (isLocked) {
-      alert('2026학년도 학년 말 인수인계가 최종 마감(잠금)되어 저장 및 제출이 불가합니다.');
+      alert(t('c.handover.fixture.FixtureHandoverEditor.15'));
       return;
     }
     console.log('[handleSave clicked]', { isSubmit, type, grade, classNum, roomName, userEmail, userName, itemsLength: items.length });
     if (type === 'CLASSROOM' && (!grade || !classNum)) {
-      toast({ variant: 'destructive', title: '입력 확인', description: '학년과 반을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.safety.SafetyNewPatrolModal.7'), description: t('c.handover.fixture.FixtureHandoverEditor.16') });
       return;
     }
     if (type === 'SPECIAL_ROOM' && !roomName.trim()) {
-      toast({ variant: 'destructive', title: '입력 확인', description: '특별실 명칭을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.safety.SafetyNewPatrolModal.7'), description: t('c.handover.fixture.FixtureHandoverEditor.17') });
       return;
     }
     if (items.length === 0) {
-      toast({ variant: 'destructive', title: '품목 확인', description: '최소 1개 이상의 비품 품목이 필요합니다.' });
+      toast({ variant: 'destructive', title: t('c.handover.fixture.FixtureHandoverEditor.18'), description: t('c.handover.fixture.FixtureHandoverEditor.19') });
       return;
     }
 
@@ -449,20 +451,20 @@ export function FixtureHandoverEditor({
       console.log('[handleSave] saved docId:', docId);
 
       toast({
-        title: isSubmit ? '제출 완료' : '저장 완료',
+        title: isSubmit ? t('p.parents.apply.51') : t('c.teacher.homeroom.EditHomeroomStudentDialog.13'),
         description: isSubmit
           ? isSuccessorBound
-            ? `비품 인계서가 후임 인수자(${successorName} 교사)에게 안전하게 전달되었습니다. 인수자 수신 확인 후 교무부장 확인 대기로 이동합니다.`
-            : '비품 인계서가 교무부장 확인 대기열로 제출되었습니다. (인수자 미정)'
-          : '비품 인계서가 저장되었으며, 수정한 품목 내역이 향후 기본 서식에 자동 반영되었습니다.'
+            ? t('c.handover.fixture.FixtureHandoverEditor.20', { successorName })
+            : t('c.handover.fixture.FixtureHandoverEditor.21')
+          : t('c.handover.fixture.FixtureHandoverEditor.22')
       });
 
       onSaved(docId);
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '저장 실패',
-        description: err?.message || '저장 중 오류가 발생했습니다.'
+        title: t('c.document_form.10'),
+        description: err?.message || t('c.batch_document_print_modal.13')
       });
     } finally {
       setIsSaving(false);
@@ -517,20 +519,20 @@ export function FixtureHandoverEditor({
               className="h-8 text-xs font-bold gap-1 text-slate-700 hover:bg-slate-100"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>목록으로</span>
+              <span>{t('c.handover.fixture.FixtureHandoverEditor.23')}</span>
             </Button>
           )}
           <div>
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span>{type === 'CLASSROOM' ? '학급 비품 인계, 인수서 작성' : '특별실 비품 인계서 작성'}</span>
+              <span>{type === 'CLASSROOM' ? t('c.handover.fixture.FixtureHandoverEditor.24') : t('c.handover.fixture.FixtureHandoverEditor.25')}</span>
               <Badge variant="outline" className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-200">
-                {type === 'CLASSROOM' ? '학급 담임 모드' : '교과/특별실 모드'}
+                {type === 'CLASSROOM' ? t('c.handover.fixture.FixtureHandoverEditor.26') : t('c.handover.fixture.FixtureHandoverEditor.27')}
               </Badge>
             </h2>
             <p className="text-xs text-slate-500">
               {type === 'CLASSROOM'
-                ? '학년과 반을 입력하면 해당 학급의 비품 목록이 로드됩니다.'
-                : '특별실 명칭을 입력하거나 추천 목록에서 선택하세요.'}
+                ? t('c.handover.fixture.FixtureHandoverEditor.28')
+                : t('c.handover.fixture.FixtureHandoverEditor.29')}
             </p>
           </div>
         </div>
@@ -544,7 +546,7 @@ export function FixtureHandoverEditor({
             className="h-8 text-xs font-bold gap-1.5 text-slate-700 border-slate-300 hover:bg-slate-50"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>A4 인쇄 미리보기</span>
+            <span>{t('c.handover.fixture.FixtureHandoverEditor.30')}</span>
           </Button>
 
           <Button
@@ -556,7 +558,7 @@ export function FixtureHandoverEditor({
             className="h-8 text-xs font-bold gap-1.5 text-[#0E6EB8] border-[#0E6EB8]/30 bg-blue-50/50 hover:bg-blue-50"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>임시저장</span>
+            <span>{t('c.handover.fixture.FixtureHandoverEditor.31')}</span>
           </Button>
 
           <Button
@@ -567,7 +569,7 @@ export function FixtureHandoverEditor({
             className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span>{successorEmail ? '제출 (후임 인수자 전달)' : '제출 (교무부장 확인 대기)'}</span>
+            <span>{successorEmail ? t('c.handover.fixture.FixtureHandoverEditor.32') : t('c.handover.fixture.FixtureHandoverEditor.33')}</span>
           </Button>
         </div>
       </div>
@@ -581,24 +583,24 @@ export function FixtureHandoverEditor({
             </div>
             <div>
               <div className="flex items-center gap-1.5 font-bold">
-                <span>시스템 설정 [시설 및 학급] 조직도 자동 연동</span>
+                <span>{t('c.handover.fixture.FixtureHandoverEditor.34')}</span>
                 <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold py-0 h-4">
-                  실시간 연동
+                  {t('c.handover.fixture.FixtureHandoverEditor.35')}
                 </Badge>
               </div>
               <p className="text-[11px] text-emerald-800 mt-0.5">
-                현재 담당: <span className="font-bold underline decoration-emerald-400">{matchedFacility.fullName || matchedFacility.name}</span>
+                {t('c.handover.fixture.FixtureHandoverEditor.36')}{' '} <span className="font-bold underline decoration-emerald-400">{matchedFacility.fullName || matchedFacility.name}</span>
                 {matchedFacility.nextYearTeacherName ? (
                   <>
                     <span className="mx-1.5 text-emerald-500">➔</span>
-                    <span>차년도({targetNextYear}) 후임 인수자: </span>
+                    <span>{t('c.handover.fixture.FixtureHandoverEditor.37', { targetNextYear })}{' '} </span>
                     <span className="font-bold text-emerald-900 bg-emerald-100 px-1 py-0.5 rounded">
-                      {matchedFacility.nextYearTeacherName} 교사
+                      {t('c.handover.fixture.FixtureHandoverEditor.38', { nextYearTeacherName: matchedFacility.nextYearTeacherName })}
                     </span>
-                    <span>가 자동으로 연결되었습니다.</span>
+                    <span>{t('c.handover.fixture.FixtureHandoverEditor.39')}</span>
                   </>
                 ) : (
-                  <span className="text-emerald-600 ml-1.5">(차년도 인수자 미지정 상태)</span>
+                  <span className="text-emerald-600 ml-1.5">{t('c.handover.fixture.FixtureHandoverEditor.40')}</span>
                 )}
               </p>
             </div>
@@ -612,11 +614,11 @@ export function FixtureHandoverEditor({
                 onClick={() => applySuccessorFromFacility(matchedFacility, true)}
                 className="h-7 text-xs font-bold text-emerald-800 bg-white border-emerald-300 hover:bg-emerald-100 shadow-2xs"
               >
-                차년도 인수자({matchedFacility.nextYearTeacherName}) 적용
+                {t('c.handover.fixture.FixtureHandoverEditor.41', { nextYearTeacherName: matchedFacility.nextYearTeacherName })}
               </Button>
             )}
             <div className="text-[11px] text-emerald-700 font-semibold shrink-0">
-              {type === 'CLASSROOM' ? '학급 비품 서식 적용' : '특별실 비품 서식 적용'}
+              {type === 'CLASSROOM' ? t('c.handover.fixture.FixtureHandoverEditor.42') : t('c.handover.fixture.FixtureHandoverEditor.43')}
             </div>
           </div>
         </div>
@@ -627,8 +629,8 @@ export function FixtureHandoverEditor({
         <CardHeader className="py-3.5 px-5 bg-slate-50/70 border-b border-slate-200">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-800">1. 서식 종류 및 대상 교실 선택</span>
-              <span className="text-[11px] text-slate-500">※ 학년 반 담임은 학급 비품, 교과 교사는 특별실 비품을 선택합니다.</span>
+              <span className="text-xs font-bold text-slate-800">{t('c.handover.fixture.FixtureHandoverEditor.44')}</span>
+              <span className="text-[11px] text-slate-500">{t('c.handover.fixture.FixtureHandoverEditor.45')}</span>
             </div>
 
             {/* 학급 vs 특별실 토글 버튼 */}
@@ -643,7 +645,7 @@ export function FixtureHandoverEditor({
                 }`}
               >
                 <School className="w-3.5 h-3.5" />
-                <span>학급 비품</span>
+                <span>{t('c.handover.fixture.FixtureHandoverEditor.46')}</span>
               </button>
               <button
                 type="button"
@@ -655,7 +657,7 @@ export function FixtureHandoverEditor({
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5" />
-                <span>특별실 비품</span>
+                <span>{t('c.handover.fixture.FixtureHandoverEditor.47')}</span>
               </button>
             </div>
           </div>
@@ -665,7 +667,7 @@ export function FixtureHandoverEditor({
           {type === 'CLASSROOM' ? (
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end bg-indigo-50/40 p-4 rounded-xl border border-indigo-100">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">인계 학년·반 ({year}년)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t('c.handover.fixture.FixtureHandoverEditor.48', { year })}</label>
                 <div className="flex items-center gap-1">
                   <Input
                     value={grade}
@@ -682,10 +684,10 @@ export function FixtureHandoverEditor({
                         }
                       }
                     }}
-                    placeholder="예: 3"
+                    placeholder={t('c.handover.fixture.FixtureHandoverEditor.49')}
                     className="h-9 text-xs font-bold w-16"
                   />
-                  <span className="text-xs font-bold text-slate-600 shrink-0">학년</span>
+                  <span className="text-xs font-bold text-slate-600 shrink-0">{t('student.grade')}</span>
                   <Input
                     value={classNum}
                     onChange={(e) => {
@@ -701,35 +703,35 @@ export function FixtureHandoverEditor({
                         }
                       }
                     }}
-                    placeholder="예: 1"
+                    placeholder={t('student.grade_placeholder')}
                     className="h-9 text-xs font-bold w-16 ml-1"
                   />
-                  <span className="text-xs font-bold text-slate-600 shrink-0">반</span>
+                  <span className="text-xs font-bold text-slate-600 shrink-0">{t('student.class')}</span>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                  <span>차년도 학년·반 ({targetNextYear}년)</span>
+                  <span>{t('c.handover.fixture.FixtureHandoverEditor.50', { targetNextYear })}</span>
                   <Badge variant="outline" className="text-[10px] py-0 h-4 bg-indigo-100 text-indigo-800 border-indigo-200">
-                    차년도
+                    {t('c.handover.fixture.FixtureHandoverEditor.51')}
                   </Badge>
                 </label>
                 <div className="flex items-center gap-1">
                   <Input
                     value={nextYearGrade || grade}
                     onChange={(e) => setNextYearGrade(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder={grade || '예: 3'}
+                    placeholder={grade || t('c.handover.fixture.FixtureHandoverEditor.49')}
                     className="h-9 text-xs font-bold w-16 bg-white"
                   />
-                  <span className="text-xs font-bold text-slate-600 shrink-0">학년</span>
+                  <span className="text-xs font-bold text-slate-600 shrink-0">{t('student.grade')}</span>
                   <Input
                     value={nextYearClassNum || classNum}
                     onChange={(e) => setNextYearClassNum(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder={classNum || '예: 1'}
+                    placeholder={classNum || t('student.grade_placeholder')}
                     className="h-9 text-xs font-bold w-16 ml-1 bg-white"
                   />
-                  <span className="text-xs font-bold text-slate-600 shrink-0">반</span>
+                  <span className="text-xs font-bold text-slate-600 shrink-0">{t('student.class')}</span>
                 </div>
               </div>
 
@@ -748,13 +750,13 @@ export function FixtureHandoverEditor({
                     ) : (
                       <RotateCcw className="w-3.5 h-3.5" />
                     )}
-                    <span>해당 학급 기존 서식 불러오기</span>
+                    <span>{t('c.handover.fixture.FixtureHandoverEditor.52')}</span>
                   </Button>
                 </div>
                 <span className="text-[11px] text-slate-500">
                   {matchedFacility
-                    ? `[시설 및 학급] ${matchedFacility.fullName || matchedFacility.name} 배정 연결됨`
-                    : homeroomInfo && `${homeroomInfo.grade}학년 ${homeroomInfo.classNum}반 담임 자동 연결됨`}
+                    ? t('c.handover.fixture.FixtureHandoverEditor.53', { v: matchedFacility.fullName || matchedFacility.name })
+                    : homeroomInfo && t('c.handover.fixture.FixtureHandoverEditor.54', { grade: homeroomInfo.grade, classNum: homeroomInfo.classNum })}
                 </span>
               </div>
             </div>
@@ -763,9 +765,9 @@ export function FixtureHandoverEditor({
               {/* 시설물 검색 선택 바 (임의 타이핑에 따른 시설명 오염 원천 방지) */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-800">
-                  특별실(시설물) 검색 및 선택 <span className="text-rose-500">*</span>
+                  {t('c.handover.fixture.FixtureHandoverEditor.55')}{' '} <span className="text-rose-500">*</span>
                   <span className="text-[11px] font-normal text-slate-500 ml-2">
-                    (시스템 설정 [시설 및 학급]에 등록된 정식 시설물 중에서 검색하여 선택합니다)
+                    {t('c.handover.fixture.FixtureHandoverEditor.56')}
                   </span>
                 </label>
 
@@ -780,7 +782,7 @@ export function FixtureHandoverEditor({
                           setIsFacilitySearchOpen(true);
                         }}
                         onFocus={() => setIsFacilitySearchOpen(true)}
-                        placeholder="시설물명 검색 (예: 체육관, 과학실, 음악실, 컴퓨터실, 보건실, 도서관 등)"
+                        placeholder={t('c.handover.fixture.FixtureHandoverEditor.57')}
                         className="h-9 text-xs pl-9 font-semibold bg-white border-amber-300 focus:border-amber-500"
                       />
                     </div>
@@ -795,7 +797,7 @@ export function FixtureHandoverEditor({
                         }}
                         className="h-9 px-2 text-xs text-slate-500"
                       >
-                        초기화
+                        {t('reset')}
                       </Button>
                     )}
                   </div>
@@ -813,19 +815,19 @@ export function FixtureHandoverEditor({
                           >
                             <div className="flex items-center gap-2">
                               <Badge variant="outline" className={`text-[10px] ${fac.category === 'special' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
-                                {fac.category === 'special' ? '특별실' : fac.category === 'classroom' ? '일반학급' : '공용/행정'}
+                                {fac.category === 'special' ? t('c.safety.inspection.InspectionGridTable.1') : fac.category === 'classroom' ? t('c.handover.fixture.FixtureHandoverEditor.58') : t('c.handover.fixture.FixtureHandoverEditor.59')}
                               </Badge>
                               <span className="text-xs font-bold text-slate-900">{fac.fullName || fac.name}</span>
                               <span className="text-[11px] text-slate-500">({fac.location})</span>
                             </div>
                             <div className="text-[11px] text-slate-500 shrink-0">
-                              담당: <span className="font-semibold text-slate-700">{fac.assignedTeacherName || fac.teacherName || '미지정'}</span>
+                              {t('c.safety.SafetyDashboardHeader.1')}{' '} <span className="font-semibold text-slate-700">{fac.assignedTeacherName || fac.teacherName || t('c.document_form.166')}</span>
                             </div>
                           </button>
                         ))
                       ) : (
                         <div className="p-3 text-center text-xs text-slate-400">
-                          검색 결과가 없습니다.
+                          {t('c.user_search.7')}
                         </div>
                       )}
                     </div>
@@ -837,25 +839,25 @@ export function FixtureHandoverEditor({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end bg-white/90 p-3.5 rounded-lg border border-amber-200">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    선택된 특별실 명칭 ({year}년)
+                    {t('c.handover.fixture.FixtureHandoverEditor.60', { year })}
                   </label>
                   <div className="h-9 px-3 flex items-center rounded-md border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900">
                     <Building2 className="w-3.5 h-3.5 text-amber-600 mr-1.5 shrink-0" />
-                    <span className="truncate">{roomName || '특별실을 선택하세요'}</span>
+                    <span className="truncate">{roomName || t('c.handover.fixture.FixtureHandoverEditor.61')}</span>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                    <span>차년도 시설명 ({targetNextYear}년)</span>
+                    <span>{t('c.handover.fixture.FixtureHandoverEditor.62', { targetNextYear })}</span>
                     <Badge variant="outline" className="text-[9px] py-0 h-3.5 bg-amber-100 text-amber-900 border-amber-300">
-                      차년도
+                      {t('c.handover.fixture.FixtureHandoverEditor.51')}
                     </Badge>
                   </label>
                   <Input
                     value={nextYearRoomName || roomName}
                     onChange={(e) => setNextYearRoomName(e.target.value)}
-                    placeholder={roomName || '예: 제1과학실'}
+                    placeholder={roomName || t('c.handover.fixture.FixtureHandoverEditor.63')}
                     className="h-9 text-xs font-bold bg-white"
                   />
                 </div>
@@ -874,7 +876,7 @@ export function FixtureHandoverEditor({
                     ) : (
                       <RotateCcw className="w-3.5 h-3.5" />
                     )}
-                    <span>해당 실 기존 서식 불러오기</span>
+                    <span>{t('c.handover.fixture.FixtureHandoverEditor.64')}</span>
                   </Button>
                 </div>
               </div>
@@ -882,7 +884,7 @@ export function FixtureHandoverEditor({
               {/* 등록된 정식 특별실 빠른 선택 칩 */}
               <div className="space-y-1.5">
                 <span className="text-[11px] font-bold text-slate-600 block">
-                  등록된 정식 특별실 바로 선택:
+                  {t('c.handover.fixture.FixtureHandoverEditor.65')}
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {registeredSpecialFacilities.slice(0, 15).map((fac) => {
@@ -911,7 +913,7 @@ export function FixtureHandoverEditor({
           {/* 작성 연도, 일자, 인수자, 입회자 설정 */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">인계 학년도</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">{t('c.handover.fixture.FixtureHandoverEditor.66')}</label>
               <Input
                 type="number"
                 value={year}
@@ -920,7 +922,7 @@ export function FixtureHandoverEditor({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">인수 학년도</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">{t('c.handover.fixture.FixtureHandoverEditor.67')}</label>
               <Input
                 type="number"
                 value={targetNextYear}
@@ -929,7 +931,7 @@ export function FixtureHandoverEditor({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">인계 일자</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">{t('c.handover.fixture.FixtureHandoverEditor.68')}</label>
               <Input
                 type="date"
                 value={handoverDate}
@@ -939,7 +941,7 @@ export function FixtureHandoverEditor({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                <span>후임 인수자 (교원 검색)</span>
+                <span>{t('c.handover.fixture.FixtureHandoverEditor.69')}</span>
                 {successorEmail && (
                   <button
                     type="button"
@@ -950,7 +952,7 @@ export function FixtureHandoverEditor({
                     className="text-[10px] text-rose-600 hover:underline flex items-center gap-0.5"
                   >
                     <UserX className="w-3 h-3" />
-                    <span>해제</span>
+                    <span>{t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}</span>
                   </button>
                 )}
               </label>
@@ -986,17 +988,17 @@ export function FixtureHandoverEditor({
                     }
                   }
                 }}
-                placeholder="인수자 교원 성명 검색 (미정 시 공란)"
+                placeholder={t('c.handover.fixture.FixtureHandoverEditor.70')}
                 className="h-8 text-xs font-semibold bg-white border-slate-300"
               />
               {successorEmail ? (
                 <div className="mt-1 flex items-center gap-1 text-[11px] text-[#0E6EB8] font-bold">
                   <UserCheck className="w-3.5 h-3.5" />
-                  <span>인수 교원 연결됨: {successorName}</span>
+                  <span>{t('c.handover.fixture.FixtureHandoverEditor.71', { successorName })}</span>
                 </div>
               ) : (
                 <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  ※ 교원 성명을 입력하면 자동완성 목록이 표시됩니다.
+                  {t('c.handover.fixture.FixtureHandoverEditor.72')}
                 </span>
               )}
             </div>
@@ -1008,7 +1010,7 @@ export function FixtureHandoverEditor({
       <Card className="border-slate-200 shadow-2xs">
         <CardHeader className="py-3.5 px-5 bg-slate-50/70 border-b border-slate-200">
           <CardTitle className="text-xs font-bold text-slate-800">
-            2. 비품 목록 및 윈도우 비밀번호 관리
+            {t('c.handover.fixture.FixtureHandoverEditor.73')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-5">
@@ -1024,12 +1026,12 @@ export function FixtureHandoverEditor({
       {/* 하단 결재 서명 안내 및 액션 */}
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-slate-800">서명란 바인딩:</span>
-          <span>인계자: {userName} (교사)</span>
+          <span className="font-bold text-slate-800">{t('c.handover.fixture.FixtureHandoverEditor.74')}</span>
+          <span>{t('c.handover.fixture.FixtureHandoverEditor.75', { userName })}</span>
           <span className="text-slate-300">|</span>
-          <span>인수자: {successorName || '차년도 인수자'} (교사)</span>
+          <span>{t('c.handover.fixture.FixtureHandoverEditor.76')}{' '} {successorName || t('c.handover.fixture.FixtureHandoverEditor.78')} {' '}{t('c.handover.fixture.FixtureHandoverEditor.77')}</span>
           <span className="text-slate-300">|</span>
-          <span>입회자: {vicePrincipalName} (교감)</span>
+          <span>{t('c.handover.fixture.FixtureHandoverEditor.79', { vicePrincipalName })}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -1041,7 +1043,7 @@ export function FixtureHandoverEditor({
             className="h-8 text-xs font-bold gap-1 text-slate-700 border-slate-300 hover:bg-slate-50"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>A4 인쇄 미리보기</span>
+            <span>{t('c.handover.fixture.FixtureHandoverEditor.30')}</span>
           </Button>
           <Button
             type="button"
@@ -1051,7 +1053,7 @@ export function FixtureHandoverEditor({
             className="h-8 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{successorEmail ? '제출 (후임 인수자 전달)' : '제출 (교무부장 확인 대기)'}</span>
+            <span>{successorEmail ? t('c.handover.fixture.FixtureHandoverEditor.32') : t('c.handover.fixture.FixtureHandoverEditor.33')}</span>
           </Button>
         </div>
       </div>

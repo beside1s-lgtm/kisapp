@@ -1,4 +1,5 @@
 import type { OrgStructure, UserProfile } from '@/lib/types';
+import { KOREAN_SCHOOL_INSTRUCTOR_ROLE, KOREAN_SCHOOL_PATH } from '@/lib/korean-school/constants';
 
 /**
  * 교사의 담당 학급(담임) 정보 조회 헬퍼
@@ -140,6 +141,56 @@ export function checkPeAccessPermission(
 }
 
 /**
+ * 조직도에서 학생 건강(보건) 업무 담당자 이메일 목록(소문자) 추출
+ * - 보건교사(healthTeachers), health_admin/보건/건강 직책 및 업무 배정자만 포함 (교장/교감 등 일반 리더십 제외)
+ */
+export function getHealthAuthorizedEmails(org?: Partial<OrgStructure> | null): string[] {
+  if (!org) return [];
+  const emails = new Set<string>();
+
+  org.healthTeachers?.forEach(e => {
+    if (e) emails.add(e.trim().toLowerCase());
+  });
+
+  org.customDutyRoles?.forEach(r => {
+    if (
+      r.permissions?.features?.includes('health_admin') ||
+      r.roleName.includes('보건') ||
+      r.roleName.includes('건강')
+    ) {
+      r.teacherEmails?.forEach(e => {
+        if (e) emails.add(e.trim().toLowerCase());
+      });
+    }
+  });
+
+  org.departments?.forEach(dept => {
+    dept.tasks?.forEach(task => {
+      if (task.taskName.includes('보건') || task.taskName.includes('건강')) {
+        task.assignedEmails?.forEach(e => {
+          if (e) emails.add(e.trim().toLowerCase());
+        });
+      }
+    });
+  });
+
+  return Array.from(emails);
+}
+
+/**
+ * 학생 건강기록부(개인 민감정보) 조회/수정 엄격 권한 확인
+ * - 개인정보보호를 위해 오직 보건 교사 및 학생 건강 업무 기능 담당자만 허용
+ */
+export function checkHealthRecordAccessPermission(
+  email?: string | null,
+  org?: Partial<OrgStructure> | null
+): boolean {
+  if (!email || !org) return false;
+  const emailLower = email.trim().toLowerCase();
+  return getHealthAuthorizedEmails(org).includes(emailLower);
+}
+
+/**
  * 학생 건강 (보건실) 시스템 접근 권한 확인
  * - 보건교사 직책 또는 health_admin 권한이 부여된 사용자에게만 바로가기/접근 허용
  */
@@ -156,37 +207,8 @@ export function checkHealthAccessPermission(
   if (org.vicePrincipal?.toLowerCase() === emailLower) return true;
   if (org.academicHead?.toLowerCase() === emailLower) return true;
 
-  // 2. 보건교사 명단 (healthTeachers)
-  if (org.healthTeachers?.some(e => e.toLowerCase() === emailLower)) return true;
-
-  // 3. 기본 직책 'health'에 부여된 권한 또는 커스텀 직책 중 health_admin 권한 소유자
-  const healthRolePerms = org.dutyRolePermissions?.['health'];
-  if (healthRolePerms?.features?.includes('health_admin') && org.healthTeachers?.some(e => e.toLowerCase() === emailLower)) {
-    return true;
-  }
-
-  if (org.customDutyRoles?.some(r => 
-    (r.permissions?.features?.includes('health_admin') || r.roleName.includes('보건') || r.roleName.includes('건강')) &&
-    r.teacherEmails?.some(e => e.toLowerCase() === emailLower)
-  )) {
-    return true;
-  }
-
-  // 4. 부서 내 업무 배정 확인
-  if (org.departments) {
-    for (const dept of org.departments) {
-      if (dept.tasks) {
-        for (const task of dept.tasks) {
-          if (
-            (task.taskName.includes('보건') || task.taskName.includes('건강')) &&
-            task.assignedEmails?.some(e => e.toLowerCase() === emailLower)
-          ) {
-            return true;
-          }
-        }
-      }
-    }
-  }
+  // 2. 보건교사 및 학생 건강 업무 담당자
+  if (checkHealthRecordAccessPermission(email, org)) return true;
 
   return false;
 }
@@ -690,3 +712,42 @@ export function checkVolunteerAccessPermission(
 
 
 
+
+/**
+ * 한글학교 관리자(담당자) 화면 접근 권한
+ * - 한글학교는 유초등과 분리된 조직이므로 학교 리더십에게 자동으로 열지 않는다.
+ * - 최고 관리자, 로그인 후 이동 화면이 한글학교로 지정된 '담당' 계정,
+ *   '한글학교' 명칭의 커스텀 직책 또는 부서 업무 배정자
+ * - 담임(강사) 화면 권한은 한글학교 학급 담임 배정으로 정해진다 (getKoreanSchoolMembership)
+ */
+export function checkKoreanSchoolAccessPermission(
+  email?: string | null,
+  profile?: UserProfile | null,
+  org?: Partial<OrgStructure> | null
+): boolean {
+  if (profile?.role === '강사' || profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) return false;
+  if (!email) return false;
+  if (profile?.isAdmin) return true;
+
+  const emailLower = email.trim().toLowerCase();
+  if (profile?.role === '담당' && profile?.loginRedirectUrl?.startsWith(KOREAN_SCHOOL_PATH)) return true;
+  if (!org) return false;
+
+  if (
+    org.customDutyRoles?.some(
+      (r) =>
+        (r.roleName || '').includes('한글학교') &&
+        r.teacherEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+    )
+  ) {
+    return true;
+  }
+
+  return !!org.departments?.some((dept) =>
+    dept.tasks?.some(
+      (task) =>
+        (task.taskName || '').includes('한글학교') &&
+        task.assignedEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+    )
+  );
+}

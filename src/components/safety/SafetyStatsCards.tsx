@@ -3,6 +3,7 @@
 import React from 'react';
 import { GraduationCap, CalendarCheck, ShieldCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SafetyStatsCardsProps {
   activeTab?: string;
@@ -10,6 +11,7 @@ interface SafetyStatsCardsProps {
 }
 
 export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsProps) {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
       {/* 1. 안전교육 카드 */}
@@ -23,11 +25,11 @@ export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsPro
       >
         <CardContent className="p-3 sm:p-3.5 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold text-rose-800">1. 학생 안전교육</span>
+            <span className="text-[11px] font-bold text-rose-800">{t('c.safety.SafetyStatsCards.1')}</span>
             <div className="text-xs sm:text-sm font-black text-slate-800">
-              학생 안전교육
+              {t('c.safety.SafetyStatsCards.2')}
             </div>
-            <p className="text-[10px] text-slate-500 font-medium">7대 안전교육 이수 및 연간 계획</p>
+            <p className="text-[10px] text-slate-500 font-medium">{t('c.safety.SafetyStatsCards.3')}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
             <GraduationCap className="w-5 h-5" />
@@ -46,11 +48,11 @@ export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsPro
       >
         <CardContent className="p-3 sm:p-3.5 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold text-amber-800">2. 안전점검의 날</span>
+            <span className="text-[11px] font-bold text-amber-800">{t('c.safety.SafetyStatsCards.4')}</span>
             <div className="text-xs sm:text-sm font-black text-slate-800">
-              매월 4일 정기 안전점검
+              {t('c.safety.SafetyStatsCards.5')}
             </div>
-            <p className="text-[10px] text-slate-500 font-medium">교내외 시설물 및 방재 점검표</p>
+            <p className="text-[10px] text-slate-500 font-medium">{t('c.safety.SafetyStatsCards.6')}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
             <CalendarCheck className="w-5 h-5" />
@@ -69,11 +71,11 @@ export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsPro
       >
         <CardContent className="p-3 sm:p-3.5 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold text-indigo-800">3. 학교폭력예방교육</span>
+            <span className="text-[11px] font-bold text-indigo-800">{t('c.safety.SafetyStatsCards.7')}</span>
             <div className="text-xs sm:text-sm font-black text-slate-800">
-              학기별 학폭 예방 교육
+              {t('c.safety.SafetyStatsCards.8')}
             </div>
-            <p className="text-[10px] text-slate-500 font-medium">어울림 프로그램 및 예방 캠페인</p>
+            <p className="text-[10px] text-slate-500 font-medium">{t('c.safety.SafetyStatsCards.9')}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />

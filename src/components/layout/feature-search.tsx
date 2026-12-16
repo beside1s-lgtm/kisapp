@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ALL_FEATURES, getFeatureIcon, type FeatureItem } from '@/lib/featureRegistry';
+import { useTranslation } from '@/hooks/use-translation';
 
 const MAX_RESULTS = 8;
 
@@ -14,11 +15,12 @@ function normalize(s: string): string {
 }
 
 /** 낮을수록 더 강한 일치. 매칭되지 않으면 null. */
-function scoreMatch(item: FeatureItem, q: string): number | null {
+function scoreMatch(item: FeatureItem, q: string, localLabel?: string): number | null {
   const label = normalize(item.label);
-  if (label === q) return 0;
-  if (label.startsWith(q)) return 1;
-  if (label.includes(q)) return 2;
+  const local = normalize(localLabel || item.label);
+  if (label === q || local === q) return 0;
+  if (label.startsWith(q) || local.startsWith(q)) return 1;
+  if (label.includes(q) || local.includes(q)) return 2;
   if (item.keywords?.some((k) => normalize(k).includes(q))) return 3;
   if (item.description && normalize(item.description).includes(q)) return 4;
   if (normalize(item.categoryLabel).includes(q)) return 5;
@@ -32,6 +34,7 @@ function scoreMatch(item: FeatureItem, q: string): number | null {
  */
 export function SidebarFeatureSearch() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [query, setQuery] = React.useState('');
   const [open, setOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(0);
@@ -41,12 +44,12 @@ export function SidebarFeatureSearch() {
     const q = normalize(query);
     if (!q) return [];
     return ALL_FEATURES.filter((f) => f.searchable !== false)
-      .map((item) => ({ item, score: scoreMatch(item, q) }))
+      .map((item) => ({ item, score: scoreMatch(item, q, t(`ui.feature.${item.id}`, { defaultValue: item.label })) }))
       .filter((r): r is { item: FeatureItem; score: number } => r.score !== null)
       .sort((a, b) => a.score - b.score)
       .slice(0, MAX_RESULTS)
       .map((r) => r.item);
-  }, [query]);
+  }, [query, t]);
 
   React.useEffect(() => {
     setActiveIndex(0);
@@ -108,8 +111,8 @@ export function SidebarFeatureSearch() {
               if (query.trim().length > 0) setOpen(true);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="기능 검색 (예: 봉사)"
-            aria-label="기능 검색"
+            placeholder={t('ui.search.placeholder')}
+            aria-label={t('ui.search.label')}
             className="w-full h-8 pl-8 pr-7 rounded-xl border border-input bg-background text-xs font-medium placeholder:text-muted-foreground/70 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
           />
           {query && (
@@ -117,7 +120,7 @@ export function SidebarFeatureSearch() {
               type="button"
               onClick={handleClear}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              title="검색어 지우기"
+              title={t('ui.search.clear')}
             >
               <X className="h-3 w-3" />
             </button>
@@ -136,7 +139,7 @@ export function SidebarFeatureSearch() {
         >
           {results.length === 0 ? (
             <p className="p-3 text-xs text-muted-foreground text-center">
-              &lsquo;{query}&rsquo;에 대한 검색 결과가 없습니다.
+              {t('ui.search.no_results', { q: query })}
             </p>
           ) : (
             <div className="space-y-0.5">
@@ -165,10 +168,10 @@ export function SidebarFeatureSearch() {
                     {getFeatureIcon(item.iconName, 'w-3.5 h-3.5')}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold truncate">{item.label}</p>
+                    <p className="text-xs font-bold truncate">{t(`ui.feature.${item.id}`, { defaultValue: item.label })}</p>
                     <p className="text-[10px] text-muted-foreground truncate">
-                      {item.categoryLabel}
-                      {item.description ? ` · ${item.description}` : ''}
+                      {t(`ui.feature_cat.${item.category}`, { defaultValue: item.categoryLabel })}
+                      {item.description ? ` · ${t(`ui.feature_desc.${item.id}`, { defaultValue: item.description })}` : ''}
                     </p>
                   </div>
                 </button>

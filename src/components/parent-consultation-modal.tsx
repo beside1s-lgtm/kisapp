@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar, Clock, UserCheck, X } from 'lucide-react';
 import type { ConsultationConfig, BookingSlot } from '@/lib/types/homeroomClass';
 import { onConsultationConfigUpdate, onConsultationSlotsUpdate } from '@/lib/services/homeroomClassService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface ParentConsultationModalProps {
   classKey: string;
@@ -19,6 +20,7 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
   studentName,
   userEmail,
 }) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const [config, setConfig] = useState<ConsultationConfig | null>(null);
   const [slotsData, setSlotsData] = useState<Record<string, BookingSlot>>({});
@@ -114,12 +116,12 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
             <Calendar className="w-6 h-6 text-yellow-300" />
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black tracking-tight text-white">
-            {config.title || '학부모 상담 주간 안내'}
+            {config.title || t('c.parent_consultation_modal.1')}
           </DialogTitle>
           <DialogDescription className="text-indigo-100 text-xs sm:text-sm mt-1.5 leading-relaxed">
-            자녀의 학교생활 및 학업 상담을 위한 상담 주간이 시작되었습니다.
+            {t('c.parent_consultation_modal.2')}
             <br />
-            원하시는 시간대를 선택하여 신청해 주세요.
+            {t('c.parent_consultation_modal.3')}
           </DialogDescription>
         </div>
 
@@ -128,23 +130,23 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
             <div className="flex items-center gap-2 font-bold">
               <Calendar className="w-4 h-4 text-indigo-600 shrink-0" />
               <span>
-                상담 기간: {config.startDate} ~ {config.endDate}
+                {t('c.parent_consultation_modal.4', { startDate: config.startDate, endDate: config.endDate })}
               </span>
             </div>
             <div className="flex items-center gap-2 font-bold">
               <Clock className="w-4 h-4 text-indigo-600 shrink-0" />
               <span>
-                운영 시간: {config.dailyStartTime} ~ {config.dailyEndTime} (1인 {config.slotDuration}분 단위)
+                {t('c.parent_consultation_modal.5', { dailyStartTime: config.dailyStartTime, dailyEndTime: config.dailyEndTime, slotDuration: config.slotDuration })}
               </span>
             </div>
             <div className="flex items-center gap-2 font-semibold text-slate-600 pt-1 border-t border-indigo-200/50">
               <UserCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>신청 대상: {studentName ? `${studentName} 학부모님` : '학급 학부모님'}</span>
+              <span>{t('c.parent_consultation_modal.6')}{' '} {studentName ? t('c.parent_consultation_modal.7', { studentName }) : t('c.parent_consultation_modal.8')}</span>
             </div>
           </div>
 
           <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-            ※ 실시간 선착순으로 접수되며, 원하시는 시간대를 빠르게 확정하실 수 있습니다.
+            {t('c.parent_consultation_modal.9')}
           </p>
         </div>
 
@@ -156,7 +158,7 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
             onClick={handleDismissForever}
             className="text-xs text-slate-500 hover:text-slate-800 w-full sm:w-auto cursor-pointer"
           >
-            이번 주간 다시 보지 않기
+            {t('c.parent_consultation_modal.10')}
           </Button>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -167,7 +169,7 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
               onClick={() => setIsOpen(false)}
               className="text-xs w-full sm:w-auto cursor-pointer"
             >
-              닫기
+              {t('close')}
             </Button>
             <Button
               type="button"
@@ -175,7 +177,7 @@ export const ParentConsultationModal: React.FC<ParentConsultationModalProps> = (
               onClick={handleGoToApply}
               className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs w-full sm:w-auto cursor-pointer"
             >
-              상담 신청하기
+              {t('c.parent_consultation_modal.11')}
             </Button>
           </div>
         </DialogFooter>

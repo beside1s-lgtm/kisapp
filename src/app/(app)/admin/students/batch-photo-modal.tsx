@@ -15,6 +15,7 @@ import {
   Camera, Upload, CheckCircle2, AlertCircle, HelpCircle, 
   Trash2, RefreshCw, Sparkles, UserCheck, Layers, ArrowRight
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface BatchPhotoModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ interface PhotoMappingItem {
 }
 
 export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -190,8 +192,8 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
     const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
     if (imageFiles.length === 0) {
       toast({
-        title: '이미지 파일 없음',
-        description: 'JPG, PNG, WebP 등 이미지 파일만 등록할 수 있습니다.',
+        title: t('p.admin.students.batch_photo_modal.1'),
+        description: t('p.admin.students.batch_photo_modal.2'),
         variant: 'destructive',
       });
       setIsProcessingFiles(false);
@@ -221,13 +223,13 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
       setItems(prev => [...prev, ...newItems]);
       const matchedCount = newItems.filter(item => item.status === 'MATCHED').length;
       toast({
-        title: '사진 분석 및 매핑 완료',
-        description: `총 ${newItems.length}개 파일 중 ${matchedCount}명의 학생이 자동으로 매핑되었습니다.`,
+        title: t('p.admin.students.batch_photo_modal.3'),
+        description: t('p.admin.students.batch_photo_modal.4', { length: newItems.length, matchedCount }),
       });
     } catch (err: any) {
       toast({
-        title: '사진 변환 오류',
-        description: err.message || '사진을 분석하는 중 오류가 발생했습니다.',
+        title: t('p.teacher.homeroom.9'),
+        description: err.message || t('p.admin.students.batch_photo_modal.5'),
         variant: 'destructive',
       });
     } finally {
@@ -263,8 +265,8 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
     const validItems = items.filter(item => item.matchedStudentId);
     if (validItems.length === 0) {
       toast({
-        title: '저장할 학생 없음',
-        description: '매핑된 학생이 없습니다. 학생을 지정한 후 저장해주세요.',
+        title: t('p.admin.students.batch_photo_modal.6'),
+        description: t('p.admin.students.batch_photo_modal.7'),
         variant: 'destructive',
       });
       return;
@@ -283,16 +285,16 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
       }
 
       toast({
-        title: '사진 일괄 등록 완료',
-        description: `${selectedGrade}학년 ${selectedClass}반 학생 ${successCount}명의 사진이 성공적으로 등록되었습니다.`,
+        title: t('p.admin.students.batch_photo_modal.8'),
+        description: t('p.admin.students.batch_photo_modal.9', { selectedGrade, selectedClass, successCount }),
       });
       setItems([]);
       onClose();
     } catch (err) {
       console.error(err);
       toast({
-        title: '저장 실패',
-        description: '일괄 저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: t('p.admin.students.batch_photo_modal.10'),
         variant: 'destructive',
       });
     } finally {
@@ -320,13 +322,13 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
               </div>
               <div>
                 <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <span>학급별 학생 사진 스마트 일괄 등록</span>
+                  <span>{t('p.admin.students.batch_photo_modal.11')}</span>
                   <Badge variant="outline" className="text-[10px] bg-emerald-50 border-emerald-200 text-emerald-700 font-bold">
-                    파일명 자동 인식 매핑
+                    {t('p.admin.students.batch_photo_modal.12')}
                   </Badge>
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  학년과 반을 선택한 후 사진 파일들을 일괄 등록하면, 파일명(이름/번호)을 분석하여 학생과 자동으로 1:1 매핑합니다.
+                  {t('p.admin.students.batch_photo_modal.13')}
                 </DialogDescription>
               </div>
             </div>
@@ -338,31 +340,31 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">대상 학년:</Label>
+                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('p.admin.students.batch_photo_modal.14')}</Label>
                 <Select value={selectedGrade} onValueChange={(val) => { setSelectedGrade(val); setItems([]); }}>
                   <SelectTrigger className="h-8.5 w-24 text-xs font-bold bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">1학년</SelectItem>
-                    <SelectItem value="2">2학년</SelectItem>
-                    <SelectItem value="3">3학년</SelectItem>
-                    <SelectItem value="4">4학년</SelectItem>
-                    <SelectItem value="5">5학년</SelectItem>
-                    <SelectItem value="6">6학년</SelectItem>
+                    <SelectItem value="1">{t('c.afterschool.teacher.AfterschoolBillingModal.40')}</SelectItem>
+                    <SelectItem value="2">{t('c.afterschool.teacher.AfterschoolBillingModal.41')}</SelectItem>
+                    <SelectItem value="3">{t('c.afterschool.teacher.AfterschoolBillingModal.42')}</SelectItem>
+                    <SelectItem value="4">{t('c.afterschool.teacher.AfterschoolBillingModal.43')}</SelectItem>
+                    <SelectItem value="5">{t('c.afterschool.teacher.AfterschoolBillingModal.44')}</SelectItem>
+                    <SelectItem value="6">{t('c.afterschool.teacher.AfterschoolBillingModal.45')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">대상 반:</Label>
+                <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('p.admin.students.batch_photo_modal.15')}</Label>
                 <Select value={selectedClass} onValueChange={(val) => { setSelectedClass(val); setItems([]); }}>
                   <SelectTrigger className="h-8.5 w-24 text-xs font-bold bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {availableClasses.map(c => (
-                      <SelectItem key={c} value={c}>{c}반</SelectItem>
+                      <SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -370,9 +372,9 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
             </div>
 
             <div className="text-xs font-semibold text-slate-600 flex items-center gap-2">
-              <span>{selectedGrade}학년 {selectedClass}반 수강 학생: <strong className="text-indigo-600 font-extrabold">{targetStudents.length}명</strong></span>
+              <span>{t('p.admin.students.batch_photo_modal.16', { selectedGrade, selectedClass })}{' '} <strong className="text-indigo-600 font-extrabold">{t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: targetStudents.length })}</strong></span>
               <span className="text-slate-300">|</span>
-              <span>현재 사진 등록: <strong className="text-emerald-600">{targetStudents.filter(s => s.photoUrl).length}명</strong></span>
+              <span>{t('p.admin.students.batch_photo_modal.17')}{' '} <strong className="text-emerald-600">{targetStudents.filter(s => s.photoUrl).length}{t('afterschool.teacher.person_count')}</strong></span>
             </div>
           </div>
         </div>
@@ -395,19 +397,19 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
           </div>
           <div>
             <p className="text-xs font-bold text-indigo-950">
-              이곳을 클릭하거나 학생 사진 파일들을 한꺼번에 끌어다 놓으세요 (다중 선택 가능)
+              {t('p.admin.students.batch_photo_modal.18')}
             </p>
             <p className="text-[11px] text-slate-600 mt-1">
-              파일명 규칙 예시: <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">1.jpg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">02.png</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">3번.jpeg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">김동희.jpg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">1번 김동희.png</span>
+              {t('p.admin.students.batch_photo_modal.19')}{' '} <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">1.jpg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">02.png</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">3번.jpeg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">김동희.jpg</span>, <span className="font-mono text-indigo-700 font-bold bg-indigo-100/70 px-1.5 py-0.5 rounded">1번 김동희.png</span>
             </p>
             <p className="text-[10.5px] text-slate-500 mt-0.5">
-              학급(학년/반) 내에서 등록하므로 <strong>출석번호 숫자만 적힌 파일(1.jpg, 02.png 등)</strong>도 해당 학생과 100% 자동 매핑됩니다.
+              {t('p.admin.students.batch_photo_modal.23')}{' '} <strong>{t('p.admin.students.batch_photo_modal.25')}</strong>{t('p.admin.students.batch_photo_modal.24')}
             </p>
           </div>
           {isProcessingFiles && (
             <div className="flex items-center gap-2 text-xs text-indigo-700 font-bold mt-1 animate-pulse">
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              사진 파일 분석 및 2cm 최적화 리사이징 중...
+              {t('p.admin.students.batch_photo_modal.26')}
             </div>
           )}
         </div>
@@ -416,18 +418,18 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
         {items.length > 0 && (
           <div className="flex items-center justify-between bg-slate-100 p-3 rounded-xl text-xs">
             <div className="flex items-center gap-3 flex-wrap">
-              <span className="font-bold text-slate-700">전체 파일: {stats.totalFiles}개</span>
+              <span className="font-bold text-slate-700">{t('p.admin.students.batch_photo_modal.27', { totalFiles: stats.totalFiles })}</span>
               <Badge className="bg-emerald-600 text-white text-[11px] font-bold">
-                자동 매칭 성공: {stats.matched}명
+                {t('p.admin.students.batch_photo_modal.28', { matched: stats.matched })}
               </Badge>
               {stats.multiple > 0 && (
                 <Badge className="bg-amber-500 text-white text-[11px] font-bold">
-                  동명이인/선택 필요: {stats.multiple}건
+                  {t('p.admin.students.batch_photo_modal.29', { multiple: stats.multiple })}
                 </Badge>
               )}
               {stats.unmatched > 0 && (
                 <Badge className="bg-rose-500 text-white text-[11px] font-bold">
-                  미매칭: {stats.unmatched}건
+                  {t('p.admin.students.batch_photo_modal.30', { unmatched: stats.unmatched })}
                 </Badge>
               )}
             </div>
@@ -438,7 +440,7 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
               onClick={handleClearAll}
               className="h-7 text-xs px-2 text-slate-500 hover:text-rose-600"
             >
-              전체 지우기
+              {t('p.admin.students.batch_photo_modal.31')}
             </Button>
           </div>
         )}
@@ -465,14 +467,14 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
                     <span className="text-xs font-mono text-slate-400 w-5 text-right">{idx + 1}</span>
                     <Avatar className="w-10 h-10 rounded-xl border border-slate-200 shrink-0 shadow-2xs bg-white">
                       <AvatarImage src={item.previewUrl} alt={item.fileName} className="object-cover rounded-xl" />
-                      <AvatarFallback className="text-[10px] rounded-xl">사진</AvatarFallback>
+                      <AvatarFallback className="text-[10px] rounded-xl">{t('lost_and_found.photo')}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-slate-800 truncate" title={item.fileName}>
                         {item.fileName}
                       </p>
                       <p className="text-[10px] text-slate-500 font-mono">
-                        {(item.file.size / 1024).toFixed(1)}KB → 2cm(160x160) 압축
+                        {t('p.admin.students.batch_photo_modal.32', { v: (item.file.size / 1024).toFixed(1) })}
                       </p>
                     </div>
                   </div>
@@ -491,15 +493,15 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
                       <SelectTrigger className={`h-8 text-xs font-bold ${
                         item.matchedStudentId ? 'bg-white text-slate-900 border-slate-300' : 'bg-rose-100/60 text-rose-800 border-rose-300'
                       }`}>
-                        <SelectValue placeholder="학생 선택..." />
+                        <SelectValue placeholder={t('p.admin.students.batch_photo_modal.33')} />
                       </SelectTrigger>
                       <SelectContent className="max-h-56">
                         <SelectItem value="none" className="text-xs text-rose-600 font-semibold">
-                          (매핑 제외 / 미지정)
+                          {t('p.admin.students.batch_photo_modal.34')}
                         </SelectItem>
                         {targetStudents.map(st => (
                           <SelectItem key={st.studentId} value={st.studentId} className="text-xs">
-                            {st.studentNum ? `${st.studentNum}번 ` : ''}{st.name} ({st.studentEmail.split('@')[0]})
+                            {st.studentNum ? t('p.teacher.homeroom.63', { studentNum: st.studentNum }) : ''}{st.name} ({st.studentEmail.split('@')[0]})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -524,14 +526,14 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
         <DialogFooter className="pt-3 border-t border-slate-200 flex sm:justify-between items-center flex-wrap gap-2">
           <span className="text-xs text-slate-500 font-medium">
             {items.length > 0 ? (
-              <>매핑 완료: <strong className="text-emerald-700 font-bold">{stats.matched}명</strong> / 전체 파일 {stats.totalFiles}개</>
+              <>{t('p.admin.students.batch_photo_modal.35')}{' '} <strong className="text-emerald-700 font-bold">{t('p.admin.students.batch_photo_modal.37', { matched: stats.matched })}</strong> {' '}{t('p.admin.students.batch_photo_modal.36', { totalFiles: stats.totalFiles })}</>
             ) : (
-              '사진 파일을 등록하면 매핑 목록이 생성됩니다.'
+              t('p.admin.students.batch_photo_modal.38')
             )}
           </span>
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose} className="h-9 text-xs font-semibold">
-              닫기
+              {t('close')}
             </Button>
             <Button
               type="button"
@@ -543,12 +545,12 @@ export function BatchPhotoModal({ isOpen, onClose, students }: BatchPhotoModalPr
               {isSaving ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                  일괄 저장 중...
+                  {t('p.admin.students.batch_photo_modal.39')}
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                  매핑된 {stats.matched}명 사진 일괄 저장
+                  {t('p.admin.students.batch_photo_modal.40', { matched: stats.matched })}
                 </>
               )}
             </Button>

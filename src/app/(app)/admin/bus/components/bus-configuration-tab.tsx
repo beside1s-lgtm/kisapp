@@ -150,14 +150,14 @@ export const BusConfigurationTab = ({
               siblingDiscountRate
           });
           toast({
-              title: "요금제 및 분기 설정 저장 완료",
-              description: `[평일/토요일] 요금제, 분기 기간, 학년별 제외일수, 3명 이하 추가금 및 형제할인율이 성공적으로 저장되었습니다.`
+              title: t('p.admin.bus.components.bus_configuration_tab.62'),
+              description: t('p.admin.bus.components.bus_configuration_tab.63')
           });
       } catch (err) {
           toast({
               variant: "destructive",
-              title: "저장 실패",
-              description: "요금 설정을 저장하는 도중 오류가 발생했습니다."
+              title: t('c.document_form.10'),
+              description: t('p.admin.bus.components.bus_configuration_tab.64')
           });
       } finally {
           setIsFareSaving(false);
@@ -172,7 +172,7 @@ export const BusConfigurationTab = ({
   // 특정 학년 제외일수 추가
   const handleAddGradeException = () => {
       if (!selectedExceptionGrade || exceptionDaysInput <= 0) {
-          toast({ variant: "destructive", title: "입력 오류", description: "학년과 1일 이상의 제외 일수를 입력해주세요." });
+          toast({ variant: "destructive", title: t('c.document_view.9'), description: t('p.admin.bus.components.bus_configuration_tab.65') });
           return;
       }
 
@@ -194,8 +194,8 @@ export const BusConfigurationTab = ({
       }));
 
       toast({
-          title: "학년별 제외일수 반영",
-          description: `${selectedExceptionGrade}학년 등교일수 -${exceptionDaysInput}일 (${exceptionReasonInput || '특정 활동'}) 제외가 적용되었습니다.`
+          title: t('p.admin.bus.components.bus_configuration_tab.66'),
+          description: `${selectedExceptionGrade}학년 등교일수 -${exceptionDaysInput}일 (${exceptionReasonInput || t('p.admin.bus.components.bus_configuration_tab.67')}) 제외가 적용되었습니다.`
       });
   };
 
@@ -214,8 +214,8 @@ export const BusConfigurationTab = ({
           };
       }));
       toast({
-          title: "제외일수 삭제",
-          description: `${grade}학년 제외일수 설정이 해제되었습니다.`
+          title: t('p.admin.bus.components.bus_configuration_tab.68'),
+          description: t('p.admin.bus.components.bus_configuration_tab.69', { grade })
       });
   };
 
@@ -476,7 +476,7 @@ export const BusConfigurationTab = ({
         XLSX.writeFile(wb, "destination_template.xlsx");
     }).catch(err => {
         console.error(err);
-        toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+        toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
     });
   };
   
@@ -501,7 +501,7 @@ export const BusConfigurationTab = ({
             XLSX.writeFile(wb, `destination_list.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     }, [destinations, toast, t]);
 
@@ -521,7 +521,7 @@ export const BusConfigurationTab = ({
             const results: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
             if (!results || results.length === 0) {
-                toast({ title: t('notice'), description: "엑셀 파일에 데이터가 비어있습니다.", variant: "default" });
+                toast({ title: t('notice'), description: t('p.admin.bus.components.bus_configuration_tab.80'), variant: "default" });
                 return;
             }
 
@@ -564,7 +564,7 @@ export const BusConfigurationTab = ({
             }).filter(item => !!item.name);
 
             if (syncItems.length === 0) {
-                toast({ title: t('notice'), description: "유효한 목적지 이름이 포함된 행을 찾을 수 없습니다.", variant: "default" });
+                toast({ title: t('notice'), description: t('p.admin.bus.components.bus_configuration_tab.81'), variant: "default" });
                 return;
             }
 
@@ -577,12 +577,12 @@ export const BusConfigurationTab = ({
                 const res = await syncDestinationsFromExcelBatch(syncItems, destinations);
                 dismiss();
                 toast({ 
-                    title: "목적지 및 그룹 일괄 반영 완료", 
-                    description: `기존 목적지 ${res.updatedCount}건의 그룹이 업데이트되었고, 신규 목적지 ${res.addedCount}건이 등록되었습니다.` 
+                    title: t('p.admin.bus.components.bus_configuration_tab.83'), 
+                    description: t('p.admin.bus.components.bus_configuration_tab.84', { updatedCount: res.updatedCount, addedCount: res.addedCount }) 
                 });
             } catch (error) {
                 dismiss();
-                toast({ title: t('error'), description: "목적지 저장 중 오류가 발생했습니다.", variant: "destructive" });
+                toast({ title: t('error'), description: t('p.admin.bus.components.bus_configuration_tab.85'), variant: "destructive" });
             }
         } catch (err: any) {
             toast({ title: t('admin.file_parse_error'), description: err.message, variant: "destructive" });
@@ -619,9 +619,9 @@ export const BusConfigurationTab = ({
   const handleRejectSuggestion = async (id: string) => {
     try {
         await deleteSuggestedDestination(id);
-        toast({ title: t('success'), description: "신청을 거절했습니다." });
+        toast({ title: t('success'), description: t('p.admin.bus.components.bus_configuration_tab.86') });
     } catch (error) {
-        toast({ title: t('error'), description: "거절 처리 중 오류가 발생했습니다.", variant: 'destructive'});
+        toast({ title: t('error'), description: t('p.admin.bus.components.bus_configuration_tab.87'), variant: 'destructive'});
     }
   };
 
@@ -644,14 +644,14 @@ export const BusConfigurationTab = ({
       await updateDestinationsZoneBatch(selectedAllDestIds, targetZone);
       setSelectedAllDestIds([]); // 이동 완료 후 선택 항목 자동 초기화!
       toast({
-        title: "📅 평일 그룹 일괄 변경 완료",
+        title: t('p.admin.bus.components.bus_configuration_tab.88'),
         description: `선택한 ${movedCount}개 목적지가 평일 [${targetZone === '미지정' ? '미지정' : targetZone}] 그룹으로 이동되었습니다.`,
       });
     } catch (err) {
       toast({
         variant: "destructive",
-        title: "일괄 변경 실패",
-        description: "목적지 그룹 변경 중 오류가 발생했습니다.",
+        title: t('p.admin.bus.components.bus_configuration_tab.89'),
+        description: t('p.admin.bus.components.bus_configuration_tab.90'),
       });
     } finally {
       setIsBatchUpdatingZone(false);
@@ -666,14 +666,14 @@ export const BusConfigurationTab = ({
       await updateDestinationsSaturdayZoneBatch(selectedAllDestIds, targetZone);
       setSelectedAllDestIds([]); // 이동 완료 후 선택 항목 자동 초기화!
       toast({
-        title: "🚌 토요일 그룹 일괄 변경 완료",
+        title: t('p.admin.bus.components.bus_configuration_tab.91'),
         description: `선택한 ${movedCount}개 목적지가 토요일 [${targetZone === '미지정' ? '미지정' : targetZone}] 그룹으로 이동되었습니다.`,
       });
     } catch (err) {
       toast({
         variant: "destructive",
-        title: "일괄 변경 실패",
-        description: "토요일 목적지 그룹 변경 중 오류가 발생했습니다.",
+        title: t('p.admin.bus.components.bus_configuration_tab.89'),
+        description: t('p.admin.bus.components.bus_configuration_tab.92'),
       });
     } finally {
       setIsBatchUpdatingZone(false);
@@ -828,7 +828,7 @@ export const BusConfigurationTab = ({
                                 variant="ghost" 
                                 className="h-6 w-6 rounded-full hover:bg-green-100 hover:text-green-700" 
                                 onClick={() => handleApproveSuggestion(suggestion)}
-                                title="승인"
+                                title={t('c.afterschool.teacher.AdminControlRoom.139')}
                             >
                                 <Check className="h-3 w-3" />
                             </Button>
@@ -837,7 +837,7 @@ export const BusConfigurationTab = ({
                                 variant="ghost" 
                                 className="h-6 w-6 rounded-full hover:bg-destructive/10 hover:text-destructive" 
                                 onClick={() => handleRejectSuggestion(suggestion.id)}
-                                title="거절"
+                                title={t('p.admin.bus.components.bus_configuration_tab.93')}
                             >
                                 <X className="h-3 w-3" />
                             </Button>
@@ -850,7 +850,7 @@ export const BusConfigurationTab = ({
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="sm" className="text-amber-700 dark:text-amber-400 hover:bg-amber-100">
-                                <Trash2 className="mr-2 h-4 w-4" /> 모든 요청 삭제
+                                <Trash2 className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.bus_configuration_tab.94')}
                             </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
@@ -874,7 +874,7 @@ export const BusConfigurationTab = ({
             <Card>
                 <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3">
                     <div>
-                        <CardTitle className="text-base sm:text-lg font-bold">목적지 관리</CardTitle>
+                        <CardTitle className="text-base sm:text-lg font-bold">{t('p.admin.bus.components.bus_configuration_tab.95')}</CardTitle>
                         <CardDescription className="text-xs">
                             {t('admin.bus_config.dest.description')}
                         </CardDescription>
@@ -930,10 +930,10 @@ export const BusConfigurationTab = ({
                                     <div className="flex items-center justify-between px-3 py-2 border-b border-amber-200/70 bg-amber-100/60">
                                         <div className="flex items-center gap-1.5">
                                             <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                                            <span className="text-sm sm:text-base font-bold text-amber-800 whitespace-nowrap">미편성 목적지 추천</span>
+                                            <span className="text-sm sm:text-base font-bold text-amber-800 whitespace-nowrap">{t('p.admin.bus.components.bus_configuration_tab.96')}</span>
                                             <Badge className="bg-amber-500 text-white text-xs px-1.5 py-0 font-bold">{unassignedDestinations.length}</Badge>
                                         </div>
-                                        <span className="text-xs text-amber-700 font-medium hidden sm:inline">노선 미편성</span>
+                                        <span className="text-xs text-amber-700 font-medium hidden sm:inline">{t('p.admin.bus.components.bus_configuration_tab.97')}</span>
                                     </div>
                                     <div className="p-2 space-y-1.5 max-h-40 overflow-y-auto">
                                         {unassignedDestinations.map((dest) => {
@@ -961,13 +961,13 @@ export const BusConfigurationTab = ({
                                                 <div key={dest.id} className="flex items-center gap-2 bg-white rounded-lg border border-amber-200/60 px-2.5 py-1.5">
                                                     <div className="flex-1 min-w-0">
                                                         <span className="text-sm font-bold text-slate-800 block truncate" title={dest.name}>{shortName}</span>
-                                                        <span className="text-xs text-slate-600 font-medium">{studentCount}명</span>
+                                                        <span className="text-xs text-slate-600 font-medium">{t('c.teacher.homeroom.seating.PraiseGaugeBar.33', { studentCount })}</span>
                                                     </div>
                                                     {candidateRoutes.length > 0 ? (
                                                         <select
                                                             className="h-7 text-xs border border-amber-300 rounded px-1.5 font-bold text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer w-20 shrink-0"
                                                             defaultValue=""
-                                                            title="버스 선택 후 노선에 추가"
+                                                            title={t('p.admin.bus.components.bus_configuration_tab.98')}
                                                             onChange={async (e) => {
                                                                 const routeId = e.target.value;
                                                                 if (!routeId) return;
@@ -977,14 +977,14 @@ export const BusConfigurationTab = ({
                                                                 if (!newStops.includes(dest.id)) newStops.push(dest.id);
                                                                 try {
                                                                     await updateRouteStops(routeId, newStops);
-                                                                    toast({ title: '노선 편성 완료', description: `[${dest.name}]이(가) ${buses.find(b => b.id === route.busId)?.name || '해당 버스'} 노선에 추가되었습니다.` });
+                                                                    toast({ title: t('p.admin.bus.components.bus_configuration_tab.99'), description: `[${dest.name}]이(가) ${buses.find(b => b.id === route.busId)?.name || t('p.admin.bus.components.bus_configuration_tab.100')} 노선에 추가되었습니다.` });
                                                                 } catch {
-                                                                    toast({ title: '편성 실패', variant: 'destructive', description: '노선 stops 업데이트 중 오류가 발생했습니다.' });
+                                                                    toast({ title: t('p.admin.bus.components.bus_configuration_tab.101'), variant: 'destructive', description: t('p.admin.bus.components.bus_configuration_tab.102') });
                                                                 }
                                                                 e.target.value = '';
                                                             }}
                                                         >
-                                                            <option value="">버스</option>
+                                                            <option value="">{t('bus')}</option>
                                                             {candidateRoutes.map(r => {
                                                                 const bus = buses.find(b => b.id === r.busId);
                                                                 if (!bus || !bus.name) return null;
@@ -992,7 +992,7 @@ export const BusConfigurationTab = ({
                                                             })}
                                                         </select>
                                                     ) : (
-                                                        <span className="text-xs text-slate-400 italic shrink-0">노선 없음</span>
+                                                        <span className="text-xs text-slate-400 italic shrink-0">{t('p.admin.bus.components.bus_configuration_tab.103')}</span>
                                                     )}
                                                 </div>
                                             );
@@ -1021,14 +1021,14 @@ export const BusConfigurationTab = ({
                                                 }
                                             }}
                                         />
-                                        <span>전체 선택</span>
+                                        <span>{t('select_all')}</span>
                                         <span className="text-xs font-semibold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">
                                             {selectedAllDestIds.length}/{filteredDestinations.length}
                                         </span>
                                     </label>
                                     {selectedAllDestIds.length > 0 && (
                                         <button type="button" onClick={() => setSelectedAllDestIds([])} className="text-xs text-slate-500 hover:text-slate-800 underline font-medium transition">
-                                            해제
+                                            {t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}
                                         </button>
                                     )}
                                 </div>
@@ -1036,7 +1036,7 @@ export const BusConfigurationTab = ({
                                 {/* 그룹 이동 탭 + 드롭다운 */}
                                 <div className="px-3 py-2.5 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-xs sm:text-sm font-bold text-indigo-900">선택 목적지 그룹 이동:</span>
+                                        <span className="text-xs sm:text-sm font-bold text-indigo-900">{t('p.admin.bus.components.bus_configuration_tab.104')}</span>
                                         {/* 탭 버튼 */}
                                         <div className="flex gap-1 p-0.5 bg-indigo-100/70 rounded-md">
                                             <button
@@ -1057,7 +1057,7 @@ export const BusConfigurationTab = ({
                                                     batchZoneTab === 'saturday' ? "bg-orange-500 text-white shadow-sm" : "text-indigo-700 hover:bg-indigo-200/60"
                                                 )}
                                             >
-                                                토요일
+                                                {t('day.saturday')}
                                             </button>
                                         </div>
                                     </div>
@@ -1070,7 +1070,7 @@ export const BusConfigurationTab = ({
                                                 onChange={(e) => setSelectedBatchZone(e.target.value)}
                                                 className="text-xs sm:text-sm border border-blue-200 rounded-md px-2 py-1.5 font-bold text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-blue-400 flex-1 min-w-0"
                                             >
-                                                <option value="미지정">미지정 (요금 없음)</option>
+                                                <option value="미지정">{t('p.admin.bus.components.bus_configuration_tab.105')}</option>
                                                 {Object.keys(busFareSettings).map((g) => (
                                                     <option key={g} value={g}>{g}</option>
                                                 ))}
@@ -1081,7 +1081,7 @@ export const BusConfigurationTab = ({
                                                 disabled={selectedAllDestIds.length === 0 || isBatchUpdatingZone}
                                                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 h-8 shrink-0 shadow-xs cursor-pointer disabled:opacity-50 transition rounded-md"
                                             >
-                                                {isBatchUpdatingZone ? '적용 중' : `${selectedAllDestIds.length}개 이동`}
+                                                {isBatchUpdatingZone ? t('p.admin.bus.components.bus_configuration_tab.106') : t('p.admin.bus.components.bus_configuration_tab.107', { length: selectedAllDestIds.length })}
                                             </Button>
                                         </div>
                                     )}
@@ -1094,7 +1094,7 @@ export const BusConfigurationTab = ({
                                                 onChange={(e) => setSelectedSaturdayBatchZone(e.target.value)}
                                                 className="text-xs sm:text-sm border border-orange-200 rounded-md px-2 py-1.5 font-bold text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-orange-400 flex-1 min-w-0"
                                             >
-                                                <option value="미지정">미지정 (요금 없음)</option>
+                                                <option value="미지정">{t('p.admin.bus.components.bus_configuration_tab.105')}</option>
                                                 {Object.keys(saturdayBusFareSettings).map((g) => (
                                                     <option key={g} value={g}>{g}</option>
                                                 ))}
@@ -1105,7 +1105,7 @@ export const BusConfigurationTab = ({
                                                 disabled={selectedAllDestIds.length === 0 || isBatchUpdatingZone}
                                                 className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-3 h-8 shrink-0 shadow-xs cursor-pointer disabled:opacity-50 transition rounded-md"
                                             >
-                                                {isBatchUpdatingZone ? '적용 중' : `${selectedAllDestIds.length}개 이동`}
+                                                {isBatchUpdatingZone ? t('p.admin.bus.components.bus_configuration_tab.106') : t('p.admin.bus.components.bus_configuration_tab.107', { length: selectedAllDestIds.length })}
                                             </Button>
                                         </div>
                                     )}
@@ -1135,10 +1135,10 @@ export const BusConfigurationTab = ({
                                     setSelectedAllDestIds([]); // 필터 변경 시 선택 초기화
                                 }}
                                 className="h-9 text-xs border border-indigo-200 rounded-md px-2.5 font-bold text-slate-800 bg-white shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer"
-                                title="목적지 그룹(Zone)별 필터링"
+                                title={t('p.admin.bus.components.bus_configuration_tab.108')}
                             >
-                                <option value="all">전체 그룹 보기 ({destinations.length}개)</option>
-                                <option value="미지정">미지정 (요금 없음)만 보기</option>
+                                <option value="all">{t('p.admin.bus.components.bus_configuration_tab.109', { length: destinations.length })}</option>
+                                <option value="미지정">{t('p.admin.bus.components.bus_configuration_tab.110')}</option>
                                 {Object.keys(batchZoneTab === 'weekday' ? busFareSettings : saturdayBusFareSettings).map((zoneName) => (
                                     <option key={zoneName} value={zoneName}>
                                         {zoneName}
@@ -1155,7 +1155,7 @@ export const BusConfigurationTab = ({
                                 <BusIcon className="h-4 w-4 text-primary mt-0.5" />
                                 <div className="space-y-1">
                                     <div className="text-xs font-semibold text-primary flex items-center gap-1">
-                                        운행 중인 버스 확인
+                                        {t('p.admin.bus.components.bus_configuration_tab.111')}
                                         <Badge variant="outline" className="text-[10px] py-0 h-4 border-primary/30 text-primary">
                                             {t(`day_short.${selectedDay.toLowerCase()}`)} {selectedRouteType === 'AfterSchool' ? t('route_type.after_school') : t(`route_type.${selectedRouteType.toLowerCase()}`)}
                                         </Badge>
@@ -1168,7 +1168,7 @@ export const BusConfigurationTab = ({
                                                 </Badge>
                                             ))
                                         ) : (
-                                            <p className="text-[10px] text-muted-foreground italic">이 시간대에 해당 목적지를 운행하는 버스가 없습니다.</p>
+                                            <p className="text-[10px] text-muted-foreground italic">{t('p.admin.bus.components.bus_configuration_tab.112')}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1217,10 +1217,10 @@ export const BusConfigurationTab = ({
                                                                 ? "bg-rose-50 text-rose-700 border-rose-200" 
                                                                 : "bg-slate-100 text-slate-700 border-slate-200"
                                                         )}>
-                                                            {riderCount}명 {isSmall && under3Surcharge > 0 ? `(3명이하 소수탑승 +${under3Surcharge.toLocaleString()} ${busFareCurrency})` : ''}
+                                                            {t('p.admin.bus.components.bus_configuration_tab.113', { riderCount })}{' '} {isSmall && under3Surcharge > 0 ? t('p.admin.bus.components.bus_configuration_tab.114', { under3Surcharge: under3Surcharge.toLocaleString(), busFareCurrency }) : ''}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-[10px] text-slate-400 font-medium shrink-0">0명</span>
+                                                        <span className="text-[10px] text-slate-400 font-medium shrink-0">{t('p.admin.bus.components.bus_configuration_tab.115')}</span>
                                                     )}
                                                 </div>
                                             </div>
@@ -1237,24 +1237,24 @@ export const BusConfigurationTab = ({
                                                     try {
                                                         await updateDestinationZone(dest.id, newZone);
                                                         toast({
-                                                            title: "평일 그룹 변경",
+                                                            title: t('p.admin.bus.components.bus_configuration_tab.116'),
                                                             description: `\"${dest.name}\" → 평일 ${newZone === '미지정' ? '미지정' : newZone}`,
                                                         });
                                                     } catch (err) {
-                                                        toast({ variant: "destructive", title: "변경 실패", description: "평일 그룹을 변경하는 중 오류가 발생했습니다." });
+                                                        toast({ variant: "destructive", title: t('p.admin.bus.components.bus_configuration_tab.117'), description: t('p.admin.bus.components.bus_configuration_tab.118') });
                                                     }
                                                 }}
                                                 className="text-xs border border-blue-200 rounded-md px-2 py-1 font-bold text-slate-700 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-300 w-32 sm:w-36"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                <option value="미지정">미지정</option>
+                                                <option value="미지정">{t('c.document_form.166')}</option>
                                                 {Object.keys(busFareSettings).map((g) => (
                                                     <option key={g} value={g}>{g}</option>
                                                 ))}
                                             </select>
                                         </div>
                                         <div className="flex items-center gap-1">
-                                            <span className="text-xs text-orange-600 font-bold shrink-0 bg-orange-50 border border-orange-200 w-8 text-center py-0.5 rounded">토</span>
+                                            <span className="text-xs text-orange-600 font-bold shrink-0 bg-orange-50 border border-orange-200 w-8 text-center py-0.5 rounded">{t('day_short.saturday')}</span>
                                             <select
                                                 value={dest.saturdayZone && Object.keys(saturdayBusFareSettings).includes(dest.saturdayZone) ? dest.saturdayZone : '미지정'}
                                                 onChange={async (e) => {
@@ -1262,17 +1262,17 @@ export const BusConfigurationTab = ({
                                                     try {
                                                         await updateDestinationSaturdayZone(dest.id, newZone);
                                                         toast({
-                                                            title: "토요일 그룹 변경",
+                                                            title: t('p.admin.bus.components.bus_configuration_tab.119'),
                                                             description: `\"${dest.name}\" → 토요일 ${newZone === '미지정' ? '미지정' : newZone}`,
                                                         });
                                                     } catch (err) {
-                                                        toast({ variant: "destructive", title: "변경 실패", description: "토요일 그룹을 변경하는 중 오류가 발생했습니다." });
+                                                        toast({ variant: "destructive", title: t('p.admin.bus.components.bus_configuration_tab.117'), description: t('p.admin.bus.components.bus_configuration_tab.120') });
                                                     }
                                                 }}
                                                 className="text-xs border border-orange-200 rounded-md px-2 py-1 font-bold text-slate-700 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-orange-300 w-32 sm:w-36"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                <option value="미지정">미지정</option>
+                                                <option value="미지정">{t('c.document_form.166')}</option>
                                                 {Object.keys(saturdayBusFareSettings).map((g) => (
                                                     <option key={g} value={g}>{g}</option>
                                                 ))}

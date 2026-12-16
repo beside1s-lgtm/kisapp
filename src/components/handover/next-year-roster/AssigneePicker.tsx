@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * cmdk v1 은 선택 가능한 항목에도 data-disabled="false" 를 붙이는데, 공용 CommandItem 의 data-[disabled] 스타일이
@@ -27,6 +28,7 @@ export function AssigneePicker({
   invalid?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const selected = options.find(o => o.value === value);
 
@@ -42,15 +44,15 @@ export function AssigneePicker({
           disabled={disabled}
           className={cn('h-8 w-full justify-between px-2 text-xs font-normal', invalid && 'border-destructive')}
         >
-          <span className={cn('truncate', !selected && 'text-slate-400')}>{selected ? selected.label : '담당 교사 선택'}</span>
+          <span className={cn('truncate', !selected && 'text-slate-400')}>{selected ? selected.label : t('c.handover.next_year_roster.AssigneePicker.1')}</span>
           <ChevronsUpDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="p-0 w-[280px]" align="start">
         <Command>
-          <CommandInput placeholder="이름·부서 검색" />
+          <CommandInput placeholder={t('c.handover.next_year_roster.AssigneePicker.2')} />
           <CommandList className="max-h-[280px]">
-            <CommandEmpty>일치하는 교사가 없습니다.</CommandEmpty>
+            <CommandEmpty>{t('c.handover.next_year_roster.AssigneePicker.3')}</CommandEmpty>
             <CommandGroup>
               {options.map(o => (
                 <CommandItem

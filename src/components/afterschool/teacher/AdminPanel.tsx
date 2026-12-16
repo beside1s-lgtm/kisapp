@@ -151,15 +151,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     if (status === 'CONFIRMED') {
       const ok = await confirmDialog({
-        title: '수강신청 결과를 확정할까요?',
+        title: t('c.afterschool.teacher.AdminPanel.1'),
         message:
-          '학부모 팝업 전송과 스쿨버스 연동을 진행합니다.\n\n' +
-          '• 수강 명단(ENROLLED) 및 대기 명단(WAITING)이 최종 확정됩니다.\n' +
+          t('c.afterschool.teacher.AdminPanel.2') +
+          t('c.afterschool.teacher.AdminPanel.3') +
           (isVacationSem
-            ? '• [방학 중]: 버스 신청 학생이 [방학 중 등/하교 버스 미배정 명단]으로 자동 전송됩니다.\n'
-            : '• [학기 중]: 버스 신청 학생이 [방과후 하교 버스] 명단에 2중 배정되어 스쿨버스 관리자가 사전 좌석 배정을 진행할 수 있습니다.\n  (※ 방과후 시작 전까지 기존 정규 하교 버스 좌석은 그대로 유지되며, 스쿨버스 관리자가 [방과후 노선으로 이동] 버튼을 누르면 정규 하교 좌석에서 자동 제외됩니다.)\n') +
-          '• 학부모 서비스 접속 시 수강신청 확정 결과 팝업 알림이 전송됩니다.',
-        confirmText: '결과 확정',
+            ? t('c.afterschool.teacher.AdminPanel.316')
+            : t('c.afterschool.teacher.AdminPanel.317')) +
+          t('c.afterschool.teacher.AdminPanel.6'),
+        confirmText: t('c.afterschool.teacher.AdminPanel.7'),
       });
       if (!ok) return;
     }
@@ -168,15 +168,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     let reopen = false;
     if (status === 'CLOSED') {
       const ok = await confirmDialog({
-        title: '방과후학교 운영을 종료할까요?',
+        title: t('c.afterschool.teacher.AdminPanel.8'),
         message:
-          `${teacherApplySettings.year || ''}학년도 ${teacherApplySettings.semester || ''} 운영을 최종 마감합니다.\n\n` +
-          '• 진행 상태가 [방과후학교 운영 종료]로 변경됩니다.\n' +
-          '• 모든 강좌가 폐강 처리되고, 수강생이 방과후 출석부·담임 출석부에서 모두 빠집니다.\n' +
-          '• 방과후 버스를 탑승하던 학생들이 원래의 정규 하교 버스로 자동 복구되고, 버스 관리자에서 방과후 노선이 사라집니다.\n' +
-          '• 이번 학기 강좌·강사·수강생 정보는 학년도·학기별로 보관되어, 다음 학기에 [강좌 일괄 개설]에서 불러올 수 있습니다.\n' +
-          '• 지난 출석 기록·지출증빙·결재 문서는 지우지 않고 보관합니다.',
-        confirmText: '운영 종료',
+          t('c.afterschool.teacher.AdminPanel.9', { v: teacherApplySettings.year || '', v2: teacherApplySettings.semester || '' }) +
+          t('c.afterschool.teacher.AdminPanel.10') +
+          t('c.afterschool.teacher.AdminPanel.318') +
+          t('c.afterschool.teacher.AdminPanel.319') +
+          t('c.afterschool.teacher.AdminPanel.320') +
+          t('c.afterschool.teacher.AdminPanel.14'),
+        confirmText: t('afterschool.admin.stage_closed'),
         destructive: true,
       });
       if (!ok) return;
@@ -184,44 +184,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       // 운영 종료를 실수로 눌러 [운영 중]으로 돌아가는 경우에만: 폐강된 강좌를 원래 상태로 (수강생은 되돌리지 않음)
       // 다음 학기 준비(강사 모집 등)로 넘어갈 때는 묻지 않고 지난 학기 강좌는 보관본으로 둔다.
       reopen = await confirmDialog({
-        title: '폐강된 강좌를 되돌릴까요?',
-        message: '[운영 종료]로 폐강된 강좌를 원래 상태로 되돌립니다.\n수강생은 되돌리지 않으며, 강좌 인원은 0명에서 다시 시작합니다.\n[그대로 두기]를 누르면 강좌는 폐강 상태로 두고 단계만 바꿉니다.',
-        confirmText: '되돌리기',
-        cancelText: '그대로 두기',
+        title: t('c.afterschool.teacher.AdminPanel.15'),
+        message: t('c.afterschool.teacher.AdminPanel.321'),
+        confirmText: t('admin.teacher_assignment.undo'),
+        cancelText: t('c.afterschool.teacher.AdminPanel.17'),
       });
     }
 
     try {
       if (status === 'CLOSED') {
         try {
-          setStageBusy('이번 학기 강좌·수강생 정보를 보관하고 폐강 처리하는 중…');
+          setStageBusy(t('c.afterschool.teacher.AdminPanel.18'));
           const { closeAfterschoolSemester } = await import('@/lib/afterschool/closeSemester');
           const r = await closeAfterschoolSemester({
             year: String(teacherApplySettings.year || new Date().getFullYear()),
             semester: String(teacherApplySettings.semester || '1학기'),
           });
           closeMessage =
-            `\n\n• [${r.archived}] 강좌·강사·수강생 정보를 보관했습니다. (강좌 일괄 개설 → 지난 학기 강좌 불러오기)` +
-            `\n• 폐강 처리 강좌 ${r.courses}개, 출석부에서 제외된 수강 신청 ${r.enrollments}건`;
+            t('c.afterschool.teacher.AdminPanel.322', { archived: r.archived }) +
+            t('c.afterschool.teacher.AdminPanel.20', { courses: r.courses, enrollments: r.enrollments });
         } catch (err: any) {
           console.error('[AdminPanel] 운영 종료 처리 실패:', err);
-          await noticeDialog({ title: '운영 종료 실패', message: '처리 중 오류가 발생해 단계를 바꾸지 않았습니다.\n' + (err?.message || '') });
+          await noticeDialog({ title: t('c.afterschool.teacher.AdminPanel.21'), message: t('c.afterschool.teacher.AdminPanel.22') + (err?.message || '') });
           return;
         }
       } else if (reopen) {
         try {
-          setStageBusy('폐강된 강좌를 되돌리는 중…');
+          setStageBusy(t('c.afterschool.teacher.AdminPanel.23'));
           const { reopenAfterschoolSemester } = await import('@/lib/afterschool/closeSemester');
           const r = await reopenAfterschoolSemester();
-          closeMessage = `\n\n• 복구된 강좌 ${r.courses}개 (수강생은 복구하지 않음)`;
+          closeMessage = t('c.afterschool.teacher.AdminPanel.24', { courses: r.courses });
         } catch (err: any) {
           console.error('[AdminPanel] 운영 종료 되돌리기 실패:', err);
-          await noticeDialog({ title: '강좌 복구 실패', message: '처리 중 오류가 발생했습니다.\n' + (err?.message || '') });
+          await noticeDialog({ title: t('c.afterschool.teacher.AdminPanel.25'), message: t('c.afterschool.teacher.AdminPanel.26') + (err?.message || '') });
           return;
         }
       }
 
-      setStageBusy('진행 단계를 저장하는 중…');
+      setStageBusy(t('c.afterschool.teacher.AdminPanel.27'));
       const isFinalized = status === 'CONFIRMED' || status === 'OPERATING' || status === 'CLOSED';
       const updated = {
         ...teacherApplySettings,
@@ -239,7 +239,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       let busSyncMessage = '';
       if (status === 'CONFIRMED' || status === 'CLOSED') {
         try {
-          setStageBusy(status === 'CLOSED' ? '스쿨버스를 정규 하교 노선으로 되돌리는 중…' : '스쿨버스 방과후 명단에 연동하는 중…');
+          setStageBusy(status === 'CLOSED' ? t('c.afterschool.teacher.AdminPanel.28') : t('c.afterschool.teacher.AdminPanel.29'));
           const { syncAfterschoolBusAssignmentsOnStageChange } = await import('@/lib/kisbus/assignments');
           const busRes = await syncAfterschoolBusAssignmentsOnStageChange(status, teacherApplySettings.semester || '1학기');
           if (busRes.message) {
@@ -247,21 +247,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }
         } catch (busErr: any) {
           console.error('Bus sync error:', busErr);
-          busSyncMessage = `\n\n⚠️ 스쿨버스 연동 중 오류가 발생했습니다. 버스 관리자 화면에서 확인해 주세요.\n${busErr?.message || ''}`;
+          busSyncMessage = t('c.afterschool.teacher.AdminPanel.30', { v: busErr?.message || '' });
         }
       }
 
       const labelMap = {
-        RECRUITING: '강사 모집 중',
-        APPLYING: '수강 신청 중',
-        CONFIRMED: '수강신청 완료 (결과 확정 & 버스 연동)',
-        OPERATING: '방과후학교 운영 중 (출석부 활성화)',
-        CLOSED: '운영 종료 (하교 버스 원상 복구)',
+        RECRUITING: t('afterschool.admin.stage_recruiting'),
+        APPLYING: t('afterschool.admin.stage_applying'),
+        CONFIRMED: t('c.afterschool.teacher.AdminPanel.31'),
+        OPERATING: t('c.afterschool.teacher.AdminControlRoom.19'),
+        CLOSED: t('c.afterschool.teacher.AdminPanel.32'),
       };
       setStageBusy(null);
       await noticeDialog({
-        title: '진행 단계 변경 완료',
-        message: `방과후학교 진행 상태가 [${labelMap[status]}]로 변경되었습니다.${closeMessage}${busSyncMessage}`,
+        title: t('c.afterschool.teacher.AdminPanel.33'),
+        message: t('c.afterschool.teacher.AdminPanel.323', { labelMap: labelMap[status], closeMessage, busSyncMessage }),
       });
     } finally {
       setStageBusy(null);
@@ -269,19 +269,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const getDetailedStatusText = () => {
-    if (!teacherApplySettings) return '방과후학교 시스템 정보 확인 중';
+    if (!teacherApplySettings) return t('c.afterschool.teacher.AdminPanel.35');
     const y = teacherApplySettings.year || '2026';
     const sem = teacherApplySettings.semester || '1학기';
-    const programName = sem.includes('학기') ? `${y}학년도 제${sem} 방과후학교` : `${y}학년도 ${sem} 방과후학교`;
+    const programName = sem.includes('학기') ? t('c.afterschool.teacher.CourseManagement.2', { y, sem }) : t('c.afterschool.teacher.CourseManagement.3', { y, sem });
 
     const stageStatus = (teacherApplySettings as any).afterschoolStageStatus;
-    if (stageStatus === 'RECRUITING') return `${programName} 강사 모집 중`;
-    if (stageStatus === 'APPLYING') return `${programName} 수강 신청 중`;
-    if (stageStatus === 'CONFIRMED') return `${programName} 수강신청 완료 (학부모 결과 확정 통보)`;
-    if (stageStatus === 'OPERATING') return `${programName} 운영 중 (출석부 활성화)`;
-    if (stageStatus === 'CLOSED') return `${programName} 운영 종료`;
+    if (stageStatus === 'RECRUITING') return t('c.afterschool.teacher.CourseManagement.8', { programName });
+    if (stageStatus === 'APPLYING') return t('c.afterschool.teacher.AdminControlRoom.16', { programName });
+    if (stageStatus === 'CONFIRMED') return t('c.afterschool.teacher.AdminPanel.36', { programName });
+    if (stageStatus === 'OPERATING') return t('c.afterschool.teacher.AdminControlRoom.18', { programName });
+    if (stageStatus === 'CLOSED') return t('c.afterschool.teacher.CourseManagement.4', { programName });
 
-    return `${programName} 운영 중`;
+    return t('c.afterschool.teacher.CourseManagement.5', { programName });
   };
 
   // 일괄 개설을 위한 상태
@@ -375,9 +375,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const newRoomMsg = newClassrooms.length > 0
         ? ` (교실 관리에 없는 교실 ${newClassrooms.length}개가 자동 등록되었습니다: ${newClassrooms.map(r => r.name).join(', ')})`
         : '';
-      alert(`엑셀 파일에서 ${mapped.length}개의 강좌 데이터를 로드했습니다!${newRoomMsg} 우측의 편집 목록에서 최종 검토 후 아래의 '일괄 개설 실행' 버튼을 눌러 개설해 주세요.`);
+      alert(t('c.afterschool.teacher.AdminPanel.325', { length: mapped.length, newRoomMsg }));
     } catch (err: any) {
-      alert(`엑셀 파일 파싱 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.AdminPanel.39', { message: err.message }));
     } finally {
       setIsExcelUploading(false);
       e.target.value = '';
@@ -398,7 +398,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleDeleteSelectedPreviewCourses = () => {
     const selectedCount = batchPreviewCourses.filter((c) => c.checked).length;
     if (selectedCount === 0) {
-      alert('삭제할 선택 항목이 없습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.40'));
       return;
     }
     setBatchPreviewCourses((prev) => prev.filter((c) => !c.checked));
@@ -407,18 +407,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // 목록 전체 비우기
   const handleClearPreviewCourses = () => {
     if (batchPreviewCourses.length === 0) return;
-    if (!window.confirm('개설 예정 목록을 모두 비우시겠습니까?')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.41'))) return;
     setBatchPreviewCourses([]);
   };
 
   const handleBatchCreateSubmit = async () => {
     const selectedCourses = batchPreviewCourses.filter(c => c.checked);
     if (selectedCourses.length === 0) {
-      alert('일괄 개설 대상으로 선택된 강좌가 없습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.42'));
       return;
     }
 
-    if (!window.confirm(`선택한 ${selectedCourses.length}개 강좌를 마스터 권한으로 즉시 일괄 개설하시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.43', { length: selectedCourses.length }))) {
       return;
     }
 
@@ -488,7 +488,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setIsSavingBatch(false);
 
     if (res.success) {
-      alert(`${coursesToSave.length}개 강좌가 일괄 개설되었습니다!`);
+      alert(t('c.afterschool.teacher.AdminPanel.45', { length: coursesToSave.length }));
       setCourses(prev => {
         const map = new Map<string, Course>();
         prev.forEach(c => map.set(c.id, c));
@@ -497,7 +497,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       });
       setTab('courses');
     } else {
-      alert(`강좌 일괄 개설 중 오류가 발생했습니다: ${res.error}`);
+      alert(t('c.afterschool.teacher.AdminPanel.46', { error: res.error }));
     }
   };
 
@@ -525,13 +525,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const allowedDays = teacherApplySettings?.allowedDays || ['월'];
 
     if (!opStart || !opEnd) {
-      alert('마스터 설정에 운영 시작일~종료일이 설정되어 있어야 합니다.\n[강사 신청 제어] 탭에서 운영 기간을 먼저 설정해주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.47'));
       return;
     }
 
     const targetCourses = courses.filter(c => c.status !== 'CANCELLED');
     if (targetCourses.length === 0) {
-      alert('수강료를 적용할 강좌가 없습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.48'));
       return;
     }
 
@@ -543,11 +543,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const courseSessions = getCourseSessionsPerClass(c, fallbackSessions);
       const totalSessions = courseSessions * totalDays;
       const newTuition = (c.isFree || tuitionType === '학교예산') ? 0 : tuitionPerSession * totalSessions;
-      return `• ${c.title}: ${c.isFree ? '0원 (무료)' : newTuition.toLocaleString() + ' ' + currency} (${courseSessions}차시 × ${totalDays}일)`;
+      return `• ${c.title}: ${c.isFree ? t('c.afterschool.teacher.CourseManagement.55') : newTuition.toLocaleString() + ' ' + currency} (${courseSessions}차시 × ${totalDays}일)`;
     });
-    const moreText = targetCourses.length > 5 ? `\n... 외 ${targetCourses.length - 5}개` : '';
+    const moreText = targetCourses.length > 5 ? t('c.afterschool.teacher.AdminPanel.49', { v: targetCourses.length - 5 }) : '';
 
-    if (!window.confirm(`모든 강좌(${targetCourses.length}개)의 수강료를 운영기간 기반으로 일괄 적용합니까?\n\n공식: (강좌별 차시/회) × 운영일수(휴업일 제외) × 차시당 ${tuitionPerSession.toLocaleString()}\n\n[미리보기 - 상위 5개]\n${previewLines.join('\n')}${moreText}`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.327', { length: targetCourses.length, tuitionPerSession: tuitionPerSession.toLocaleString(), previewLines: previewLines.join('\n'), moreText }))) {
       return;
     }
 
@@ -571,9 +571,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return updated || c;
       }));
 
-      alert(`✅ ${updatedCourses.length}개 강좌의 수강료가 운영기간 기반 공식으로 일괄 적용되었습니다!`);
+      alert(t('c.afterschool.teacher.AdminPanel.51', { length: updatedCourses.length }));
     } catch (e: any) {
-      alert(`수강료 일괄 적용 실패: ${e.message}`);
+      alert(t('c.afterschool.teacher.AdminPanel.52', { message: e.message }));
     } finally {
       setIsBatchApplyingTuition(false);
     }
@@ -602,12 +602,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const handleDeletePeriod = (id: string) => {
-    if (!window.confirm('이 교시 설정을 삭제하시겠습니까? 강좌 개설 시 이 교시를 선택할 수 없게 됩니다.')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.53'))) return;
     setPeriods((prev) => prev.filter((p) => p.id !== id));
   };
 
   const handleDeleteCourse = (courseId: string) => {
-    if (!window.confirm('이 폐강 강좌를 영구 삭제하시겠습니까? 관련 데이터가 복구 불가능하게 제거됩니다.')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.54'))) return;
     setCourses((prev) => prev.filter((c) => c.id !== courseId));
     deleteAfterschoolCourse(courseId).catch(e => {
       console.error("[AdminPanel] Failed to delete course from Firestore:", e);
@@ -651,7 +651,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // 강좌 폐강 (→ CANCELLED)
   const handleCancelCourse = (courseId: string) => {
-    if (!window.confirm('이 강좌를 폐강하시겠습니까?')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.55'))) return;
     setCourses((prev) => prev.map((c) => c.id === courseId ? { ...c, status: 'CANCELLED' } : c));
     updateAfterschoolCourse(courseId, { status: 'CANCELLED' }).catch(e => {
       console.error("[AdminPanel] Failed to cancel course:", e);
@@ -660,7 +660,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // 강좌 승인 취소 (OPEN → PENDING)
   const handleRevertToPending = (courseId: string) => {
-    if (!window.confirm('이 강좌의 승인을 취소하고 개설신청(대기) 상태로 되돌리시겠습니까?')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.56'))) return;
     setCourses((prev) => prev.map((c) => c.id === courseId ? { ...c, status: 'PENDING' } : c));
     updateAfterschoolCourse(courseId, { status: 'PENDING' }).catch(e => {
       console.error("[AdminPanel] Failed to revert course to pending:", e);
@@ -669,7 +669,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // 폐강 강좌 복구 (CANCELLED → OPEN)
   const handleRestoreCourse = (courseId: string) => {
-    if (!window.confirm('이 강좌를 다시 운영(승인) 상태로 복원하시겠습니까?')) return;
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.57'))) return;
     setCourses((prev) => prev.map((c) => c.id === courseId ? { ...c, status: 'OPEN' } : c));
     updateAfterschoolCourse(courseId, { status: 'OPEN' }).catch(e => {
       console.error("[AdminPanel] Failed to restore course:", e);
@@ -739,11 +739,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // 강좌 일괄 승인 (OPEN)
   const handleBatchApproveCourses = async () => {
     if (selectedCourseIds.length === 0) {
-      alert('승인할 강좌를 선택해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.58'));
       return;
     }
     const targetCourses = courses.filter((c) => selectedCourseIds.includes(c.id));
-    if (!window.confirm(`선택한 ${targetCourses.length}개 강좌를 일괄 개설 승인(운영중) 처리하시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.59', { length: targetCourses.length }))) {
       return;
     }
 
@@ -753,21 +753,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     try {
       await Promise.all(selectedCourseIds.map((id) => updateAfterschoolCourse(id, { status: 'OPEN' })));
-      alert(`선택한 ${targetCourses.length}개 강좌가 성공적으로 일괄 승인되었습니다.`);
+      alert(t('c.afterschool.teacher.AdminPanel.60', { length: targetCourses.length }));
     } catch (e) {
       console.error('[AdminPanel] Batch approve failed:', e);
-      alert('일괄 승인 처리 중 일부 강좌 업데이트에 실패했습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.61'));
     }
   };
 
   // 강좌 일괄 승인 취소 (PENDING)
   const handleBatchRevertCourses = async () => {
     if (selectedCourseIds.length === 0) {
-      alert('승인 취소할 강좌를 선택해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.62'));
       return;
     }
     const targetCourses = courses.filter((c) => selectedCourseIds.includes(c.id));
-    if (!window.confirm(`선택한 ${targetCourses.length}개 강좌의 승인을 취소하고 개설신청(대기) 상태로 되돌리시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.63', { length: targetCourses.length }))) {
       return;
     }
 
@@ -777,21 +777,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     try {
       await Promise.all(selectedCourseIds.map((id) => updateAfterschoolCourse(id, { status: 'PENDING' })));
-      alert(`선택한 ${targetCourses.length}개 강좌의 승인이 취소(대기 전환)되었습니다.`);
+      alert(t('c.afterschool.teacher.AdminPanel.64', { length: targetCourses.length }));
     } catch (e) {
       console.error('[AdminPanel] Batch revert failed:', e);
-      alert('일괄 승인 취소 처리 중 일부 강좌 업데이트에 실패했습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.65'));
     }
   };
 
   // 강좌 일괄 폐강 (CANCELLED)
   const handleBatchCancelCourses = async () => {
     if (selectedCourseIds.length === 0) {
-      alert('폐강 처리할 강좌를 선택해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.66'));
       return;
     }
     const targetCourses = courses.filter((c) => selectedCourseIds.includes(c.id));
-    if (!window.confirm(`정말 선택한 ${targetCourses.length}개 강좌를 일괄 폐강 처리하시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.67', { length: targetCourses.length }))) {
       return;
     }
 
@@ -801,21 +801,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     try {
       await Promise.all(selectedCourseIds.map((id) => updateAfterschoolCourse(id, { status: 'CANCELLED' })));
-      alert(`선택한 ${targetCourses.length}개 강좌가 일괄 폐강 처리되었습니다.`);
+      alert(t('c.afterschool.teacher.AdminPanel.68', { length: targetCourses.length }));
     } catch (e) {
       console.error('[AdminPanel] Batch cancel failed:', e);
-      alert('일괄 폐강 처리 중 일부 강좌 업데이트에 실패했습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.69'));
     }
   };
 
   // 강좌 일괄 영구 삭제 (Permanent Delete)
   const handleBatchDeleteCourses = async () => {
     if (selectedCourseIds.length === 0) {
-      alert('영구 삭제할 강좌를 선택해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.70'));
       return;
     }
     const targetCourses = courses.filter((c) => selectedCourseIds.includes(c.id));
-    if (!window.confirm(`정말 선택한 ${targetCourses.length}개 강좌를 일괄 영구 삭제하시겠습니까?\n이 작업은 복구 불가능하며 DB에서 완전히 제거됩니다.`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.71', { length: targetCourses.length }))) {
       return;
     }
 
@@ -824,10 +824,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     try {
       await Promise.all(selectedCourseIds.map((id) => deleteAfterschoolCourse(id)));
       setSelectedCourseIds([]);
-      alert(`선택한 ${targetCourses.length}개 강좌가 영구 삭제되었습니다.`);
+      alert(t('c.afterschool.teacher.AdminPanel.72', { length: targetCourses.length }));
     } catch (e) {
       console.error('[AdminPanel] Batch delete failed:', e);
-      alert('일괄 영구 삭제 처리 중 일부 강좌 삭제에 실패했습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.73'));
     }
   };
 
@@ -873,7 +873,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleBatchSendReminders = async () => {
     const targetItems = batchReminderItems.filter((item) => checkedReminderIds.has(item.courseId));
     if (targetItems.length === 0) {
-      alert('전송할 강좌를 1개 이상 선택해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.75'));
       return;
     }
     setIsBatchSending(true);
@@ -895,11 +895,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const failed = results.length - succeeded;
       setIsBatchReminderOpen(false);
       alert(
-        `총 ${targetItems.length}개 강좌 강사에게 독촉 메세지 일괄 전송 완료!` +
-          (failed > 0 ? `\n(${failed}개 강좌 전송 실패 - 네트워크 상태 확인 필요)` : '')
+        t('c.afterschool.teacher.AdminPanel.77', { length: targetItems.length }) +
+          (failed > 0 ? t('c.afterschool.teacher.AdminPanel.78', { failed }) : '')
       );
     } catch (e) {
-      alert('독촉 메세지 일괄 전송 중 오류가 발생했습니다.');
+      alert(t('c.afterschool.teacher.AdminPanel.79'));
     } finally {
       setIsBatchSending(false);
     }
@@ -921,7 +921,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     // Firestore 영구 저장
     const res = await addAfterschoolClassroom(newRoom);
     if (!res.success) {
-      alert(`교실 저장 중 오류가 발생했습니다: ${res.error}`);
+      alert(t('c.afterschool.teacher.AdminPanel.80', { error: res.error }));
     }
   };
 
@@ -933,7 +933,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     try {
       const parsed = await parseClassroomExcel(file);
       if (parsed.length === 0) {
-        alert('가져올 수 있는 교실 데이터가 엑셀에 존재하지 않습니다.');
+        alert(t('c.afterschool.teacher.AdminPanel.81'));
         return;
       }
 
@@ -956,15 +956,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       if (newOnes.length > 0) {
         const res = await saveAfterschoolClassroomsBatch(newOnes);
         if (!res.success) {
-          alert(`일부 교실 저장 중 오류가 발생했습니다: ${res.error}`);
+          alert(t('c.afterschool.teacher.AdminPanel.82', { error: res.error }));
         }
       }
 
-      alert(`엑셀 파일로부터 ${importedClassrooms.length}개의 교실 데이터를 정상 일괄 등록하였습니다. (중복 ${importedClassrooms.length - newOnes.length}개 제외)`);
+      alert(t('c.afterschool.teacher.AdminPanel.330', { length: importedClassrooms.length, v: importedClassrooms.length - newOnes.length }));
       e.target.value = '';
     } catch (err) {
       console.error(err);
-      alert('엑셀 파일을 파싱하는 데 실패했습니다. 올바른 양식의 파일인지 확인해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.84'));
     }
   };
 
@@ -974,7 +974,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     // Firestore에서도 삭제
     const res = await deleteAfterschoolClassroom(id);
     if (!res.success) {
-      alert(`교실 삭제 중 오류가 발생했습니다: ${res.error}`);
+      alert(t('c.afterschool.teacher.AdminPanel.85', { error: res.error }));
     }
   };
 
@@ -982,10 +982,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handlePlanDraftSubmit = () => {
     const openCourses = courses.filter(c => c.status === 'OPEN');
     if (openCourses.length === 0) {
-      alert('승인된 강좌가 없습니다. 먼저 [강좌 현황 & 승인] 탭에서 강좌들을 검토하고 승인해 주세요.');
+      alert(t('c.afterschool.teacher.AdminPanel.331'));
       return;
     }
-    if (!window.confirm(`최종 승인된 ${openCourses.length}개 강좌의 목록을 취합하여 '방과후학교 운영 계획서' 기안문 작성 화면으로 이동하시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.332', { length: openCourses.length }))) {
       return;
     }
     router.push('/new?afterschoolMode=plan');
@@ -995,7 +995,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleResultDraftSubmit = () => {
     const activeCourses = courses.filter(c => c.status === 'OPEN' || c.status === 'CLOSED');
     const totalStudents = activeCourses.reduce((sum, c) => sum + c.currentStudents, 0);
-    if (!window.confirm(`운영된 ${activeCourses.length}개 강좌(총 수강 학생: ${totalStudents}명)의 강사 출근부 및 수당 내역을 취합하여 '방과후학교 결과 보고 및 수당 지급 청구서' 기안문 작성 화면으로 이동하시겠습니까?`)) {
+    if (!window.confirm(t('c.afterschool.teacher.AdminPanel.333', { length: activeCourses.length, totalStudents }))) {
       return;
     }
     router.push('/new?afterschoolMode=result');
@@ -1050,7 +1050,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
                 {!isStageControlFolded && (
                   <p className="text-[11px] sm:text-xs text-slate-500 mt-1 hidden sm:block">
-                    방과후학교 운영 단계(강사 모집 ➔ 수강 신청 ➔ 운영 중 ➔ 종료)를 직접 전환합니다.
+                    {t('c.afterschool.teacher.AdminPanel.334')}
                   </p>
                 )}
               </div>
@@ -1076,17 +1076,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   type="button"
                   onClick={() => setIsStageControlFolded((prev) => !prev)}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-300 flex items-center gap-1 transition shadow-2xs cursor-pointer shrink-0"
-                  title={isStageControlFolded ? '설정 펼치기' : '설정 접기'}
+                  title={isStageControlFolded ? t('c.afterschool.teacher.AdminPanel.90') : t('c.afterschool.teacher.AdminPanel.91')}
                 >
                   {isStageControlFolded ? (
                     <>
                       <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600" />
-                      <span className="hidden sm:inline">펼치기</span>
+                      <span className="hidden sm:inline">{t('c.afterschool.teacher.AdminPanel.92')}</span>
                     </>
                   ) : (
                     <>
                       <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600" />
-                      <span className="hidden sm:inline">접기</span>
+                      <span className="hidden sm:inline">{t('c.teacher.homeroom.seating.SeatingPraiseWidget.5')}</span>
                     </>
                   )}
                 </button>
@@ -1098,7 +1098,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs sm:text-sm font-bold text-blue-800" role="status" aria-live="polite">
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 <span>{stageBusy}</span>
-                <span className="ml-auto text-[11px] font-medium text-blue-600 hidden sm:inline">창을 닫거나 새로고침하지 마세요</span>
+                <span className="ml-auto text-[11px] font-medium text-blue-600 hidden sm:inline">{t('c.afterschool.teacher.AdminPanel.93')}</span>
               </div>
             )}
 
@@ -1116,11 +1116,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-center sm:justify-between text-xs mb-0 sm:mb-1 min-w-0">
-                    <span className="sm:hidden text-[10px] font-bold truncate">강사모집</span>
+                    <span className="sm:hidden text-[10px] font-bold truncate">{t('c.afterschool.teacher.AdminPanel.94')}</span>
                     <span className="hidden sm:inline truncate text-[11px] sm:text-xs">{t('afterschool.admin.stage_recruiting') || '강사 모집 중'}</span>
                     {((teacherApplySettings as any)?.afterschoolStageStatus || 'RECRUITING') === 'RECRUITING' && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 shrink-0 ml-0.5 hidden sm:block" />}
                   </div>
-                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">프로그램 개설 및 접수</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">{t('c.afterschool.teacher.AdminPanel.95')}</p>
                 </button>
 
                 <button
@@ -1134,11 +1134,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-center sm:justify-between text-xs mb-0 sm:mb-1 min-w-0">
-                    <span className="sm:hidden text-[10px] font-bold truncate">수강신청</span>
+                    <span className="sm:hidden text-[10px] font-bold truncate">{t('afterschool.btn_apply_short')}</span>
                     <span className="hidden sm:inline truncate text-[11px] sm:text-xs">{t('afterschool.admin.stage_applying') || '수강 신청 중'}</span>
                     {(teacherApplySettings as any)?.afterschoolStageStatus === 'APPLYING' && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 shrink-0 ml-0.5 hidden sm:block" />}
                   </div>
-                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">선착순 수강신청</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">{t('c.afterschool.teacher.AdminPanel.96')}</p>
                 </button>
 
                 <button
@@ -1152,11 +1152,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-center sm:justify-between text-xs mb-0 sm:mb-1 min-w-0">
-                    <span className="sm:hidden text-[10px] text-violet-800 font-bold truncate">신청완료</span>
+                    <span className="sm:hidden text-[10px] text-violet-800 font-bold truncate">{t('c.afterschool.teacher.AdminPanel.97')}</span>
                     <span className="hidden sm:inline text-violet-800 font-extrabold truncate text-[11px] sm:text-xs">{t('afterschool.admin.stage_confirmed') || '수강신청 완료'}</span>
                     {(teacherApplySettings as any)?.afterschoolStageStatus === 'CONFIRMED' && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-violet-600 shrink-0 ml-0.5 hidden sm:block" />}
                   </div>
-                  <p className="text-[9px] sm:text-[10px] text-violet-600 font-medium truncate hidden sm:block">결과 확정 통보</p>
+                  <p className="text-[9px] sm:text-[10px] text-violet-600 font-medium truncate hidden sm:block">{t('c.afterschool.teacher.AdminPanel.98')}</p>
                 </button>
 
                 <button
@@ -1170,11 +1170,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-center sm:justify-between text-xs mb-0 sm:mb-1 min-w-0">
-                    <span className="sm:hidden text-[10px] text-emerald-700 font-bold truncate">운영중</span>
+                    <span className="sm:hidden text-[10px] text-emerald-700 font-bold truncate">{t('teacher_afterschool.status_operating')}</span>
                     <span className="hidden sm:inline text-emerald-700 font-extrabold truncate text-[11px] sm:text-xs">{t('afterschool.admin.stage_operating') || '방과후 운영 중'}</span>
                     {(teacherApplySettings as any)?.afterschoolStageStatus === 'OPERATING' && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-600 shrink-0 ml-0.5 hidden sm:block" />}
                   </div>
-                  <p className="text-[9px] sm:text-[10px] text-emerald-600 font-medium truncate hidden sm:block">출석부 및 수업</p>
+                  <p className="text-[9px] sm:text-[10px] text-emerald-600 font-medium truncate hidden sm:block">{t('c.afterschool.teacher.AdminPanel.99')}</p>
                 </button>
 
                 <button
@@ -1188,11 +1188,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-center sm:justify-between text-xs mb-0 sm:mb-1 min-w-0">
-                    <span className="sm:hidden text-[10px] font-bold truncate">종료</span>
+                    <span className="sm:hidden text-[10px] font-bold truncate">{t('teacher_afterschool.status_closed')}</span>
                     <span className="hidden sm:inline truncate text-[11px] sm:text-xs">{t('afterschool.admin.stage_closed') || '운영 종료'}</span>
                     {(teacherApplySettings as any)?.afterschoolStageStatus === 'CLOSED' && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-slate-600 shrink-0 ml-0.5 hidden sm:block" />}
                   </div>
-                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">학기 운영 마감</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-500 truncate hidden sm:block">{t('c.afterschool.teacher.AdminPanel.100')}</p>
                 </button>
               </div>
             )}
@@ -1201,17 +1201,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {/* Tab: 강좌 현황 & 승인 */}
           {tab === 'courses' && (
             <div className="space-y-3 text-left">
-              <p className="text-xs text-slate-500">모든 강사의 강좌 개설 신청 및 운영 현황입니다. 개설 신청(PENDING) 강좌를 승인하거나 폐강하세요.</p>
+              <p className="text-xs text-slate-500">{t('c.afterschool.teacher.AdminPanel.335')}</p>
 
               {/* 수강료 일괄 자동 적용 배너 */}
               <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-xl p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 min-w-0">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-indigo-800 flex items-center gap-1.5 truncate">
                     <DollarSign className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    수강료 일괄 자동 계산 적용
+                    {t('afterschool.admin.tuition_batch_title')}
                   </p>
                   <p className="text-[10px] sm:text-[11px] text-indigo-600 mt-0.5 break-all">
-                    공식: <b>{teacherApplySettings?.sessionsPerClass ?? 2}차시/회</b> × <b>운영기간 수업일수</b> × <b>{(teacherApplySettings?.tuitionPerSession ?? 0).toLocaleString()} {currency}</b>
+                    {t('c.afterschool.teacher.AdminPanel.102')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.103', { v: teacherApplySettings?.sessionsPerClass ?? 2 })}</b> × <b>{t('c.afterschool.teacher.AdminPanel.104')}</b> × <b>{(teacherApplySettings?.tuitionPerSession ?? 0).toLocaleString()} {currency}</b>
                   </p>
                 </div>
                 <button
@@ -1221,7 +1221,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="w-full sm:w-auto shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <DollarSign className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isBatchApplyingTuition ? '적용 중...' : '수강료 일괄 적용'}</span>
+                  <span>{isBatchApplyingTuition ? t('c.afterschool.teacher.AdminPanel.105') : t('afterschool.admin.tuition_batch_btn')}</span>
                 </button>
               </div>
 
@@ -1274,16 +1274,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     {/* 요일 필터 드롭다운 */}
                     <Select value={dayFilter} onValueChange={setDayFilter}>
                       <SelectTrigger className="h-8 text-xs bg-white border-slate-200 font-bold px-2 rounded-lg shadow-2xs text-slate-700 min-w-[88px] max-w-[110px] shrink-0">
-                        <SelectValue placeholder="요일 선택" />
+                        <SelectValue placeholder={t('select_day')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="ALL" className="text-xs font-bold">전체 요일</SelectItem>
-                        <SelectItem value="월" className="text-xs font-semibold">월요일</SelectItem>
-                        <SelectItem value="화" className="text-xs font-semibold">화요일</SelectItem>
-                        <SelectItem value="수" className="text-xs font-semibold">수요일</SelectItem>
-                        <SelectItem value="목" className="text-xs font-semibold">목요일</SelectItem>
-                        <SelectItem value="금" className="text-xs font-semibold">금요일</SelectItem>
-                        <SelectItem value="토" className="text-xs font-semibold">토요일</SelectItem>
+                        <SelectItem value="ALL" className="text-xs font-bold">{t('c.afterschool.teacher.AdminPanel.106')}</SelectItem>
+                        <SelectItem value="월" className="text-xs font-semibold">{t('day.monday')}</SelectItem>
+                        <SelectItem value="화" className="text-xs font-semibold">{t('day.tuesday')}</SelectItem>
+                        <SelectItem value="수" className="text-xs font-semibold">{t('day.wednesday')}</SelectItem>
+                        <SelectItem value="목" className="text-xs font-semibold">{t('day.thursday')}</SelectItem>
+                        <SelectItem value="금" className="text-xs font-semibold">{t('day.friday')}</SelectItem>
+                        <SelectItem value="토" className="text-xs font-semibold">{t('day.saturday')}</SelectItem>
                       </SelectContent>
                     </Select>
 
@@ -1300,7 +1300,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             setAppliedSearch(searchInput.trim());
                           }
                         }}
-                        placeholder="강좌명/강사명 (Enter)"
+                        placeholder={t('c.afterschool.teacher.AdminPanel.107')}
                         className="h-8 pl-8 pr-7 text-xs bg-white border border-slate-200 rounded-lg shadow-2xs focus:outline-none focus:ring-1 focus:ring-indigo-500 w-full text-slate-800 placeholder:text-slate-400 font-medium"
                       />
                       {searchInput && (
@@ -1311,7 +1311,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             setAppliedSearch('');
                           }}
                           className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-                          title="검색어 지우기"
+                          title={t('ui.search.clear')}
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -1370,8 +1370,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg transition shadow-2xs shrink-0 whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">강좌 목록 다운로드</span>
-                    <span className="sm:hidden">목록</span>
+                    <span className="hidden sm:inline">{t('c.afterschool.teacher.AdminPanel.115')}</span>
+                    <span className="sm:hidden">{t('c.afterschool.teacher.AdminPanel.116')}</span>
                   </button>
                 </div>
               </div>
@@ -1381,19 +1381,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="flex items-center gap-2 text-xs bg-indigo-50/90 border border-indigo-200/80 text-indigo-900 px-3 py-1.5 rounded-xl shadow-2xs">
                   <Filter className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
-                    <span className="font-semibold text-indigo-700">적용된 필터:</span>
+                    <span className="font-semibold text-indigo-700">{t('c.afterschool.teacher.AdminPanel.117')}</span>
                     {dayFilter !== 'ALL' && (
                       <span className="bg-white px-2 py-0.5 rounded-md border border-indigo-200 text-indigo-800 font-bold shadow-2xs">
-                        {dayFilter}요일
+                        {t('c.afterschool.teacher.AdminPanel.118', { dayFilter })}
                       </span>
                     )}
                     {appliedSearch && (
                       <span className="bg-white px-2 py-0.5 rounded-md border border-indigo-200 text-indigo-800 font-bold shadow-2xs">
-                        검색: "{appliedSearch}"
+                        {t('c.afterschool.teacher.AdminPanel.119', { appliedSearch })}
                       </span>
                     )}
                     <span className="text-slate-500 font-normal">
-                      (검색 결과: <b className="text-indigo-700 font-extrabold">{filteredCourses.length}</b>개 강좌)
+                      {t('c.afterschool.teacher.AdminPanel.120')}{' '} <b className="text-indigo-700 font-extrabold">{filteredCourses.length}</b>{t('c.afterschool.teacher.AdminPanel.121')}
                     </span>
                   </div>
                   <button
@@ -1405,7 +1405,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     }}
                     className="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline shrink-0 cursor-pointer"
                   >
-                    필터 해제
+                    {t('c.afterschool.teacher.AdminPanel.122')}
                   </button>
                 </div>
               )}
@@ -1434,10 +1434,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <div className="flex items-center gap-2 text-xs flex-wrap min-w-0">
                           <Bell className="w-4 h-4 text-rose-600 shrink-0" />
                           <span className="font-bold text-rose-800 shrink-0">
-                            서류 미제출 강좌 {missingCount}개 감지
+                            {t('c.afterschool.teacher.AdminPanel.123', { missingCount })}
                           </span>
                           <span className="text-rose-600 text-xs">
-                            — 출석부·출근부·지출증빙 미제출 강좌의 강사에게 한 번에 독촉 메세지를 보낼 수 있습니다.
+                            {t('c.afterschool.teacher.AdminPanel.124')}
                           </span>
                         </div>
                         <button
@@ -1446,7 +1446,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           className="shrink-0 w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer whitespace-nowrap"
                         >
                           <Bell className="w-3.5 h-3.5" />
-                          <span>미제출 조회 & 일괄 독촉</span>
+                          <span>{t('c.afterschool.teacher.AdminPanel.125')}</span>
                         </button>
                       </div>
                     )}
@@ -1458,12 +1458,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
                           <div className="flex items-center gap-2 flex-wrap">
                             <Bell className="w-4 h-4 text-rose-400" />
-                            <span className="font-bold text-sm text-white">서류 미제출 강좌 일괄 독촉 메세지 전송</span>
+                            <span className="font-bold text-sm text-white">{t('c.afterschool.teacher.AdminPanel.126')}</span>
                             <span className="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
-                              {batchReminderItems.length}개 강좌 감지
+                              {t('c.afterschool.teacher.AdminPanel.127', { length: batchReminderItems.length })}
                             </span>
                             <span className="bg-amber-500 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-full">
-                              {checkedReminderIds.size}개 선택됨 (전송 대상)
+                              {t('c.afterschool.teacher.AdminPanel.128', { size: checkedReminderIds.size })}
                             </span>
                           </div>
                           <button
@@ -1477,8 +1477,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                         {/* 안내 배너 */}
                         <div className="px-4 py-2.5 bg-amber-900/40 border-b border-amber-700/40 text-[11px] text-amber-200">
-                          서류를 이미 <strong className="text-amber-100">종이(오프라인)로 제출한 강좌</strong>는 체크를 해제하여 독촉 대상에서 제외하세요.
-                          기본적으로 <strong className="text-amber-100">전체 선택</strong> 상태입니다.
+                          {t('c.afterschool.teacher.AdminPanel.129')}{' '} <strong className="text-amber-100">{t('c.afterschool.teacher.AdminPanel.132')}</strong>{t('c.afterschool.teacher.AdminPanel.130')}{' '} <strong className="text-amber-100">{t('select_all')}</strong> {' '}{t('c.afterschool.teacher.AdminPanel.131')}
                         </div>
 
                         {/* 전체 선택/해제 */}
@@ -1497,7 +1496,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 }}
                                 className="w-4 h-4 accent-rose-500 cursor-pointer"
                               />
-                              전체 선택 / 전체 해제 (현재 {checkedReminderIds.size}/{batchReminderItems.length}개 선택)
+                              {t('c.afterschool.teacher.AdminPanel.133', { size: checkedReminderIds.size, length: batchReminderItems.length })}
                             </label>
                           </div>
                         )}
@@ -1506,8 +1505,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         {batchReminderItems.length === 0 ? (
                           <div className="py-8 text-center text-slate-400 text-xs">
                             <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                            <p className="font-bold text-emerald-400">미제출 서류가 있는 강좌가 없습니다!</p>
-                            <p className="mt-1 text-slate-500">모든 강좌의 서류 제출이 완료되었습니다.</p>
+                            <p className="font-bold text-emerald-400">{t('c.afterschool.teacher.AdminPanel.134')}</p>
+                            <p className="mt-1 text-slate-500">{t('c.afterschool.teacher.AdminPanel.135')}</p>
                           </div>
                         ) : (
                           <>
@@ -1538,13 +1537,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       <span className="text-slate-400 text-[11px] font-mono shrink-0">{idx + 1}.</span>
                                       <div className="min-w-0">
                                         <p className="font-bold text-white text-xs truncate">{item.courseTitle}</p>
-                                        <p className="text-slate-400 text-[11px]">강사: {item.instructorName}</p>
+                                        <p className="text-slate-400 text-[11px]">{t('c.afterschool.teacher.AdminPanel.136', { instructorName: item.instructorName })}</p>
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-1 flex-wrap justify-end shrink-0 ml-3">
                                       {item.missingDocs.map((doc) => (
                                         <span key={doc} className="bg-rose-900/60 border border-rose-600/60 text-rose-300 text-[10px] font-bold px-1.5 py-0.5 rounded">
-                                          {doc} 미제출
+                                          {t('c.afterschool.teacher.AdminPanel.137', { doc })}
                                         </span>
                                       ))}
                                     </div>
@@ -1556,9 +1555,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             {/* 전송 안내 및 버튼 */}
                             <div className="px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                               <p className="text-[11px] text-slate-400">
-                                선택된 <strong className="text-white">{checkedReminderIds.size}개 강좌</strong>의 강사에게
-                                미제출 서류 독촉 알림을 동시에 전송합니다.
-                                강사 앱의 <strong className="text-amber-400">[알림함]</strong>에 수신됩니다.
+                                {t('c.afterschool.teacher.AdminPanel.138')}{' '} <strong className="text-white">{t('c.afterschool.teacher.AdminPanel.141', { size: checkedReminderIds.size })}</strong>{t('c.afterschool.teacher.AdminPanel.139')}{' '} <strong className="text-amber-400">{t('c.afterschool.teacher.AdminPanel.142')}</strong>{t('c.afterschool.teacher.AdminPanel.140')}
                               </p>
                               <button
                                 type="button"
@@ -1569,12 +1566,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 {isBatchSending ? (
                                   <>
                                     <Activity className="w-3.5 h-3.5 animate-pulse" />
-                                    전송 중...
+                                    {t('c.afterschool.teacher.AdminPanel.143')}
                                   </>
                                 ) : (
                                   <>
                                     <Send className="w-3.5 h-3.5" />
-                                    {checkedReminderIds.size}명 강사에게 일괄 전송
+                                    {t('c.afterschool.teacher.AdminPanel.144', { size: checkedReminderIds.size })}
                                   </>
                                 )}
                               </button>
@@ -1592,9 +1589,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="bg-slate-900 text-white p-3 rounded-xl flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 shadow-lg border border-amber-500/30 animate-in fade-in duration-200 w-full overflow-hidden">
                   <div className="text-xs font-bold flex items-center gap-2 flex-wrap min-w-0">
                     <span className="bg-amber-400 text-slate-950 font-black px-2.5 py-0.5 rounded-full text-[11px] shrink-0">
-                      {selectedCourseIds.length}개 선택됨
+                      {t('c.afterschool.teacher.AdminPanel.145', { length: selectedCourseIds.length })}
                     </span>
-                    <span className="text-slate-200 text-xs">선택한 강좌를 일괄 승인, 대기, 폐강 또는 영구 삭제합니다.</span>
+                    <span className="text-slate-200 text-xs">{t('c.afterschool.teacher.AdminPanel.146')}</span>
                   </div>
                   <div className="flex items-center gap-1.5 w-full xl:w-auto flex-wrap justify-start xl:justify-end shrink-0">
                     <button
@@ -1603,17 +1600,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-2.5 sm:px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1 transition shadow-sm whitespace-nowrap"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>일괄 승인</span>
+                      <span>{t('c.afterschool.teacher.AdminPanel.147')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleBatchRevertCourses}
                       className="flex-1 sm:flex-initial bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 sm:px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1 transition shadow-sm whitespace-nowrap"
-                      title="일괄 승인 취소 (대기)"
+                      title={t('c.afterschool.teacher.AdminPanel.148')}
                     >
                       <Clock className="w-3.5 h-3.5 shrink-0" />
-                      <span className="hidden 2xl:inline">일괄 승인 취소 (대기)</span>
-                      <span className="2xl:hidden">일괄 대기</span>
+                      <span className="hidden 2xl:inline">{t('c.afterschool.teacher.AdminPanel.148')}</span>
+                      <span className="2xl:hidden">{t('c.afterschool.teacher.AdminPanel.149')}</span>
                     </button>
                     <button
                       type="button"
@@ -1621,17 +1618,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="flex-1 sm:flex-initial bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-2.5 sm:px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1 transition shadow-sm whitespace-nowrap"
                     >
                       <XCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>일괄 폐강</span>
+                      <span>{t('c.afterschool.teacher.AdminPanel.150')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleBatchDeleteCourses}
                       className="flex-1 sm:flex-initial bg-red-700 hover:bg-red-800 text-white font-bold text-xs px-2.5 sm:px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1 transition shadow-sm border border-red-500/40 whitespace-nowrap"
-                      title="일괄 영구 삭제"
+                      title={t('c.afterschool.teacher.AdminPanel.151')}
                     >
                       <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="hidden 2xl:inline">일괄 영구 삭제</span>
-                      <span className="2xl:hidden">영구 삭제</span>
+                      <span className="hidden 2xl:inline">{t('c.afterschool.teacher.AdminPanel.151')}</span>
+                      <span className="2xl:hidden">{t('afterschool.admin.delete')}</span>
                     </button>
                   </div>
                 </div>
@@ -1640,7 +1637,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* 강좌 카드 목록 (1줄에 2개씩 2열 그리드 배치) */}
               {filteredCourses.length === 0 ? (
                 <div className="text-center py-12 bg-slate-50 border border-dashed rounded-xl text-slate-400 text-xs">
-                  해당 조건의 강좌가 존재하지 않습니다.
+                  {t('c.afterschool.teacher.AdminPanel.152')}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
@@ -1675,17 +1672,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               (teacherApplySettings as any)?.afterschoolStageStatus === 'APPLYING' ? 'bg-amber-100 text-amber-800 font-bold' :
                               'bg-blue-100 text-blue-800 font-bold'
                             }`}>
-                              {c.status === 'CANCELLED' ? '폐강' :
-                               c.status === 'PENDING' ? '개설신청' :
-                               (teacherApplySettings as any)?.afterschoolStageStatus === 'CLOSED' ? '운영종료' :
-                               (teacherApplySettings as any)?.afterschoolStageStatus === 'OPERATING' ? '운영중' :
-                               (teacherApplySettings as any)?.afterschoolStageStatus === 'CONFIRMED' ? '개설확정' :
-                               (teacherApplySettings as any)?.afterschoolStageStatus === 'APPLYING' ? '신청접수중' :
-                               '개설승인'}
+                              {c.status === 'CANCELLED' ? t('afterschool.admin.filter_cancelled') :
+                               c.status === 'PENDING' ? t('c.afterschool.teacher.AdminPanel.153') :
+                               (teacherApplySettings as any)?.afterschoolStageStatus === 'CLOSED' ? t('c.afterschool.teacher.CourseManagement.50') :
+                               (teacherApplySettings as any)?.afterschoolStageStatus === 'OPERATING' ? t('teacher_afterschool.status_operating') :
+                               (teacherApplySettings as any)?.afterschoolStageStatus === 'CONFIRMED' ? t('c.afterschool.teacher.AdminPanel.154') :
+                               (teacherApplySettings as any)?.afterschoolStageStatus === 'APPLYING' ? t('c.afterschool.teacher.AdminPanel.155') :
+                               t('afterschool.teacher.status_open')}
                             </span>
                             {(c.isFree || c.tuition === 0) && (
                               <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-300">
-                                무료강좌
+                                {t('c.afterschool.teacher.AdminPanel.156')}
                               </span>
                             )}
                             <label htmlFor={`cb-course-${c.id}`} className="font-bold text-slate-900 text-sm truncate cursor-pointer hover:underline">
@@ -1693,14 +1690,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             </label>
                           </div>
                           <div className="text-[11px] text-slate-500 mt-1 space-x-2">
-                            <span>강사: {[c.instructorName, c.instructor2, c.instructor3, c.instructor4, c.instructor5, c.instructor6].filter(Boolean).join(' · ') || '-'}</span>
+                            <span>{t('c.afterschool.teacher.AdminPanel.157', { v: [c.instructorName, c.instructor2, c.instructor3, c.instructor4, c.instructor5, c.instructor6].filter(Boolean).join(' · ') || '-' })}</span>
                             <span>·</span>
-                            <span>장소: {c.classroom || '-'}</span>
+                            <span>{t('c.afterschool.teacher.AdminPanel.158', { v: c.classroom || '-' })}</span>
                             <span>·</span>
-                            <span>시간: {c.classTime}</span>
+                            <span>{t('c.afterschool.teacher.AdminPanel.159', { classTime: c.classTime })}</span>
                           </div>
                           <div className="text-[11px] text-slate-500 flex justify-between items-center mt-1">
-                            <span>수강: {c.currentStudents}/{c.maxStudents}명 (최소 {c.minStudentsToOpen || 5}명 필요)</span>
+                            <span>{t('c.afterschool.teacher.AdminPanel.160', { currentStudents: c.currentStudents, maxStudents: c.maxStudents, v: c.minStudentsToOpen || 5 })}</span>
                             {(() => {
                               const now = new Date().getTime();
                               const startTime = timerConfig?.startTime ? new Date(timerConfig.startTime).getTime() : 0;
@@ -1712,20 +1709,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               if (isBeforeEnrollment) {
                                 return (
                                   <span className="text-slate-600 font-bold bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">
-                                    수강신청 전
+                                    {t('c.afterschool.teacher.AdminPanel.161')}
                                   </span>
                                 );
                               }
                               if (c.currentStudents >= minLimit) {
                                 return (
                                   <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
-                                    정원 충족
+                                    {t('c.afterschool.teacher.AdminPanel.162')}
                                   </span>
                                 );
                               }
                               return (
                                 <span className="text-rose-600 font-bold bg-rose-50 px-1.5 py-0.5 rounded text-[10px]">
-                                  ⚠️ 정원 미달 (자동폐강 대상)
+                                  {t('c.afterschool.teacher.AdminPanel.163')}
                                 </span>
                               );
                             })()}
@@ -1756,7 +1753,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             return (
                               <div className="mt-2.5 p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-bold text-slate-700 text-[11px]">서류 제출 현황</span>
+                                  <span className="font-bold text-slate-700 text-[11px]">{t('c.afterschool.teacher.AdminPanel.164')}</span>
                                   {missingDocsList.length > 0 && (
                                     <button
                                       type="button"
@@ -1773,12 +1770,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         if (res.success) {
                                           alert(`강사 [${c.instructorName || '강사'}] 님에게 [${missingDocsList.join(', ')}] 독촉 메세지를 성공적으로 전송했습니다!`);
                                         } else {
-                                          alert(`독촉 메시지 전송 실패: ${res.error}`);
+                                          alert(t('c.afterschool.teacher.AdminPanel.167', { error: res.error }));
                                         }
                                       }}
                                       className="bg-rose-500 hover:bg-rose-600 text-white font-bold text-[10px] px-2.5 py-1 rounded-lg flex items-center gap-1 transition shadow-2xs cursor-pointer"
                                     >
-                                      <Bell className="w-3 h-3" /> 독촉 메세지 전송
+                                      <Bell className="w-3 h-3" /> {' '}{t('c.afterschool.teacher.AdminPanel.165')}
                                     </button>
                                   )}
                                 </div>
@@ -1787,7 +1784,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   {/* 1. 준비물 지출증빙 */}
                                   {isMaterialNotRequested ? (
                                     <span className="bg-slate-200 text-slate-500 text-[10px] font-medium px-2 py-0.5 rounded-md">
-                                      준비물 미신청
+                                      {t('c.afterschool.teacher.AdminPanel.168')}
                                     </span>
                                   ) : isMaterialProofSubmitted ? (
                                     <button
@@ -1797,9 +1794,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setViewingDocType('EXPENSE_PROOF');
                                       }}
                                       className="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="클릭하여 지출증빙서류(영수증/검수조서) 검토"
+                                      title={t('c.afterschool.teacher.AdminPanel.170')}
                                     >
-                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 준비물 지출증빙 제출 (검토)
+                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.169')}
                                     </button>
                                   ) : (
                                     <button
@@ -1809,9 +1806,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setViewingDocType('EXPENSE_PROOF');
                                       }}
                                       className="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="클릭하여 지출증빙 내역 확인"
+                                      title={t('c.afterschool.teacher.AdminPanel.172')}
                                     >
-                                      <Square className="w-3 h-3 text-rose-600" /> 준비물 지출증빙 미제출
+                                      <Square className="w-3 h-3 text-rose-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.171')}
                                     </button>
                                   )}
 
@@ -1824,9 +1821,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setViewingDocType('ATTENDANCE');
                                       }}
                                       className="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="클릭하여 공식 출석부 검토"
+                                      title={t('c.afterschool.teacher.AdminPanel.174')}
                                     >
-                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 출석부 제출 (검토)
+                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.173')}
                                     </button>
                                   ) : (
                                     <button
@@ -1836,9 +1833,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     setViewingDocType('ATTENDANCE');
                                     }}
                                     className="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                    title="클릭하여 현재까지의 출석부 현황 확인"
+                                    title={t('c.afterschool.teacher.AdminPanel.176')}
                                     >
-                                    <Square className="w-3 h-3 text-rose-600" /> 출석부 미제출 (조회)
+                                    <Square className="w-3 h-3 text-rose-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.175')}
                                     </button>
                                     )}
 
@@ -1847,9 +1844,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       type="button"
                                       onClick={() => router.push(`/teacher/afterschool?courseId=${c.id}`)}
                                       className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="강사 로그인 불가 시 관리자가 직접 실시간 출석체크 수행"
+                                      title={t('c.afterschool.teacher.AdminPanel.178')}
                                     >
-                                      <UserCheck className="w-3 h-3 text-indigo-600" /> 대리 출석체크
+                                      <UserCheck className="w-3 h-3 text-indigo-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.177')}
                                     </button>
 
                                   {/* 3. 출근부 */}
@@ -1861,9 +1858,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setViewingDocType('WORK_REGISTER');
                                       }}
                                       className="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="클릭하여 강사출근부 검토 및 보결 관리"
+                                      title={t('c.afterschool.teacher.AdminPanel.180')}
                                     >
-                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 출근부 제출 (검토)
+                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.179')}
                                     </button>
                                   ) : (
                                     <button
@@ -1873,9 +1870,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setViewingDocType('WORK_REGISTER');
                                       }}
                                       className="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition shadow-2xs cursor-pointer hover:shadow-xs"
-                                      title="클릭하여 출근부 확인 및 보결(대강) 강사 등록"
+                                      title={t('c.afterschool.teacher.AdminPanel.182')}
                                     >
-                                      <Square className="w-3 h-3 text-rose-600" /> 출근부 미제출 (보결/조회)
+                                      <Square className="w-3 h-3 text-rose-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.181')}
                                     </button>
                                   )}
                                 </div>
@@ -1889,7 +1886,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           type="button"
                           onClick={() => handleStartEditCourse(c)}
                           className="text-slate-400 hover:text-amber-600 p-1.5 bg-slate-100 hover:bg-amber-50 rounded-lg transition-colors shrink-0"
-                          title="강좌 정보 수정"
+                          title={t('c.afterschool.teacher.AdminPanel.183')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -1905,7 +1902,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">개설 </span>승인
+                              <span className="hidden sm:inline">{t('c.afterschool.teacher.AdminPanel.184')}{' '} </span>{t('c.afterschool.teacher.AdminControlRoom.139')}
                             </button>
                             <button
                               type="button"
@@ -1913,7 +1910,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-slate-100 hover:bg-rose-50 text-rose-700 text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 border border-slate-200 transition-colors"
                             >
                               <XCircle className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">폐강 처리</span><span className="sm:hidden">폐강</span>
+                              <span className="hidden sm:inline">{t('afterschool.admin.cancel')}</span><span className="sm:hidden">{t('afterschool.admin.filter_cancelled')}</span>
                             </button>
                           </>
                         )}
@@ -1925,7 +1922,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors"
                             >
                               <Clock className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">승인 취소 (대기)</span><span className="sm:hidden">대기</span>
+                              <span className="hidden sm:inline">{t('afterschool.admin.revert')}</span><span className="sm:hidden">{t('c.afterschool.teacher.AdminControlRoom.138')}</span>
                             </button>
                             <button
                               type="button"
@@ -1933,7 +1930,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-slate-100 hover:bg-rose-50 text-rose-700 text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 border border-slate-200 transition-colors"
                             >
                               <XCircle className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">폐강 처리</span><span className="sm:hidden">폐강</span>
+                              <span className="hidden sm:inline">{t('afterschool.admin.cancel')}</span><span className="sm:hidden">{t('afterschool.admin.filter_cancelled')}</span>
                             </button>
                           </>
                         )}
@@ -1945,7 +1942,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">폐강 복구</span><span className="sm:hidden">복구</span>
+                              <span className="hidden sm:inline">{t('afterschool.admin.restore')}</span><span className="sm:hidden">{t('c.afterschool.teacher.AdminPanel.185')}</span>
                             </button>
                             <button
                               type="button"
@@ -1953,7 +1950,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className="flex-1 bg-slate-100 hover:bg-rose-50 text-rose-700 text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 border border-slate-200 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">영구 삭제</span><span className="sm:hidden">삭제</span>
+                              <span className="hidden sm:inline">{t('afterschool.admin.delete')}</span><span className="sm:hidden">{t('delete')}</span>
                             </button>
                           </div>
                         )}
@@ -1974,10 +1971,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div>
                     <h4 className="font-bold text-slate-800 text-[14px] flex items-center gap-2">
                       <FileText className="w-4 h-4 text-indigo-600" />
-                      엑셀 파일 기반 강좌 일괄 개설
+                      {t('c.afterschool.teacher.AdminPanel.186')}
                     </h4>
                     <p className="text-xs text-slate-500 mt-1">
-                      표준 엑셀 양식을 다운로드하여 강좌 정보(강좌명, 담당 강사, 배정 교실, 정원, 수강료 등)를 입력한 뒤 업로드하시면 아래 목록에 일괄 등록됩니다.
+                      {t('c.afterschool.teacher.AdminPanel.187')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
@@ -1987,11 +1984,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="flex-1 sm:flex-none bg-white hover:bg-slate-100 text-slate-700 font-bold py-2.5 px-4 rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 transition text-xs shadow-sm"
                     >
                       <Download className="w-4 h-4 text-slate-600" />
-                      양식 다운로드
+                      {t('c.afterschool.teacher.AdminPanel.188')}
                     </button>
                     <label className="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl cursor-pointer flex items-center justify-center gap-1.5 transition text-xs shadow-sm">
                       <Upload className="w-4 h-4 text-white" />
-                      {isExcelUploading ? '로드 중...' : '엑셀 업로드'}
+                      {isExcelUploading ? t('c.afterschool.teacher.AdminPanel.189') : t('c.afterschool.teacher.AdminPanel.190')}
                       <input
                         type="file"
                         accept=".xlsx, .xls"
@@ -2008,10 +2005,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <TermArchiveImport
                 classrooms={classrooms}
                 onLoad={(loaded, label) => {
-                  if (batchPreviewCourses.length > 0 && !window.confirm(`개설 예정 목록에 이미 ${batchPreviewCourses.length}개 강좌가 있습니다.\n[${label}] 강좌 ${loaded.length}개를 뒤에 추가할까요?`)) return;
+                  if (batchPreviewCourses.length > 0 && !window.confirm(t('c.afterschool.teacher.AdminPanel.191', { length: batchPreviewCourses.length, label, length2: loaded.length }))) return;
                   setBatchTemplate('excel');
                   setBatchPreviewCourses((prev) => [...prev, ...loaded]);
-                  alert(`[${label}] 강좌 ${loaded.length}개를 불러왔습니다.\n아래 목록에서 강사·교실·정원을 확인한 뒤 '일괄 개설 실행'을 눌러 주세요.`);
+                  alert(t('c.afterschool.teacher.AdminPanel.192', { label, length: loaded.length }));
                 }}
               />
 
@@ -2020,7 +2017,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 gap-2">
                     <h4 className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
                       <BookOpen className="w-4 h-4 text-indigo-500" />
-                      개설 대상 강좌 세부 설정 ({batchPreviewCourses.length}개 반)
+                      {t('c.afterschool.teacher.AdminPanel.193', { length: batchPreviewCourses.length })}
                     </h4>
                     <div className="flex items-center gap-2">
                       {batchPreviewCourses.length > 0 && (
@@ -2031,14 +2028,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             className="bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-bold px-2.5 py-1 rounded-lg border border-slate-200 transition text-[11px] flex items-center gap-1"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            선택 목록에서 제거 ({batchPreviewCourses.filter(c => c.checked).length})
+                            {t('c.afterschool.teacher.AdminPanel.194')}{batchPreviewCourses.filter(c => c.checked).length})
                           </button>
                           <button
                             type="button"
                             onClick={handleClearPreviewCourses}
                             className="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-2.5 py-1 rounded-lg transition text-[11px]"
                           >
-                            전체 비우기
+                            {t('c.afterschool.teacher.StudentManagement.85')}
                           </button>
                         </>
                       )}
@@ -2049,10 +2046,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div className="text-center py-16 bg-slate-50/60 border-2 border-dashed border-slate-200 rounded-xl space-y-3 my-2">
                       <FileText className="w-8 h-8 text-slate-300 mx-auto" />
                       <div className="text-slate-600 font-bold text-xs">
-                        등록된 개설 예정 강좌가 없습니다.
+                        {t('c.afterschool.teacher.AdminPanel.195')}
                       </div>
                       <p className="text-[11px] text-slate-400 max-w-sm mx-auto leading-relaxed">
-                        상단의 <b>[양식 다운로드]</b> 버튼을 눌러 서식을 작성하신 뒤, <b>[엑셀 업로드]</b> 버튼을 통해 강좌 목록을 로드해 주세요.
+                        {t('c.afterschool.teacher.AdminPanel.196')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.199')}</b> {' '}{t('c.afterschool.teacher.AdminPanel.197')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.200')}</b> {' '}{t('c.afterschool.teacher.AdminPanel.198')}
                       </p>
                     </div>
                   ) : (
@@ -2066,15 +2063,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 checked={batchPreviewCourses.length > 0 && batchPreviewCourses.every(c => c.checked)}
                                 onChange={(e) => handleToggleAllPreviewCourses(e.target.checked)}
                                 className="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
-                                title="전체 선택/해제"
+                                title={t('c.afterschool.teacher.AdminPanel.201')}
                               />
                             </th>
-                            <th className="p-2.5 text-left font-bold">강좌명</th>
-                            <th className="p-2.5 text-left font-bold w-24">담당 강사</th>
-                            <th className="p-2.5 text-left font-bold w-44">수업 요일/시간</th>
-                            <th className="p-2.5 text-left font-bold w-36">배정 교실</th>
-                            <th className="p-2.5 text-center font-bold w-20">정원(명)</th>
-                            <th className="p-2.5 text-center font-bold w-12">삭제</th>
+                            <th className="p-2.5 text-left font-bold">{t('afterschool.th_course_name')}</th>
+                            <th className="p-2.5 text-left font-bold w-24">{t('c.afterschool.teacher.AdminPanel.202')}</th>
+                            <th className="p-2.5 text-left font-bold w-44">{t('c.afterschool.teacher.TeacherManagementTab.46')}</th>
+                            <th className="p-2.5 text-left font-bold w-36">{t('c.afterschool.teacher.AdminPanel.203')}</th>
+                            <th className="p-2.5 text-center font-bold w-20">{t('c.afterschool.teacher.AdminPanel.204')}</th>
+                            <th className="p-2.5 text-center font-bold w-12">{t('delete')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -2101,7 +2098,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               <td className="p-2 text-slate-700">
                                 <div className="flex flex-col">
                                   <span className="font-bold text-indigo-600 text-[11px]">
-                                    {c.classDays?.join(', ') || '토'}요일
+                                    {c.classDays?.join(', ') || '토'}{t('day')}
                                   </span>
                                   <span className="text-[10px] text-slate-500">
                                     {c.classTime || '08:30 ~ 10:00'}
@@ -2123,7 +2120,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   }}
                                   className="w-full border p-1 rounded bg-white disabled:bg-slate-50 text-xs cursor-pointer font-semibold"
                                 >
-                                  <option value="">교실 미배정</option>
+                                  <option value="">{t('c.afterschool.teacher.AdminPanel.205')}</option>
                                   {classrooms.map(r => (
                                     <option key={r.id} value={r.id}>{r.name}</option>
                                   ))}
@@ -2150,7 +2147,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   type="button"
                                   onClick={() => handleDeletePreviewCourse(c.id)}
                                   className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
-                                  title="강좌 목록에서 제거"
+                                  title={t('c.afterschool.teacher.AdminPanel.206')}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -2169,9 +2166,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition flex items-center gap-1.5 disabled:bg-indigo-400 font-headline"
                     >
                       {isSavingBatch ? (
-                        <>일괄 개설 처리 중...</>
+                        <>{t('c.afterschool.teacher.AdminPanel.207')}</>
                       ) : (
-                        <><Save className="w-4 h-4" />{batchPreviewCourses.filter(c => c.checked).length}개 강좌 일괄 개설 실행</>
+                        <><Save className="w-4 h-4" />{batchPreviewCourses.filter(c => c.checked).length}{t('c.afterschool.teacher.AdminPanel.208')}</>
                       )}
                     </button>
                   </div>
@@ -2201,16 +2198,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="space-y-4">
               {/* Excel Import & Template Download */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2">
-                <span className="text-xs font-bold text-slate-700">엑셀 일괄 등록</span>
+                <span className="text-xs font-bold text-slate-700">{t('afterschool.teacher.upload_excel')}</span>
                 <div className="flex gap-2">
                   <button
                     onClick={downloadClassroomTemplateExcel}
                     className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-lg flex items-center gap-1 border border-slate-300 transition"
                   >
-                    <Download className="w-3 h-3" />양식 다운로드
+                    <Download className="w-3 h-3" />{t('c.afterschool.teacher.AdminPanel.188')}
                   </button>
                   <label className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer transition shadow">
-                    <Upload className="w-3 h-3" />엑셀 가져오기
+                    <Upload className="w-3 h-3" />{t('c.afterschool.teacher.AdminPanel.209')}
                     <input
                       type="file"
                       accept=".xlsx, .xls"
@@ -2223,19 +2220,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               {/* Add classroom form */}
               <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
-                <div className="text-xs font-bold text-indigo-900">교실 개별 추가</div>
+                <div className="text-xs font-bold text-indigo-900">{t('c.afterschool.teacher.AdminPanel.210')}</div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="col-span-3">
                     <input
                       type="text"
                       value={newClassroomName}
                       onChange={(e) => setNewClassroomName(e.target.value)}
-                      placeholder="교실명 (예: 체육관)"
+                      placeholder={t('c.afterschool.teacher.AdminPanel.211')}
                       className="w-full border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-slate-500 mb-0.5">정원(명)</label>
+                    <label className="block text-[10px] text-slate-500 mb-0.5">{t('c.afterschool.teacher.AdminPanel.204')}</label>
                     <input
                       type="number"
                       value={newClassroomCap}
@@ -2245,12 +2242,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-slate-500 mb-0.5">동시수업 수</label>
+                    <label className="block text-[10px] text-slate-500 mb-0.5">{t('c.afterschool.teacher.AdminPanel.212')}</label>
                     <input
                       type="number"
                       value={newClassroomSimul}
                       onChange={(e) => setNewClassroomSimul(e.target.value)}
-                      placeholder="동시수업"
+                      placeholder={t('c.afterschool.teacher.AdminPanel.213')}
                       className="w-full border rounded-lg px-2 py-1.5 text-xs focus:outline-none"
                     />
                   </div>
@@ -2259,7 +2256,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={handleAddClassroom}
                       className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 rounded-lg flex items-center justify-center gap-1 shadow"
                     >
-                      <Plus className="w-3.5 h-3.5" />추가
+                      <Plus className="w-3.5 h-3.5" />{t('add')}
                     </button>
                   </div>
                 </div>
@@ -2276,14 +2273,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 text-sm">{room.name}</div>
                         <div className="text-[11px] text-slate-500">
-                          정원: {room.capacity}명 · 동시수업 허용 수: <span className="font-bold text-indigo-600">{limit}개</span>
+                          {t('c.afterschool.teacher.AdminPanel.214', { capacity: room.capacity })}{' '} <span className="font-bold text-indigo-600">{t('c.afterschool.teacher.AdminPanel.215', { limit })}</span>
                         </div>
                         {usedBy.length > 0 && (
                           <div className="mt-1">
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                               usedBy.length > limit ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
                             }`}>
-                              현재 진행: {usedBy.length}개 강좌
+                              {t('c.afterschool.teacher.AdminPanel.216', { length: usedBy.length })}
                             </span>
                             <div className="text-[10px] text-slate-500 mt-1 truncate">
                               └ {usedBy.map(c => c.title).join(', ')}
@@ -2346,10 +2343,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="space-y-6">
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-amber-900 text-sm">
-                  <Shield className="w-4 h-4 text-amber-600" /> 방과후학교 일괄 기안 센터 (관리부장 권한)
+                  <Shield className="w-4 h-4 text-amber-600" /> {' '}{t('c.afterschool.teacher.AdminPanel.220')}
                 </div>
                 <p>
-                  개별 교사의 건별 기안 대신, 학기초 계획 수립 시 <b>1회</b>, 학기말 결과 보고 및 정산 시 <b>1회</b> 총 2회의 전자결재 일괄 기안으로 방과후 행정 업무를 처리합니다.
+                  {t('c.afterschool.teacher.AdminPanel.221')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.224')}</b>{t('c.afterschool.teacher.AdminPanel.222')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.224')}</b> {' '}{t('c.afterschool.teacher.AdminPanel.223')}
                 </p>
               </div>
 
@@ -2359,33 +2356,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      1. 방과후학교 운영 계획서 기안 (학기초 1회)
+                      {t('c.afterschool.teacher.AdminPanel.225')}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      현재 승인(OPEN)된 모든 강좌와 배정 교실, 수강료 기준을 하나로 묶어 결재선을 생성합니다.
+                      {t('c.afterschool.teacher.AdminPanel.347')}
                     </p>
                   </div>
                   {isPlanDrafted ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
-                      상신 완료
+                      {t('c.document_form.111')}
                     </span>
                   ) : (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                      대기 중
+                      {t('student_page.status.waiting.title')}
                     </span>
                   )}
                 </div>
 
                 <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 font-mono text-slate-600">
-                  <div>• 취합 대상 강좌: <b>{courses.filter(c => c.status === 'OPEN').length}개</b></div>
-                  <div>• 기안 문서명: {planDocTitle}</div>
-                  <div>• 결재 단계: 담당부장 기안 ➡️ 교감 검토 ➡️ 교장 전결</div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.227')}{' '} <b>{courses.filter(c => c.status === 'OPEN').length}{t('c.sidebar_shortcuts_modal.6')}</b></div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.228', { planDocTitle })}</div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.229')}</div>
                 </div>
 
                 {isPlanDrafted ? (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-center text-xs text-emerald-800 font-bold flex items-center justify-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    kisapp 전자결재 문서 번호 [AFTER-PLAN-{currentYear}] 결재 대기 중
+                    {t('c.afterschool.teacher.AdminPanel.230', { currentYear })}
                   </div>
                 ) : (
                   <button
@@ -2394,9 +2391,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow"
                   >
                     {isPlanSubmitting ? (
-                      <><Loader2 className="w-3.5 h-3.5 animate-spin text-white mr-1" /> 상신 중...</>
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin text-white mr-1" /> {' '}{t('c.teacher.inspection.InspectionForm.28')}</>
                     ) : (
-                      <><Send className="w-3.5 h-3.5" />방과후학교 운영 계획 결재 상신 (일괄 기안)</>
+                      <><Send className="w-3.5 h-3.5" />{t('c.afterschool.teacher.AdminPanel.231')}</>
                     )}
                   </button>
                 )}
@@ -2408,44 +2405,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-blue-500" />
-                      2. 방과후학교 운영 결과 & 수당 청구 기안 (학기말 1회)
+                      {t('c.afterschool.teacher.AdminPanel.232')}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      학기말까지 누적된 강좌 운영 일지, 학생별 최종 출결 수 및 강사료 정산 내역을 일괄 상신합니다.
+                      {t('c.afterschool.teacher.AdminPanel.348')}
                     </p>
                   </div>
                   {isResultDrafted ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
-                      상신 완료
+                      {t('c.document_form.111')}
                     </span>
                   ) : (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                      대기 중
+                      {t('student_page.status.waiting.title')}
                     </span>
                   )}
                 </div>
 
                 <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 font-mono text-slate-600">
                   <div>
-                    • 대상 학기: <b>{teacherApplySettings?.year || '-'}-{teacherApplySettings?.semester || '-'}</b> / 운영 기간:{' '}
+                    {t('c.afterschool.teacher.AdminPanel.234')}{' '} <b>{teacherApplySettings?.year || '-'}-{teacherApplySettings?.semester || '-'}</b> {' '}{t('c.afterschool.teacher.AdminPanel.235', { v: ' ' })}
                     {teacherApplySettings?.operatingStartDate && teacherApplySettings?.operatingEndDate ? (
                       <b>{teacherApplySettings.operatingStartDate} ~ {teacherApplySettings.operatingEndDate}</b>
                     ) : (
-                      <b className="text-rose-600">미설정 ([실시간 제어실 › 강사 신청 제어]에서 설정)</b>
+                      <b className="text-rose-600">{t('c.afterschool.teacher.AdminPanel.236')}</b>
                     )}
                   </div>
-                  <div>• 취합 대상 학생: <b>{courses.filter(c => c.status === 'OPEN' || c.status === 'CLOSED').reduce((sum, c) => sum + c.currentStudents, 0)}명</b></div>
-                  <div>• 기안 문서명: {resultDocTitle}</div>
-                  <div>• 결재 단계: 담당부장 기안 ➡️ 행정실 확인 ➡️ 교감 검토 ➡️ 교장 결재</div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.237')}{' '} <b>{courses.filter(c => c.status === 'OPEN' || c.status === 'CLOSED').reduce((sum, c) => sum + c.currentStudents, 0)}{t('afterschool.teacher.person_count')}</b></div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.238', { resultDocTitle })}</div>
+                  <div>{t('c.afterschool.teacher.AdminPanel.239')}</div>
                   {(() => {
                     const activeIds = new Set(courses.filter(c => c.status === 'OPEN' || c.status === 'CLOSED').map(c => c.id));
                     const approvedCount = new Set((approvalDocs || []).filter(d => activeIds.has(d.courseId) && evidenceStage(d) === 'APPROVED').map(d => d.courseId)).size;
                     return (
                       <div>
-                        • 별첨: 방과후 강사료 증빙서류(출석부·강사출근부) — 교감 결재 완료 <b>{approvedCount}</b> / {activeIds.size}개 강좌
+                        {t('c.afterschool.teacher.AdminPanel.240')}{' '} <b>{approvedCount}</b> {' '}{t('c.afterschool.teacher.AdminPanel.241', { size: activeIds.size })}
                         {approvedCount > 0 && (
                           <a href="/teacher/afterschool/evidence-print" target="_blank" rel="noopener" className="ml-2 font-sans font-bold text-indigo-600 underline">
-                            일괄 출력
+                            {t('c.afterschool.teacher.AdminPanel.242')}
                           </a>
                         )}
                       </div>
@@ -2456,7 +2453,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {isResultDrafted ? (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-center text-xs text-emerald-800 font-bold flex items-center justify-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    kisapp 전자결재 문서 번호 [AFTER-RES-{currentYear}] 결재 대기 중
+                    {t('c.afterschool.teacher.AdminPanel.243', { currentYear })}
                   </div>
                 ) : (
                   <button
@@ -2465,9 +2462,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow"
                   >
                     {isResultSubmitting ? (
-                      <><Loader2 className="w-3.5 h-3.5 animate-spin text-white mr-1" /> 상신 중...</>
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin text-white mr-1" /> {' '}{t('c.teacher.inspection.InspectionForm.28')}</>
                     ) : (
-                      <><Send className="w-3.5 h-3.5" />방과후학교 운영 결과 결재 상신 (일괄 기안)</>
+                      <><Send className="w-3.5 h-3.5" />{t('c.afterschool.teacher.AdminPanel.244')}</>
                     )}
                   </button>
                 )}
@@ -2498,7 +2495,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="bg-slate-800 px-6 py-4 flex items-center justify-between text-white shrink-0">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-amber-400" />
-                <h3 className="font-bold text-sm">강좌 정보 마스터 수정</h3>
+                <h3 className="font-bold text-sm">{t('c.afterschool.teacher.AdminPanel.245')}</h3>
               </div>
               <button 
                 onClick={() => {
@@ -2514,7 +2511,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {/* Modal Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-4 font-sans text-left">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">강좌명</label>
+                <label className="text-xs font-bold text-slate-700">{t('afterschool.th_course_name')}</label>
                 <input
                   type="text"
                   value={editingCourse.title || ''}
@@ -2528,24 +2525,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 const instructorSlots = [
                   {
                     num: 1,
-                    label: '강사 1 (주강사)',
-                    placeholder: '주강사 이름',
+                    label: t('c.afterschool.teacher.AdminPanel.246'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.247'),
                     value: editingCourse.instructorName || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructorName: val }),
                     canRemove: false,
                   },
                   {
                     num: 2,
-                    label: '강사 2 (보조강사)',
-                    placeholder: '보조강사 이름',
+                    label: t('c.afterschool.teacher.AdminPanel.248'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.249'),
                     value: editingCourse.instructor2 || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructor2: val }),
                     canRemove: false,
                   },
                   {
                     num: 3,
-                    label: '강사 3 (선택)',
-                    placeholder: '강사 3 이름 (선택)',
+                    label: t('c.afterschool.teacher.AdminPanel.250'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.251'),
                     value: editingCourse.instructor3 || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructor3: val }),
                     canRemove: true,
@@ -2556,8 +2553,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   },
                   {
                     num: 4,
-                    label: '강사 4 (선택)',
-                    placeholder: '강사 4 이름 (선택)',
+                    label: t('c.afterschool.teacher.AdminPanel.252'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.253'),
                     value: editingCourse.instructor4 || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructor4: val }),
                     canRemove: true,
@@ -2568,8 +2565,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   },
                   {
                     num: 5,
-                    label: '강사 5 (선택)',
-                    placeholder: '강사 5 이름 (선택)',
+                    label: t('c.afterschool.teacher.AdminPanel.254'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.255'),
                     value: editingCourse.instructor5 || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructor5: val }),
                     canRemove: true,
@@ -2580,8 +2577,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   },
                   {
                     num: 6,
-                    label: '강사 6 (선택)',
-                    placeholder: '강사 6 이름 (선택)',
+                    label: t('c.afterschool.teacher.AdminPanel.256'),
+                    placeholder: t('c.afterschool.teacher.AdminPanel.257'),
                     value: editingCourse.instructor6 || '',
                     onChange: (val: string) => setEditingCourse({ ...editingCourse, instructor6: val }),
                     canRemove: true,
@@ -2599,8 +2596,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="space-y-3 bg-slate-50/70 p-3.5 rounded-2xl border border-slate-200/80">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <label className="text-xs font-bold text-slate-800">강사진 구성</label>
-                        <span className="text-[10px] text-slate-500 font-medium">(최대 6명)</span>
+                        <label className="text-xs font-bold text-slate-800">{t('c.afterschool.teacher.AdminPanel.258')}</label>
+                        <span className="text-[10px] text-slate-500 font-medium">{t('c.afterschool.teacher.AdminPanel.259')}</span>
                       </div>
                       {visibleCount < 6 && (
                         <button
@@ -2609,7 +2606,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-100/80 hover:bg-amber-200/80 px-2.5 py-1 rounded-lg transition-colors shadow-2xs cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
-                          강사 추가 ({visibleCount}/6)
+                          {t('c.afterschool.teacher.AdminPanel.260', { visibleCount })}
                         </button>
                       )}
                     </div>
@@ -2624,9 +2621,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 type="button"
                                 onClick={slot.onClear}
                                 className="text-[10px] text-slate-400 hover:text-rose-500 transition-colors"
-                                title="제거"
+                                title={t('c.afterschool.teacher.AdminPanel.261')}
                               >
-                                삭제
+                                {t('delete')}
                               </button>
                             )}
                           </div>
@@ -2646,33 +2643,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">장소 / 교실</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.262')}</label>
                   <select
                     value={editingCourse.classroom || ''}
                     onChange={(e) => setEditingCourse({ ...editingCourse, classroom: e.target.value })}
                     className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                   >
-                    <option value="">교실 선택</option>
+                    <option value="">{t('c.afterschool.teacher.AdminPanel.263')}</option>
                     {classrooms.map((room) => (
-                      <option key={room.id} value={room.name}>{room.name} (정원: {room.capacity}명)</option>
+                      <option key={room.id} value={room.name}>{t('c.afterschool.teacher.AdminPanel.264', { name: room.name, capacity: room.capacity })}</option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">수업 시간</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.265')}</label>
                   <input
                     type="text"
                     value={editingCourse.classTime || ''}
                     onChange={(e) => setEditingCourse({ ...editingCourse, classTime: e.target.value })}
                     className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-                    placeholder="예: 목 14:00-15:20"
+                    placeholder={t('c.afterschool.teacher.AdminPanel.266')}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">수강 정원(명)</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.267')}</label>
                   <input
                     type="number"
                     value={editingCourse.maxStudents ?? 0}
@@ -2681,7 +2678,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">최소 개설인원(명)</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.268')}</label>
                   <input
                     type="number"
                     value={editingCourse.minStudentsToOpen ?? 5}
@@ -2690,7 +2687,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">현재 수강인원(명)</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.269')}</label>
                   <input
                     type="number"
                     value={editingCourse.currentStudents ?? 0}
@@ -2716,11 +2713,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     }}
                     className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer"
                   />
-                  <span>무료 강좌 지정 (학생 수강료 0원 적용)</span>
+                  <span>{t('c.afterschool.teacher.AdminPanel.270')}</span>
                 </label>
                 {editingCourse.isFree && (
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                    수강료 0원 (무료)
+                    {t('c.afterschool.teacher.AdminPanel.271')}
                   </span>
                 )}
               </div>
@@ -2746,22 +2743,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 const tcur = teacherApplySettings?.teacherFeeCurrency || 'KRW';
                 return (
                   <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs text-amber-800 space-y-1">
-                    <div className="font-bold text-amber-700 mb-1">📐 마스터 설정 기반 자동 계산 (참고)</div>
+                    <div className="font-bold text-amber-700 mb-1">{t('c.afterschool.teacher.AdminPanel.272')}</div>
                     <div className="text-[11px] text-amber-600 space-y-0.5">
-                      <div>공식: <b>{sessionsPerClass}차시/회</b> × <b>{totalOpDays}일</b>(운영 일수) = <b>{sessionCount}차시</b> (학사일정 휴업일 제외됨)</div>
+                      <div>{t('c.afterschool.teacher.AdminPanel.102')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.275', { sessionsPerClass })}</b> × <b>{t('c.afterschool.teacher.AdminPanel.276', { totalOpDays })}</b>{t('c.afterschool.teacher.AdminPanel.273')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.277', { sessionCount })}</b> {' '}{t('c.afterschool.teacher.AdminPanel.274')}</div>
                       <div className="flex gap-4 flex-wrap">
-                        <span>수강료: <b>{editingCourse.isFree ? '0원 (무료 강좌)' : `${perSession.toLocaleString()} ${cur} × ${sessionCount}차시 = ${autoTuition.toLocaleString()} ${cur}`}</b></span>
-                        <span>강사료: <b>{teacherFeePerSess.toLocaleString()} {tcur} × {sessionCount}차시 = {autoTeacherFee.toLocaleString()} {tcur}</b></span>
+                        <span>{t('teacher_course.th_tuition')}{' '} <b>{editingCourse.isFree ? t('c.afterschool.teacher.AdminPanel.278') : t('c.afterschool.teacher.AdminPanel.279', { perSession: perSession.toLocaleString(), cur, sessionCount, autoTuition: autoTuition.toLocaleString(), cur2: cur })}</b></span>
+                        <span>{t('c.afterschool.teacher.AdminPanel.280')}{' '} <b>{t('c.afterschool.teacher.AdminPanel.281', { teacherFeePerSess: teacherFeePerSess.toLocaleString(), tcur, sessionCount, autoTeacherFee: autoTeacherFee.toLocaleString(), tcur2: tcur })}</b></span>
                       </div>
                     </div>
-                    <div className="text-amber-600 text-[10px]">※ 아래 입력값을 직접 수정하거나, 자동 계산값을 적용하려면 <button type="button" className="underline font-bold" onClick={() => setEditingCourse({ ...editingCourse, tuition: autoTuition, teacherFeeTotal: autoTeacherFee })}>자동 적용</button> 버튼을 누르세요.</div>
+                    <div className="text-amber-600 text-[10px]">{t('c.afterschool.teacher.AdminPanel.282')}{' '} <button type="button" className="underline font-bold" onClick={() => setEditingCourse({ ...editingCourse, tuition: autoTuition, teacherFeeTotal: autoTeacherFee })}>{t('c.afterschool.teacher.AdminPanel.284')}</button> {' '}{t('c.afterschool.teacher.AdminPanel.283')}</div>
                   </div>
                 );
               })()}
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">수강료 ({currency})</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.285', { currency })}</label>
                   <input
                     type="number"
                     value={editingCourse.tuition ?? 0}
@@ -2770,7 +2767,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">교재비 ({currency})</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.286', { currency })}</label>
                   <input
                     type="number"
                     value={editingCourse.textbookFee ?? 0}
@@ -2779,7 +2776,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">재료비 ({currency})</label>
+                  <label className="text-xs font-bold text-slate-700">{t('c.afterschool.teacher.AdminPanel.287', { currency })}</label>
                   <input
                     type="number"
                     value={editingCourse.materialFee ?? 0}
@@ -2799,13 +2796,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 }}
                 className="bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl border transition"
               >
-                취소
+                {t('cancel')}
               </button>
               <button
                 onClick={handleSaveCourseEdit}
                 className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow"
               >
-                저장 및 적용
+                {t('c.sidebar_shortcuts_modal.9')}
               </button>
             </div>
           </div>
@@ -2924,7 +2921,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 setViewingDocType(null);
               }}
               onDeleteApprovalDoc={targetDoc ? async () => {
-                if (!window.confirm(`[${c.title}] 제출된 결재 서류를 반려(삭제)하시겠습니까?\n삭제 시 강사 서류 제출함 및 관리자 검토 대기 목록에서 즉시 제거됩니다.`)) {
+                if (!window.confirm(t('c.afterschool.teacher.AdminPanel.288', { title: c.title }))) {
                   return;
                 }
                 const res = await deleteAfterschoolApprovalDoc(targetDoc.id);
@@ -2932,12 +2929,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setApprovalDocs((prev) => prev.filter((d) => d.id !== targetDoc.id));
                   setViewingDocCourse(null);
                   setViewingDocType(null);
-                  alert('제출된 서류가 성공적으로 반려(삭제)되었습니다.');
+                  alert(t('c.afterschool.teacher.AdminPanel.289'));
                 } else {
-                  alert(`서류 삭제 실패: ${res.error}`);
+                  alert(t('c.afterschool.teacher.AttendanceManagement.19', { error: res.error }));
                 }
               } : undefined}
-              deleteDocLabel="제출 서류 반려 및 삭제"
+              deleteDocLabel={t('c.afterschool.teacher.OfficialWorkRegister.2')}
               yearSemesterText={afterschoolTermHeader(teacherApplySettings)}
             />
           );
@@ -2945,7 +2942,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         const handlePrint = () => {
           if (!getInstructorSeal(mainInstructor)) {
-            if (confirm(`주강사 [${mainInstructor}] 선생님의 도장(서명)이 등록되지 않았습니다. 서명을 먼저 등록하시겠습니까?\n(취소 시 기본 원형 직인으로 인쇄됩니다)`)) {
+            if (confirm(t('c.afterschool.teacher.OfficialWorkRegister.6', { mainInstructor }))) {
               setSigModalTarget({ teacherName: mainInstructor, courseId: c.id });
               return;
             }
@@ -3019,10 +3016,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <DollarSign className="w-5 h-5 text-blue-400" />
                   <div>
                     <h3 className="font-bold text-sm text-white">
-                      [{c.title}] 학습준비물 지출증빙서 검토
+                      {t('c.afterschool.teacher.AdminPanel.290', { title: c.title })}
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      강사: {mainInstructor}{assistantInstructors.length > 0 ? ` (보조: ${assistantInstructors.join(', ')})` : ''} · 장소: {c.classroom || '-'} · 시간: {c.classTime}
+                      {t('c.afterschool.teacher.AdminPanel.291', { mainInstructor })}{assistantInstructors.length > 0 ? t('c.afterschool.teacher.AdminPanel.293', { assistantInstructors: assistantInstructors.join(', ') }) : ''} {' '}{t('c.afterschool.teacher.AdminPanel.292', { v: c.classroom || '-', classTime: c.classTime })}
                     </p>
                   </div>
                 </div>
@@ -3032,7 +3029,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onClick={handlePrint}
                     className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl flex items-center gap-1 transition shadow-xs cursor-pointer"
                   >
-                    <Printer className="w-3.5 h-3.5" /> 인쇄
+                    <Printer className="w-3.5 h-3.5" /> {' '}{t('teacher_afterschool.print_sheet_short')}
                   </button>
                   <button
                     type="button"
@@ -3054,21 +3051,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <>
                         {/* 서식 1: 영수증 증빙서 */}
                         <div className="bg-white p-6 border border-slate-300 rounded-2xl font-serif space-y-4 text-slate-900 shadow-sm">
-                          <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">1. 영수증 증빙서</h4>
+                          <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">{t('c.afterschool.teacher.AdminPanel.294')}</h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans">
                             <div className="space-y-2">
-                              <div><span className="text-slate-500">결제 구분:</span> <b>{proof.cardType === 'SCHOOL' ? '학교카드' : '개인카드/현금'}</b></div>
-                              <div><span className="text-slate-500">명의자:</span> <b>{proof.cardOwnerName}</b></div>
-                              <div><span className="text-slate-500">계좌/은행:</span> <b>{proof.bankInfo || '-'}</b></div>
-                              <div><span className="text-slate-500">총 사용금액:</span> <b className="text-emerald-700 text-sm">{(proof.spentAmount || 0).toLocaleString()} VND</b></div>
+                              <div><span className="text-slate-500">{t('c.afterschool.teacher.AdminPanel.295')}</span> <b>{proof.cardType === 'SCHOOL' ? t('c.afterschool.teacher.CourseManagement.112') : t('c.afterschool.teacher.AdminPanel.296')}</b></div>
+                              <div><span className="text-slate-500">{t('c.afterschool.teacher.AdminPanel.297')}</span> <b>{proof.cardOwnerName}</b></div>
+                              <div><span className="text-slate-500">{t('c.afterschool.teacher.AdminPanel.298')}</span> <b>{proof.bankInfo || '-'}</b></div>
+                              <div><span className="text-slate-500">{t('c.afterschool.teacher.AdminPanel.299')}</span> <b className="text-emerald-700 text-sm">{(proof.spentAmount || 0).toLocaleString()} VND</b></div>
                             </div>
                             <div>
-                              <span className="text-slate-500 text-xs block mb-1">영수증 첨부:</span>
+                              <span className="text-slate-500 text-xs block mb-1">{t('c.afterschool.teacher.AdminPanel.300')}</span>
                               {proof.receiptImageUrl ? (
-                                <img src={proof.receiptImageUrl} alt="영수증" className="max-h-48 rounded-xl border object-contain bg-slate-50 p-1" />
+                                <img src={proof.receiptImageUrl} alt={t('c.teacher.inspection.InspectionForm.18')} className="max-h-48 rounded-xl border object-contain bg-slate-50 p-1" />
                               ) : (
                                 <div className="h-32 bg-slate-100 rounded-xl border border-dashed flex items-center justify-center text-slate-400 text-xs">
-                                  영수증 이미지 없음
+                                  {t('c.afterschool.teacher.AdminPanel.301')}
                                 </div>
                               )}
                             </div>
@@ -3077,20 +3074,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                         {/* 서식 2: 물품 검수 조서 */}
                         <div className="bg-white p-6 border border-slate-300 rounded-2xl font-serif space-y-4 text-slate-900 shadow-sm">
-                          <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">2. 물품 검수 조서</h4>
+                          <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">{t('c.afterschool.teacher.AdminPanel.302')}</h4>
                           <div className="text-xs text-slate-600 space-y-1 font-sans">
-                            <div>사업명: <b>{proof.businessName || '2026 방과후학교'}</b> · 납품처: <b>{proof.supplierName || '-'}</b></div>
-                            <div>납품일: <b>{proof.deliveryDate || '-'}</b> · 검수일: <b>{proof.inspectionDate || '-'}</b></div>
+                            <div>{t('c.afterschool.teacher.AdminPanel.303')}{' '} <b>{proof.businessName || '2026 방과후학교'}</b> {' '}{t('c.afterschool.teacher.AdminPanel.304')}{' '} <b>{proof.supplierName || '-'}</b></div>
+                            <div>{t('c.afterschool.teacher.AdminPanel.306')}{' '} <b>{proof.deliveryDate || '-'}</b> {' '}{t('c.afterschool.teacher.AdminPanel.307')}{' '} <b>{proof.inspectionDate || '-'}</b></div>
                           </div>
                           <table className="w-full border-collapse border border-slate-800 text-xs text-center font-sans">
                             <thead className="bg-slate-100 font-bold">
                               <tr>
-                                <th className="border border-slate-800 p-1.5">품명</th>
-                                <th className="border border-slate-800 p-1.5">규격/모델</th>
-                                <th className="border border-slate-800 p-1.5">단위</th>
-                                <th className="border border-slate-800 p-1.5">계약수량</th>
-                                <th className="border border-slate-800 p-1.5">검수수량</th>
-                                <th className="border border-slate-800 p-1.5">금액(VND)</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.afterschool.teacher.CourseManagement.136')}</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.afterschool.teacher.AdminPanel.308')}</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.teacher.inspection.InspectionItemsSection.3')}</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.afterschool.teacher.AdminPanel.309')}</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.afterschool.teacher.CourseManagement.138')}</th>
+                                <th className="border border-slate-800 p-1.5">{t('c.afterschool.teacher.AdminPanel.310')}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -3107,18 +3104,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             </tbody>
                           </table>
                           <div className="flex justify-between text-xs pt-2 text-slate-600 font-sans">
-                            <div>검수자: <b>{proof.inspectorName || '-'}</b></div>
-                            <div>입회자: <b>{proof.witnessName || '-'}</b></div>
+                            <div>{t('c.afterschool.teacher.AdminPanel.311')}{' '} <b>{proof.inspectorName || '-'}</b></div>
+                            <div>{t('c.afterschool.teacher.AdminPanel.312')}{' '} <b>{proof.witnessName || '-'}</b></div>
                           </div>
                         </div>
 
                         {/* 서식 3: 검수 사진 */}
                         {proof.inspectionPhotos && proof.inspectionPhotos.length > 0 && (
                           <div className="bg-white p-6 border border-slate-300 rounded-2xl font-serif space-y-4 text-slate-900 shadow-sm">
-                            <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">3. 검수 사진</h4>
+                            <h4 className="font-bold text-base text-slate-900 font-sans border-b pb-2">{t('c.afterschool.teacher.AdminPanel.313')}</h4>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-sans">
                               {proof.inspectionPhotos.map((url, i) => (
-                                <img key={i} src={url} alt={`검수사진 ${i+1}`} className="w-full h-32 object-cover rounded-xl border" />
+                                <img key={i} src={url} alt={t('c.afterschool.teacher.AdminPanel.314', { v: i+1 })} className="w-full h-32 object-cover rounded-xl border" />
                               ))}
                             </div>
                           </div>
@@ -3127,7 +3124,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     ) : (
                       <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 text-slate-400 text-xs">
                         <AlertCircle className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                        제출된 지출증빙 데이터가 없습니다.
+                        {t('c.afterschool.teacher.AdminPanel.315')}
                       </div>
                     )}
                   </div>
@@ -3141,7 +3138,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!window.confirm(`[${c.title}] 제출된 결재 서류를 반려(삭제)하시겠습니까?\n삭제 시 강사 서류 제출함 및 관리자 검토 대기 목록에서 즉시 제거됩니다.`)) {
+                        if (!window.confirm(t('c.afterschool.teacher.AdminPanel.288', { title: c.title }))) {
                           return;
                         }
                         const res = await deleteAfterschoolApprovalDoc(targetDoc.id);
@@ -3149,15 +3146,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           setApprovalDocs((prev) => prev.filter((d) => d.id !== targetDoc.id));
                           setViewingDocCourse(null);
                           setViewingDocType(null);
-                          alert('제출된 서류가 성공적으로 반려(삭제)되었습니다.');
+                          alert(t('c.afterschool.teacher.AdminPanel.289'));
                         } else {
-                          alert(`서류 삭제 실패: ${res.error}`);
+                          alert(t('c.afterschool.teacher.AttendanceManagement.19', { error: res.error }));
                         }
                       }}
                       className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                      <span>제출 서류 반려 및 삭제</span>
+                      <span>{t('c.afterschool.teacher.OfficialWorkRegister.2')}</span>
                     </button>
                   )}
                 </div>
@@ -3167,7 +3164,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onClick={() => { setViewingDocCourse(null); setViewingDocType(null); }}
                     className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow cursor-pointer"
                   >
-                    확인 (닫기)
+                    {t('c.afterschool.teacher.OfficialWorkRegister.19')}
                   </button>
                 </div>
               </div>

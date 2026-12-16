@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FolderOpen, ExternalLink, CalendarClock } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DriveFilingHandoverCardProps {
   options: DriveFilingFolderOption[];
@@ -45,12 +46,13 @@ export function DriveFilingHandoverCard({
   driveEnabled = true,
   compact = false,
   idSuffix = 'desktop',
-  folderTitle = '저장 문서함 (편철)',
+  folderTitle,
   folderHelpText,
-  handoverLabel = '인수인계 타임라인에 추가',
-  handoverHelpText = '결재 완료 시 학년 말 인수인계 타임라인(문서 제목·생성일자)에 자동 추가됩니다.',
+  handoverLabel,
+  handoverHelpText,
   hideHandover = false,
 }: DriveFilingHandoverCardProps) {
+  const { t } = useTranslation();
   const myAssignedOptions = useMemo(
     () => options.filter(o => o.isAssignedToUser),
     [options]
@@ -60,7 +62,7 @@ export function DriveFilingHandoverCard({
     const others = options.filter(o => !o.isAssignedToUser);
     const map = new Map<string, DriveFilingFolderOption[]>();
     others.forEach(opt => {
-      const groupName = opt.deptName || '기타 문서함';
+      const groupName = opt.deptName || t('c.document_form.DriveFilingHandoverCard.4');
       const arr = map.get(groupName) || [];
       arr.push(opt);
       map.set(groupName, arr);
@@ -84,14 +86,14 @@ export function DriveFilingHandoverCard({
           <div className="flex items-center gap-1.5 min-w-0">
             <FolderOpen className={compact ? 'w-3.5 h-3.5 text-primary shrink-0' : 'w-4 h-4 text-primary shrink-0'} />
             <Label className={compact ? 'text-xs font-bold text-slate-800 truncate' : 'text-sm sm:text-base font-bold text-slate-900 truncate'}>
-              {folderTitle}
+              {folderTitle ?? t('ui.drivecard.folder_title')}
             </Label>
             {selectedOption?.isAssignedToUser && (
               <Badge
                 variant="outline"
                 className="text-[10px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200 px-1.5 py-0 shrink-0"
               >
-                내 담당
+                {t('c.document_form.DriveFilingHandoverCard.5')}
               </Badge>
             )}
           </div>
@@ -103,10 +105,10 @@ export function DriveFilingHandoverCard({
               size="sm"
               onClick={() => window.open(selectedOption.folderUrl, '_blank', 'noopener,noreferrer')}
               className="h-6 px-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 shrink-0 gap-1"
-              title="선택한 Google Drive 문서함 열기"
+              title={t('c.document_form.DriveFilingHandoverCard.6')}
             >
               <ExternalLink className="w-3 h-3" />
-              <span>열기</span>
+              <span>{t('c.document_form.DriveFilingHandoverCard.7')}</span>
             </Button>
           )}
         </div>
@@ -120,13 +122,13 @@ export function DriveFilingHandoverCard({
           disabled={options.length === 0}
         >
           <SelectTrigger className={compact ? 'h-8 text-xs bg-white border-slate-300' : 'h-10 text-sm bg-white border-slate-300'}>
-            <SelectValue placeholder={options.length === 0 ? '등록된 문서함이 없습니다' : '저장할 문서함 선택'} />
+            <SelectValue placeholder={options.length === 0 ? t('c.document_form.DriveFilingHandoverCard.8') : t('c.document_form.DriveFilingHandoverCard.9')} />
           </SelectTrigger>
           <SelectContent className="max-h-72">
             {myAssignedOptions.length > 0 && (
               <SelectGroup>
                 <SelectLabel className="text-[11px] font-bold text-indigo-700">
-                  내 담당 업무 문서함
+                  {t('c.document_form.DriveFilingHandoverCard.10')}
                 </SelectLabel>
                 {myAssignedOptions.map(opt => (
                   <SelectItem key={opt.value} value={opt.value} className="text-xs sm:text-sm font-medium">
@@ -177,8 +179,8 @@ export function DriveFilingHandoverCard({
         <p className="text-[11px] text-slate-500 leading-snug">
           {folderHelpText ||
             (driveEnabled
-              ? '최종 결재 완료 시 선택한 문서함 폴더에 결재완료문서가 자동 저장됩니다.'
-              : 'Google Drive 설정 동기화 후 결재완료문서가 해당 부서 폴더에 자동 편철됩니다.')}
+              ? t('c.document_form.DriveFilingHandoverCard.11')
+              : t('c.document_form.DriveFilingHandoverCard.12'))}
         </p>
       </div>
 
@@ -196,11 +198,11 @@ export function DriveFilingHandoverCard({
             className="cursor-pointer font-bold text-xs sm:text-sm text-indigo-950 flex items-center gap-1.5 select-none"
           >
             <CalendarClock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span>{handoverLabel}</span>
+            <span>{handoverLabel ?? t('ui.drivecard.handover_label')}</span>
           </label>
         </div>
         <p className="text-[11px] text-indigo-700/90 pl-6 leading-snug">
-          {handoverHelpText}
+          {handoverHelpText ?? t('ui.drivecard.handover_help')}
         </p>
       </div>
       )}

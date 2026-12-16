@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertTriangle, Loader2, MessageSquareWarning, RotateCcw } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type HandoverFeedbackMode = 'revision' | 'reject';
 
@@ -41,6 +42,7 @@ export function HandoverFeedbackDialog({
   isSubmitting = false,
   onConfirm,
 }: HandoverFeedbackDialogProps) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
 
   useEffect(() => {
@@ -73,25 +75,25 @@ export function HandoverFeedbackDialog({
               <>
                 <MessageSquareWarning className="w-4 h-4 text-orange-600" />
                 <Badge className="bg-orange-600 hover:bg-orange-600 text-white font-bold text-xs">
-                  인수인계서 수정 요청
+                  {t('c.handover.HandoverFeedbackDialog.2')}
                 </Badge>
               </>
             ) : (
               <>
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <Badge variant="destructive" className="font-bold text-xs">
-                  인수인계서 반려
+                  {t('c.handover.HandoverAdminView.60')}
                 </Badge>
               </>
             )}
           </div>
           <DialogTitle className="text-sm sm:text-base font-bold text-slate-900">
-            {targetDoc?.authorName || '담당자'} 교사의 인계서 {isRevision ? '수정을 요청' : '반려 처리'}하시겠습니까?
+            {targetDoc?.authorName || t('p.parents.volunteer.64')} {' '}{t('c.handover.HandoverFeedbackDialog.3')}{' '} {isRevision ? t('c.handover.HandoverFeedbackDialog.5') : t('c.handover.HandoverFeedbackDialog.6')}{t('c.handover.HandoverFeedbackDialog.4')}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
             {isRevision
-              ? '수정 요청 처리 시 작성자에게 수정 요청 사유가 전달되며, 보완 후 교무부장 확인을 거쳐 다시 상신할 수 있습니다.'
-              : '반려 처리 시 해당 교사의 인계서 상태가 반려로 전환되며, 접속 시 작성 팝업과 반려 사유가 다시 표시됩니다.'}
+              ? t('c.handover.HandoverFeedbackDialog.7')
+              : t('c.handover.HandoverFeedbackDialog.8')}
           </DialogDescription>
         </DialogHeader>
 
@@ -99,25 +101,25 @@ export function HandoverFeedbackDialog({
           <div className="space-y-3 py-2 text-xs">
             <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 space-y-1">
               <div>
-                <b>인계 대상 업무:</b> {targetDoc.primaryDuty}
+                <b>{t('c.handover.HandoverAdminView.63')}</b> {targetDoc.primaryDuty}
               </div>
               <div>
-                <b>소속 부서:</b> {targetDoc.authorDepartment || '미지정'}
+                <b>{t('c.handover.HandoverAdminView.64')}</b> {targetDoc.authorDepartment || t('c.document_form.166')}
                 {targetDoc.authorEmail ? ` (${targetDoc.authorEmail})` : ''}
               </div>
             </div>
 
             <div className="space-y-1">
               <Label className="text-[11px] font-bold text-slate-700">
-                {isRevision ? '수정 요청 사항 (작성자에게 표시됨)' : '반려 사유 (교사에게 표시됨)'}
+                {isRevision ? t('c.handover.HandoverFeedbackDialog.9') : t('c.handover.HandoverAdminView.65')}
               </Label>
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={
                   isRevision
-                    ? '예: 2학기 행사 일정 및 예산 집행 폴더 링크를 보완한 후 재제출 바랍니다.'
-                    : '예: 전년도 드라이브 폴더 링크 누락 및 주요 인계 사항 보완 필요'
+                    ? t('c.handover.HandoverFeedbackDialog.10')
+                    : t('c.handover.HandoverFeedbackDialog.11')
                 }
                 rows={4}
                 className="text-xs bg-white border-slate-300 resize-none"
@@ -135,7 +137,7 @@ export function HandoverFeedbackDialog({
             disabled={isSubmitting}
             className="h-8 text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -153,7 +155,7 @@ export function HandoverFeedbackDialog({
             ) : (
               <RotateCcw className="w-3.5 h-3.5" />
             )}
-            <span>{isRevision ? '수정 요청 전송' : '반려 처리 확정'}</span>
+            <span>{isRevision ? t('c.handover.HandoverFeedbackDialog.12') : t('c.handover.HandoverAdminView.67')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

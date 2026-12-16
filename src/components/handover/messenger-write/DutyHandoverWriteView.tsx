@@ -15,6 +15,7 @@ import {
 import { getOrgStructure } from '@/lib/services/settingsService';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { WriteWindowStatus } from './WriteWindowStatus';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 메신저 작성 전용 창 — 업무 인수인계서 (/handover-write)
@@ -36,6 +37,7 @@ const DEFAULT_NOTICE = (year: number): HandoverNotice => ({
 });
 
 export function DutyHandoverWriteView({ profile, embedded = false, onChanged }: { profile: UserProfile; embedded?: boolean; onChanged?: () => void }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const [editKey, setEditKey] = useState(0);
   const email = profile.email;
@@ -84,8 +86,8 @@ export function DutyHandoverWriteView({ profile, embedded = false, onChanged }: 
     return (
       <WriteWindowStatus
         kind="done"
-        doneTitle="업무 인수인계서 제출을 모두 마쳤습니다."
-        doneDesc={embedded ? '비품 인계서가 남아 있으면 위쪽 [비품 인수인계서] 탭에서 이어서 작성해 주세요.' : undefined}
+        doneTitle={t('c.handover.messenger_write.DutyHandoverWriteView.3')}
+        doneDesc={embedded ? t('c.handover.messenger_write.DutyHandoverWriteView.4') : undefined}
       />
     );
   }

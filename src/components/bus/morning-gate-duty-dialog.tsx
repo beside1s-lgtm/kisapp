@@ -31,6 +31,7 @@ import { getKisbusDb as db } from '@/lib/kisbus/firebase';
 import { cn } from '@/lib/kisbus/utils';
 import { format, addDays } from 'date-fns';
 import * as XLSX from 'xlsx';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface DayDutySlot {
     dateStr: string; // YYYY-MM-DD
@@ -81,6 +82,7 @@ export const MorningGateDutyDialog = ({
     semesterMode = 'regular',
     lang = 'ko'
 }: MorningGateDutyDialogProps) => {
+  const { t } = useTranslation();
     const [config, setConfig] = useState<MultiSemesterMorningGateDutyConfig | null>(null);
     const [selectedSemesterId, setSelectedSemesterId] = useState<string>('');
     const [loading, setLoading] = useState(true);
@@ -216,7 +218,7 @@ export const MorningGateDutyDialog = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <DialogTitle className="text-base sm:text-lg font-extrabold text-slate-900 whitespace-nowrap truncate flex items-center gap-2">
                         <Sun className="h-5 w-5 text-amber-500 flex-shrink-0 animate-pulse" />
-                        <span>아침 등교 지도교사 배정표</span>
+                        <span>{t('c.bus.morning_gate_duty_dialog.8')}</span>
                     </DialogTitle>
 
                     {/* Semester Selector */}
@@ -224,7 +226,7 @@ export const MorningGateDutyDialog = ({
                         <div className="flex items-center gap-2">
                             <Select value={selectedSemesterId} onValueChange={setSelectedSemesterId}>
                                 <SelectTrigger className="h-8 text-xs font-bold w-[190px] bg-slate-50 border-slate-300">
-                                    <SelectValue placeholder="학기 선택" />
+                                    <SelectValue placeholder={t('c.bus.morning_gate_duty_dialog.9')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {Object.values(config.semesters).map(sem => (
@@ -238,19 +240,19 @@ export const MorningGateDutyDialog = ({
                                 variant={activeSemesterInfo?.type === 'vacation' ? 'destructive' : 'secondary'} 
                                 className="text-[10px] font-bold px-2 py-0.5 shrink-0"
                             >
-                                {activeSemesterInfo?.type === 'vacation' ? '방학 중' : '학기 중'}
+                                {activeSemesterInfo?.type === 'vacation' ? t('c.afterschool.teacher.StudentManagement.8') : t('p.parents.bus.student.student_page_content.3')}
                             </Badge>
                         </div>
                     )}
                 </div>
                 <DialogDescription className="text-xs text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis flex items-center gap-2">
-                    <span>근무 시간: <strong>{config?.startTimeStr || '08:00'} ~ {config?.endTimeStr || '08:30'}</strong></span>
+                    <span>{t('c.bus.morning_gate_duty_dialog.10')}{' '} <strong>{config?.startTimeStr || '08:00'} ~ {config?.endTimeStr || '08:30'}</strong></span>
                     <span>•</span>
-                    <span>위치: <strong>교문 앞</strong></span>
+                    <span>{t('c.bus.morning_gate_duty_dialog.11')}{' '} <strong>{t('c.bus.morning_gate_duty_dialog.12')}</strong></span>
                     {config?.studentIssueContact && (
                         <>
                             <span>•</span>
-                            <span>학생 이슈: <strong>{config.studentIssueContact}</strong></span>
+                            <span>{t('c.bus.morning_gate_duty_dialog.13')}{' '} <strong>{config.studentIssueContact}</strong></span>
                         </>
                     )}
                 </DialogDescription>
@@ -270,19 +272,19 @@ export const MorningGateDutyDialog = ({
                                 "p-2 rounded-lg text-white font-bold text-xs shrink-0",
                                 isMyDutyToday ? "bg-amber-600 shadow-xs" : "bg-sky-600 shadow-xs"
                             )}>
-                                {isMyDutyToday ? '오늘 당번' : '내일 당번'}
+                                {isMyDutyToday ? t('c.bus.morning_gate_duty_dialog.14') : t('c.bus.morning_gate_duty_dialog.15')}
                             </div>
                             <div className="text-xs truncate">
                                 <span className="font-extrabold text-sm">
-                                    {currentTeacherName} 선생님, {isMyDutyToday ? '오늘' : '내일'} 아침 등교 지도 당번입니다!
+                                    {t('c.bus.morning_gate_duty_dialog.16', { currentTeacherName })}{' '} {isMyDutyToday ? t('teacher_afterschool.today') : t('c.bus.morning_gate_duty_dialog.18')} {' '}{t('c.bus.morning_gate_duty_dialog.17')}
                                 </span>
                                 <span className="block text-[11px] opacity-80 mt-0.5">
-                                    시간: {config?.startTimeStr || '08:00'} ~ {config?.endTimeStr || '08:30'} (교문 앞)
+                                    {t('c.bus.morning_gate_duty_dialog.19', { v: config?.startTimeStr || '08:00', v2: config?.endTimeStr || '08:30' })}
                                 </span>
                             </div>
                         </div>
                         <Badge className={cn("text-[11px] font-bold px-2.5 py-1 shrink-0", isMyDutyToday ? "bg-amber-600" : "bg-sky-600")}>
-                            {isMyDutyToday ? '08:00 근무 시작' : '내일 아침 준비'}
+                            {isMyDutyToday ? t('c.bus.morning_gate_duty_dialog.20') : t('c.bus.morning_gate_duty_dialog.21')}
                         </Badge>
                     </div>
                 )}
@@ -298,36 +300,36 @@ export const MorningGateDutyDialog = ({
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 mb-0.5">
                                     <Badge className="bg-amber-500 text-white hover:bg-amber-600 text-[10px] font-extrabold px-1.5 py-0">
-                                        오늘 근무
+                                        {t('c.bus.morning_gate_duty_dialog.22')}
                                     </Badge>
                                     <span className="text-xs font-semibold text-amber-900">
-                                        {format(todayDate, 'M월 d일 (E)')}
+                                        {format(todayDate, t('c.bus.morning_gate_duty_dialog.23'))}
                                     </span>
                                 </div>
                                 <div className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
                                     {todayDutySlot ? (
                                         todayDutySlot.isHoliday ? (
                                             <span className="text-rose-600 font-bold">
-                                                휴일 ({todayDutySlot.holidayName || '공휴일'})
+                                                {t('c.bus.morning_gate_duty_dialog.24')}{todayDutySlot.holidayName || t('c.academic_calendar_sync_modal.37')})
                                             </span>
                                         ) : (
                                             <span className="text-amber-950 flex items-center gap-1.5">
-                                                <span>{todayDutySlot.teacherName} 선생님</span>
+                                                <span>{t('c.bus.morning_gate_duty_dialog.25', { teacherName: todayDutySlot.teacherName })}</span>
                                                 {todayDutySlot.roundNumber && (
                                                     <span className="text-[11px] font-semibold text-amber-700">
-                                                        ({todayDutySlot.roundNumber}회차)
+                                                        {t('c.bus.morning_gate_duty_dialog.26', { roundNumber: todayDutySlot.roundNumber })}
                                                     </span>
                                                 )}
                                                 {todayDutySlot.teacherName === currentTeacherName && (
                                                     <Badge variant="outline" className="text-[10px] border-amber-500 text-amber-700 bg-amber-100 font-bold">
-                                                        본인
+                                                        {t('c.bus.morning_gate_duty_dialog.27')}
                                                     </Badge>
                                                 )}
                                             </span>
                                         )
                                     ) : (
                                         <span className="text-slate-400 font-normal text-xs italic">
-                                            배정된 근무자 없음 (주말/방학)
+                                            {t('c.bus.morning_gate_duty_dialog.28')}
                                         </span>
                                     )}
                                 </div>
@@ -344,38 +346,38 @@ export const MorningGateDutyDialog = ({
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 mb-0.5">
                                     <Badge className="bg-sky-500 text-white hover:bg-sky-600 text-[10px] font-extrabold px-1.5 py-0">
-                                        내일 근무
+                                        {t('c.bus.morning_gate_duty_dialog.29')}
                                     </Badge>
                                     <span className="text-xs font-semibold text-sky-900">
                                         {tomorrowDutySlot?.dateStr 
                                             ? `${tomorrowDutySlot.dateStr.slice(5).replace('-', '/')} (${tomorrowDutySlot.dayOfWeekName})`
-                                            : format(tomorrowDate, 'M월 d일 (E)')}
+                                            : format(tomorrowDate, t('c.bus.morning_gate_duty_dialog.23'))}
                                     </span>
                                 </div>
                                 <div className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
                                     {tomorrowDutySlot ? (
                                         tomorrowDutySlot.isHoliday ? (
                                             <span className="text-rose-600 font-bold">
-                                                휴일 ({tomorrowDutySlot.holidayName || '공휴일'})
+                                                {t('c.bus.morning_gate_duty_dialog.24')}{tomorrowDutySlot.holidayName || t('c.academic_calendar_sync_modal.37')})
                                             </span>
                                         ) : (
                                             <span className="text-sky-950 flex items-center gap-1.5">
-                                                <span>{tomorrowDutySlot.teacherName} 선생님</span>
+                                                <span>{t('c.bus.morning_gate_duty_dialog.25', { teacherName: tomorrowDutySlot.teacherName })}</span>
                                                 {tomorrowDutySlot.roundNumber && (
                                                     <span className="text-[11px] font-semibold text-sky-700">
-                                                        ({tomorrowDutySlot.roundNumber}회차)
+                                                        {t('c.bus.morning_gate_duty_dialog.26', { roundNumber: tomorrowDutySlot.roundNumber })}
                                                     </span>
                                                 )}
                                                 {tomorrowDutySlot.teacherName === currentTeacherName && (
                                                     <Badge variant="outline" className="text-[10px] border-sky-500 text-sky-700 bg-sky-100 font-bold">
-                                                        본인
+                                                        {t('c.bus.morning_gate_duty_dialog.27')}
                                                     </Badge>
                                                 )}
                                             </span>
                                         )
                                     ) : (
                                         <span className="text-slate-400 font-normal text-xs italic">
-                                            배정된 근무자 없음
+                                            {t('c.bus.morning_gate_duty_dialog.30')}
                                         </span>
                                     )}
                                 </div>
@@ -389,24 +391,24 @@ export const MorningGateDutyDialog = ({
                     <div className="bg-slate-50 px-2.5 sm:px-4 py-1.5 sm:py-2 border-b flex items-center justify-between gap-1 flex-wrap">
                         <span className="text-[11px] sm:text-xs font-bold text-slate-700 flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-indigo-600 shrink-0" />
-                            <span>{activeSemesterInfo?.name || '전체 배정표'} ({currentSchedule.length}주차)</span>
+                            <span>{activeSemesterInfo?.name || t('c.bus.morning_gate_duty_dialog.32')} {' '}{t('c.bus.morning_gate_duty_dialog.31', { length: currentSchedule.length })}</span>
                         </span>
                         <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-[11px] font-semibold">
                             <span className="flex items-center gap-0.5 text-amber-800">
                                 <span className="w-2 h-2 rounded-full bg-amber-400 inline-block border border-amber-500" />
-                                오늘
+                                {t('teacher_afterschool.today')}
                             </span>
                             <span className="flex items-center gap-0.5 text-sky-800">
                                 <span className="w-2 h-2 rounded-full bg-sky-400 inline-block border border-sky-500" />
-                                내일
+                                {t('c.bus.morning_gate_duty_dialog.18')}
                             </span>
                             <span className="flex items-center gap-0.5 text-indigo-800">
                                 <span className="w-2 h-2 rounded-full bg-indigo-200 inline-block border border-indigo-400" />
-                                본인
+                                {t('c.bus.morning_gate_duty_dialog.27')}
                             </span>
                             <span className="flex items-center gap-0.5 text-rose-700">
                                 <span className="w-2 h-2 rounded-full bg-rose-200 inline-block border border-rose-300" />
-                                휴일
+                                {t('c.bus.morning_gate_duty_dialog.33')}
                             </span>
                         </div>
                     </div>
@@ -415,26 +417,26 @@ export const MorningGateDutyDialog = ({
                         <Table className="w-full text-xs table-fixed sm:table-auto">
                             <TableHeader className="sticky top-0 bg-slate-100/95 backdrop-blur-md z-20 shadow-xs border-b border-slate-200">
                                 <TableRow className="hover:bg-transparent">
-                                    <TableHead className="w-[32px] sm:w-[50px] text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">주</TableHead>
-                                    <TableHead className="w-[58px] sm:w-[85px] text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[10px] sm:text-xs">기간</TableHead>
-                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">월</TableHead>
-                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">화</TableHead>
-                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">수</TableHead>
-                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">목</TableHead>
-                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">금</TableHead>
+                                    <TableHead className="w-[32px] sm:w-[50px] text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('c.bus.morning_gate_duty_dialog.34')}</TableHead>
+                                    <TableHead className="w-[58px] sm:w-[85px] text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[10px] sm:text-xs">{t('p.parents.registry.4')}</TableHead>
+                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('day_short.monday')}</TableHead>
+                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('day_short.tuesday')}</TableHead>
+                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('day_short.wednesday')}</TableHead>
+                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('day_short.thursday')}</TableHead>
+                                    <TableHead className="text-center font-bold text-slate-700 py-1.5 sm:py-2 px-0.5 sm:px-1 text-[11px] sm:text-xs">{t('day_short.friday')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {loading ? (
                                     <TableRow>
                                         <TableCell colSpan={7} className="h-32 text-center text-slate-400">
-                                            배정표를 불러오는 중입니다...
+                                            {t('c.bus.morning_gate_duty_dialog.35')}
                                         </TableCell>
                                     </TableRow>
                                 ) : currentSchedule.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={7} className="h-32 text-center text-slate-400">
-                                            등록된 등교지도 배정표가 없습니다.
+                                            {t('c.bus.morning_gate_duty_dialog.36')}
                                         </TableCell>
                                     </TableRow>
                                 ) : (
@@ -489,20 +491,20 @@ export const MorningGateDutyDialog = ({
                                                                 </span>
                                                                 {isToday && (
                                                                     <Badge className="bg-amber-500 text-white text-[8px] sm:text-[9px] px-0.5 py-0 h-3 leading-none hidden sm:inline-flex">
-                                                                        오늘
+                                                                        {t('teacher_afterschool.today')}
                                                                     </Badge>
                                                                 )}
                                                                 {isTomorrow && !isToday && (
                                                                     <Badge className="bg-sky-500 text-white text-[8px] sm:text-[9px] px-0.5 py-0 h-3 leading-none hidden sm:inline-flex">
-                                                                        내일
+                                                                        {t('c.bus.morning_gate_duty_dialog.18')}
                                                                     </Badge>
                                                                 )}
                                                             </div>
 
                                                             {/* Teacher or Holiday Name */}
                                                             {isHoliday ? (
-                                                                <span className="text-[10px] sm:text-[11px] font-semibold text-rose-600 truncate max-w-[44px] sm:max-w-[90px] leading-tight" title={slot.holidayName || '공휴일'}>
-                                                                    {slot.holidayName || '휴일'}
+                                                                <span className="text-[10px] sm:text-[11px] font-semibold text-rose-600 truncate max-w-[44px] sm:max-w-[90px] leading-tight" title={slot.holidayName || t('c.academic_calendar_sync_modal.37')}>
+                                                                    {slot.holidayName || t('c.bus.morning_gate_duty_dialog.33')}
                                                                 </span>
                                                             ) : (
                                                                 <span className={cn(
@@ -512,7 +514,7 @@ export const MorningGateDutyDialog = ({
                                                                     {slot.teacherName}
                                                                     {isMyDuty && !isToday && !isTomorrow && (
                                                                         <span className="text-[9px] text-indigo-600 ml-0.5 font-bold hidden sm:inline">
-                                                                            (본인)
+                                                                            {t('c.bus.morning_gate_duty_dialog.37')}
                                                                         </span>
                                                                     )}
                                                                 </span>
@@ -534,7 +536,7 @@ export const MorningGateDutyDialog = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t bg-slate-50/50 -mx-4 -mb-4 sm:-mx-6 sm:-mb-6 p-4 sm:p-6">
                 <div className="text-[11px] text-slate-500 flex items-center gap-2">
                     <Info className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                    <span className="hidden sm:inline">개인 사정 등으로 근무 교체가 필요할 경우 담당자에게 사전 연락 바랍니다.</span>
+                    <span className="hidden sm:inline">{t('c.bus.morning_gate_duty_dialog.38')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                     <Button 
@@ -544,7 +546,7 @@ export const MorningGateDutyDialog = ({
                         onClick={() => window.dispatchEvent(new CustomEvent('openAcademicCalendarSyncModal'))}
                     >
                         <CalendarCheck className="h-3.5 w-3.5 text-indigo-600" />
-                        <span>내 캘린더에 일정 동기화</span>
+                        <span>{t('c.bus.morning_gate_duty_dialog.39')}</span>
                     </Button>
                     <Button 
                         variant="outline" 
@@ -554,7 +556,7 @@ export const MorningGateDutyDialog = ({
                         disabled={currentSchedule.length === 0}
                     >
                         <Download className="h-3.5 w-3.5" />
-                        <span>엑셀</span>
+                        <span>{t('c.bus.morning_gate_duty_dialog.40')}</span>
                     </Button>
                     <Button 
                         variant="outline" 
@@ -564,7 +566,7 @@ export const MorningGateDutyDialog = ({
                         disabled={currentSchedule.length === 0}
                     >
                         <Printer className="h-3.5 w-3.5" />
-                        <span>인쇄</span>
+                        <span>{t('teacher_afterschool.print_sheet_short')}</span>
                     </Button>
                 </div>
             </div>

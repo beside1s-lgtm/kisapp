@@ -20,6 +20,7 @@ import { getDb } from '@/lib/firebase';
 import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { findTeacherEmail, updateCachedSignature } from '@/lib/teachers/teacherRegistry';
 import { checkDrawnSignature } from '@/lib/signatureQuality';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SignatureRegisterModalProps {
   open: boolean;
@@ -38,6 +39,7 @@ export function SignatureRegisterModal({
   courseId = '',
   onSuccess
 }: SignatureRegisterModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const sigCanvas = useRef<any>(null);
 
@@ -59,8 +61,8 @@ export function SignatureRegisterModal({
     if (!file.type.startsWith('image/')) {
       toast({
         variant: 'destructive',
-        title: '파일 형식 오류',
-        description: '이미지 파일(PNG, JPG)만 등록할 수 있습니다.'
+        title: t('c.afterschool.teacher.SignatureRegisterModal.1'),
+        description: t('c.afterschool.teacher.SignatureRegisterModal.2')
       });
       return;
     }
@@ -69,8 +71,8 @@ export function SignatureRegisterModal({
       const opt = await optimizeSignatureImage(file);
       setSigPreview(opt.dataUrl);
       toast({
-        title: '서명 이미지 최적화 완료',
-        description: `서명 파일이 준비되었습니다. (${opt.originalSize} ➔ ${opt.optimizedSize})`,
+        title: t('c.profile_modal.10'),
+        description: t('c.afterschool.teacher.SignatureRegisterModal.3', { originalSize: opt.originalSize, optimizedSize: opt.optimizedSize }),
       });
     } catch {
       const reader = new FileReader();
@@ -90,7 +92,7 @@ export function SignatureRegisterModal({
         // 한 획·점처럼 너무 작은 서명은 도장 자리에 "|"처럼 보이므로 다시 그리게 한다
         const problem = await checkDrawnSignature(rawDrawn);
         if (problem) {
-          toast({ variant: 'destructive', title: '서명을 다시 그려 주세요', description: problem });
+          toast({ variant: 'destructive', title: t('c.profile_modal.2'), description: problem });
           return;
         }
         const opt = await optimizeSignatureImage(rawDrawn);
@@ -101,8 +103,8 @@ export function SignatureRegisterModal({
     if (!finalSignature) {
       toast({
         variant: 'destructive',
-        title: '서명 필요',
-        description: '서명을 그리거나 도장 이미지 파일을 업로드해 주세요.'
+        title: t('p.teacher.homeroom.35'),
+        description: t('c.afterschool.teacher.SignatureRegisterModal.4')
       });
       return;
     }
@@ -126,8 +128,8 @@ export function SignatureRegisterModal({
       }
 
       toast({
-        title: '서명(도장) 등록 완료',
-        description: `${teacherName} 선생님의 서명(도장)이 정상 등록되었습니다.`
+        title: t('c.afterschool.teacher.SignatureRegisterModal.5'),
+        description: t('c.afterschool.teacher.SignatureRegisterModal.6', { teacherName })
       });
 
       onSuccess(finalSignature);
@@ -135,8 +137,8 @@ export function SignatureRegisterModal({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '저장 오류',
-        description: err?.message || '서명 등록 중 오류가 발생했습니다.'
+        title: t('c.afterschool.teacher.SignatureRegisterModal.7'),
+        description: err?.message || t('c.afterschool.teacher.SignatureRegisterModal.8')
       });
     } finally {
       setIsSaving(false);
@@ -150,11 +152,11 @@ export function SignatureRegisterModal({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-indigo-600 shrink-0" />
             <DialogTitle className="text-base font-bold text-slate-900">
-              강사 서명 (도장) 등록
+              {t('c.afterschool.teacher.SignatureRegisterModal.9')}
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-slate-500">
-            출석부 및 출근부에 날인할 <strong className="text-slate-800">{teacherName}</strong> 선생님의 도장 또는 서명을 등록합니다.
+            {t('c.afterschool.teacher.SignatureRegisterModal.10')}{' '} <strong className="text-slate-800">{teacherName}</strong> {' '}{t('c.afterschool.teacher.SignatureRegisterModal.11')}
           </DialogDescription>
         </DialogHeader>
 
@@ -169,7 +171,7 @@ export function SignatureRegisterModal({
               }}
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${signatureMode === 'draw' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}
             >
-              직접 서명 그리기
+              {t('c.afterschool.teacher.SignatureRegisterModal.12')}
             </button>
             <button
               type="button"
@@ -179,16 +181,16 @@ export function SignatureRegisterModal({
               }}
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${signatureMode === 'upload' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}
             >
-              도장 이미지 파일 업로드
+              {t('c.afterschool.teacher.SignatureRegisterModal.13')}
             </button>
           </div>
 
           {signatureMode === 'draw' && (
             <div className="space-y-2">
               <div className="flex justify-between items-center px-1">
-                <span className="text-[11px] text-slate-500">마우스나 터치펜으로 서명을 그려주세요.</span>
+                <span className="text-[11px] text-slate-500">{t('c.afterschool.teacher.SignatureRegisterModal.14')}</span>
                 <Button variant="ghost" size="sm" onClick={clearSignature} className="h-6 px-2 text-slate-500 text-xs hover:text-slate-800">
-                  <Eraser className="h-3 w-3 mr-1" /> 지우기
+                  <Eraser className="h-3 w-3 mr-1" /> {' '}{t('c.afterschool.teacher.SignatureRegisterModal.15')}
                 </Button>
               </div>
               <div className="border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden touch-none relative h-36 w-full flex items-center justify-center shadow-inner">
@@ -219,22 +221,22 @@ export function SignatureRegisterModal({
                     <Upload className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-indigo-600 hover:underline">도장/서명 이미지 파일 선택</span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">PNG, JPG 권장 (투명 배경 도장 이미지 최적)</p>
+                    <span className="text-xs font-bold text-indigo-600 hover:underline">{t('c.afterschool.teacher.SignatureRegisterModal.16')}</span>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{t('c.afterschool.teacher.SignatureRegisterModal.17')}</p>
                   </div>
                 </Label>
               </div>
 
               {sigPreview && (
                 <div className="p-3 border rounded-xl bg-white flex items-center justify-center relative h-28">
-                  <img src={sigPreview} alt="도장 미리보기" className="max-h-24 max-w-[80%] object-contain" />
+                  <img src={sigPreview} alt={t('c.afterschool.teacher.SignatureRegisterModal.18')} className="max-h-24 max-w-[80%] object-contain" />
                 </div>
               )}
             </div>
           )}
 
           <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-            등록된 도장(서명)은 공식 출석부 및 강사출근부의 날인란에 즉시 반영되며, 추후 프로필 설정에서도 언제든지 변경할 수 있습니다.
+            {t('c.afterschool.teacher.SignatureRegisterModal.19')}
           </div>
         </div>
 
@@ -245,7 +247,7 @@ export function SignatureRegisterModal({
             onClick={() => onOpenChange(false)}
             className="h-8 text-xs font-semibold"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button 
             size="sm" 
@@ -253,7 +255,7 @@ export function SignatureRegisterModal({
             disabled={isSaving}
             className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
           >
-            {isSaving ? '저장 중...' : '도장(서명) 저장'}
+            {isSaving ? t('c.teacher.inspection.InspectionForm.26') : t('c.afterschool.teacher.SignatureRegisterModal.20')}
           </Button>
         </DialogFooter>
       </DialogContent>

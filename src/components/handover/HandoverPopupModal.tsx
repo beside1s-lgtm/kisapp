@@ -81,6 +81,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getHandoverDeadlineInfo } from '@/lib/handover/handoverDeadline';
+import { useTranslation } from '@/hooks/use-translation';
 
 const PERIOD_OPTIONS: string[] = [...HANDOVER_MANUAL_TIMING_OPTIONS];
 const MONTH_OPTIONS: string[] = [...HANDOVER_MANUAL_MONTH_OPTIONS];
@@ -112,6 +113,7 @@ export function HandoverPopupModal({
   onSubmittedSuccess,
   embedded = false,
 }: HandoverPopupModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const year = notice.year || CURRENT_SCHOOL_YEAR;
   const deadlineInfo = getHandoverDeadlineInfo(notice.deadline);
@@ -368,8 +370,8 @@ export function HandoverPopupModal({
       const poolItems = filterPoolItemsForDuties(allPoolItems, selectedDuties, allAssignedDuties);
       if (poolItems.length === 0) {
         toast({
-          title: '누적 기안 없음',
-          description: '지난 1년간 인수인계로 태깅된 기안 문서가 없습니다. 직접 항목을 추가할 수 있습니다.',
+          title: t('c.handover.HandoverEditor.9'),
+          description: t('c.handover.HandoverEditor.10'),
         });
         return;
       }
@@ -401,19 +403,19 @@ export function HandoverPopupModal({
 
       if (newItems.length === 0) {
         toast({
-          title: '불러오기 완료',
-          description: '이미 모든 누적 기안이 목록에 추가되어 있습니다.',
+          title: t('c.pe.TheoryExamManagement.12'),
+          description: t('c.handover.HandoverPopupModal.1'),
         });
       } else {
         setItems(prev => dedupeSystemTasksAgainstApprovals([...prev, ...newItems]).sort(compareHandoverItemsAsc));
         toast({
-          title: '기안 연동 완료',
-          description: `${newItems.length}건의 기안 업무가 시기별 인수인계 항목에 추가되었습니다.`,
+          title: t('c.handover.HandoverPopupModal.2'),
+          description: t('c.handover.HandoverPopupModal.3', { length: newItems.length }),
         });
       }
     } catch (err) {
       console.error('load pool error:', err);
-      toast({ variant: 'destructive', description: '누적 기안을 불러오는 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverPopupModal.4') });
     } finally {
       setIsLoadingPool(false);
     }
@@ -422,7 +424,7 @@ export function HandoverPopupModal({
   // 개별 항목 추가
   const handleAddItem = () => {
     if (!newItemTitle.trim()) {
-      toast({ variant: 'destructive', description: '업무명을 입력해 주세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverPopupModal.5') });
       return;
     }
 
@@ -460,11 +462,11 @@ export function HandoverPopupModal({
     setNewItemSummary('');
     setNewItemFolderUrl('');
     toast({
-      title: '항목 추가됨',
+      title: t('c.handover.HandoverPopupModal.6'),
       description:
         includeAddedInDutyTemplate && targetDuty
-          ? `새 항목이 추가되었으며 '${targetDuty}' 자동 작성 표준에도 반영되었습니다.`
-          : '새 인계 업무 항목이 추가되었습니다.',
+          ? t('c.handover.HandoverPopupModal.7', { targetDuty })
+          : t('c.handover.HandoverPopupModal.8'),
     });
   };
 
@@ -473,7 +475,7 @@ export function HandoverPopupModal({
     patch: { period: string; documentTitle: string; summary: string }
   ) => {
     if (!patch.documentTitle.trim()) {
-      toast({ variant: 'destructive', description: '제목을 입력하세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverEditor.18') });
       return;
     }
     const nextItems = applyEditedTimelineItem(items, itemId, patch);
@@ -483,10 +485,10 @@ export function HandoverPopupModal({
     const updatedItem = nextItems.find(it => it.id === itemId);
     void persistEditedItem(updatedItem, selectedDuties, currentUserProfile).then(learnedDuty => {
       toast({
-        title: '항목 수정 완료',
+        title: t('c.handover.HandoverPopupModal.9'),
         description: learnedDuty
-          ? `타임라인 항목이 수정되었으며 '${learnedDuty}' 자동 작성 표준에도 반영되었습니다.`
-          : '타임라인 항목이 수정되었습니다.',
+          ? t('c.handover.HandoverEditor.19', { learnedDuty })
+          : t('c.handover.HandoverEditor.20'),
       });
     });
   };
@@ -514,7 +516,7 @@ export function HandoverPopupModal({
   const handleRestoreDismissed = async () => {
     setDismissedSystemTaskKeys([]);
     await restoreDismissedForDuties(selectedDuties);
-    toast({ description: '제외된 시스템 고정 업무를 타임라인에 복원했습니다.' });
+    toast({ description: t('c.handover.HandoverEditor.21') });
   };
 
   const handleSyncCurrentTimelineToTemplate = async () => {
@@ -525,7 +527,7 @@ export function HandoverPopupModal({
       includeAllManualItems: true,
       user: currentUserProfile,
     });
-    toast({ description: '수정·추가된 타임라인 내용이 업무 자동 작성 표준으로 저장되었습니다.' });
+    toast({ description: t('c.handover.HandoverEditor.22') });
   };
 
   const handleResetDutyTemplates = async () => {
@@ -540,7 +542,7 @@ export function HandoverPopupModal({
         )
     );
     await resetTemplatesForDuties(selectedDuties);
-    toast({ description: '선택한 업무의 타임라인을 시스템 기본 표준으로 복원했습니다.' });
+    toast({ description: t('c.handover.HandoverEditor.23') });
   };
 
   // 임시저장 (제출 아님, 다음 접속 시 여전히 팝업 뜸)
@@ -577,13 +579,13 @@ export function HandoverPopupModal({
 
       setDocId(savedId);
       toast({
-        title: '임시 저장 완료',
-        description: '작성 중인 인수인계서가 저장되었습니다. 제출 전까지 앱 접속 시 팝업이 다시 노출됩니다.',
+        title: t('c.handover.HandoverPopupModal.10'),
+        description: t('c.handover.HandoverPopupModal.11'),
       });
       onOpenChange(false);
     } catch (err) {
       console.error('save draft error:', err);
-      toast({ variant: 'destructive', description: '임시 저장 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverPopupModal.12') });
     } finally {
       setIsSaving(false);
     }
@@ -592,7 +594,7 @@ export function HandoverPopupModal({
   // 최종 제출 (제출 완료 시 더 이상 팝업 안 뜸)
   const handleSubmit = async () => {
     if (selectedDuties.length === 0) {
-      toast({ variant: 'destructive', description: '최소 1개 이상의 주 업무명을 선택하거나 추가해 주세요.' });
+      toast({ variant: 'destructive', description: t('c.handover.HandoverPopupModal.13') });
       return;
     }
     if (isReturning) {
@@ -638,9 +640,9 @@ export function HandoverPopupModal({
       setStatus(res.status);
 
       toast({
-        title: '인수인계서 제출 완료',
+        title: t('c.handover.HandoverPopupModal.14'),
         description:
-          '교무부장 총괄 관리로 안전하게 제출되었습니다. 교무부장 확인 완료 후 일괄 교감 최종 결재로 상신됩니다.',
+          t('c.handover.HandoverEditor.31'),
       });
 
       if (onSubmittedSuccess) {
@@ -650,7 +652,7 @@ export function HandoverPopupModal({
       }
     } catch (err: any) {
       console.error('submit error:', err);
-      toast({ variant: 'destructive', description: err.message || '인수인계서 제출 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', description: err.message || t('c.handover.HandoverEditor.32') });
     } finally {
       setIsSubmitting(false);
     }
@@ -673,7 +675,7 @@ export function HandoverPopupModal({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge className="bg-indigo-600 text-white font-bold text-xs gap-1 px-2.5 py-0.5">
               <BellRing className="w-3.5 h-3.5 animate-pulse" />
-              {year}학년도 학년 말 인수인계
+              {t('c.handover.HandoverPopupModal.15', { year })}
             </Badge>
             {deadlineInfo && (
               <Badge
@@ -682,37 +684,37 @@ export function HandoverPopupModal({
                   deadlineInfo.urgent ? 'bg-[#C30D23] text-white animate-pulse' : 'bg-slate-100 text-slate-700 border border-slate-300'
                 )}
               >
-                제출 기한 {notice.deadline} · {deadlineInfo.label}
+                {t('c.handover.HandoverPopupModal.16', { deadline: notice.deadline, label: deadlineInfo.label })}
               </Badge>
             )}
 
             {status === 'REJECTED' ? (
-              <Badge variant="destructive" className="font-bold text-xs">반려됨 (재제출 필요)</Badge>
+              <Badge variant="destructive" className="font-bold text-xs">{t('c.handover.HandoverPopupModal.17')}</Badge>
             ) : status === 'REVISION_REQUESTED' ? (
               <Badge variant="outline" className="border-orange-400 text-orange-800 bg-orange-50 font-bold text-xs">
-                수정 요청됨 (보완 후 재제출)
+                {t('c.handover.HandoverPopupModal.18')}
               </Badge>
             ) : status === 'DRAFT' ? (
               <Badge variant="outline" className="border-amber-300 text-amber-700 bg-amber-50 font-bold text-xs">
-                미제출 (작성 중)
+                {t('c.handover.HandoverPopupModal.19')}
               </Badge>
             ) : (
               <Badge variant="outline" className="border-indigo-300 text-indigo-700 font-bold text-xs">
-                작성 요청
+                {t('c.handover.admin.HandoverNoticeSendDialog.21')}
               </Badge>
             )}
           </div>
 
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
             <FileSpreadsheet className="w-5 h-5 text-indigo-600 shrink-0" />
-            <span>교원 업무 인수인계서 작성 및 제출</span>
+            <span>{t('c.handover.HandoverPopupModal.20')}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            차년도 후임자에게 인계할 주요 업무와 전년도 드라이브 폴더를 기재한 후 반드시 <b>[제출하기]</b>를 완료해 주세요. (제출 완료 시 팝업이 더 이상 뜨지 않습니다.)
+            {t('c.handover.HandoverPopupModal.21')}{' '} <b>{t('c.handover.HandoverPopupModal.23')}</b>{t('c.handover.HandoverPopupModal.22')}
           </DialogDescription>
           {remainingDuties.length > 1 && (
             <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-bold">
-              미제출 담당 업무 {remainingDuties.length}건 (업무별 개별 작성): {remainingDuties.join(' · ')}
+              {t('c.handover.HandoverPopupModal.24', { length: remainingDuties.length, remainingDuties: remainingDuties.join(' · ') })}
             </div>
           )}
         </DialogHeader>
@@ -722,7 +724,7 @@ export function HandoverPopupModal({
           <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
               <AlertTriangle className="w-4 h-4 text-rose-600" />
-              <span>반려 안내 {initialDoc?.rejectedBy ? `(${initialDoc.rejectedBy})` : ''}</span>
+              <span>{t('c.handover.HandoverEditor.37')}{' '} {initialDoc?.rejectedBy ? `(${initialDoc.rejectedBy})` : ''}</span>
             </div>
             <p className="text-xs text-rose-700 pl-5 whitespace-pre-wrap">{rejectionReason}</p>
           </div>
@@ -732,7 +734,7 @@ export function HandoverPopupModal({
             <div className="flex items-center gap-1.5 text-xs font-bold text-orange-900">
               <AlertTriangle className="w-4 h-4 text-orange-600" />
               <span>
-                {initialDoc?.revisionRequestedByRole || '교감'} 수정 요청 안내
+                {initialDoc?.revisionRequestedByRole || t('ui.role.교감')} {' '}{t('c.handover.HandoverEditor.38')}
                 {initialDoc?.revisionRequestedBy ? ` (${initialDoc.revisionRequestedBy})` : ''}
               </span>
             </div>
@@ -746,7 +748,7 @@ export function HandoverPopupModal({
             <div className="flex items-center justify-between">
               <h4 className="font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                <span>1. 인계 업무 기본 정보</span>
+                <span>{t('c.handover.HandoverEditor.39')}</span>
               </h4>
               <Button
                 type="button"
@@ -757,14 +759,14 @@ export function HandoverPopupModal({
                 className="h-7 text-[11px] font-bold border-indigo-200 text-indigo-700 bg-white hover:bg-indigo-50 gap-1"
               >
                 {isLoadingPool ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3 text-indigo-600" />}
-                <span>지난 1년 누적 기안 불러오기</span>
+                <span>{t('c.handover.HandoverEditor.36')}</span>
               </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-bold text-slate-700 min-h-5 flex items-center gap-1">
-                  <span>주 업무명 (복수 선택 가능) <span className="text-rose-500">*</span></span>
+                  <span>{t('c.handover.HandoverEditor.40')}{' '} <span className="text-rose-500">*</span></span>
                 </Label>
                 <PrimaryDutyCombobox
                   values={selectedDuties}
@@ -774,20 +776,20 @@ export function HandoverPopupModal({
                   }}
                   orgStructure={loadedOrg}
                   userEmail={currentUserProfile?.email}
-                  placeholder="담당 업무 선택 또는 직접 추가 (복수)"
+                  placeholder={t('c.handover.HandoverPopupModal.25')}
                 />
               </div>
 
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-bold text-slate-700 min-h-5 flex items-center justify-between">
-                  <span>선택된 담당 업무 ({selectedDuties.length}건)</span>
+                  <span>{t('c.handover.HandoverEditor.42', { length: selectedDuties.length })}</span>
                   {selectedDuties.length > 0 && (
-                    <span className="text-[10px] font-normal text-slate-400">× 클릭으로 제거</span>
+                    <span className="text-[10px] font-normal text-slate-400">{t('c.handover.HandoverPopupModal.26')}</span>
                   )}
                 </Label>
                 <div className="min-h-9 px-2 py-1.5 rounded-md border border-slate-200 bg-white flex flex-wrap items-center gap-1">
                   {selectedDuties.length === 0 ? (
-                    <span className="text-[11px] text-slate-400">좌측에서 담당 업무를 선택하세요.</span>
+                    <span className="text-[11px] text-slate-400">{t('c.handover.HandoverPopupModal.27')}</span>
                   ) : (
                     selectedDuties.map((duty, idx) => (
                       <Badge
@@ -799,7 +801,7 @@ export function HandoverPopupModal({
                             : 'bg-slate-50 hover:bg-slate-100 text-indigo-800 border-indigo-200 text-[10px] font-semibold px-1.5 py-0.5 gap-1'
                         }
                       >
-                        {idx === 0 && <span className="text-[9px] bg-white/20 px-1 rounded">대표</span>}
+                        {idx === 0 && <span className="text-[9px] bg-white/20 px-1 rounded">{t('c.handover.HandoverEditor.45')}</span>}
                         <span>{duty}</span>
                         <button
                           type="button"
@@ -808,7 +810,7 @@ export function HandoverPopupModal({
                             setSelectedDuties(prev => prev.filter(d => d !== duty));
                           }}
                           className={idx === 0 ? 'text-white/80 hover:text-white ml-0.5' : 'text-indigo-400 hover:text-rose-600 ml-0.5'}
-                          title={`${duty} 제거`}
+                          title={t('c.handover.HandoverEditor.46', { duty })}
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -823,7 +825,7 @@ export function HandoverPopupModal({
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-bold text-slate-700 min-h-5 flex items-center gap-1">
                   <FolderOpen className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>전년도 업무 드라이브/폴더 링크</span>
+                  <span>{t('c.handover.HandoverPopupModal.28')}</span>
                 </Label>
                 <div className="flex gap-1">
                   <Input
@@ -833,7 +835,7 @@ export function HandoverPopupModal({
                       userEditedFolderRef.current = Boolean(nextVal.trim());
                       setFolderUrl(nextVal);
                     }}
-                    placeholder="Google Drive 폴더 URL"
+                    placeholder={t('c.handover.HandoverPopupModal.29')}
                     className="h-8 text-xs bg-white flex-1"
                   />
                   {folderUrl && (
@@ -866,9 +868,9 @@ export function HandoverPopupModal({
                               ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300'
                               : 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 transition-colors'
                           }
-                          title={`${mf.label} 폴더 링크 선택`}
+                          title={t('c.handover.HandoverEditor.50', { label: mf.label })}
                         >
-                          {isActive ? `연동됨: ${mf.label}` : mf.label}
+                          {isActive ? t('c.handover.HandoverEditor.51', { label: mf.label }) : mf.label}
                         </button>
                       );
                     })}
@@ -878,12 +880,12 @@ export function HandoverPopupModal({
 
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-bold text-slate-700 min-h-5 flex items-center">
-                  전임자 비상 연락처
+                  {t('c.handover.HandoverEditor.52')}
                 </Label>
                 <Input
                   value={contactInfo}
                   onChange={e => setContactInfo(e.target.value)}
-                  placeholder="이메일 또는 전화번호"
+                  placeholder={t('c.handover.HandoverPopupModal.30')}
                   className="h-8 text-xs bg-white"
                 />
               </div>
@@ -903,12 +905,12 @@ export function HandoverPopupModal({
 
             <div className="space-y-1">
               <Label className="text-[11px] font-bold text-slate-700">
-                총괄 인계 사항 및 연간 운영 팁 (주의사항 / 노하우)
+                {t('c.handover.HandoverEditor.54')}
               </Label>
               <Textarea
                 value={generalGuide}
                 onChange={e => setGeneralGuide(e.target.value)}
-                placeholder="후임자를 위한 연간 추진 핵심 팁, 감사 지적사항, 업체 계약 유의점, 학기 초 우선 확인사항 등을 자유롭게 작성하세요."
+                placeholder={t('c.handover.HandoverPopupModal.31')}
                 rows={3}
                 className="text-xs bg-white resize-none"
               />
@@ -920,7 +922,7 @@ export function HandoverPopupModal({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h4 className="font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                <span>2. 세부 인계 업무 목록 ({items.length}건)</span>
+                <span>{t('c.handover.HandoverPopupModal.32', { length: items.length })}</span>
               </h4>
               <div className="flex items-center gap-1.5">
                 {dismissedSystemTaskKeys.length > 0 && (status === 'DRAFT' || status === 'REJECTED') && (
@@ -930,7 +932,7 @@ export function HandoverPopupModal({
                     className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-2 py-0.5 rounded-md shadow-2xs shrink-0 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>고정 업무 복원 ({dismissedSystemTaskKeys.length})</span>
+                    <span>{t('c.handover.HandoverPopupModal.33', { length: dismissedSystemTaskKeys.length })}</span>
                   </button>
                 )}
                 <button
@@ -940,7 +942,7 @@ export function HandoverPopupModal({
                   className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-700 bg-white border border-indigo-200 hover:bg-indigo-50 px-2 py-0.5 rounded-md shadow-2xs shrink-0 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>{isManualAddOpen ? '수동 추가 접기' : '인계 항목 수동 추가'}</span>
+                  <span>{isManualAddOpen ? t('c.handover.HandoverPopupModal.34') : t('c.handover.HandoverPopupModal.35')}</span>
                   {isManualAddOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                 </button>
               </div>
@@ -963,12 +965,12 @@ export function HandoverPopupModal({
                   <Input
                     value={newItemTitle}
                     onChange={e => setNewItemTitle(e.target.value)}
-                    placeholder="업무명/공문 제목 *"
+                    placeholder={t('c.handover.HandoverPopupModal.36')}
                     className="h-7 text-xs sm:col-span-2"
                   />
                   <div className="flex gap-1.5 min-w-0">
                     <Select value={newItemPeriod} onValueChange={setNewItemPeriod}>
-                      <SelectTrigger className="h-7 text-xs flex-1 min-w-0" aria-label="추진 시기">
+                      <SelectTrigger className="h-7 text-xs flex-1 min-w-0" aria-label={t('c.handover.HandoverDirectEditDialog.21')}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -979,7 +981,7 @@ export function HandoverPopupModal({
                     </Select>
                     {newItemPeriod === '월별' && (
                       <Select value={newItemMonth} onValueChange={setNewItemMonth}>
-                        <SelectTrigger className="h-7 text-xs w-[72px] shrink-0" aria-label="추진 월">
+                        <SelectTrigger className="h-7 text-xs w-[72px] shrink-0" aria-label={t('c.handover.HandoverDirectEditDialog.22')}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -995,7 +997,7 @@ export function HandoverPopupModal({
                 <Input
                   value={newItemSummary}
                   onChange={e => setNewItemSummary(e.target.value)}
-                  placeholder="주요 인계 내용 및 핵심 팁 요약"
+                  placeholder={t('c.handover.HandoverPopupModal.37')}
                   className="h-7 text-xs"
                 />
 
@@ -1008,7 +1010,7 @@ export function HandoverPopupModal({
                       className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
                     <span>
-                      향후 &apos;{selectedDuties[0] || '선택 업무'}&apos; 자동 타임라인 표준에도 기본 반영
+                      {t('c.handover.HandoverEditor.64')}{selectedDuties[0] || t('c.handover.HandoverEditor.66')}{t('c.handover.HandoverEditor.65')}
                     </span>
                   </label>
                   <Button
@@ -1018,7 +1020,7 @@ export function HandoverPopupModal({
                     className="h-7 text-xs px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0 gap-1"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>항목 추가</span>
+                    <span>{t('c.handover.HandoverEditor.67')}</span>
                   </Button>
                 </div>
               </div>
@@ -1027,7 +1029,7 @@ export function HandoverPopupModal({
             {/* 목록 리스트 */}
             {items.length === 0 ? (
               <div className="text-center py-6 text-slate-400 text-xs bg-white rounded-lg border border-dashed">
-                등록된 세부 업무 항목이 없습니다. 상단 &apos;누적 기안 불러오기&apos; 또는 직접 항목을 추가해 주세요.
+                {t('c.handover.HandoverPopupModal.38')}
               </div>
             ) : (
               <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
@@ -1051,7 +1053,7 @@ export function HandoverPopupModal({
 
         <DialogFooter className="pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="text-[11px] text-amber-700 font-medium">
-            ※ 제출 버튼을 누르시면 작성이 완료되며 팝업이 더 이상 노출되지 않습니다.
+            {t('c.handover.HandoverPopupModal.39')}
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -1064,7 +1066,7 @@ export function HandoverPopupModal({
               className="h-8 text-xs font-semibold"
             >
               {isSaving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Save className="w-3 h-3 mr-1" />}
-              <span>임시저장 후 닫기</span>
+              <span>{t('c.handover.HandoverPopupModal.40')}</span>
             </Button>
 
             <Button
@@ -1075,7 +1077,7 @@ export function HandoverPopupModal({
               className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs gap-1"
             >
               {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              <span>인수인계서 제출하기</span>
+              <span>{t('c.handover.HandoverPopupModal.41')}</span>
             </Button>
           </div>
         </DialogFooter>

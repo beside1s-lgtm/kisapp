@@ -110,12 +110,34 @@ export async function getAllHealthStudentRecords(): Promise<Record<string, Parti
   }
 }
 
+// 중첩 객체 및 배열 내부의 undefined / NaN 값을 재귀적으로 제거 (Firestore 직렬화 오류 원천 차단)
+function deepStripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((v) => v !== undefined && !(typeof v === 'number' && isNaN(v)))
+      .map((v) => deepStripUndefined(v)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      const result: Record<string, any> = {};
+      for (const [k, v] of Object.entries(value as Record<string, any>)) {
+        if (v === undefined || (typeof v === 'number' && isNaN(v))) continue;
+        result[k] = deepStripUndefined(v);
+      }
+      return result as T;
+    }
+  }
+  return value;
+}
+
 export async function saveHealthStudentRecord(
   studentId: string,
   data: Partial<Student>
 ): Promise<void> {
+  const cleanData = deepStripUndefined(data);
   const docRef = doc(db, 'student_health_records', studentId);
-  await setDoc(docRef, { ...data, updatedAt: serverTimestamp() }, { merge: true });
+  await setDoc(docRef, { ...cleanData, updatedAt: serverTimestamp() }, { merge: true });
 }
 
 export async function bulkUpdateHealthExams(
@@ -141,6 +163,32 @@ export async function bulkUpdateHealthExams(
 
   await batch.commit();
   return count;
+}
+
+/**
+ * 다수의 학생 건강기록부 데이터를 400건 단위 배치로 일괄 저장합니다.
+ */
+export async function bulkSaveHealthStudentRecords(
+  items: { studentId: string; data: Partial<Student> }[]
+): Promise<number> {
+  const CHUNK_SIZE = 400;
+  let savedCount = 0;
+
+  for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+    const chunk = items.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+
+    for (const item of chunk) {
+      const cleanData = deepStripUndefined(item.data);
+      const docRef = doc(db, 'student_health_records', item.studentId);
+      batch.set(docRef, { ...cleanData, updatedAt: serverTimestamp() }, { merge: true });
+      savedCount++;
+    }
+
+    await batch.commit();
+  }
+
+  return savedCount;
 }
 
 // ==========================================

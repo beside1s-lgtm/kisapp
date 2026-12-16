@@ -13,9 +13,11 @@ import { deleteInspectionDraft, listInspectionDrafts, type InspectionDraft } fro
 import { getInspectionWitness, subscribeMyInspectionDocs } from '@/lib/services/inspectionService';
 import { InspectionForm } from '@/components/teacher/inspection/InspectionForm';
 import { InspectionHistory } from '@/components/teacher/inspection/InspectionHistory';
+import { useTranslation } from '@/hooks/use-translation';
 
 /** 교원 서비스 > 검사검수 : 물품 검수조서 작성 → 교감(입회자) 결재 → 검수조서·영수증·검수사진 한 번에 출력 */
 function InspectionContent() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -74,10 +76,10 @@ function InspectionContent() {
   const handleDeleteDoc = async (doc: ApprovalDoc) => {
     const res = await deleteDocument(doc.id, userEmail, !!profile?.isAdmin);
     if (res.success) {
-      toast({ title: '삭제했습니다.' });
+      toast({ title: t('p.teacher.inspection.1') });
       return true;
     }
-    toast({ variant: 'destructive', title: '삭제하지 못했습니다.', description: res.error });
+    toast({ variant: 'destructive', title: t('p.teacher.inspection.2'), description: res.error });
     return false;
   };
 
@@ -88,7 +90,7 @@ function InspectionContent() {
       if (doc?.inspectionData && doc.requesterEmail?.toLowerCase() === userEmail) {
         loadIntoForm(doc.inspectionData);
       } else {
-        toast({ variant: 'destructive', title: '불러올 검수조서를 찾지 못했습니다.' });
+        toast({ variant: 'destructive', title: t('p.teacher.inspection.3') });
       }
       router.replace('/teacher/inspection');
     });
@@ -118,9 +120,9 @@ function InspectionContent() {
             <ClipboardCheck className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">검사검수 (물품 검수조서)</h1>
+            <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">{t('p.teacher.inspection.4')}</h1>
             <p className="mt-0.5 text-xs text-slate-600 break-keep">
-              작성 → 교감 결재 → 검수조서·영수증·검수사진을 한 번에 출력해 품의서와 함께 행정실에 제출합니다.
+              {t('p.teacher.inspection.5')}
             </p>
           </div>
         </div>
@@ -128,10 +130,10 @@ function InspectionContent() {
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'write' | 'list')} className="flex flex-col gap-4">
           <TabsList className="grid h-11 w-full grid-cols-2 sm:w-80">
             <TabsTrigger value="write" className="h-9 font-bold">
-              검수조서 작성
+              {t('p.teacher.inspection.6')}
             </TabsTrigger>
             <TabsTrigger value="list" className="h-9 font-bold">
-              내 검수조서{docs.length + drafts.length > 0 ? ` (${docs.length + drafts.length})` : ''}
+              {t('p.teacher.inspection.7')}{docs.length + drafts.length > 0 ? ` (${docs.length + drafts.length})` : ''}
               {pendingCount > 0 && (
                 <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[11px] leading-5 text-white">{pendingCount}</span>
               )}
@@ -165,9 +167,9 @@ function InspectionContent() {
                 try {
                   await deleteInspectionDraft(userEmail, uid, dr.id);
                   if (dr.id === draftId) setDraftId(null);
-                  toast({ title: '임시 저장본을 삭제했습니다.' });
+                  toast({ title: t('p.teacher.inspection.8') });
                 } catch {
-                  toast({ variant: 'destructive', title: '삭제하지 못했습니다.', description: '잠시 후 다시 시도해 주세요.' });
+                  toast({ variant: 'destructive', title: t('p.teacher.inspection.2'), description: t('p.teacher.inspection.9') });
                 } finally {
                   refreshDrafts();
                 }
@@ -175,7 +177,7 @@ function InspectionContent() {
               onReuse={(doc) => {
                 if (!doc.inspectionData) return;
                 loadIntoForm(doc.inspectionData);
-                toast({ title: '내용을 불러왔습니다.', description: '고쳐서 새 검수조서로 상신하세요.' });
+                toast({ title: t('p.teacher.inspection.10'), description: t('p.teacher.inspection.11') });
               }}
               onDeleteDoc={handleDeleteDoc}
             />

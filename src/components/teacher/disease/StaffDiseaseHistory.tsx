@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DiseaseRecord, updateDiseaseRecordDetails, normalizeDiseaseCategory } from '@/lib/services/healthService';
 import { CATEGORY_BADGE_STYLES } from '@/components/health/disease-surveillance/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StaffDiseaseHistoryProps {
   records: DiseaseRecord[];
@@ -31,6 +32,7 @@ export function StaffDiseaseHistory({
   loading,
   onRefresh,
 }: StaffDiseaseHistoryProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false);
@@ -50,12 +52,12 @@ export function StaffDiseaseHistory({
         r.medicalCertificateSubmitted
       );
       toast({
-        title: '출근완료(완치) 처리 완료',
-        description: '보건실 대장에 완치 상태로 갱신되었습니다.',
+        title: t('c.teacher.disease.StaffDiseaseHistory.1'),
+        description: t('c.teacher.disease.StaffDiseaseHistory.2'),
       });
       onRefresh();
     } catch (e: any) {
-      toast({ title: '상태 변경 실패', description: e.message, variant: 'destructive' });
+      toast({ title: t('c.teacher.disease.StaffDiseaseHistory.3'), description: e.message, variant: 'destructive' });
     } finally {
       setIsUpdating(false);
     }
@@ -68,10 +70,10 @@ export function StaffDiseaseHistory({
           <div>
             <CardTitle className="text-base font-bold flex items-center gap-2 text-foreground">
               <FileText className="w-4 h-4 text-purple-600" />
-              나의 건강/질병 신고 내역
+              {t('c.teacher.disease.StaffDiseaseHistory.4')}
             </CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              본인이 신고한 질병 내역과 보건실 연동 현황입니다. 완치 후 정상 출근 시 [출근완료] 버튼을 눌러주세요.
+              {t('c.teacher.disease.StaffDiseaseHistory.5')}
             </CardDescription>
           </div>
           <Button
@@ -82,7 +84,7 @@ export function StaffDiseaseHistory({
             className="h-7 px-2.5 text-xs text-slate-700 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            새로고침
+            {t('p.recalled.12')}
           </Button>
         </div>
       </CardHeader>
@@ -93,13 +95,13 @@ export function StaffDiseaseHistory({
             <TableHeader className="bg-slate-50/80">
               <TableRow className="whitespace-nowrap">
                 <TableHead className="w-12 text-center">No</TableHead>
-                <TableHead className="w-32 font-bold">병명 (질병명)</TableHead>
-                <TableHead className="w-44 text-center">병가(격리) 기간</TableHead>
-                <TableHead className="w-16 text-center">일수</TableHead>
-                <TableHead className="w-28 text-center">상태</TableHead>
-                <TableHead className="w-24 text-center">소견서</TableHead>
-                <TableHead className="min-w-[150px]">증상 및 비고</TableHead>
-                <TableHead className="w-24 text-center">관리</TableHead>
+                <TableHead className="w-32 font-bold">{t('c.teacher.disease.StaffDiseaseHistory.6')}</TableHead>
+                <TableHead className="w-44 text-center">{t('c.teacher.disease.StaffDiseaseHistory.7')}</TableHead>
+                <TableHead className="w-16 text-center">{t('teacher_page.group_leader_management.days')}</TableHead>
+                <TableHead className="w-28 text-center">{t('teacher_page.status')}</TableHead>
+                <TableHead className="w-24 text-center">{t('c.teacher.disease.StaffDiseaseHistory.8')}</TableHead>
+                <TableHead className="min-w-[150px]">{t('c.teacher.disease.StaffDiseaseHistory.9')}</TableHead>
+                <TableHead className="w-24 text-center">{t('c.document_form.155')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -107,16 +109,16 @@ export function StaffDiseaseHistory({
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-muted-foreground text-xs">
                     <RefreshCw className="w-5 h-5 mx-auto animate-spin text-slate-400 mb-2" />
-                    신고 내역을 불러오는 중입니다...
+                    {t('c.teacher.disease.StaffDiseaseHistory.10')}
                   </TableCell>
                 </TableRow>
               ) : records.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
                     <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500/50 mb-1.5" />
-                    <p className="font-bold text-xs text-slate-700">신고된 질병 내역이 없습니다.</p>
+                    <p className="font-bold text-xs text-slate-700">{t('c.teacher.disease.StaffDiseaseHistory.11')}</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      건강 이상 또는 질병 진단 시 위의 양식을 작성하여 제출하세요.
+                      {t('c.teacher.disease.StaffDiseaseHistory.12')}
                     </p>
                   </TableCell>
                 </TableRow>
@@ -146,21 +148,21 @@ export function StaffDiseaseHistory({
                       </TableCell>
                       {/* 일수 */}
                       <TableCell className="text-center font-bold text-slate-800 whitespace-nowrap">
-                        {r.totalDays || 1}일
+                        {t('c.teacher.disease.StaffDiseaseHistory.13', { v: r.totalDays || 1 })}
                       </TableCell>
                       {/* 상태 배지 */}
                       <TableCell className="text-center whitespace-nowrap">
                         {isIsolated ? (
                           <Badge className="bg-rose-600 text-white text-[10px] font-bold">
-                            출근중지(격리)
+                            {t('c.teacher.disease.StaffDiseaseHistory.14')}
                           </Badge>
                         ) : r.status === 'recovered' ? (
                           <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[10px] font-bold">
-                            완치(출근완료)
+                            {t('c.teacher.disease.StaffDiseaseHistory.15')}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px] font-bold">
-                            증상관찰중
+                            {t('c.teacher.disease.StaffDiseaseHistory.16')}
                           </Badge>
                         )}
                       </TableCell>
@@ -174,18 +176,18 @@ export function StaffDiseaseHistory({
                               setIsPhotoDialogOpen(true);
                             }}
                             className="inline-flex items-center gap-0.5 text-indigo-600 hover:text-indigo-800 font-bold"
-                            title="소견서 사진 보기"
+                            title={t('c.teacher.disease.StaffDiseaseHistory.18')}
                           >
                             <Camera className="w-3.5 h-3.5" />
-                            사진 확인
+                            {t('c.teacher.disease.StaffDiseaseHistory.17')}
                           </button>
                         ) : r.medicalCertificateSubmitted ? (
                           <span className="inline-flex items-center text-emerald-600 font-semibold">
                             <FileCheck className="w-3.5 h-3.5 mr-0.5" />
-                            제출됨
+                            {t('c.teacher.disease.StaffDiseaseHistory.19')}
                           </span>
                         ) : (
-                          <span className="text-slate-400">미제출</span>
+                          <span className="text-slate-400">{t('c.teacher.disease.StaffDiseaseHistory.20')}</span>
                         )}
                       </TableCell>
                       {/* 증상 및 비고 */}
@@ -202,7 +204,7 @@ export function StaffDiseaseHistory({
                             onClick={() => handleMarkRecovered(r)}
                             className="h-6 px-2 text-[10px] font-bold text-emerald-700 border-emerald-300 hover:bg-emerald-50 whitespace-nowrap"
                           >
-                            출근완료
+                            {t('c.teacher.disease.StaffDiseaseHistory.21')}
                           </Button>
                         )}
                       </TableCell>
@@ -221,14 +223,14 @@ export function StaffDiseaseHistory({
           <DialogHeader>
             <DialogTitle className="text-sm font-bold flex items-center gap-2">
               <Camera className="w-4 h-4 text-indigo-600" />
-              첨부된 소견서/진단서 사진
+              {t('c.teacher.disease.StaffDiseaseHistory.22')}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2 flex justify-center bg-slate-950/5 p-2 rounded-lg">
             {selectedPhotoUrl && (
               <img
                 src={selectedPhotoUrl}
-                alt="소견서 원본"
+                alt={t('c.teacher.disease.StaffDiseaseHistory.23')}
                 className="max-h-[70vh] w-auto object-contain rounded"
               />
             )}

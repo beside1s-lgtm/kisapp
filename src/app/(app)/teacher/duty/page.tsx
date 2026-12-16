@@ -23,6 +23,8 @@ import type { DelegationRule } from '@/lib/types';
 import { TravelItemsSection } from '@/components/teacher-duty/TravelItemsSection';
 import { StudyAbroadPlanSection } from '@/components/teacher-duty/StudyAbroadPlanSection';
 import { RepeatTravelDialog } from '@/components/teacher-duty/RepeatTravelDialog';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 const studyAbroadScheduleSchema = z.object({
   date: z.string().optional(),
@@ -130,8 +132,8 @@ const dutySchema = z.object({
     } else {
       data.travelItems.forEach((item, idx) => {
         if (!item.date) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'date'], message: '일자를 선택해주세요' });
-        if (!item.destination) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'destination'], message: '목적지를 입력해주세요' });
-        if (!item.reason) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'reason'], message: '사유를 입력해주세요' });
+        if (!item.destination) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'destination'], message: i18n.t('p.teacher.duty.3') });
+        if (!item.reason) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'reason'], message: i18n.t('p.teacher.duty.12') });
         if (!item.travelers || item.travelers.length === 0) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['travelItems', idx, 'travelers'], message: '동행자를 지정해주세요' });
       });
     }
@@ -141,6 +143,7 @@ const dutySchema = z.object({
 export type DutyFormValues = z.infer<typeof dutySchema>;
 
 export default function TeacherDutyPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -232,7 +235,7 @@ export default function TeacherDutyPage() {
           setValue('useCompanyVehicle', !!data.useCompanyVehicle);
           if (data.travelItems) setValue('travelItems', data.travelItems);
           if (data.studyAbroadPlan) setValue('studyAbroadPlan', data.studyAbroadPlan);
-          toast({ title: "문서 복사됨", description: "이전 복무 신청 내용을 불러왔습니다." });
+          toast({ title: t('c.document_form.46'), description: t('p.teacher.duty.32') });
         }
       } catch (e) {
         console.error("Clone load error:", e);
@@ -283,15 +286,15 @@ export default function TeacherDutyPage() {
 
   const handleGenerateRepeatTravels = () => {
     if (!repeatStartDate || !repeatEndDate) {
-      toast({ variant: 'destructive', title: '생성 실패', description: '시작일과 종료일을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_form.92'), description: t('p.teacher.duty.34') });
       return;
     }
     if (selectedDays.length === 0) {
-      toast({ variant: 'destructive', title: '생성 실패', description: '반복할 요일을 최소 하나 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_form.92'), description: t('p.teacher.duty.35') });
       return;
     }
     if (selectedTravelers.length === 0) {
-      toast({ variant: 'destructive', title: '생성 실패', description: '동행자(또는 본인)를 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_form.92'), description: t('p.teacher.duty.36') });
       return;
     }
 
@@ -320,13 +323,13 @@ export default function TeacherDutyPage() {
     }
 
     if (generatedItems.length === 0) {
-      toast({ variant: 'destructive', title: '생성 실패', description: '선택한 기간 내에 해당하는 요일이 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.document_form.92'), description: t('p.teacher.duty.37') });
       return;
     }
 
     replaceTravel(generatedItems);
     setIsRepeatModalOpen(false);
-    toast({ title: '일정 생성 완료', description: `${generatedItems.length}건의 출장 일정이 생성되었습니다.` });
+    toast({ title: t('p.teacher.duty.38'), description: t('p.teacher.duty.39', { length: generatedItems.length }) });
   };
 
   const mainType = watch('mainType');
@@ -483,7 +486,7 @@ export default function TeacherDutyPage() {
       }
 
       if (approvers.length === 0) {
-          throw new Error("결재선이 구성되지 않았습니다. 조직도 설정을 확인해주세요.");
+          throw new Error(t('p.teacher.duty.43'));
       }
 
       // 출장일 경우 복수 일정 가공
@@ -568,13 +571,13 @@ export default function TeacherDutyPage() {
       }, user.email!, profile);
 
       if (result.success) {
-        toast({ title: '상신 완료', description: '복무 신청서가 성공적으로 상신되었습니다.' });
+        toast({ title: t('c.document_form.111'), description: t('p.teacher.duty.56') });
         router.push('/sent');
       } else {
         throw new Error(result.error);
       }
     } catch (error: any) {
-      toast({ variant: 'destructive', title: '상신 실패', description: error.message });
+      toast({ variant: 'destructive', title: t('p.teacher.duty.57'), description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -584,18 +587,18 @@ export default function TeacherDutyPage() {
     <div className="max-w-4xl mx-auto py-8 px-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
         <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="mr-2 h-4 w-4" /> 돌아가기
+          <ArrowLeft className="mr-2 h-4 w-4" /> {' '}{t('p.teacher.duty.58')}
         </Button>
         <div className="flex items-center gap-2 text-primary bg-primary/5 px-4 py-2 rounded-full border border-primary/10">
           <Briefcase size={18} />
-          <span className="font-bold">교원 복무 신청</span>
+          <span className="font-bold">{t('p.teacher.duty.59')}</span>
         </div>
       </div>
 
       <Card className="shadow-2xl border-t-4 border-t-primary overflow-hidden">
         <CardHeader className="bg-muted/30 border-b pb-8">
-          <CardTitle className="text-2xl font-bold font-headline">복무 신청서 작성</CardTitle>
-          <CardDescription className="text-base mt-2">복무 항목을 선택하고 기간과 사유를 입력해주세요.</CardDescription>
+          <CardTitle className="text-2xl font-bold font-headline">{t('p.teacher.duty.60')}</CardTitle>
+          <CardDescription className="text-base mt-2">{t('p.teacher.duty.61')}</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -605,23 +608,23 @@ export default function TeacherDutyPage() {
               <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-in fade-in duration-300">
                 <div className="space-y-1">
                   <h3 className="text-sm font-bold text-primary flex items-center gap-1.5">
-                    <Info size={16} /> 실시간 내 연가 잔여 현황
+                    <Info size={16} /> {' '}{t('p.teacher.duty.62')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    올해 총 {dutyStats.annualLimit}일 중 <strong>{dutyStats.totalAnnualUsed}일</strong> 사용 (잔여 {dutyStats.annualRemaining}일)
+                    {t('p.teacher.duty.63', { annualLimit: dutyStats.annualLimit })}{' '} <strong>{t('p.teacher.duty.65', { totalAnnualUsed: dutyStats.totalAnnualUsed })}</strong> {' '}{t('p.teacher.duty.64', { annualRemaining: dutyStats.annualRemaining })}
                   </p>
                   <p className="text-[10px] text-muted-foreground/80">
-                    * 조퇴/지참 누계: {dutyStats.earlyUsedHours}시간 (8시간 당 1일 연가 차감 적용, 잔여 {dutyStats.remainingEarlyHours}시간)
+                    {t('p.teacher.duty.66', { earlyUsedHours: dutyStats.earlyUsedHours, remainingEarlyHours: dutyStats.remainingEarlyHours })}
                   </p>
                 </div>
                 <div className="flex gap-4">
                   <div className="text-center bg-white px-4 py-2 rounded-lg border shadow-sm">
-                    <div className="text-[10px] text-muted-foreground font-medium">잔여 연가</div>
-                    <div className="text-lg font-black text-emerald-600">{dutyStats.annualRemaining}일</div>
+                    <div className="text-[10px] text-muted-foreground font-medium">{t('p.teacher.duty.67')}</div>
+                    <div className="text-lg font-black text-emerald-600">{t('p.teacher.duty.68', { annualRemaining: dutyStats.annualRemaining })}</div>
                   </div>
                   <div className="text-center bg-white px-4 py-2 rounded-lg border shadow-sm">
-                    <div className="text-[10px] text-muted-foreground font-medium">누적 병가</div>
-                    <div className="text-lg font-black text-destructive">{dutyStats.sickUsed}일</div>
+                    <div className="text-[10px] text-muted-foreground font-medium">{t('p.teacher.duty.69')}</div>
+                    <div className="text-lg font-black text-destructive">{t('p.teacher.duty.70', { sickUsed: dutyStats.sickUsed })}</div>
                   </div>
                 </div>
               </div>
@@ -631,16 +634,16 @@ export default function TeacherDutyPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-3">
                 <Label className="font-bold flex items-center gap-2 text-sm">
-                  <Info size={14} className="text-primary" /> 복무 구분
+                  <Info size={14} className="text-primary" /> {' '}{t('p.teacher.duty.71')}
                 </Label>
                 <Select value={mainType} onValueChange={(val) => setValue('mainType', val as any)}>
                   <SelectTrigger className="h-12 text-base font-medium">
-                    <SelectValue placeholder="항목 선택" />
+                    <SelectValue placeholder={t('p.teacher.duty.72')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="휴가">휴가</SelectItem>
-                    <SelectItem value="41조 연수">41조 연수</SelectItem>
-                    <SelectItem value="출장">출장</SelectItem>
+                    <SelectItem value="휴가">{t('p.teacher.duty.6')}</SelectItem>
+                    <SelectItem value="41조 연수">{t('p.teacher.duty.7')}</SelectItem>
+                    <SelectItem value="출장">{t('p.teacher.duty.8')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -648,16 +651,16 @@ export default function TeacherDutyPage() {
               {/* 2단계: 하위 항목 선택 (휴가/출장 시) */}
               {mainType === '휴가' && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <Label className="font-bold text-sm">휴가 종류</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.73')}</Label>
                   <Select value={subType} onValueChange={(val) => setValue('subType', val)}>
                     <SelectTrigger className="h-12 text-base font-medium">
-                      <SelectValue placeholder="종류 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.74')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="연가">연가</SelectItem>
-                      <SelectItem value="공가">공가</SelectItem>
-                      <SelectItem value="특별휴가">특별휴가</SelectItem>
-                      <SelectItem value="병가">병가</SelectItem>
+                      <SelectItem value="연가">{t('p.teacher.duty.28')}</SelectItem>
+                      <SelectItem value="공가">{t('p.teacher.duty.75')}</SelectItem>
+                      <SelectItem value="특별휴가">{t('p.teacher.duty.41')}</SelectItem>
+                      <SelectItem value="병가">{t('p.teacher.duty.76')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -665,15 +668,15 @@ export default function TeacherDutyPage() {
 
               {mainType === '출장' && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <Label className="font-bold text-sm">출장 구분</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.77')}</Label>
                   <Select value={subType} onValueChange={(val) => setValue('subType', val)}>
                     <SelectTrigger className="h-12 text-base font-medium">
-                      <SelectValue placeholder="구분 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.78')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="관내">관내</SelectItem>
-                      <SelectItem value="관외">관외</SelectItem>
-                      <SelectItem value="국외">국외</SelectItem>
+                      <SelectItem value="관내">{t('p.teacher.duty.33')}</SelectItem>
+                      <SelectItem value="관외">{t('p.teacher.duty.79')}</SelectItem>
+                      <SelectItem value="국외">{t('p.teacher.duty.80')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -681,14 +684,14 @@ export default function TeacherDutyPage() {
 
               {mainType === '41조 연수' && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <Label className="font-bold text-sm">연수 종류</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.81')}</Label>
                   <Select value={subType} onValueChange={(val) => setValue('subType', val)}>
                     <SelectTrigger className="h-12 text-base font-medium">
-                      <SelectValue placeholder="종류 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.74')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="자율연수">자율연수</SelectItem>
-                      <SelectItem value="국외자율연수">국외자율연수</SelectItem>
+                      <SelectItem value="자율연수">{t('p.teacher.duty.40')}</SelectItem>
+                      <SelectItem value="국외자율연수">{t('p.teacher.duty.82')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -697,15 +700,15 @@ export default function TeacherDutyPage() {
               {/* 3단계: 세부 항목 선택 (연가/특별휴가 시) */}
               {mainType === '휴가' && subType === '연가' && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <Label className="font-bold text-sm">세부 구분</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.83')}</Label>
                   <Select value={watch('detailType')} onValueChange={(val) => setValue('detailType', val)}>
                     <SelectTrigger className="h-12 text-base font-medium">
-                      <SelectValue placeholder="세부 구분 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.84')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="연가">연가</SelectItem>
-                      <SelectItem value="조퇴">조퇴</SelectItem>
-                      <SelectItem value="지참">지참</SelectItem>
+                      <SelectItem value="연가">{t('p.teacher.duty.28')}</SelectItem>
+                      <SelectItem value="조퇴">{t('p.teacher.duty.85')}</SelectItem>
+                      <SelectItem value="지참">{t('p.teacher.duty.86')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -713,15 +716,15 @@ export default function TeacherDutyPage() {
 
               {mainType === '휴가' && subType === '특별휴가' && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <Label className="font-bold text-sm">세부 구분</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.83')}</Label>
                   <Select value={watch('detailType')} onValueChange={(val) => setValue('detailType', val)}>
                     <SelectTrigger className="h-12 text-base font-medium">
-                      <SelectValue placeholder="세부 구분 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.84')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="특별휴가">특별휴가</SelectItem>
-                      <SelectItem value="학습휴가">학습휴가</SelectItem>
-                      <SelectItem value="육아시간">육아시간</SelectItem>
+                      <SelectItem value="특별휴가">{t('p.teacher.duty.41')}</SelectItem>
+                      <SelectItem value="학습휴가">{t('p.teacher.duty.87')}</SelectItem>
+                      <SelectItem value="육아시간">{t('p.teacher.duty.88')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -735,21 +738,21 @@ export default function TeacherDutyPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-3">
                   <Label className="font-bold text-sm flex items-center gap-2">
-                    <Calendar size={14} className="text-primary" /> 시작일
+                    <Calendar size={14} className="text-primary" /> {' '}{t('teacher_page.group_leader_management.start_date')}
                   </Label>
                   <Input type="date" {...register('startDate')} className="h-12" />
                   {errors.startDate && <p className="text-xs text-destructive">{errors.startDate.message}</p>}
                 </div>
                 <div className="space-y-3">
                   <Label className="font-bold text-sm flex items-center gap-2">
-                    <Calendar size={14} className="text-primary" /> 종료일
+                    <Calendar size={14} className="text-primary" /> {' '}{t('teacher_page.group_leader_management.end_date')}
                   </Label>
                   <Input type="date" {...register('endDate')} className="h-12" />
                   {errors.endDate && <p className="text-xs text-destructive">{errors.endDate.message}</p>}
                 </div>
                 <div className="space-y-3">
                   <Label className="font-bold text-sm flex items-center gap-2">
-                    <Clock size={14} className="text-primary" /> 총 일수
+                    <Clock size={14} className="text-primary" /> {' '}{t('p.teacher.duty.89')}
                   </Label>
                   <Input type="number" step="0.1" {...register('totalDays')} className="h-12 font-bold" />
                   {errors.totalDays && <p className="text-xs text-destructive">{errors.totalDays.message}</p>}
@@ -761,11 +764,11 @@ export default function TeacherDutyPage() {
             {(watch('detailType') === '조퇴' || watch('detailType') === '지참' || watch('detailType') === '육아시간') && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-top-2 duration-300">
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm">시작 시간</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.90')}</Label>
                   <Input type="time" {...register('startTime')} className="h-12" />
                 </div>
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm">종료 시간</Label>
+                  <Label className="font-bold text-sm">{t('p.teacher.duty.91')}</Label>
                   <Input type="time" {...register('endTime')} className="h-12" />
                 </div>
               </div>
@@ -791,10 +794,10 @@ export default function TeacherDutyPage() {
             {/* 일반 사유 입력 (출장이 아닐 때만 노출) */}
             {mainType !== '출장' && (
               <div className="space-y-3">
-                <Label className="font-bold text-sm">사유</Label>
+                <Label className="font-bold text-sm">{t('p.teacher.duty.92')}</Label>
                 <Textarea 
                   {...register('reason')} 
-                  placeholder="복무 신청 사유를 구체적으로 작성해 주세요." 
+                  placeholder={t('p.teacher.duty.93')} 
                   className="min-h-[120px] text-base"
                 />
                 {errors.reason && <p className="text-xs text-destructive">{errors.reason.message}</p>}
@@ -816,41 +819,41 @@ export default function TeacherDutyPage() {
             {/* 결재선 지정 UI */}
             <div className="space-y-4 pt-6 border-t mt-6">
               <Label className="font-bold text-sm flex items-center gap-2">
-                <UserCheck size={16} className="text-primary" /> 결재선 지정 (자동 추천됨)
+                <UserCheck size={16} className="text-primary" /> {' '}{t('p.teacher.duty.94')}
               </Label>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 border rounded-xl bg-muted/10">
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm text-muted-foreground">1차 결재 (부장급)</Label>
+                  <Label className="font-bold text-sm text-muted-foreground">{t('p.teacher.duty.95')}</Label>
                   <Select value={firstApprover} onValueChange={setFirstApprover}>
                     <SelectTrigger className="h-12 bg-background">
-                      <SelectValue placeholder="선택 안함" />
+                      <SelectValue placeholder={t('no_selection')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="NONE">선택 안함</SelectItem>
+                      <SelectItem value="NONE">{t('no_selection')}</SelectItem>
                       {org?.gradeHeads && Object.entries(org.gradeHeads).map(([grade, email]) => {
                         if (!email || email === 'unassigned') return null;
                         const name = getUserByEmail(email as string)?.name || '미지정';
-                        return <SelectItem key={`GRADE_${grade}`} value={`GRADE_${grade}`}>{grade}학년 부장 ({name})</SelectItem>
+                        return <SelectItem key={`GRADE_${grade}`} value={`GRADE_${grade}`}>{t('p.teacher.duty.96', { grade, name })}</SelectItem>
                       })}
                       {org?.departments && org.departments.map((dept: any) => {
                         if (!dept.headEmail || dept.headEmail === 'unassigned') return null;
                         const name = getUserByEmail(dept.headEmail)?.name || '미지정';
-                        return <SelectItem key={`DEPT_${dept.id}`} value={`DEPT_${dept.id}`}>{dept.name} 부장 ({name})</SelectItem>
+                        return <SelectItem key={`DEPT_${dept.id}`} value={`DEPT_${dept.id}`}>{t('p.teacher.duty.97', { name: dept.name, name2: name })}</SelectItem>
                       })}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="font-bold text-sm text-muted-foreground">최종 결재 (관리자)</Label>
+                  <Label className="font-bold text-sm text-muted-foreground">{t('p.teacher.duty.98')}</Label>
                   <Select value={finalApprover} onValueChange={(val: 'VP' | 'PRINCIPAL') => setFinalApprover(val)}>
                     <SelectTrigger className="h-12 bg-background">
-                      <SelectValue placeholder="최종 결재자 선택" />
+                      <SelectValue placeholder={t('p.teacher.duty.99')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="VP">교감 전결 ({org?.vicePrincipalName || (org?.vicePrincipal ? getUserByEmail(org.vicePrincipal)?.name : '') || '미지정'})</SelectItem>
-                      <SelectItem value="PRINCIPAL">교장 결재 ({org?.principalName || (org?.principal ? getUserByEmail(org.principal)?.name : '') || '미지정'})</SelectItem>
+                      <SelectItem value="VP">{t('p.teacher.duty.100')}{org?.vicePrincipalName || (org?.vicePrincipal ? getUserByEmail(org.vicePrincipal)?.name : '') || t('c.document_form.166')})</SelectItem>
+                      <SelectItem value="PRINCIPAL">{t('p.teacher.duty.101')}{org?.principalName || (org?.principal ? getUserByEmail(org.principal)?.name : '') || t('c.document_form.166')})</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -858,26 +861,26 @@ export default function TeacherDutyPage() {
               
               {/* 현재 구성된 결재선 프리뷰 */}
               <div className="mt-4 p-4 bg-primary/5 rounded-lg border border-primary/20">
-                <p className="text-sm font-bold mb-2 text-primary">현재 지정된 결재선</p>
+                <p className="text-sm font-bold mb-2 text-primary">{t('p.teacher.duty.102')}</p>
                 <div className="flex items-center gap-2 text-sm font-medium flex-wrap">
-                  <span className="px-3 py-1 bg-white rounded-md border shadow-sm">기안자</span>
+                  <span className="px-3 py-1 bg-white rounded-md border shadow-sm">{t('p.registry.12')}</span>
                   {firstApprover !== 'NONE' && (
                     <>
                       <span className="text-muted-foreground">➔</span>
                       <span className="px-3 py-1 bg-white rounded-md border shadow-sm">
-                        {firstApprover.startsWith('GRADE_') ? `${firstApprover.replace('GRADE_', '')}학년 부장` : 
+                        {firstApprover.startsWith('GRADE_') ? t('p.teacher.duty.103', { firstApprover: firstApprover.replace('GRADE_', '') }) : 
                          firstApprover.startsWith('DEPT_') ? `${org?.departments?.find((d:any)=>d.id === firstApprover.replace('DEPT_',''))?.name} 부장` : ''}
                       </span>
                     </>
                   )}
                   <span className="text-muted-foreground">➔</span>
                   <span className="px-3 py-1 bg-white rounded-md border shadow-sm text-primary">
-                    교감 {finalApprover === 'VP' ? '(전결)' : ''}
+                    {t('ui.role.교감')}{' '} {finalApprover === 'VP' ? t('p.teacher.duty.104') : ''}
                   </span>
                   {finalApprover === 'PRINCIPAL' && (
                     <>
                       <span className="text-muted-foreground">➔</span>
-                      <span className="px-3 py-1 bg-white rounded-md border shadow-sm text-primary">교장 (결재)</span>
+                      <span className="px-3 py-1 bg-white rounded-md border shadow-sm text-primary">{t('p.teacher.duty.105')}</span>
                     </>
                   )}
                 </div>
@@ -887,15 +890,15 @@ export default function TeacherDutyPage() {
 
           <CardFooter className="bg-muted/30 border-t p-8 flex justify-between items-center mt-6">
             <p className="text-sm text-muted-foreground hidden md:block">
-              결재선은 설정된 조직도와 선택 항목을 기반으로 자동 추천됩니다.
+              {t('p.teacher.duty.106')}
             </p>
             <div className="flex gap-4 w-full md:w-auto">
               <Button type="button" variant="outline" onClick={() => router.back()} className="flex-1 md:flex-none h-12 px-8">
-                취소
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting} className="flex-1 md:flex-none h-12 px-10 font-bold text-lg shadow-lg hover:shadow-xl transition-all">
                 {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
-                결재 상신
+                {t('teacher_afterschool.docs_submit')}
               </Button>
             </div>
           </CardFooter>

@@ -35,6 +35,7 @@ import {
 import type { DeskSlot, SeatingConfig } from '@/lib/types/seating';
 import { PraiseGrowthSettingModal } from './PraiseGrowthSettingModal';
 import { getSavedClassTeams, type ClassTeamData, TEAM_COLOR_PALETTES } from '@/lib/types/teams';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type PraiseGoalPeriod = 'daily' | 'weekly' | 'monthly' | 'semester' | 'yearly';
 
@@ -81,6 +82,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
   onResetPraise,
   extraActions,
 }) => {
+  const { t } = useTranslation();
   // 1. 집계 뷰 모드: 'ALL'(학급 전체) | 'DIVISION'(분단별) | 'GROUP'(모둠별)
   const [viewMode, setViewMode] = useState<'ALL' | 'DIVISION' | 'GROUP'>(
     config.layoutType === 'ROW' ? 'DIVISION' : config.layoutType === 'GROUP' ? 'GROUP' : 'ALL'
@@ -254,14 +256,14 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-black text-slate-900 tracking-tight whitespace-nowrap break-keep">
-                우리 반 칭찬 온도계
+                {t('c.teacher.homeroom.seating.PraiseGaugeBar.8')}
               </span>
               <Badge className="bg-[#CEA320] text-white font-black text-xs px-2 py-0.5 rounded-full border-b-2 border-[#8E6D21] shadow-2xs whitespace-nowrap">
-                총 {totalClassPraise}점
+                {t('c.teacher.homeroom.seating.PraiseGaugeBar.9', { totalClassPraise })}
               </Badge>
               {totalClassPraise >= currentGoal && (
                 <span className="text-xs font-black text-[#0E6EB8] animate-bounce flex items-center gap-1 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0E6EB8]" /> {GOAL_PERIOD_LABELS[period]} 달성!
+                  <Sparkles className="w-3.5 h-3.5 text-[#0E6EB8]" /> {t('c.teacher.homeroom.seating.PraiseGaugeBar.10', { GOAL_PERIOD_LABELS: t(`ui.goal_period.${period}`, { defaultValue: GOAL_PERIOD_LABELS[period] }) })}
                 </span>
               )}
             </div>
@@ -274,11 +276,11 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-2 border-slate-200 shadow-lg">
-                  <SelectItem value="daily" className="text-xs font-bold">오늘의 목표</SelectItem>
-                  <SelectItem value="weekly" className="text-xs font-bold">이번 주 목표</SelectItem>
-                  <SelectItem value="monthly" className="text-xs font-bold">월간 목표</SelectItem>
-                  <SelectItem value="semester" className="text-xs font-bold">학기 목표</SelectItem>
-                  <SelectItem value="yearly" className="text-xs font-bold">연간 목표</SelectItem>
+                  <SelectItem value="daily" className="text-xs font-bold">{t('ui.goal_period.daily')}</SelectItem>
+                  <SelectItem value="weekly" className="text-xs font-bold">{t('ui.goal_period.weekly')}</SelectItem>
+                  <SelectItem value="monthly" className="text-xs font-bold">{t('ui.goal_period.monthly')}</SelectItem>
+                  <SelectItem value="semester" className="text-xs font-bold">{t('ui.goal_period.semester')}</SelectItem>
+                  <SelectItem value="yearly" className="text-xs font-bold">{t('ui.goal_period.yearly')}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -290,9 +292,9 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border-2 border-amber-300 text-amber-950 font-black text-xs hover:bg-amber-50 shadow-xs transition-colors cursor-pointer group select-none whitespace-nowrap"
-                    title={`${GOAL_PERIOD_LABELS[period]} 점수 수정`}
+                    title={t('c.teacher.homeroom.seating.PraiseGaugeBar.11', { GOAL_PERIOD_LABELS: t(`ui.goal_period.${period}`, { defaultValue: GOAL_PERIOD_LABELS[period] }) })}
                   >
-                    <span className="font-mono text-[#8E6D21]">{currentGoal}점</span>
+                    <span className="font-mono text-[#8E6D21]">{t('c.teacher.homeroom.seating.PraiseGaugeBar.12', { currentGoal })}</span>
                     <span className="text-slate-500 group-hover:text-amber-800">
                       ({pct}%)
                     </span>
@@ -304,17 +306,17 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   <div className="flex items-center justify-between border-b pb-2 border-slate-100">
                     <span className="text-xs font-black text-slate-800 flex items-center gap-1">
                       <Settings className="w-4 h-4 text-[#CEA320]" />
-                      {GOAL_PERIOD_LABELS[period]} 점수 설정
+                      {t('c.teacher.homeroom.seating.PraiseGaugeBar.13', { GOAL_PERIOD_LABELS: t(`ui.goal_period.${period}`, { defaultValue: GOAL_PERIOD_LABELS[period] }) })}
                     </span>
                     <Badge variant="outline" className="text-[10px] font-black text-[#8E6D21] bg-amber-50 border-amber-200 rounded-full">
-                      현재 {currentGoal}점
+                      {t('c.teacher.homeroom.seating.PraiseGaugeBar.14', { currentGoal })}
                     </Badge>
                   </div>
 
                   {/* 추천 프리셋 */}
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-slate-600">
-                      추천 목표 점수
+                      {t('c.teacher.homeroom.seating.PraiseGaugeBar.15')}
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {PRESET_GOALS_BY_PERIOD[period].map((preset) => (
@@ -330,7 +332,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                               : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-amber-50'
                           }`}
                         >
-                          {preset}점
+                          {t('c.teacher.homeroom.seating.PraiseGaugeBar.16', { preset })}
                         </motion.button>
                       ))}
                     </div>
@@ -339,7 +341,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   {/* 직접 입력 */}
                   <div className="space-y-1 pt-1">
                     <label className="text-[11px] font-bold text-slate-600">
-                      직접 입력
+                      {t('apply.custom_dest_prompt_short')}
                     </label>
                     <div className="flex items-center gap-1">
                       <Button
@@ -375,7 +377,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                         className="h-8 px-3 text-xs font-black bg-[#CEA320] hover:bg-[#B0872A] text-white shrink-0 rounded-xl shadow-xs"
                       >
                         <Check className="w-3 h-3 mr-0.5" />
-                        적용
+                        {t('c.teacher.homeroom.seating.PraiseGaugeBar.17')}
                       </Button>
                     </div>
                   </div>
@@ -396,19 +398,19 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
               <SelectItem value="ALL" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
-                  학급 전체
+                  {t('c.teacher.homeroom.seating.PraiseGaugeBar.18')}
                 </span>
               </SelectItem>
               <SelectItem value="DIVISION" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                  분단별 칭찬
+                  {t('c.teacher.homeroom.seating.PraiseGaugeBar.19')}
                 </span>
               </SelectItem>
               <SelectItem value="GROUP" className="text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                   <Grid className="w-3.5 h-3.5 text-purple-600" />
-                  모둠별 칭찬
+                  {t('c.teacher.homeroom.seating.PraiseGaugeBar.20')}
                 </span>
               </SelectItem>
             </SelectContent>
@@ -423,11 +425,11 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setIsGrowthModalOpen(true)}
-            title="학생 칭찬 성장 체계 및 등급 설정"
+            title={t('c.teacher.homeroom.seating.PraiseGaugeBar.21')}
             className="flex items-center gap-1.5 h-8 px-3 rounded-2xl text-xs font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs transition-all whitespace-nowrap"
           >
             <Sprout className="w-3.5 h-3.5 text-emerald-600" />
-            <span>칭찬 시스템 설정</span>
+            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.22')}</span>
           </motion.button>
 
           {/* 칭찬 전체 초기화 */}
@@ -439,7 +441,7 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
             className="flex items-center gap-1 h-8 px-2.5 rounded-2xl text-xs font-bold bg-white hover:bg-rose-50 text-[#C30D23] border border-rose-200 shadow-2xs transition-all select-none whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3 text-[#C30D23]" />
-            <span>초기화</span>
+            <span>{t('reset')}</span>
           </motion.button>
         </div>
       </div>
@@ -447,8 +449,8 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
       {/* ─── 2. 메인 게이지 바 ─── */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
-          <span>{GOAL_PERIOD_LABELS[period]} 달성도</span>
-          <span className="font-mono text-slate-800">{totalClassPraise}점 / {currentGoal}점 ({pct}%)</span>
+          <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.23', { GOAL_PERIOD_LABELS: t(`ui.goal_period.${period}`, { defaultValue: GOAL_PERIOD_LABELS[period] }) })}</span>
+          <span className="font-mono text-slate-800">{t('c.teacher.homeroom.seating.PraiseGaugeBar.24', { totalClassPraise, currentGoal, pct })}</span>
         </div>
         <div className="relative w-full h-5 sm:h-6 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200/90 p-0.5 shadow-inner">
           <motion.div
@@ -467,32 +469,32 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
       {viewMode === 'ALL' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           <div className="p-3.5 rounded-2xl bg-white border-2 border-slate-200/80 border-b-4 border-b-slate-300 shadow-2xs">
-            <span className="text-xs font-bold text-slate-500 block mb-1">우리 반 학생수</span>
+            <span className="text-xs font-bold text-slate-500 block mb-1">{t('c.teacher.homeroom.seating.PraiseGaugeBar.25')}</span>
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-black text-slate-900 font-mono">
                 {slots.filter((s) => s.studentId).length}
               </span>
-              <span className="text-xs text-slate-600">명 배정됨</span>
+              <span className="text-xs text-slate-600">{t('c.teacher.homeroom.seating.PraiseGaugeBar.26')}</span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white border-2 border-amber-200/90 border-b-4 border-b-amber-300 shadow-2xs">
-            <span className="text-xs font-bold text-amber-800 block mb-1">학급 총 칭찬 포인트</span>
+            <span className="text-xs font-bold text-amber-800 block mb-1">{t('c.teacher.homeroom.seating.PraiseGaugeBar.27')}</span>
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-black text-[#8E6D21] font-mono">{totalClassPraise}</span>
-              <span className="text-xs text-amber-700">점</span>
+              <span className="text-xs text-amber-700">{t('c.teacher.homeroom.seating.PraiseGaugeBar.28')}</span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white border-2 border-blue-200/90 border-b-4 border-b-blue-300 shadow-2xs">
-            <span className="text-xs font-bold text-blue-800 block mb-1">학생 1인당 평균 칭찬</span>
+            <span className="text-xs font-bold text-blue-800 block mb-1">{t('c.teacher.homeroom.seating.PraiseGaugeBar.29')}</span>
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-black text-[#1A5384] font-mono">
                 {slots.filter((s) => s.studentId).length > 0
                   ? (totalClassPraise / slots.filter((s) => s.studentId).length).toFixed(1)
                   : '0'}
               </span>
-              <span className="text-xs text-blue-700">점</span>
+              <span className="text-xs text-blue-700">{t('c.teacher.homeroom.seating.PraiseGaugeBar.28')}</span>
             </div>
           </div>
         </div>
@@ -502,8 +504,8 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
       {viewMode === 'DIVISION' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
-            <span>분단별 칭찬 현황</span>
-            <span>총 {divisionStatsList.length}개 분단</span>
+            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.30')}</span>
+            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.31', { length: divisionStatsList.length })}</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -524,13 +526,13 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-1 min-w-0">
-                      <span className="text-xs font-black text-slate-800 truncate">{d.label}</span>
+                      <span className="text-xs font-black text-slate-800 truncate">{t('ui.section_n', { n: d.id })}</span>
                       {isTop && (
                         <Crown className="w-3.5 h-3.5 text-[#CEA320] fill-[#CEA320] animate-pulse shrink-0" />
                       )}
                     </div>
                     <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
-                      {d.praiseTotal}점
+                      {t('c.teacher.homeroom.seating.PraiseGaugeBar.32', { praiseTotal: d.praiseTotal })}
                     </span>
                   </div>
 
@@ -544,8 +546,8 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between text-[10px] text-slate-500 font-bold">
-                    <span>{d.studentCount}명</span>
-                    <span>평균 {d.avg}점</span>
+                    <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.33', { studentCount: d.studentCount })}</span>
+                    <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.34', { avg: d.avg })}</span>
                   </div>
                 </motion.div>
               );
@@ -559,14 +561,14 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
             <span>
-              {teams.length > 0 ? '팀 나누기 모둠별 칭찬 현황' : '모둠별 칭찬 현황'}
+              {teams.length > 0 ? t('c.teacher.homeroom.seating.PraiseGaugeBar.35') : t('c.teacher.homeroom.seating.PraiseGaugeBar.36')}
             </span>
-            <span>총 {groupStatsList.length}개 모둠</span>
+            <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.37', { length: groupStatsList.length })}</span>
           </div>
 
           {groupStatsList.length === 0 ? (
             <div className="p-4 text-center border-2 border-dashed rounded-2xl bg-white text-xs text-slate-500">
-              현재 설정된 모둠이나 팀이 없습니다. 상단 [팀 나누기] 탭에서 팀을 생성하시면 모둠별 칭찬이 실시간 연동됩니다.
+              {t('c.teacher.homeroom.seating.PraiseGaugeBar.38')}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -587,13 +589,13 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="text-xs font-black text-slate-800 truncate">{g.label}</span>
+                        <span className="text-xs font-black text-slate-800 truncate">{g.label === `${g.id}모둠` ? t('ui.group_n', { n: g.id }) : g.label}</span>
                         {isTop && (
                           <Crown className="w-3.5 h-3.5 text-[#CEA320] fill-[#CEA320] animate-pulse shrink-0" />
                         )}
                       </div>
                       <span className="text-xs font-black text-[#8E6D21] font-mono shrink-0 ml-1">
-                        {g.praiseTotal}점
+                        {t('c.teacher.homeroom.seating.PraiseGaugeBar.32', { praiseTotal: g.praiseTotal })}
                       </span>
                     </div>
 
@@ -607,8 +609,8 @@ export const PraiseGaugeBar: React.FC<PraiseGaugeBarProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[10px] text-slate-500 font-bold">
-                      <span>{g.studentCount}명</span>
-                      <span>평균 {g.avg}점</span>
+                      <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.33', { studentCount: g.studentCount })}</span>
+                      <span>{t('c.teacher.homeroom.seating.PraiseGaugeBar.34', { avg: g.avg })}</span>
                     </div>
                   </motion.div>
                 );

@@ -25,9 +25,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MainLayout } from "@/components/layout/main-layout";
+import { useTranslation } from '@/hooks/use-translation';
 
 
 export default function RegistryPage() {
+  const { t } = useTranslation();
     const { user, profile } = useAuth();
     const [docs, setDocs] = useState<ApprovalDoc[]>([]);
     const [loading, setLoading] = useState(true);
@@ -263,7 +265,7 @@ export default function RegistryPage() {
                             variant="outline"
                             className="text-[11px] py-0 px-1.5 border-amber-300 text-amber-800 bg-amber-50 font-semibold shrink-0"
                         >
-                            대면결재
+                            {t('p.registry.1')}
                         </Badge>
                     )}
                     <Badge
@@ -279,7 +281,7 @@ export default function RegistryPage() {
                                 ? 'border-slate-200 text-slate-500 bg-slate-50 hover:bg-slate-100'
                                 : 'border-indigo-200 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100'
                         }`}
-                        title="클릭하여 이 편철 폴더 문서만 조회"
+                        title={t('p.registry.2')}
                     >
                         <Folder className="h-2.5 w-2.5 shrink-0" />
                         <span className="truncate max-w-[200px]">{meta.label}</span>
@@ -297,10 +299,10 @@ export default function RegistryPage() {
                                     ? 'border-indigo-300 text-indigo-700 bg-white hover:bg-indigo-50 font-bold'
                                     : 'border-slate-200 text-slate-500 bg-white hover:bg-slate-100'
                             }`}
-                            title={meta.isUnassigned ? '미지정 문서 편철 폴더 지정하기' : '편철 폴더 수정하기'}
+                            title={meta.isUnassigned ? t('p.registry.3') : t('p.registry.4')}
                         >
                             <Pencil className="h-2.5 w-2.5 shrink-0" />
-                            <span>{meta.isUnassigned ? '폴더 지정' : '폴더 수정'}</span>
+                            <span>{meta.isUnassigned ? t('p.registry.5') : t('p.registry.6')}</span>
                         </Badge>
                     )}
                     {docItem.driveFileUrl && (
@@ -312,7 +314,7 @@ export default function RegistryPage() {
                                 window.open(docItem.driveFileUrl, '_blank');
                             }}
                             className="text-[11px] py-0 px-1.5 gap-1 cursor-pointer border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 shrink-0"
-                            title="Google Drive에 편철된 결재완료 PDF 열기"
+                            title={t('p.registry.7')}
                         >
                             <ExternalLink className="h-2.5 w-2.5 shrink-0" />
                             <span>Drive PDF</span>
@@ -326,7 +328,7 @@ export default function RegistryPage() {
 
     if (loading) {
         return (
-            <MainLayout title="문서등록대장" contentClassName="p-0 flex items-center justify-center">
+            <MainLayout title={t('ui.feature.registry')} contentClassName="p-0 flex items-center justify-center">
                 <div className="flex h-full w-full items-center justify-center p-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
@@ -335,16 +337,16 @@ export default function RegistryPage() {
     }
 
     return (
-        <MainLayout title="문서등록대장" contentClassName="p-0 overflow-y-auto overscroll-contain">
+        <MainLayout title={t('ui.feature.registry')} contentClassName="p-0 overflow-y-auto overscroll-contain">
         <div className="p-4 md:p-8 space-y-6 w-full overflow-x-hidden">
             {/* 상단 안내 */}
             <div className="flex items-center gap-3 border-b pb-4">
                 <div>
                     <h1 className="font-headline text-2xl sm:text-3xl font-bold flex items-center gap-2.5 text-slate-900">
                         <ListFilter className="h-6 w-6 text-primary" />
-                        문서등록대장
+                        {t('ui.feature.registry')}
                     </h1>
-                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">결재 완료된 모든 문서의 기록입니다.</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs sm:text-sm">{t('p.registry.8')}</p>
                 </div>
             </div>
 
@@ -352,11 +354,11 @@ export default function RegistryPage() {
             <div className="bg-card border rounded-xl p-4 shadow-sm space-y-4">
                 <div className="flex items-center gap-2">
                     <Search className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-semibold text-sm">검색 및 필터</span>
+                    <span className="font-semibold text-sm">{t('p.registry.9')}</span>
                     {hasActiveFilter && (
                         <Button variant="ghost" size="sm" onClick={resetFilters} className="ml-auto text-xs text-muted-foreground h-7 px-2">
                             <X className="h-3 w-3 mr-1" />
-                            초기화
+                            {t('reset')}
                         </Button>
                     )}
                 </div>
@@ -364,11 +366,11 @@ export default function RegistryPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                     {/* 제목 키워드 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">제목 검색</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.10')}</Label>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                             <Input
-                                placeholder="제목 키워드..."
+                                placeholder={t('p.registry.11')}
                                 value={keyword}
                                 onChange={e => setKeyword(e.target.value)}
                                 className="pl-8 h-9 text-sm"
@@ -378,9 +380,9 @@ export default function RegistryPage() {
 
                     {/* 기안자 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">기안자</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.12')}</Label>
                         <Input
-                            placeholder="기안자 이름..."
+                            placeholder={t('p.registry.13')}
                             value={requesterFilter}
                             onChange={e => setRequesterFilter(e.target.value)}
                             className="h-9 text-sm"
@@ -389,50 +391,50 @@ export default function RegistryPage() {
 
                     {/* 게시 상태 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">게시 상태</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.14')}</Label>
                         <Select value={publishFilter} onValueChange={setPublishFilter}>
                             <SelectTrigger className="h-9 text-sm">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체</SelectItem>
-                                <SelectItem value="공개">공개</SelectItem>
-                                <SelectItem value="부분공개">부분공개</SelectItem>
-                                <SelectItem value="비공개">비공개</SelectItem>
+                                <SelectItem value="전체">{t('teacher_page.all_buses')}</SelectItem>
+                                <SelectItem value="공개">{t('p.registry.15')}</SelectItem>
+                                <SelectItem value="부분공개">{t('c.document_list.4')}</SelectItem>
+                                <SelectItem value="비공개">{t('c.document_list.3')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
                     {/* 문서 종류 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">문서 종류</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.16')}</Label>
                         <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
                             <SelectTrigger className="h-9 text-sm">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체</SelectItem>
-                                <SelectItem value="internal">내부결재</SelectItem>
-                                <SelectItem value="external">대외공문</SelectItem>
-                                <SelectItem value="family">가정통신문</SelectItem>
-                                <SelectItem value="teacher-duty">복무신청</SelectItem>
-                                <SelectItem value="teacher-overtime">초과근무</SelectItem>
-                                <SelectItem value="faceToFace">대면결재</SelectItem>
+                                <SelectItem value="전체">{t('teacher_page.all_buses')}</SelectItem>
+                                <SelectItem value="internal">{t('p.registry.17')}</SelectItem>
+                                <SelectItem value="external">{t('p.registry.18')}</SelectItem>
+                                <SelectItem value="family">{t('c.document_list.10')}</SelectItem>
+                                <SelectItem value="teacher-duty">{t('p.registry.19')}</SelectItem>
+                                <SelectItem value="teacher-overtime">{t('ui.major.overtime.badge')}</SelectItem>
+                                <SelectItem value="faceToFace">{t('p.registry.1')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
                     {/* 조회 연도 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">조회 연도</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.20')}</Label>
                         <Select value={selectedYear} onValueChange={setSelectedYear}>
                             <SelectTrigger className="h-9 text-sm">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="전체">전체</SelectItem>
+                                <SelectItem value="전체">{t('teacher_page.all_buses')}</SelectItem>
                                 {availableYears.map(year => (
-                                    <SelectItem key={year} value={year}>{year}년</SelectItem>
+                                    <SelectItem key={year} value={year}>{t('p.registry.21', { year })}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -440,7 +442,7 @@ export default function RegistryPage() {
 
                     {/* 날짜 범위 */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">기안일 시작</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.22')}</Label>
                         <Input
                             type="date"
                             value={dateFrom}
@@ -450,7 +452,7 @@ export default function RegistryPage() {
                     </div>
 
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">기안일 종료</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.23')}</Label>
                         <Input
                             type="date"
                             value={dateTo}
@@ -461,7 +463,7 @@ export default function RegistryPage() {
 
                     {/* 편철 폴더(저장 문서함) */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">편철 폴더 (저장 문서함)</Label>
+                        <Label className="text-xs text-muted-foreground">{t('p.registry.24')}</Label>
                         <Select
                             value={selectedFolderKey}
                             onValueChange={(val) => {
@@ -475,13 +477,13 @@ export default function RegistryPage() {
                             }}
                         >
                             <SelectTrigger className="h-9 text-sm">
-                                <SelectValue placeholder="전체 폴더" />
+                                <SelectValue placeholder={t('p.registry.25')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value={REGISTRY_FOLDER_ALL}>전체 편철 폴더</SelectItem>
+                                <SelectItem value={REGISTRY_FOLDER_ALL}>{t('p.registry.26')}</SelectItem>
                                 {folderDirectory.folderItems.map(folder => (
                                     <SelectItem key={folder.folderKey} value={folder.folderKey}>
-                                        {folder.label} ({folder.count}건)
+                                        {t('p.registry.27', { label: folder.label, count: folder.count })}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -511,8 +513,8 @@ export default function RegistryPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
                     {hasActiveFilter
-                        ? <span>검색 결과 <strong className="text-foreground">{filteredDocs.length}</strong>건 (로드된 {docs.length}건 중)</span>
-                        : <span>총 문서 <strong className="text-foreground">{filteredDocs.length}</strong>건{hasMore && <span className="text-muted-foreground"> · 추가 문서 있음</span>}</span>
+                        ? <span>{t('p.registry.28')}{' '} <strong className="text-foreground">{filteredDocs.length}</strong>{t('p.registry.29', { length: docs.length })}</span>
+                        : <span>{t('p.registry.30')}{' '} <strong className="text-foreground">{filteredDocs.length}</strong>{t('p.registry.31')}{hasMore && <span className="text-muted-foreground"> {' '}{t('p.registry.32')}</span>}</span>
                     }
                 </p>
                 <Button
@@ -521,13 +523,13 @@ export default function RegistryPage() {
                     size="sm"
                     onClick={() => setDocNoSortOrder(prev => (prev === 'desc' ? 'asc' : 'desc'))}
                     className="h-8 px-2.5 text-xs font-semibold text-slate-700 border-slate-300 bg-white hover:bg-slate-50 gap-1.5"
-                    title="문서번호순 정렬 방향 전환"
+                    title={t('p.registry.33')}
                 >
                     <ArrowUpDown className="h-3.5 w-3.5 text-indigo-600" />
                     <span>
                         {docNoSortOrder === 'desc'
-                            ? '문서번호 최신순 (큰 번호 먼저)'
-                            : '문서번호 순차순 (작은 번호 먼저)'}
+                            ? t('p.registry.34')
+                            : t('p.registry.35')}
                     </span>
                 </Button>
             </div>
@@ -545,8 +547,8 @@ export default function RegistryPage() {
                         className="gap-2 px-8"
                     >
                         {loadingMore
-                            ? <><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중...</>
-                            : <><ChevronDown className="h-4 w-4" /> 더 보기 (30건씩)</>
+                            ? <><Loader2 className="h-4 w-4 animate-spin" /> {' '}{t('p.registry.36')}</>
+                            : <><ChevronDown className="h-4 w-4" /> {' '}{t('p.registry.37')}</>
                         }
                     </Button>
                 </div>
@@ -555,7 +557,7 @@ export default function RegistryPage() {
             {/* 모두 로드된 경우 안내 */}
             {!hasMore && docs.length > 0 && !hasActiveFilter && (
                 <p className="text-center text-xs text-muted-foreground py-2">
-                    모든 문서를 불러왔습니다. (총 {filteredDocs.length}건)
+                    {t('p.registry.38', { length: filteredDocs.length })}
                 </p>
             )}
         </div>

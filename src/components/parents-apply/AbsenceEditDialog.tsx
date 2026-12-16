@@ -41,6 +41,8 @@ const toDateInputValue = (raw: unknown): string => {
   return isNaN(d.getTime()) ? '' : format(d, 'yyyy-MM-dd');
 };
 import { openFileInNewTab } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 interface AbsenceEditDialogProps {
   open: boolean;
@@ -71,6 +73,7 @@ export function AbsenceEditDialog({
   userEmail = '',
   role = 'parent',
 }: AbsenceEditDialogProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -164,8 +167,8 @@ export function AbsenceEditDialog({
     if (availableSlots <= 0) {
       toast({
         variant: 'destructive',
-        title: '첨부파일 한도 초과',
-        description: '첨부파일은 최대 5개까지만 등록할 수 있습니다.',
+        title: t('c.parents_apply.AbsenceEditDialog.11'),
+        description: t('c.parents_apply.AbsenceEditDialog.12'),
       });
       return;
     }
@@ -186,14 +189,14 @@ export function AbsenceEditDialog({
 
       setAttachments((prev) => [...prev, ...newAttachments].slice(0, 5));
       toast({
-        title: '파일이 추가되었습니다.',
-        description: `${newAttachments.length}개의 증빙서류가 등록되었습니다.`,
+        title: t('c.parents_apply.AbsenceEditDialog.13'),
+        description: t('c.parents_apply.AbsenceEditDialog.14', { length: newAttachments.length }),
       });
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '파일 처리 오류',
-        description: err.message || '파일을 불러오지 못했습니다.',
+        title: t('c.parents_apply.AbsenceEditDialog.15'),
+        description: err.message || t('c.parents_apply.AbsenceEditDialog.16'),
       });
     } finally {
       setIsProcessingFiles(false);
@@ -219,31 +222,31 @@ export function AbsenceEditDialog({
   const handleSave = async () => {
     if (!doc?.id) return;
     if (!startDate || !endDate) {
-      toast({ variant: 'destructive', title: '결석 기간을 입력해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.18') });
       return;
     }
     if (totalDays <= 0) {
-      toast({ variant: 'destructive', title: '시작일은 종료일보다 이전이어야 합니다.' });
+      toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.19') });
       return;
     }
     if (!absenceReason.trim()) {
-      toast({ variant: 'destructive', title: '결석 사유를 입력해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.20') });
       return;
     }
     if (isTeacherRole) {
       const todayStr = format(new Date(), 'yyyy-MM-dd');
       if (!docApplyDate) {
-        toast({ variant: 'destructive', title: '문서 작성일을 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('c.document_view.12') });
         document.getElementById('absence-edit-apply-date')?.focus();
         return;
       }
       if (!docConfirmDate) {
-        toast({ variant: 'destructive', title: '확인일을 입력해 주세요.' });
+        toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.21') });
         document.getElementById('absence-edit-confirm-date')?.focus();
         return;
       }
       if (docApplyDate > todayStr || docConfirmDate > todayStr) {
-        toast({ variant: 'destructive', title: '문서 작성일·확인일은 오늘 이후 날짜로 지정할 수 없습니다.' });
+        toast({ variant: 'destructive', title: t('c.document_view.13') });
         return;
       }
     }
@@ -270,22 +273,22 @@ export function AbsenceEditDialog({
 
       if (res.success) {
         toast({
-          title: '결석계가 성공적으로 수정되었습니다.',
-          description: '출석부 및 보건실 질병대장에 변경 사항이 실시간 동기화되었습니다.',
+          title: t('c.parents_apply.AbsenceEditDialog.22'),
+          description: t('c.parents_apply.AbsenceEditDialog.23'),
         });
         onOpenChange(false);
         if (onSuccess) onSuccess(doc.id);
       } else {
         toast({
           variant: 'destructive',
-          title: '수정 실패',
-          description: res.error || '수정 중 오류가 발생했습니다.',
+          title: t('c.parents_apply.AbsenceEditDialog.24'),
+          description: res.error || t('c.parents_apply.AbsenceEditDialog.25'),
         });
       }
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '오류 발생',
+        title: t('c.document_form.91'),
         description: err.message,
       });
     } finally {
@@ -303,10 +306,10 @@ export function AbsenceEditDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-slate-900">
-                결석계 내용 수정
+                {t('c.document_view.53')}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                {pfd?.studentName || doc?.title} ({pfd?.gradeClassNumber || ''}) 학생의 결석계 정보 및 증빙서류를 수정합니다.
+                {t('c.parents_apply.AbsenceEditDialog.26', { v: pfd?.studentName || doc?.title, v2: pfd?.gradeClassNumber || '' })}
               </DialogDescription>
             </div>
           </div>
@@ -315,7 +318,7 @@ export function AbsenceEditDialog({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
           {/* 1. 결석 구분 (병결 vs 출석인정) */}
           <div className="space-y-1.5">
-            <Label className="font-bold text-slate-700 text-xs">결석 구분 선택</Label>
+            <Label className="font-bold text-slate-700 text-xs">{t('c.parents_apply.AbsenceEditDialog.27')}</Label>
             <div className="grid grid-cols-4 gap-1.5">
               {(['병결', '출석인정', '기타', '미인정'] as const).map((t) => (
                 <button
@@ -334,8 +337,8 @@ export function AbsenceEditDialog({
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {t}
-                  {t === '출석인정' && <span className="block text-[9px] font-normal text-rose-500">독감/감염병</span>}
+                  {i18n.t(`ui.absence_type.${t}`, { defaultValue: t })}
+                  {t === '출석인정' && <span className="block text-[9px] font-normal text-rose-500">{i18n.t('c.parents_apply.AbsenceEditDialog.28')}</span>}
                 </button>
               ))}
             </div>
@@ -347,9 +350,9 @@ export function AbsenceEditDialog({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-700 text-xs flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
-                  빠른 질병명 선택
+                  {t('c.parents_apply.AbsenceEditDialog.29')}
                 </span>
-                <span className="text-[10px] text-slate-500">원클릭 자동 분류</span>
+                <span className="text-[10px] text-slate-500">{t('c.parents_apply.AbsenceEditDialog.30')}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_DISEASES.map((d) => (
@@ -363,10 +366,10 @@ export function AbsenceEditDialog({
                         : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/50'
                     }`}
                   >
-                    {d.name}
+                    {t(`ui.disease_name.${d.name}`, { defaultValue: d.name })}
                     {d.category === '감염병' && (
                       <span className={`ml-1 text-[9px] ${diseaseName === d.name ? 'text-indigo-200' : 'text-rose-600'}`}>
-                        [감염]
+                        {t('c.parents_apply.AbsenceEditDialog.31')}
                       </span>
                     )}
                   </button>
@@ -376,7 +379,7 @@ export function AbsenceEditDialog({
               {/* 질병 형태 & 직접 입력 */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 mt-2">
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">질병 형태</Label>
+                  <Label className="text-[11px] text-slate-600 mb-1 block">{t('c.parents_apply.AbsenceEditDialog.32')}</Label>
                   <div className="grid grid-cols-3 gap-1">
                     {(['단순질병', '감염병', '식중독'] as const).map((cat) => (
                       <button
@@ -394,18 +397,18 @@ export function AbsenceEditDialog({
                             : 'bg-white text-slate-600 border-slate-200'
                         }`}
                       >
-                        {cat}
+                        {t(`ui.disease_cat.${cat}`, { defaultValue: cat })}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">세부 병명 (수기 입력)</Label>
+                  <Label className="text-[11px] text-slate-600 mb-1 block">{t('c.parents_apply.AbsenceEditDialog.33')}</Label>
                   <Input
                     value={diseaseName}
                     onChange={(e) => setDiseaseName(e.target.value)}
-                    placeholder="예: A형 독감, 급성 장염"
+                    placeholder={t('c.parents_apply.AbsenceEditDialog.34')}
                     className="h-7 text-xs bg-white"
                   />
                 </div>
@@ -418,15 +421,15 @@ export function AbsenceEditDialog({
             <div className="flex items-center justify-between">
               <Label className="font-bold text-slate-700 text-xs flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                결석 기간 (등교 중지 기간)
+                {t('c.parents_apply.AbsenceEditDialog.35')}
               </Label>
               <span className="text-[11px] font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                수업일수: {totalDays}일간 (주말 제외)
+                {t('c.parents_apply.AbsenceEditDialog.36', { totalDays })}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[10px] text-slate-500 block mb-0.5">시작일</span>
+                <span className="text-[10px] text-slate-500 block mb-0.5">{t('teacher_page.group_leader_management.start_date')}</span>
                 <Input
                   type="date"
                   value={startDate}
@@ -438,7 +441,7 @@ export function AbsenceEditDialog({
                 />
               </div>
               <div>
-                <span className="text-[10px] text-slate-500 block mb-0.5">종료일</span>
+                <span className="text-[10px] text-slate-500 block mb-0.5">{t('teacher_page.group_leader_management.end_date')}</span>
                 <Input
                   type="date"
                   value={endDate}
@@ -466,11 +469,11 @@ export function AbsenceEditDialog({
 
           {/* 4. 결석 사유 */}
           <div className="space-y-1">
-            <Label className="font-bold text-slate-700 text-xs">결석 사유 상세</Label>
+            <Label className="font-bold text-slate-700 text-xs">{t('c.parents_apply.AbsenceEditDialog.37')}</Label>
             <Textarea
               value={absenceReason}
               onChange={(e) => setAbsenceReason(e.target.value)}
-              placeholder="상세 증상 및 결석 사유를 입력하세요 (예: 39도 고열로 병원 방문 후 A형 독감 확진 판정받아 5일간 등교 중지 격리 치료 필요)"
+              placeholder={t('c.parents_apply.AbsenceEditDialog.38')}
               className="h-20 text-xs resize-none"
             />
           </div>
@@ -481,14 +484,14 @@ export function AbsenceEditDialog({
               <div>
                 <Label className="font-bold text-slate-700 text-xs flex items-center gap-1">
                   <FileText className="w-3.5 h-3.5 text-indigo-600" />
-                  증빙서류 첨부 (소견서·진단서·처방전)
+                  {t('c.parents_apply.AbsenceEditDialog.39')}
                 </Label>
                 <span className="text-[10px] text-slate-500 block">
-                  사진(JPG, PNG) 및 PDF 문서를 최대 5개까지 첨부할 수 있습니다.
+                  {t('c.parents_apply.AbsenceEditDialog.40')}
                 </span>
               </div>
               <Badge variant="outline" className="text-[10px] font-bold">
-                {attachments.length} / 5개
+                {t('c.parents_apply.AbsenceEditDialog.41', { length: attachments.length })}
               </Badge>
             </div>
 
@@ -528,7 +531,7 @@ export function AbsenceEditDialog({
                           <p className="text-xs font-bold text-slate-800 truncate">{att.name}</p>
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] text-slate-400">
-                              {isPdf ? 'PDF 문서' : '이미지 사진'}
+                              {isPdf ? t('c.document_view.EvidenceAttachmentSection.12') : t('c.parents_apply.AbsenceEditDialog.42')}
                             </span>
                             <button
                               type="button"
@@ -536,7 +539,7 @@ export function AbsenceEditDialog({
                               className="text-[10px] text-blue-600 hover:underline font-semibold inline-flex items-center gap-0.5"
                             >
                               <ExternalLink className="w-2.5 h-2.5" />
-                              새 탭에서 열기
+                              {t('c.document_view.EvidenceAttachmentSection.17')}
                             </button>
                           </div>
                         </div>
@@ -547,7 +550,7 @@ export function AbsenceEditDialog({
                         size="sm"
                         onClick={() => handleRemoveAttachment(idx)}
                         className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 shrink-0"
-                        title="첨부 삭제"
+                        title={t('c.parents_apply.AbsenceEditDialog.43')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </Button>
@@ -569,12 +572,12 @@ export function AbsenceEditDialog({
                 {isProcessingFiles ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    파일 압축 처리 중...
+                    {t('c.parents_apply.AbsenceEditDialog.44')}
                   </>
                 ) : (
                   <>
                     <Camera className="w-3.5 h-3.5" />
-                    파일 추가하기 (사진 또는 PDF, {5 - attachments.length}개 추가 가능)
+                    {t('c.parents_apply.AbsenceEditDialog.45', { v: 5 - attachments.length })}
                   </>
                 )}
               </Button>
@@ -591,7 +594,7 @@ export function AbsenceEditDialog({
             disabled={isSaving}
             className="h-8 text-xs font-semibold"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -603,10 +606,10 @@ export function AbsenceEditDialog({
             {isSaving ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                수정 사항 저장 및 동기화 중...
+                {t('c.parents_apply.AbsenceEditDialog.46')}
               </>
             ) : (
-              '결석계 수정 저장'
+              t('c.parents_apply.AbsenceEditDialog.47')
             )}
           </Button>
         </DialogFooter>

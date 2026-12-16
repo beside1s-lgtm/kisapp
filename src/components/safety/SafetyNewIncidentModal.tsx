@@ -13,6 +13,7 @@ import type { IncidentType, IncidentStatus } from '@/lib/safety/types';
 import { saveSafetyIncident } from '@/lib/services/safetyService';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SafetyNewIncidentModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ export function SafetyNewIncidentModal({
   currentUserEmail = '',
   currentUserName = '안전지도교사',
 }: SafetyNewIncidentModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -60,8 +62,8 @@ export function SafetyNewIncidentModal({
     if (!victimName.trim() || !location.trim() || !description.trim()) {
       toast({
         variant: 'destructive',
-        title: '필수 항목 누락',
-        description: '대상자명, 발생 장소, 사고 경위를 모두 입력해주세요.',
+        title: t('c.safety.SafetyNewIncidentModal.7'),
+        description: t('c.safety.SafetyNewIncidentModal.8'),
       });
       return;
     }
@@ -87,8 +89,8 @@ export function SafetyNewIncidentModal({
       });
 
       toast({
-        title: '안전사고 접수 완료',
-        description: `${victimName} 학생 관련 안전사고 대장이 성공적으로 등록되었습니다.`,
+        title: t('c.safety.SafetyNewIncidentModal.11'),
+        description: t('c.safety.SafetyNewIncidentModal.12', { victimName }),
       });
       onSuccess();
       onOpenChange(false);
@@ -103,8 +105,8 @@ export function SafetyNewIncidentModal({
     } catch (e) {
       toast({
         variant: 'destructive',
-        title: '접수 실패',
-        description: '안전사고 등록 중 오류가 발생했습니다.',
+        title: t('c.safety.SafetyNewIncidentModal.13'),
+        description: t('c.safety.SafetyNewIncidentModal.14'),
       });
     } finally {
       setIsSubmitting(false);
@@ -117,14 +119,14 @@ export function SafetyNewIncidentModal({
         <DialogHeader>
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-600" />
-            신규 안전사고 접수 및 조치 등록
+            {t('c.safety.SafetyNewIncidentModal.15')}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 py-1">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">발생 일자 *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.16')}</Label>
               <Input
                 type="date"
                 value={incidentDate}
@@ -134,7 +136,7 @@ export function SafetyNewIncidentModal({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">발생 시간 *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.17')}</Label>
               <Input
                 type="time"
                 value={incidentTime}
@@ -147,7 +149,7 @@ export function SafetyNewIncidentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">사고 유형</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.18')}</Label>
               <Select value={type} onValueChange={(val) => setType(val as IncidentType)}>
                 <SelectTrigger className="h-8 text-xs bg-slate-50 font-bold">
                   <SelectValue />
@@ -160,11 +162,11 @@ export function SafetyNewIncidentModal({
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">발생 장소 *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.19')}</Label>
               <Input
                 value={location}
                 onChange={e => setLocation(e.target.value)}
-                placeholder="예: 2층 복도, 체육관, 정문"
+                placeholder={t('c.safety.SafetyNewIncidentModal.20')}
                 className="h-8 text-xs bg-slate-50"
                 required
               />
@@ -173,32 +175,32 @@ export function SafetyNewIncidentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">대상 학생 성명 *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.21')}</Label>
               <Input
                 value={victimName}
                 onChange={e => setVictimName(e.target.value)}
-                placeholder="예: 홍길동"
+                placeholder={t('student.name_placeholder')}
                 className="h-8 text-xs bg-slate-50"
                 required
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">학년 / 학급</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.22')}</Label>
               <Input
                 value={victimGradeClass}
                 onChange={e => setVictimGradeClass(e.target.value)}
-                placeholder="예: 3학년 2반"
+                placeholder={t('c.safety.SafetyNewIncidentModal.23')}
                 className="h-8 text-xs bg-slate-50"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">사고 경위 및 부상 부위 *</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.24')}</Label>
             <Textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="사고가 발생한 구체적인 상황과 부상 부위(상처 등)를 기록하세요."
+              placeholder={t('c.safety.SafetyNewIncidentModal.25')}
               rows={2}
               className="text-xs bg-slate-50 resize-none"
               required
@@ -206,18 +208,18 @@ export function SafetyNewIncidentModal({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">현장 응급처치 및 보건실 연계</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.26')}</Label>
             <Input
               value={firstAidGiven}
               onChange={e => setFirstAidGiven(e.target.value)}
-              placeholder="예: 보건실 즉시 이송, 소독 및 얼음찜질 완료"
+              placeholder={t('c.safety.SafetyNewIncidentModal.27')}
               className="h-8 text-xs bg-slate-50"
             />
           </div>
 
           <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">학부모 통보 완료</span>
+              <span className="text-xs font-bold text-slate-800">{t('c.safety.SafetyNewIncidentModal.28')}</span>
               <Switch
                 checked={guardianNotified}
                 onCheckedChange={setGuardianNotified}
@@ -225,7 +227,7 @@ export function SafetyNewIncidentModal({
             </div>
             {guardianNotified && (
               <div className="pt-1 flex items-center gap-2">
-                <Label className="text-[11px] text-slate-600 shrink-0">통보 시간:</Label>
+                <Label className="text-[11px] text-slate-600 shrink-0">{t('c.safety.SafetyNewIncidentModal.29')}</Label>
                 <Input
                   type="time"
                   value={guardianNotificationTime || format(new Date(), 'HH:mm')}
@@ -237,11 +239,11 @@ export function SafetyNewIncidentModal({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-slate-700">재발 방지 및 후속 조치 계획</Label>
+            <Label className="text-xs font-bold text-slate-700">{t('c.safety.SafetyNewIncidentModal.30')}</Label>
             <Input
               value={followUpPlan}
               onChange={e => setFollowUpPlan(e.target.value)}
-              placeholder="예: 계단 미끄럼 방지 보강, 체육시간 안전수칙 재지도"
+              placeholder={t('c.safety.SafetyNewIncidentModal.31')}
               className="h-8 text-xs bg-slate-50"
             />
           </div>
@@ -254,7 +256,7 @@ export function SafetyNewIncidentModal({
               onClick={() => onOpenChange(false)}
               className="text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="submit"
@@ -263,7 +265,7 @@ export function SafetyNewIncidentModal({
               className="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white"
             >
               {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <AlertTriangle className="w-3.5 h-3.5 mr-1" />}
-              사고 접수 완료
+              {t('c.safety.SafetyNewIncidentModal.32')}
             </Button>
           </DialogFooter>
         </form>

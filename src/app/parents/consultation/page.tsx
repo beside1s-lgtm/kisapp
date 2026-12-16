@@ -13,6 +13,7 @@ import type { ConsultationConfig, BookingSlot } from '@/lib/types/homeroomClass'
 import { Badge } from '@/components/ui/badge';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
 import { homeroomDataKey } from '@/lib/academicYear';
+import { useTranslation } from '@/hooks/use-translation';
 
 // Google Calendar 원클릭 일정 등록 URL 생성 헬퍼
 function getGoogleCalendarUrl({
@@ -61,6 +62,7 @@ function getGoogleCalendarUrl({
 }
 
 export default function ParentConsultationPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -77,7 +79,7 @@ export default function ParentConsultationPage() {
 
   const classLabel = useMemo(() => {
     if (!profile?.studentGrade || !profile?.studentClass) return '';
-    return `${profile.studentGrade}학년 ${profile.studentClass}반`;
+    return t('p.parents.consultation.2', { studentGrade: profile.studentGrade, studentClass: profile.studentClass });
   }, [profile]);
 
   // 로그인된 학생/학부모 정보 자동 바인딩
@@ -172,7 +174,7 @@ export default function ParentConsultationPage() {
     const dates: { dateStr: string; label: string; isExcluded: boolean }[] = [];
     const start = new Date(config.startDate);
     const end = new Date(config.endDate);
-    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayNames = [t('day_short.sunday'), t('day_short.monday'), t('day_short.tuesday'), t('day_short.wednesday'), t('day_short.thursday'), t('day_short.friday'), t('day_short.saturday')];
 
     let curr = new Date(start);
     while (curr <= end) {
@@ -227,17 +229,17 @@ export default function ParentConsultationPage() {
   // 신청 핸들러
   const handleParentBook = async (dateStr: string, timeRange: string) => {
     if (!config?.isOpen) {
-      setAlertMessage('현재 학부모 상담 신청 기간이 아니거나 접수가 마감(종료)되었습니다.');
+      setAlertMessage(t('p.parents.consultation.3'));
       return;
     }
 
     if (!studentName) {
-      setAlertMessage('로그인된 학생 정보를 찾을 수 없습니다.');
+      setAlertMessage(t('p.parents.consultation.4'));
       return;
     }
 
     if (myBookingId) {
-      setAlertMessage('이미 신청된 상담 일정이 있습니다. 변경하려면 기존 예약을 먼저 취소해 주세요.');
+      setAlertMessage(t('p.parents.consultation.5'));
       return;
     }
 
@@ -245,7 +247,7 @@ export default function ParentConsultationPage() {
     const current = getSlot(dateStr, timeRange);
 
     if (current.status === 'BOOKED' || current.status === 'BLOCKED') {
-      setAlertMessage('이미 예약되었거나 마감된 시간대입니다. 다른 시간을 선택해 주세요.');
+      setAlertMessage(t('p.parents.consultation.6'));
       return;
     }
 
@@ -259,17 +261,17 @@ export default function ParentConsultationPage() {
 
       setAlertMessage(null);
       toast({
-        title: '상담 신청 완료',
-        description: `${dateStr} (${timeRange}) 상담 신청이 확정되었습니다.`,
+        title: t('p.parents.consultation.7'),
+        description: t('p.parents.consultation.8', { dateStr, timeRange }),
       });
     } catch (err: any) {
       console.error(err);
       if (err.message === 'ALREADY_BOOKED') {
-        setAlertMessage('방금 다른 학부모님께서 먼저 신청을 완료한 시간대입니다. 다른 시간을 선택해 주세요.');
+        setAlertMessage(t('p.parents.consultation.9'));
       } else if (err.message === 'SLOT_BLOCKED') {
-        setAlertMessage('현재 해당 시간대는 상담 불가로 마감되었습니다.');
+        setAlertMessage(t('p.parents.consultation.10'));
       } else {
-        setAlertMessage('신청 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        setAlertMessage(t('p.parents.consultation.11'));
       }
     } finally {
       setIsSubmitting(false);
@@ -279,21 +281,21 @@ export default function ParentConsultationPage() {
   // 취소 핸들러
   const handleParentCancel = async () => {
     if (!myBookingId) return;
-    if (!confirm('신청된 상담 일정을 취소하시겠습니까? 취소 후 다른 시간대로 다시 신청할 수 있습니다.')) return;
+    if (!confirm(t('p.parents.consultation.12'))) return;
 
     try {
       await cancelConsultationSlot(classKey, myBookingId);
-      toast({ title: '예약 취소 완료', description: '상담 예약이 취소되었습니다. 새로운 시간대를 선택하실 수 있습니다.' });
+      toast({ title: t('p.parents.consultation.13'), description: t('p.parents.consultation.14') });
     } catch (err) {
       console.error(err);
-      toast({ title: '취소 실패', description: '예약 취소 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.parents.consultation.15'), description: t('p.parents.consultation.16'), variant: 'destructive' });
     }
   };
 
   if (authLoading) {
     return (
       <div className="min-h-[400px] flex items-center justify-center">
-        <span className="text-xs text-slate-500">로딩 중...</span>
+        <span className="text-xs text-slate-500">{t('p.teacher.disease.7')}</span>
       </div>
     );
   }
@@ -310,7 +312,7 @@ export default function ParentConsultationPage() {
             onClick={() => router.back()}
           >
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            뒤로가기
+            {t('back')}
           </Button>
           <Button
             variant="outline"
@@ -319,13 +321,13 @@ export default function ParentConsultationPage() {
             onClick={() => router.push('/parents')}
           >
             <Home className="mr-1.5 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            홈
+            {t('nav.home')}
           </Button>
         </div>
 
         {classLabel && (
           <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-bold text-xs px-2.5 py-1">
-            {classLabel} · {studentName ? `${studentName} 학생` : ''}
+            {classLabel} · {studentName ? t('p.parents.consultation.17', { studentName }) : ''}
           </Badge>
         )}
       </div>
@@ -335,10 +337,10 @@ export default function ParentConsultationPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
             <Calendar className="w-6 h-6 text-indigo-600" />
-            <span>{config?.title || '학부모 상담 주간 신청'}</span>
+            <span>{config?.title || t('p.parents.consultation.18')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            원하시는 빈 시간대를 클릭하시면 선착순으로 즉시 배정됩니다. (로그인 정보로 자동 신청)
+            {t('p.parents.consultation.19')}
           </p>
         </div>
 
@@ -346,7 +348,7 @@ export default function ParentConsultationPage() {
           <div className="flex items-center gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200 shrink-0">
             <Clock className="w-4 h-4 text-indigo-600" />
             <span className="font-semibold text-slate-700">
-              상담 기간: {config.startDate} ~ {config.endDate} ({config.slotDuration}분 단위)
+              {t('p.parents.consultation.20', { startDate: config.startDate, endDate: config.endDate, slotDuration: config.slotDuration })}
             </span>
           </div>
         )}
@@ -358,8 +360,8 @@ export default function ParentConsultationPage() {
           <div className="flex items-center gap-2.5">
             <Lock className="w-5 h-5 text-slate-500 shrink-0" />
             <div>
-              <div className="font-bold text-slate-800">현재 학부모 상담 신청이 접수 중이 아닙니다 (신청 마감/종료).</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">담임 선생님께서 상담 신청을 오픈(시작)하시면 신청하실 수 있습니다.</div>
+              <div className="font-bold text-slate-800">{t('p.parents.consultation.21')}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">{t('p.parents.consultation.22')}</div>
             </div>
           </div>
         </div>
@@ -377,7 +379,7 @@ export default function ParentConsultationPage() {
             onClick={() => setAlertMessage(null)}
             className="text-xs font-bold underline ml-4 hover:text-rose-950 cursor-pointer"
           >
-            닫기
+            {t('close')}
           </button>
         </div>
       )}
@@ -391,11 +393,11 @@ export default function ParentConsultationPage() {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-emerald-700">
-                    상담 예약 확정 {config && !config.isOpen ? '(접수 마감됨)' : ''}
+                    {t('p.parents.32')}{' '} {config && !config.isOpen ? t('p.parents.consultation.23') : ''}
                   </div>
                   <div className="text-sm font-black mt-0.5">
-                    {myBookingSlot.date} ({myBookingSlot.timeRange}) — 학생: {myBookingSlot.bookedBy?.studentName}
-                    {homeroomTeacherName && <span className="font-normal text-emerald-800 ml-1.5">(담임: {homeroomTeacherName})</span>}
+                    {t('p.parents.consultation.24', { date: myBookingSlot.date, timeRange: myBookingSlot.timeRange, studentName: myBookingSlot.bookedBy?.studentName })}
+                    {homeroomTeacherName && <span className="font-normal text-emerald-800 ml-1.5">{t('p.parents.consultation.25', { homeroomTeacherName })}</span>}
                   </div>
                 </div>
               </div>
@@ -420,7 +422,7 @@ export default function ParentConsultationPage() {
                     rel="noopener noreferrer"
                   >
                     <CalendarPlus className="w-3.5 h-3.5" />
-                    <span>구글 캘린더에 등록</span>
+                    <span>{t('p.parents.consultation.28')}</span>
                   </a>
                 </Button>
 
@@ -433,11 +435,11 @@ export default function ParentConsultationPage() {
                     className="text-xs font-bold bg-white hover:bg-rose-50 border-rose-200 text-rose-600 gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>예약 취소 후 변경하기</span>
+                    <span>{t('p.parents.consultation.29')}</span>
                   </Button>
                 ) : (
                   <Badge variant="outline" className="bg-white border-emerald-300 text-emerald-800 text-xs font-bold px-3 py-1">
-                    일정 확정됨 (수정은 담임 문의)
+                    {t('p.parents.consultation.30')}
                   </Badge>
                 )}
               </div>
@@ -451,7 +453,7 @@ export default function ParentConsultationPage() {
             <thead>
               <tr className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700">
                 <th className="p-3 w-48 border-r border-slate-200 bg-slate-100 whitespace-nowrap">
-                  상담 시간 ({config?.slotDuration || 20}분)
+                  {t('p.parents.consultation.31', { v: config?.slotDuration || 20 })}
                 </th>
                 {dateColumns.map((col) => (
                   <th key={col.dateStr} className="p-3 border-r border-slate-200 last:border-r-0">
@@ -481,7 +483,7 @@ export default function ParentConsultationPage() {
                       cellContent = (
                         <div className="flex items-center justify-center gap-1 text-[11px] text-slate-400 font-medium">
                           <Lock className="w-3 h-3" />
-                          <span>마감/불가</span>
+                          <span>{t('p.parents.consultation.32')}</span>
                         </div>
                       );
                     } else if (slot.status === 'BOOKED') {
@@ -490,7 +492,7 @@ export default function ParentConsultationPage() {
                         cellContent = (
                           <div className="flex items-center justify-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                            <span>내 예약 완료</span>
+                            <span>{t('p.parents.consultation.33')}</span>
                           </div>
                         );
                       } else {
@@ -498,7 +500,7 @@ export default function ParentConsultationPage() {
                         cellContent = (
                           <div className="flex items-center justify-center gap-1">
                             <Lock className="w-3 h-3 text-slate-400" />
-                            <span>예약 마감</span>
+                            <span>{t('p.parents.consultation.34')}</span>
                           </div>
                         );
                       }
@@ -506,7 +508,7 @@ export default function ParentConsultationPage() {
                       cellClass += 'bg-white hover:bg-indigo-50/60 cursor-pointer text-indigo-600';
                       cellContent = (
                         <span className="text-[11px] font-bold text-indigo-600 hover:underline">
-                          신청 가능
+                          {t('afterschool.status_open')}
                         </span>
                       );
                     }
@@ -519,7 +521,7 @@ export default function ParentConsultationPage() {
                           if (slot.status === 'AVAILABLE' && !col.isExcluded) {
                             handleParentBook(col.dateStr, row.timeRange);
                           } else if (slot.status === 'BOOKED' && !isMySlot) {
-                            setAlertMessage('이미 다른 학부모님께서 신청을 완료한 시간대입니다.');
+                            setAlertMessage(t('p.parents.consultation.35'));
                           }
                         }}
                       >
@@ -537,19 +539,19 @@ export default function ParentConsultationPage() {
         <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-4 text-xs font-semibold text-slate-600">
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-white border border-slate-300 rounded-md"></div>
-            <span>신청 가능</span>
+            <span>{t('afterschool.status_open')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-emerald-100 border border-emerald-500 rounded-md"></div>
-            <span>내 예약</span>
+            <span>{t('p.parents.consultation.36')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-slate-200 border border-slate-300 rounded-md"></div>
-            <span>예약 마감</span>
+            <span>{t('p.parents.consultation.34')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-slate-100 border border-slate-200 rounded-md"></div>
-            <span>상담 불가/제외</span>
+            <span>{t('p.parents.consultation.37')}</span>
           </div>
         </div>
       </div>

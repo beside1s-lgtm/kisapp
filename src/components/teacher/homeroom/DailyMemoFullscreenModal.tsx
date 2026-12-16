@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, Save, Check, Palette, Monitor, FolderOpen } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DailyMemoFullscreenModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
   onSave,
   onOpenHistory,
 }) => {
+  const { t } = useTranslation();
   const [content, setContent] = useState(initialContent);
   const [isSaved, setIsSaved] = useState(false);
   const [theme, setTheme] = useState<BoardTheme>('chalkboard');
@@ -97,10 +99,10 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
                   : 'bg-indigo-100 text-indigo-700 border border-indigo-200'
               }`}
             >
-              {isChalkboard ? '칠판 모드' : '화이트보드 모드'}
+              {isChalkboard ? t('c.teacher.homeroom.DailyMemoFullscreenModal.1') : t('c.teacher.homeroom.DailyMemoFullscreenModal.2')}
             </span>
             <span className={`text-xs ${isChalkboard ? 'text-emerald-400' : 'text-slate-500'} font-semibold`}>
-              교실 전자칠판 알림장
+              {t('c.teacher.homeroom.DailyMemoFullscreenModal.3')}
             </span>
           </div>
           {/* 선명하게 잘 보이는 날짜 텍스트 */}
@@ -132,7 +134,7 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>칠판</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.14')}</span>
             </button>
             <button
               type="button"
@@ -143,7 +145,7 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
                   : 'text-emerald-300/80 hover:text-white'
               }`}
             >
-              <span>화이트보드</span>
+              <span>{t('c.teacher.homeroom.DailyMemoFullscreenModal.4')}</span>
             </button>
           </div>
 
@@ -160,12 +162,12 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
             {isSaved ? (
               <>
                 <Check className="w-4 h-4 stroke-[3]" />
-                <span>저장 완료!</span>
+                <span>{t('c.teacher.homeroom.DailyMemoFullscreenModal.5')}</span>
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                <span>저장</span>
+                <span>{t('save')}</span>
               </>
             )}
           </button>
@@ -180,10 +182,10 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
                   ? 'bg-emerald-950/70 hover:bg-emerald-900/90 text-emerald-200 border-emerald-700/60'
                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
               }`}
-              title="이전 일자별 칠판 알림장 불러오기"
+              title={t('c.teacher.homeroom.DailyMemoFullscreenModal.6')}
             >
               <FolderOpen className="w-4 h-4" />
-              <span>불러오기</span>
+              <span>{t('c.teacher.homeroom.DailyMemoFullscreenModal.7')}</span>
             </button>
           )}
 
@@ -196,10 +198,10 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
                 ? 'bg-red-500/20 hover:bg-red-500 text-white border-red-400/60 hover:border-red-400'
                 : 'bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border-red-300 hover:border-red-600'
             }`}
-            title="저장 후 닫기 (단축키: ESC)"
+            title={t('c.teacher.homeroom.DailyMemoFullscreenModal.8')}
           >
             <X className="w-4 h-4 stroke-[2.5]" />
-            <span>닫기 (ESC)</span>
+            <span>{t('c.teacher.homeroom.HomeworkPresentationModal.10')}</span>
           </button>
         </div>
       </div>
@@ -209,7 +211,7 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="오늘의 알림장, 준비물 및 전달사항을 입력하세요..."
+          placeholder={t('c.teacher.homeroom.DailyMemoFullscreenModal.9')}
           className={`flex-1 w-full bg-transparent resize-none border-none outline-none font-bold text-3xl sm:text-5xl lg:text-6xl leading-relaxed font-sans select-text p-2 ${
             isChalkboard
               ? 'text-yellow-100 placeholder:text-emerald-700/60 caret-yellow-300'
@@ -227,7 +229,7 @@ export const DailyMemoFullscreenModal: React.FC<DailyMemoFullscreenModalProps> =
             : 'text-slate-500 border-slate-200'
         }`}
       >
-        💡 내용을 입력하고 닫기(ESC)를 누르면 자동 저장되며, 교실 전자칠판/TV에 고대비 모드로 상시 유지됩니다.
+        {t('c.teacher.homeroom.DailyMemoFullscreenModal.10')}
       </div>
     </div>
   );

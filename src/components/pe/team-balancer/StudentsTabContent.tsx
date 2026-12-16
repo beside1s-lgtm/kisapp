@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Search } from "lucide-react";
 import type { Student } from '@/lib/pe/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface Candidate {
   student: Student;
@@ -32,6 +33,7 @@ export function StudentsTabContent({
   filteredCandidates: Candidate[];
   handleGetScoutingReport: (student: Student) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="w-full h-full flex flex-col min-h-0 overflow-hidden p-2 space-y-1.5">
       {/* 상단 검색 & 카운터 바 */}
@@ -40,7 +42,7 @@ export function StudentsTabContent({
           <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-slate-400" />
           <Input
             id="input-student-search"
-            placeholder="학생 이름 검색..."
+            placeholder={t('admin.student_management.search.placeholder')}
             value={studentSearchTerm}
             onChange={(e) => setStudentSearchTerm(e.target.value)}
             className="pl-7 h-7 text-xs"
@@ -48,7 +50,7 @@ export function StudentsTabContent({
         </div>
         <div className="flex items-center gap-1">
           <Badge variant="outline" className="text-[10px] font-bold text-slate-700">
-            전체 {candidateList.length}명
+            {t('c.pe.team_balancer.StudentsTabContent.1', { length: candidateList.length })}
           </Badge>
         </div>
       </div>
@@ -58,12 +60,12 @@ export function StudentsTabContent({
         <Table>
           <TableHeader className="bg-slate-50 sticky top-0 z-10">
             <TableRow className="h-7">
-              <TableHead className="w-10 text-center text-[10px] font-black p-1">순위</TableHead>
-              <TableHead className="text-[10px] font-black p-1">이름</TableHead>
-              <TableHead className="text-[10px] font-black p-1 text-center">반</TableHead>
-              <TableHead className="text-[10px] font-black p-1 text-center">성별</TableHead>
-              <TableHead className="text-[10px] font-black p-1 text-center">능력치</TableHead>
-              <TableHead className="w-12 text-right text-[10px] font-black p-1 pr-2">AI분석</TableHead>
+              <TableHead className="w-10 text-center text-[10px] font-black p-1">{t('c.pe.team_balancer.StudentsTabContent.2')}</TableHead>
+              <TableHead className="text-[10px] font-black p-1">{t('student.name')}</TableHead>
+              <TableHead className="text-[10px] font-black p-1 text-center">{t('student.class')}</TableHead>
+              <TableHead className="text-[10px] font-black p-1 text-center">{t('student.gender')}</TableHead>
+              <TableHead className="text-[10px] font-black p-1 text-center">{t('c.pe.team_balancer.StudentsTabContent.3')}</TableHead>
+              <TableHead className="w-12 text-right text-[10px] font-black p-1 pr-2">{t('c.pe.team_balancer.StudentsTabContent.4')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,7 +90,7 @@ export function StudentsTabContent({
                       variant={score >= 80 ? 'default' : score >= 50 ? 'secondary' : 'outline'}
                       className="font-black text-[10px] px-1.5 py-0 h-4.5"
                     >
-                      {score}점
+                      {t('c.pe.team_balancer.StudentsTabContent.5', { score })}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right p-1 pr-2">
@@ -97,7 +99,7 @@ export function StudentsTabContent({
                       size="icon"
                       className="h-6 w-6 text-indigo-600 hover:bg-indigo-50 btn-ai-scouting"
                       onClick={() => handleGetScoutingReport(c.student)}
-                      title="AI 스카우팅 리포트"
+                      title={t('c.pe.team_balancer.StudentsTabContent.6')}
                     >
                       <Search className="h-3.5 w-3.5" />
                     </Button>

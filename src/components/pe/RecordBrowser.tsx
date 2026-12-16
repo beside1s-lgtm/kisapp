@@ -46,6 +46,7 @@ import { exportPeToGoogleDrive, type PeArchiveExportResult } from '@/lib/service
 import PapsReportPrintDialog from '@/components/pe/PapsReportPrintDialog';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
 import StudentRecordLookup from '@/components/pe/student-record-lookup/StudentRecordLookup';
+import { useTranslation } from '@/hooks/use-translation';
 
 
 interface RecordBrowserProps {
@@ -98,6 +99,7 @@ export default function RecordBrowser({
   allRecords,
   sportsClubs,
 }: RecordBrowserProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { user } = useAuth(); const school = 'KISH';
   const systemYear = useSystemAcademicYear();
@@ -205,20 +207,20 @@ export default function RecordBrowser({
       if (res.success) {
         setArchiveResult(res);
         toast({
-          title: 'Google Drive 아카이빙 완료',
-          description: `'06_체육 측정 결과' 폴더에 ${res.fileName}이(가) 성공적으로 저장되었습니다.`
+          title: t('c.pe.RecordBrowser.7'),
+          description: t('c.pe.RecordBrowser.8', { fileName: res.fileName })
         });
       } else {
         toast({
           variant: 'destructive',
-          title: '아카이빙 실패',
-          description: res.error || 'Google Drive 저장 중 오류가 발생했습니다.'
+          title: t('c.pe.RecordBrowser.9'),
+          description: res.error || t('c.pe.RecordBrowser.10')
         });
       }
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '오류 발생',
+        title: t('c.document_form.91'),
         description: err.message
       });
     } finally {
@@ -413,8 +415,8 @@ export default function RecordBrowser({
     if (sortedPapsData.length === 0) {
       toast({
         variant: 'destructive',
-        title: '다운로드 실패',
-        description: '다운로드할 데이터가 없습니다.',
+        title: t('c.afterschool.teacher.AfterschoolBillingModal.29'),
+        description: t('c.pe.RecordBrowser.19'),
       });
       return;
     }
@@ -451,8 +453,8 @@ export default function RecordBrowser({
     if (selectedExportFactors.length === 0) {
       toast({
         variant: 'destructive',
-        title: '종목 선택 필요',
-        description: '최소 1개 이상의 종목을 선택해주세요.',
+        title: t('c.pe.RecordBrowser.20'),
+        description: t('c.pe.RecordBrowser.21'),
       });
       return;
     }
@@ -460,7 +462,7 @@ export default function RecordBrowser({
     const { rows } = buildSelectedPapsExportData();
     const yearPart = `${systemYear || new Date().getFullYear()}학년도`;
     const clubName = selectedClubId !== 'all'
-      ? (sportsClubs.find(c => c.id === selectedClubId)?.name || '클럽').replace(/[\\/:*?"<>|]/g, '_')
+      ? (sportsClubs.find(c => c.id === selectedClubId)?.name || t('c.pe.ClassAnalytics.7')).replace(/[\\/:*?"<>|]/g, '_')
       : null;
 
     if (canSplitPapsByClass && papsExportMode === 'per-class-zip') {
@@ -499,8 +501,8 @@ export default function RecordBrowser({
 
       setIsPapsExportDialogOpen(false);
       toast({
-        title: 'ZIP 다운로드 시작',
-        description: `총 ${sortedGroups.length}개 학급 파일을 ZIP으로 묶어 다운로드합니다.`,
+        title: t('c.pe.RecordBrowser.26'),
+        description: t('c.pe.RecordBrowser.27', { length: sortedGroups.length }),
       });
       return;
     }
@@ -511,8 +513,8 @@ export default function RecordBrowser({
     exportToExcel(fileName, rows);
     setIsPapsExportDialogOpen(false);
     toast({
-      title: '다운로드 시작',
-      description: '선택한 PAPS 종합 체력 현황을 엑셀 파일로 다운로드합니다.',
+      title: t('c.pe.RecordBrowser.31'),
+      description: t('c.pe.RecordBrowser.32'),
     });
   };
 
@@ -520,8 +522,8 @@ export default function RecordBrowser({
     if (selectedExportFactors.length === 0) {
       toast({
         variant: 'destructive',
-        title: '종목 선택 필요',
-        description: '최소 1개 이상의 종목을 선택해주세요.',
+        title: t('c.pe.RecordBrowser.20'),
+        description: t('c.pe.RecordBrowser.21'),
       });
       return;
     }
@@ -1207,8 +1209,8 @@ export default function RecordBrowser({
       if (sortedMultiItemData.length === 0) {
         toast({
           variant: 'destructive',
-          title: '다운로드 실패',
-          description: '다운로드할 데이터가 없습니다.',
+          title: t('c.afterschool.teacher.AfterschoolBillingModal.29'),
+          description: t('c.pe.RecordBrowser.19'),
         });
         return;
       }
@@ -1225,8 +1227,8 @@ export default function RecordBrowser({
         const fileName = `등급선별_점수_${multiGradeThreshold}등급이상_${Math.min(multiMinCount, selectedItems.length)}개이상_${new Date().toISOString().split('T')[0]}.xlsx`;
         exportToExcel(fileName, dataToExport);
         toast({
-          title: '다운로드 시작',
-          description: `전체 ${sortedMultiItemData.length}명의 판정 점수(5점/4점)를 엑셀 파일로 다운로드합니다.`,
+          title: t('c.pe.RecordBrowser.31'),
+          description: t('c.pe.RecordBrowser.47', { length: sortedMultiItemData.length }),
         });
         return;
       }
@@ -1253,8 +1255,8 @@ export default function RecordBrowser({
       const fileName = `다중종목_기록현황_${new Date().toISOString().split('T')[0]}.xlsx`;
       exportToExcel(fileName, dataToExport);
       toast({
-        title: '다운로드 시작',
-        description: `${sortedMultiItemData.length}명의 기록을 엑셀 파일로 다운로드합니다.`,
+        title: t('c.pe.RecordBrowser.31'),
+        description: t('c.pe.RecordBrowser.51', { length: sortedMultiItemData.length }),
       });
       return;
     }
@@ -1262,8 +1264,8 @@ export default function RecordBrowser({
     if (sortedItemData.length === 0) {
       toast({
         variant: 'destructive',
-        title: '다운로드 실패',
-        description: '다운로드할 데이터가 없습니다.',
+        title: t('c.afterschool.teacher.AfterschoolBillingModal.29'),
+        description: t('c.pe.RecordBrowser.19'),
       });
       return;
     }
@@ -1289,7 +1291,7 @@ export default function RecordBrowser({
       });
       const fileName = `${periodName}_종합평가_현황_${new Date().toISOString().split('T')[0]}.xlsx`;
       exportToExcel(fileName, dataToExport);
-      toast({ title: '다운로드 시작', description: `${periodName} 종합평가 현황을 엑셀 파일로 다운로드합니다.` });
+      toast({ title: t('c.pe.RecordBrowser.31'), description: t('c.pe.RecordBrowser.54', { periodName }) });
       return;
     }
 
@@ -1307,7 +1309,7 @@ export default function RecordBrowser({
       }));
       const fileName = `이론평가_현황_${new Date().toISOString().split('T')[0]}.xlsx`;
       exportToExcel(fileName, dataToExport);
-      toast({ title: '다운로드 시작', description: '이론 평가 현황을 엑셀 파일로 다운로드합니다.' });
+      toast({ title: t('c.pe.RecordBrowser.31'), description: t('c.pe.RecordBrowser.56') });
       return;
     }
 
@@ -1337,8 +1339,8 @@ export default function RecordBrowser({
     const fileName = `${selectedItem}_기록 현황_${new Date().toISOString().split('T')[0]}.xlsx`;
     exportToExcel(fileName, dataToExport);
     toast({
-      title: '다운로드 시작',
-      description: `${selectedItem} 기록을 엑셀 파일로 다운로드합니다.`,
+      title: t('c.pe.RecordBrowser.31'),
+      description: t('c.pe.RecordBrowser.58', { selectedItem }),
     });
   };
 
@@ -1373,44 +1375,44 @@ export default function RecordBrowser({
 
   // 종목별 기록 테이블 헤더 구성
   const itemHeaders: { key: string; label: string; isNarrow?: boolean; isName?: boolean }[] = isPeriodSelected && currentPeriod ? [
-    { key: 'grade', label: '학년', isNarrow: true },
-    { key: 'classNum', label: '반', isNarrow: true },
-    { key: 'studentNum', label: '번호', isNarrow: true },
-    { key: 'name', label: '이름', isName: true },
-    { key: 'gender', label: '성별', isNarrow: true },
-    { key: 'latestDate', label: '최근 측정일' },
+    { key: 'grade', label: t('student.grade'), isNarrow: true },
+    { key: 'classNum', label: t('student.class'), isNarrow: true },
+    { key: 'studentNum', label: t('student.number'), isNarrow: true },
+    { key: 'name', label: t('student.name'), isName: true },
+    { key: 'gender', label: t('student.gender'), isNarrow: true },
+    { key: 'latestDate', label: t('c.pe.RecordBrowser.59') },
     ...periodItems.map((itemName: string) => ({ key: itemName, label: itemName })),
-    { key: 'totalScore', label: '총점(합산)' },
-    { key: 'evaluationResult', label: '평가 결과' },
-    { key: 'rank', label: '순위' },
+    { key: 'totalScore', label: t('c.pe.RecordBrowser.60') },
+    { key: 'evaluationResult', label: t('c.pe.RecordBrowser.61') },
+    { key: 'rank', label: t('c.pe.team_balancer.StudentsTabContent.2') },
   ] : [
-    { key: 'grade', label: '학년', isNarrow: true },
-    { key: 'classNum', label: '반', isNarrow: true },
-    { key: 'studentNum', label: '번호', isNarrow: true },
-    { key: 'name', label: '이름', isName: true },
-    { key: 'gender', label: '성별', isNarrow: true },
+    { key: 'grade', label: t('student.grade'), isNarrow: true },
+    { key: 'classNum', label: t('student.class'), isNarrow: true },
+    { key: 'studentNum', label: t('student.number'), isNarrow: true },
+    { key: 'name', label: t('student.name'), isName: true },
+    { key: 'gender', label: t('student.gender'), isNarrow: true },
     ...(selectedItem === 'theory-exam' ? [
-      { key: 'quizTitle', label: '평가제목' },
+      { key: 'quizTitle', label: t('c.pe.RecordBrowser.62') },
       { key: 'score', label: '점수' },
-      { key: 'latestDate', label: '응시일' },
+      { key: 'latestDate', label: t('c.pe.RecordBrowser.63') },
       { key: 'passed', label: '통과' }
     ] : [
-      { key: 'latestDate', label: '측정일' },
+      { key: 'latestDate', label: t('c.pe.ClassAnalytics.31') },
       ...(selectedItemInfo?.isCompound ? [
-        { key: 'height', label: '키' },
-        { key: 'weight', label: '몸무게' }
+        { key: 'height', label: t('c.pe.RecordBrowser.64') },
+        { key: 'weight', label: t('c.pe.RecordBrowser.65') }
       ] : []),
-      { key: 'value', label: selectedItemInfo?.name === '체질량지수(BMI)' ? 'BMI' : '기록' },
-      { key: 'recordGrade', label: '등급' },
-      { key: 'rank', label: '순위' },
+      { key: 'value', label: selectedItemInfo?.name === '체질량지수(BMI)' ? 'BMI' : t('c.pe.ClassAnalytics.33') },
+      { key: 'recordGrade', label: t('c.pe.student_record_lookup.StudentRecordLookup.22') },
+      { key: 'rank', label: t('c.pe.team_balancer.StudentsTabContent.2') },
     ])
   ];
 
 
   const getDisplayHeader = (key: string) => {
     const cleanKey = key.replace(/점수|등급/g, '');
-    if (cleanKey === '심폐지구력') return '심폐';
-    if (cleanKey === '근력/근지구력') return '근력';
+    if (cleanKey === '심폐지구력') return t('c.pe.RecordBrowser.66');
+    if (cleanKey === '근력/근지구력') return t('c.pe.RecordBrowser.67');
     if (cleanKey === '체질량지수(BMI)') return 'BMI';
     if (cleanKey === '종합') return viewType === 'score' ? '종합' : '등급';
     return cleanKey;
@@ -1429,9 +1431,9 @@ export default function RecordBrowser({
         {/* 슬림 컨트롤 상단 바: 탭 버튼 + 우측 액션 버튼 3종(인쇄, 내려받기, 클라우드 저장) */}
         <div className="flex items-center justify-between gap-1.5 bg-white p-1.5 sm:p-2 rounded-xl border border-slate-200/90 shadow-xs mb-1.5 shrink-0">
           <TabsList className="h-7 sm:h-8 p-0.5 bg-slate-100 border border-slate-200 shrink-0">
-            <TabsTrigger value="paps" className="text-xs font-bold px-2.5 sm:px-3 py-1">PAPS 종합</TabsTrigger>
-            <TabsTrigger value="item" className="text-xs font-bold px-2.5 sm:px-3 py-1">종목별 기록</TabsTrigger>
-            <TabsTrigger value="student" className="text-xs font-bold px-2.5 sm:px-3 py-1">개인별 기록</TabsTrigger>
+            <TabsTrigger value="paps" className="text-xs font-bold px-2.5 sm:px-3 py-1">{t('c.pe.student_record_lookup.StudentRecordLookup.15')}</TabsTrigger>
+            <TabsTrigger value="item" className="text-xs font-bold px-2.5 sm:px-3 py-1">{t('c.pe.RecordBrowser.68')}</TabsTrigger>
+            <TabsTrigger value="student" className="text-xs font-bold px-2.5 sm:px-3 py-1">{t('c.pe.RecordBrowser.69')}</TabsTrigger>
           </TabsList>
 
           <div className={cn("flex items-center gap-1 sm:gap-1.5 shrink-0", activeTab === 'student' && "hidden")}>
@@ -1441,10 +1443,10 @@ export default function RecordBrowser({
                 variant="outline"
                 size="sm"
                 className="h-7 sm:h-8 px-2 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 font-semibold gap-1 cursor-pointer"
-                title="모든 컬럼 필터 초기화"
+                title={t('c.pe.RecordBrowser.70')}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">필터 초기화</span>
+                <span className="hidden sm:inline">{t('p.field_trip_registry.13')}</span>
               </Button>
             )}
             <Button
@@ -1452,10 +1454,10 @@ export default function RecordBrowser({
               variant="outline"
               size="sm"
               className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 shadow-2xs gap-1 cursor-pointer"
-              title="PAPS 맞춤형 체력평가 보고서 인쇄"
+              title={t('c.pe.RecordBrowser.71')}
             >
               <Printer className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">보고서 인쇄</span>
+              <span className="hidden sm:inline">{t('c.pe.RecordBrowser.72')}</span>
             </Button>
             <Button 
               onClick={activeTab === 'paps' ? handleOpenPapsExportDialog : handleItemDownloadExcel} 
@@ -1463,10 +1465,10 @@ export default function RecordBrowser({
               size="sm" 
               className="h-7 sm:h-8 px-2 text-xs" 
               disabled={activeTab === 'item' && selectedItems.length === 0}
-              title="PC로 엑셀 다운로드"
+              title={t('c.pe.RecordBrowser.73')}
             >
               <FileDown className="h-3.5 w-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">엑셀 다운로드</span>
+              <span className="hidden sm:inline">{t('teacher_afterschool.btn_save_excel')}</span>
             </Button>
             <Button
               onClick={() => {
@@ -1475,10 +1477,10 @@ export default function RecordBrowser({
               }}
               size="sm"
               className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs gap-1 cursor-pointer"
-              title="Google Drive 06_체육 측정 결과 폴더로 자동 아카이빙"
+              title={t('c.pe.RecordBrowser.74')}
             >
               <CloudUpload className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Drive 아카이브</span>
+              <span className="hidden sm:inline">{t('c.pe.RecordBrowser.75')}</span>
             </Button>
           </div>
         </div>
@@ -1490,11 +1492,11 @@ export default function RecordBrowser({
             <Select value={selectedClubId} onValueChange={(v) => { setSelectedClubId(v); if(v !== 'all') { setGradeFilter('all'); setClassNumFilter('all'); } }}>
               <SelectTrigger className="w-[54px] sm:w-[120px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 bg-slate-50 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {selectedClubId === 'all' ? '클럽' : (sportsClubs.find(c => c.id === selectedClubId)?.name.slice(0, 4) || '클럽')}
+                  {selectedClubId === 'all' ? t('c.pe.ClassAnalytics.7') : (sportsClubs.find(c => c.id === selectedClubId)?.name.slice(0, 4) || t('c.pe.ClassAnalytics.7'))}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">전체 클럽</SelectItem>
+                <SelectItem value="all">{t('c.pe.Ranking.11')}</SelectItem>
                 {sportsClubs.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -1510,13 +1512,13 @@ export default function RecordBrowser({
             >
               <SelectTrigger className="w-[46px] sm:w-[85px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {gradeFilter === 'all' ? '학년' : `${gradeFilter}학년`}
+                  {gradeFilter === 'all' ? t('student.grade') : `${gradeFilter}학년`}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">전체 학년</SelectItem>
+                <SelectItem value="all">{t('p.field_trip_registry.9')}</SelectItem>
                 {grades.map((grade) => (
-                  <SelectItem key={grade} value={grade}>{grade}학년</SelectItem>
+                  <SelectItem key={grade} value={grade}>{t('c.pe.PeTaskRequestDialog.7', { grade })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1529,13 +1531,13 @@ export default function RecordBrowser({
             >
               <SelectTrigger className="w-[38px] sm:w-[75px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {classNumFilter === 'all' ? '반' : `${classNumFilter}반`}
+                  {classNumFilter === 'all' ? t('student.class') : `${classNumFilter}반`}
                 </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">전체 반</SelectItem>
                 {classNumsByGrade[gradeFilter]?.map((classNum) => (
-                  <SelectItem key={classNum} value={classNum}>{classNum}반</SelectItem>
+                  <SelectItem key={classNum} value={classNum}>{t('c.pe.team_balancer.SetupTabContent.4', { classNum })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1543,15 +1545,15 @@ export default function RecordBrowser({
             {/* 4. 최근 (날짜): 모바일은 아이콘만 */}
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="w-7 sm:w-auto h-7 sm:h-8 p-0 sm:px-2 text-[11px] sm:text-xs justify-center sm:justify-start font-normal shrink-0" title="측정일 필터">
+                <Button variant="outline" className="w-7 sm:w-auto h-7 sm:h-8 p-0 sm:px-2 text-[11px] sm:text-xs justify-center sm:justify-start font-normal shrink-0" title={t('c.pe.RecordBrowser.76')}>
                   <CalendarIcon className="h-3.5 w-3.5 shrink-0 sm:mr-1" />
-                  <span className="hidden sm:inline truncate">{dateFilter === 'latest' ? '최근' : dateFilter ? format(dateFilter, "MM/dd") : '날짜'}</span>
+                  <span className="hidden sm:inline truncate">{dateFilter === 'latest' ? t('c.pe.RecordBrowser.77') : dateFilter ? format(dateFilter, "MM/dd") : t('c.pe.RecordBrowser.78')}</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="flex w-auto flex-col space-y-2 p-2">
                 <Select onValueChange={(value) => value === 'latest' ? setDateFilter('latest') : setDateFilter(new Date(value))}>
                   <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="측정일 선택" />
+                    <SelectValue placeholder={t('c.pe.RecordBrowser.79')} />
                   </SelectTrigger>
                   <SelectContent position="popper">
                     <SelectItem value="latest">최근 측정일 기준</SelectItem>
@@ -1570,11 +1572,11 @@ export default function RecordBrowser({
             <Select value={viewType} onValueChange={(v) => setViewType(v as ViewType)}>
               <SelectTrigger className="w-[50px] sm:w-[90px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {viewType === 'grade' ? '등급' : viewType === 'score' ? '점수' : '기록'}
+                  {viewType === 'grade' ? t('c.pe.student_record_lookup.StudentRecordLookup.22') : viewType === 'score' ? '점수' : t('c.pe.ClassAnalytics.33')}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="grade">등급</SelectItem>
+                <SelectItem value="grade">{t('c.pe.student_record_lookup.StudentRecordLookup.22')}</SelectItem>
                 <SelectItem value="score">점수</SelectItem>
                 <SelectItem value="record">실제 기록</SelectItem>
               </SelectContent>
@@ -1599,7 +1601,7 @@ export default function RecordBrowser({
                           "cursor-pointer hover:bg-muted p-0.5 sm:px-1 text-[10px] sm:text-xs font-bold select-none text-center whitespace-nowrap",
                           isNum ? "w-[30px] sm:w-[50px] md:w-[60px]" : isGender ? "w-[26px] sm:w-[44px] md:w-[52px]" : isName ? "w-[52px] sm:w-[90px] md:w-[105px]" : ""
                         )}
-                        title={`${key} (클릭하여 오름차순/내림차순 정렬)`}
+                        title={t('c.pe.RecordBrowser.80', { key })}
                       >
                         <span className="inline-block whitespace-nowrap">{getDisplayHeader(key)}</span>
                         {getSortIndicator(columnKey, papsSort)}
@@ -1635,7 +1637,7 @@ export default function RecordBrowser({
                 ) : (
                   <TableRow>
                     <TableCell colSpan={finalFactorOrder.length} className="h-20 text-center text-xs text-muted-foreground">
-                      선택된 조건에 해당하는 기록이 없습니다.
+                      {t('c.pe.RecordBrowser.81')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -1658,14 +1660,14 @@ export default function RecordBrowser({
                 >
                   <span className="truncate">
                     {selectedItems.length === 0
-                      ? '종목 선택'
+                      ? t('c.pe.TournamentManagement.27')
                       : selectedItems.length === 1
                         ? isPeriodSelected
                           ? (currentPeriod ? `🏅 ${currentPeriod.name}` : '종합평가')
                           : selectedItems[0] === 'theory-exam'
-                            ? '이론평가'
+                            ? t('c.pe.RecordBrowser.82')
                             : getMultiItemLabel(selectedItems[0])
-                        : `${getMultiItemLabel(selectedItems[0])} 외 ${selectedItems.length - 1}개`}
+                        : t('c.pe.RecordBrowser.83', { v: getMultiItemLabel(selectedItems[0]), v2: selectedItems.length - 1 })}
                   </span>
                   <ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-60" />
                 </Button>
@@ -1684,7 +1686,7 @@ export default function RecordBrowser({
                     onClick={handleApplyGraduationPreset}
                   >
                     <Award className="h-3.5 w-3.5 mr-1 text-amber-500" />
-                    PAPS 4영역 (졸업사정)
+                    {t('c.pe.RecordBrowser.84')}
                   </Button>
                   <Button
                     type="button"
@@ -1693,7 +1695,7 @@ export default function RecordBrowser({
                     className="h-7 px-2 text-[11px] text-muted-foreground"
                     onClick={() => setSelectedItems([])}
                   >
-                    초기화
+                    {t('reset')}
                   </Button>
                 </div>
 
@@ -1701,7 +1703,7 @@ export default function RecordBrowser({
                   {/* PAPS 4대 체력 영역 (다중 선택) */}
                   <div className="space-y-1">
                     <div className="text-[10px] sm:text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-sm">
-                      PAPS 4대 체력 영역 (BMI 제외 · 다중 선택)
+                      {t('c.pe.RecordBrowser.85')}
                     </div>
                     {PAPS_CORE_FACTORS.map(factor => {
                       const key = `factor:${factor}`;
@@ -1723,7 +1725,7 @@ export default function RecordBrowser({
                   {itemsWithRecords.filter(i => i.isPaps).length > 0 && (
                     <div className="space-y-1">
                       <div className="text-[10px] sm:text-xs font-extrabold text-blue-600 bg-blue-50 px-2 py-1 rounded-sm">
-                        PAPS 정규 종목 ({itemsWithRecords.filter(i => i.isPaps).length})
+                        {t('c.pe.RecordBrowser.86')}{itemsWithRecords.filter(i => i.isPaps).length})
                       </div>
                       {itemsWithRecords.filter(i => i.isPaps).map(item => {
                         const checked = selectedItems.includes(item.name);
@@ -1745,7 +1747,7 @@ export default function RecordBrowser({
                   {itemsWithRecords.filter(i => !i.isPaps).length > 0 && (
                     <div className="space-y-1">
                       <div className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-sm">
-                        선택 및 기타 종목 ({itemsWithRecords.filter(i => !i.isPaps).length})
+                        {t('c.pe.RecordBrowser.87')}{itemsWithRecords.filter(i => !i.isPaps).length})
                       </div>
                       {itemsWithRecords.filter(i => !i.isPaps).map(item => {
                         const checked = selectedItems.includes(item.name);
@@ -1766,7 +1768,7 @@ export default function RecordBrowser({
                   {/* 단일 조회 전용 (기간 종합 평가 / 이론 평가) */}
                   <div className="space-y-1 pt-1 border-t">
                     <div className="text-[10px] font-bold text-slate-500 px-2 py-0.5">
-                      단일 조회 전용
+                      {t('c.pe.RecordBrowser.88')}
                     </div>
                     {measurementPeriods.map(p => {
                       const key = `period:${p.id}`;
@@ -1795,7 +1797,7 @@ export default function RecordBrowser({
                       )}
                     >
                       <span className="flex items-center">
-                        <BookOpen className="h-3.5 w-3.5 mr-1.5" /> 이론 평가
+                        <BookOpen className="h-3.5 w-3.5 mr-1.5" /> {' '}{t('p.teacher.pe.32')}
                       </span>
                       {selectedItems[0] === 'theory-exam' && selectedItems.length === 1 && <Check className="h-3.5 w-3.5 text-indigo-600" />}
                     </button>
@@ -1808,11 +1810,11 @@ export default function RecordBrowser({
             <Select value={selectedClubId} onValueChange={(v) => { setSelectedClubId(v); if(v !== 'all') { setItemGradeFilter('all'); setItemClassNumFilter('all'); } }}>
               <SelectTrigger className="w-[50px] sm:w-[110px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {selectedClubId === 'all' ? '클럽' : (sportsClubs.find(c => c.id === selectedClubId)?.name.slice(0, 4) || '클럽')}
+                  {selectedClubId === 'all' ? t('c.pe.ClassAnalytics.7') : (sportsClubs.find(c => c.id === selectedClubId)?.name.slice(0, 4) || t('c.pe.ClassAnalytics.7'))}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">전체 클럽</SelectItem>
+                <SelectItem value="all">{t('c.pe.Ranking.11')}</SelectItem>
                 {sportsClubs.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -1821,13 +1823,13 @@ export default function RecordBrowser({
             <Select value={itemGradeFilter} onValueChange={(value) => {setItemGradeFilter(value); setItemClassNumFilter('all'); if(value !== 'all') setSelectedClubId('all');}}>
               <SelectTrigger className="w-[44px] sm:w-[80px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {itemGradeFilter === 'all' ? '학년' : `${itemGradeFilter}학년`}
+                  {itemGradeFilter === 'all' ? t('student.grade') : t('c.pe.RecordBrowser.89', { itemGradeFilter })}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">전체 학년</SelectItem>
+                <SelectItem value="all">{t('p.field_trip_registry.9')}</SelectItem>
                 {grades.map((grade) => (
-                  <SelectItem key={grade} value={grade}>{grade}학년</SelectItem>
+                  <SelectItem key={grade} value={grade}>{t('c.pe.PeTaskRequestDialog.7', { grade })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1840,13 +1842,13 @@ export default function RecordBrowser({
             >
               <SelectTrigger className="w-[36px] sm:w-[70px] h-7 sm:h-8 text-[11px] sm:text-xs font-bold px-1 sm:px-2 shrink-0 [&>svg]:hidden sm:[&>svg]:block">
                 <span className="truncate">
-                  {itemClassNumFilter === 'all' ? '반' : `${itemClassNumFilter}반`}
+                  {itemClassNumFilter === 'all' ? t('student.class') : t('c.pe.RecordBrowser.90', { itemClassNumFilter })}
                 </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">전체 반</SelectItem>
                 {classNumsByGrade[itemGradeFilter]?.map((classNum) => (
-                  <SelectItem key={classNum} value={classNum}>{classNum}반</SelectItem>
+                  <SelectItem key={classNum} value={classNum}>{t('c.pe.team_balancer.SetupTabContent.4', { classNum })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1854,14 +1856,14 @@ export default function RecordBrowser({
             {/* 5. 날짜: 모바일은 아이콘만 */}
             {selectedItem && selectedItem !== 'theory-exam' && !isPeriodSelected && itemDatesForSelected.length > 0 && (
               <Select value={itemDateFilter} onValueChange={setItemDateFilter}>
-                <SelectTrigger className="w-7 sm:w-auto h-7 sm:h-8 p-0 sm:px-2 text-[11px] sm:text-xs font-semibold shrink-0 justify-center sm:justify-start [&>svg]:hidden sm:[&>svg]:block" title="기록일 필터">
+                <SelectTrigger className="w-7 sm:w-auto h-7 sm:h-8 p-0 sm:px-2 text-[11px] sm:text-xs font-semibold shrink-0 justify-center sm:justify-start [&>svg]:hidden sm:[&>svg]:block" title={t('c.pe.RecordBrowser.91')}>
                   <CalendarIcon className="h-3.5 w-3.5 shrink-0 sm:mr-1" />
                   <span className="hidden sm:inline truncate">
-                    {itemDateFilter === 'latest' ? '최신' : itemDateFilter}
+                    {itemDateFilter === 'latest' ? t('c.pe.RecordBrowser.92') : itemDateFilter}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="latest">최신 기록</SelectItem>
+                  <SelectItem value="latest">{t('c.pe.RecordBrowser.93')}</SelectItem>
                   {itemDatesForSelected.map(date => (
                     <SelectItem key={date} value={date}>{date}</SelectItem>
                   ))}
@@ -1876,11 +1878,11 @@ export default function RecordBrowser({
               size="sm"
               onClick={handleApplyGraduationPreset}
               className="h-7 sm:h-8 px-2 text-[11px] sm:text-xs font-semibold gap-1 shrink-0 ml-auto cursor-pointer"
-              title="선택한 학년/반에서 심폐지구력, 유연성, 근력/근지구력, 순발력 중 1·2등급이 3개 이상인 학생 판정(5점/4점)"
+              title={t('c.pe.RecordBrowser.94')}
             >
               <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-              <span className="hidden md:inline">졸업사정(2등급↑ 3개↑)</span>
-              <span className="md:hidden">졸업사정</span>
+              <span className="hidden md:inline">{t('c.pe.RecordBrowser.95')}</span>
+              <span className="md:hidden">{t('c.pe.RecordBrowser.96')}</span>
             </Button>
           </div>
 
@@ -1889,17 +1891,17 @@ export default function RecordBrowser({
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs shadow-2xs shrink-0">
               <div className="flex items-center gap-1.5 font-bold text-slate-800">
                 <Award className="h-3.5 w-3.5 text-amber-500" />
-                <span>등급 선별 조건:</span>
+                <span>{t('c.pe.RecordBrowser.97')}</span>
               </div>
               <Select value={multiGradeThreshold} onValueChange={(v) => setMultiGradeThreshold(v as 'all' | '1' | '2' | '3')}>
                 <SelectTrigger className="w-[140px] h-7 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">전체 학생 보기</SelectItem>
-                  <SelectItem value="1">1등급만</SelectItem>
-                  <SelectItem value="2">2등급 이상 (1·2등급)</SelectItem>
-                  <SelectItem value="3">3등급 이상 (1~3등급)</SelectItem>
+                  <SelectItem value="all">{t('c.afterschool.teacher.AfterschoolBillingModal.46')}</SelectItem>
+                  <SelectItem value="1">{t('c.pe.RecordBrowser.98')}</SelectItem>
+                  <SelectItem value="2">{t('c.pe.RecordBrowser.99')}</SelectItem>
+                  <SelectItem value="3">{t('c.pe.RecordBrowser.100')}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -1914,18 +1916,18 @@ export default function RecordBrowser({
                     </SelectTrigger>
                     <SelectContent>
                       {Array.from({ length: selectedItems.length }, (_, idx) => idx + 1).map(n => (
-                        <SelectItem key={n} value={String(n)}>{n}개 이상</SelectItem>
+                        <SelectItem key={n} value={String(n)}>{t('c.pe.RecordBrowser.101', { n })}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <span className="text-slate-500 font-medium">충족 시 5점 / 미달 시 4점</span>
+                  <span className="text-slate-500 font-medium">{t('c.pe.RecordBrowser.102')}</span>
                 </div>
               )}
 
               <Badge variant="secondary" className="ml-auto font-bold bg-slate-100 text-slate-800">
                 {multiGradeThreshold !== 'all'
                   ? `전체 ${sortedMultiItemData.length}명 (5점: ${sortedMultiItemData.filter(s => s.isQualified).length}명 / 4점: ${sortedMultiItemData.filter(s => !s.isQualified).length}명)`
-                  : `전체 ${sortedMultiItemData.length}명`}
+                  : t('c.pe.team_balancer.StudentsTabContent.1', { length: sortedMultiItemData.length })}
               </Badge>
             </div>
           )}
@@ -1937,19 +1939,19 @@ export default function RecordBrowser({
                 <TableHeader className="sticky top-0 z-10 bg-slate-100 shadow-2xs">
                   <TableRow className="h-8 bg-slate-100/90">
                     <TableHead onClick={createSortHandler('grade', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
-                      학년{getSortIndicator('grade', multiSort)}
+                      {t('c.pe.RecordBrowser.103', { v: getSortIndicator('grade', multiSort) })}
                     </TableHead>
                     <TableHead onClick={createSortHandler('classNum', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
-                      반{getSortIndicator('classNum', multiSort)}
+                      {t('c.pe.RecordBrowser.104', { v: getSortIndicator('classNum', multiSort) })}
                     </TableHead>
                     <TableHead onClick={createSortHandler('studentNum', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
-                      번호{getSortIndicator('studentNum', multiSort)}
+                      {t('c.pe.RecordBrowser.105', { v: getSortIndicator('studentNum', multiSort) })}
                     </TableHead>
                     <TableHead onClick={createSortHandler('name', multiSort, setMultiSort)} className="min-w-[60px] text-left cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
-                      이름{getSortIndicator('name', multiSort)}
+                      {t('c.pe.RecordBrowser.106', { v: getSortIndicator('name', multiSort) })}
                     </TableHead>
                     <TableHead onClick={createSortHandler('gender', multiSort, setMultiSort)} className="w-10 text-center cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold">
-                      성별{getSortIndicator('gender', multiSort)}
+                      {t('c.pe.RecordBrowser.107', { v: getSortIndicator('gender', multiSort) })}
                     </TableHead>
                     {selectedItems.map(itemKey => (
                       <TableHead
@@ -1962,12 +1964,12 @@ export default function RecordBrowser({
                       </TableHead>
                     ))}
                     <TableHead onClick={createSortHandler('qualifiedCount', multiSort, setMultiSort)} className="text-center min-w-[80px] cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold text-indigo-700">
-                      {multiGradeThreshold === 'all' ? '1·2등급 수' : `${multiGradeThreshold}등급↑ 수`}
+                      {multiGradeThreshold === 'all' ? '1·2등급 수' : t('c.pe.RecordBrowser.108', { multiGradeThreshold })}
                       {getSortIndicator('qualifiedCount', multiSort)}
                     </TableHead>
                     {multiGradeThreshold !== 'all' && (
                       <TableHead onClick={createSortHandler('awardScore', multiSort, setMultiSort)} className="text-center min-w-[70px] cursor-pointer hover:bg-slate-200/70 whitespace-nowrap p-1 text-[11px] sm:text-xs font-bold text-amber-600">
-                        판정 점수{getSortIndicator('awardScore', multiSort)}
+                        {t('c.pe.RecordBrowser.109', { v: getSortIndicator('awardScore', multiSort) })}
                       </TableHead>
                     )}
                   </TableRow>
@@ -2009,7 +2011,7 @@ export default function RecordBrowser({
                           );
                         })}
                         <TableCell className="p-1 text-center font-bold whitespace-nowrap text-[11px] sm:text-xs text-indigo-700">
-                          {s.qualifiedCount} / {selectedItems.length}개
+                          {t('c.pe.RecordBrowser.110', { qualifiedCount: s.qualifiedCount, length: selectedItems.length })}
                         </TableCell>
                         {multiGradeThreshold !== 'all' && (
                           <TableCell className="p-1 text-center font-bold whitespace-nowrap text-[11px] sm:text-xs">
@@ -2020,7 +2022,7 @@ export default function RecordBrowser({
                                 s.isQualified ? "bg-emerald-600 hover:bg-emerald-600 text-white" : "text-slate-600 bg-slate-100"
                               )}
                             >
-                              {s.awardScore}점
+                              {t('c.pe.RecordBrowser.111', { awardScore: s.awardScore })}
                             </Badge>
                           </TableCell>
                         )}
@@ -2029,7 +2031,7 @@ export default function RecordBrowser({
                   ) : (
                     <TableRow>
                       <TableCell colSpan={(multiGradeThreshold !== 'all' ? 7 : 6) + selectedItems.length} className="h-20 text-center text-xs text-muted-foreground">
-                        조건에 해당하는 학생이 없습니다.
+                        {t('c.pe.RecordBrowser.112')}
                       </TableCell>
                     </TableRow>
                   )}
@@ -2064,7 +2066,7 @@ export default function RecordBrowser({
                           <span 
                             onClick={createSortHandler(header.key, itemSort, setItemSort)} 
                             className="cursor-pointer hover:underline inline-flex items-center truncate"
-                            title="클릭하여 오름차순/내림차순 정렬"
+                            title={t('c.pe.RecordBrowser.113')}
                           >
                             <span className="truncate">{header.label}</span>
                             {getSortIndicator(header.key, itemSort)}
@@ -2080,7 +2082,7 @@ export default function RecordBrowser({
                                   "h-4 w-4 sm:h-5 sm:w-5 p-0 rounded shrink-0 transition-colors",
                                   isColumnFiltered ? "text-blue-700 font-bold bg-blue-200/70 hover:bg-blue-200" : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
                                 )}
-                                title={`${header.label} 정렬 및 필터`}
+                                title={t('c.pe.RecordBrowser.114', { label: header.label })}
                               >
                                 <Filter className={cn("h-2.5 w-2.5 sm:h-3 sm:w-3", isColumnFiltered && "fill-blue-700")} />
                               </Button>
@@ -2093,14 +2095,14 @@ export default function RecordBrowser({
                                   className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 text-left font-medium text-slate-700"
                                 >
                                   <ArrowUp className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                                  <span>오름차순 정렬</span>
+                                  <span>{t('c.afterschool.teacher.TeacherManagementTab.32')}</span>
                                 </button>
                                 <button
                                   onClick={() => handleSetSort(header.key, 'descending')}
                                   className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 text-left font-medium text-slate-700"
                                 >
                                   <ArrowDown className="h-3.5 w-3.5 text-red-600 shrink-0" />
-                                  <span>내림차순 정렬</span>
+                                  <span>{t('c.afterschool.teacher.TeacherManagementTab.31')}</span>
                                 </button>
                               </div>
 
@@ -2108,7 +2110,7 @@ export default function RecordBrowser({
                               <div className="relative">
                                 <Search className="absolute left-2 top-2 h-3 w-3 text-slate-400" />
                                 <Input 
-                                  placeholder="값 검색..."
+                                  placeholder={t('c.pe.RecordBrowser.115')}
                                   value={columnSearchTerm[header.key] || ''}
                                   onChange={e => setColumnSearchTerm(prev => ({ ...prev, [header.key]: e.target.value }))}
                                   className="h-7 pl-7 text-[11px] bg-slate-50 border-slate-200"
@@ -2124,7 +2126,7 @@ export default function RecordBrowser({
                                     onCheckedChange={(checked) => handleSelectAllColumnFilter(header.key, distinctVals, !!checked)}
                                   />
                                   <label htmlFor={`filter-all-${header.key}`} className="cursor-pointer font-semibold text-slate-700 text-xs">
-                                    (모두 선택)
+                                    {t('c.pe.RecordBrowser.116')}
                                   </label>
                                 </div>
                                 {isColumnFiltered && (
@@ -2132,7 +2134,7 @@ export default function RecordBrowser({
                                     onClick={() => clearColumnFilter(header.key)}
                                     className="text-[10px] text-blue-600 hover:underline font-bold"
                                   >
-                                    필터 해제
+                                    {t('c.afterschool.teacher.AdminPanel.122')}
                                   </button>
                                 )}
                               </div>
@@ -2160,7 +2162,7 @@ export default function RecordBrowser({
                                   })
                                 ) : (
                                   <div className="text-center py-2 text-[10px] text-muted-foreground">
-                                    일치하는 항목 없음
+                                    {t('c.pe.RecordBrowser.117')}
                                   </div>
                                 )}
                               </div>
@@ -2197,11 +2199,11 @@ export default function RecordBrowser({
                           </TableCell>
                           <TableCell className="p-0.5 sm:px-1 text-center whitespace-nowrap">
                             {(s as any).evaluationResult === '매우잘함' ? (
-                              <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300 font-bold hover:bg-indigo-100 text-[10px] sm:text-xs px-1.5 py-0">매우잘함</Badge>
+                              <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300 font-bold hover:bg-indigo-100 text-[10px] sm:text-xs px-1.5 py-0">{t('ui.hw_grade.매우잘함')}</Badge>
                             ) : (s as any).evaluationResult === '잘함' ? (
-                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-bold hover:bg-emerald-100 text-[10px] sm:text-xs px-1.5 py-0">잘함</Badge>
+                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-bold hover:bg-emerald-100 text-[10px] sm:text-xs px-1.5 py-0">{t('ui.hw_grade.잘함')}</Badge>
                             ) : (s as any).evaluationResult === '보통' ? (
-                              <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-bold hover:bg-blue-100 text-[10px] sm:text-xs px-1.5 py-0">보통</Badge>
+                              <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-bold hover:bg-blue-100 text-[10px] sm:text-xs px-1.5 py-0">{t('ui.hw_grade.보통')}</Badge>
                             ) : (s as any).evaluationResult === '노력요함' ? (
                               <Badge className="bg-amber-100 text-amber-900 border-amber-300 font-bold hover:bg-amber-100 text-[10px] sm:text-xs px-1.5 py-0">노력요함</Badge>
                             ) : (s as any).evaluationResult && (s as any).evaluationResult !== '-' ? (
@@ -2279,7 +2281,7 @@ export default function RecordBrowser({
                 ) : (
                   <TableRow>
                     <TableCell colSpan={itemHeaders.length} className="h-20 text-center text-xs text-muted-foreground">
-                      {selectedItem ? '선택된 조건에 해당하는 기록이 없습니다.' : '조회할 종목을 선택해주세요.'}
+                      {selectedItem ? t('c.pe.RecordBrowser.81') : t('c.pe.RecordBrowser.118')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -2309,10 +2311,10 @@ export default function RecordBrowser({
               </div>
               <div>
                 <DialogTitle className="text-base font-bold text-slate-900">
-                  체육 측정 결과 Google Drive 아카이빙
+                  {t('c.pe.RecordBrowser.119')}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  학교 Google Drive 중앙 저장소('06_체육 측정 결과' 폴더)로 자동 전송합니다.
+                  {t('c.pe.RecordBrowser.120')}
                 </DialogDescription>
               </div>
             </div>
@@ -2332,12 +2334,12 @@ export default function RecordBrowser({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" />
-                  6학년 졸업 사정회용 체력 평가 결과표 (권장)
+                  {t('c.pe.RecordBrowser.121')}
                 </span>
-                <Badge className="bg-indigo-600 text-white text-[10px] px-1.5 py-0">졸업 사정회</Badge>
+                <Badge className="bg-indigo-600 text-white text-[10px] px-1.5 py-0">{t('c.pe.RecordBrowser.122')}</Badge>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed pl-3.5">
-                6학년 학생들의 5대 체력요인(심폐, 유연성, 근력, 순발력, BMI) 측정값과 각각의 PAPS 등급, 종합 점수 및 최종 체력등급을 정리하여 졸업 사정회 제출 규격으로 자동 구성합니다.
+                {t('c.pe.RecordBrowser.123')}
               </p>
             </div>
 
@@ -2354,12 +2356,12 @@ export default function RecordBrowser({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />
-                  전교생 PAPS 종합 체육 측정 결과표
+                  {t('c.pe.RecordBrowser.124')}
                 </span>
-                <Badge variant="outline" className="text-[10px] text-slate-600 px-1.5 py-0">전체 학년</Badge>
+                <Badge variant="outline" className="text-[10px] text-slate-600 px-1.5 py-0">{t('p.field_trip_registry.9')}</Badge>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed pl-3.5">
-                4~6학년 대상 전교생의 종목별 등급 및 종합 체력등급 전체 데이터를 하나의 엑셀 시트로 아카이빙합니다.
+                {t('c.pe.RecordBrowser.125')}
               </p>
             </div>
 
@@ -2368,10 +2370,10 @@ export default function RecordBrowser({
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
                 <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Google Drive 업로드 완료!</span>
+                  <span>{t('c.pe.RecordBrowser.126')}</span>
                 </div>
                 <p className="text-[11px] text-emerald-700 font-mono">
-                  파일명: {archiveResult.fileName}
+                  {t('c.pe.RecordBrowser.127', { fileName: archiveResult.fileName })}
                 </p>
                 <div className="flex items-center gap-2 pt-1">
                   {archiveResult.webViewLink && (
@@ -2380,7 +2382,7 @@ export default function RecordBrowser({
                       onClick={() => window.open(archiveResult.webViewLink, '_blank')}
                       className="h-7 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
                     >
-                      <span>Drive에서 파일 열기</span>
+                      <span>{t('c.pe.RecordBrowser.128')}</span>
                       <ExternalLink className="w-3 h-3" />
                     </Button>
                   )}
@@ -2392,7 +2394,7 @@ export default function RecordBrowser({
                       className="h-7 text-xs font-bold border-emerald-300 text-emerald-800 hover:bg-emerald-100 gap-1"
                     >
                       <HardDrive className="w-3 h-3" />
-                      <span>06_체육 폴더 열기</span>
+                      <span>{t('c.pe.RecordBrowser.129')}</span>
                     </Button>
                   )}
                 </div>
@@ -2408,7 +2410,7 @@ export default function RecordBrowser({
               disabled={isArchiving}
               className="text-xs font-bold text-slate-600"
             >
-              닫기
+              {t('close')}
             </Button>
             <Button
               size="sm"
@@ -2419,12 +2421,12 @@ export default function RecordBrowser({
               {isArchiving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Google Drive 업로드 중...</span>
+                  <span>{t('c.pe.RecordBrowser.130')}</span>
                 </>
               ) : (
                 <>
                   <CloudUpload className="w-3.5 h-3.5" />
-                  <span>지금 바로 아카이브 내보내기</span>
+                  <span>{t('c.pe.RecordBrowser.131')}</span>
                 </>
               )}
             </Button>
@@ -2436,16 +2438,16 @@ export default function RecordBrowser({
       <Dialog open={isPapsExportDialogOpen} onOpenChange={setIsPapsExportDialogOpen}>
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>PAPS 종합 결과 다운로드 / 인쇄</DialogTitle>
+            <DialogTitle>{t('c.pe.RecordBrowser.132')}</DialogTitle>
             <DialogDescription className="text-xs">
-              포함할 종목을 선택하세요. 해제한 종목은 제외되며, 학생 기본 정보(학년, 반, 번호, 이름, 성별)는 항상 포함됩니다.
+              {t('c.pe.RecordBrowser.133')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                {selectedExportFactors.length} / {PAPS_EXPORT_FACTOR_KEYS.length}개 선택됨
+                {t('c.pe.RecordBrowser.134', { length: selectedExportFactors.length, length2: PAPS_EXPORT_FACTOR_KEYS.length })}
               </span>
               <div className="flex items-center gap-1.5">
                 <Button
@@ -2455,7 +2457,7 @@ export default function RecordBrowser({
                   className="h-7 px-2 text-xs"
                   onClick={() => setSelectedExportFactors(PAPS_EXPORT_FACTOR_KEYS)}
                 >
-                  전체 선택
+                  {t('select_all')}
                 </Button>
                 <Button
                   type="button"
@@ -2464,7 +2466,7 @@ export default function RecordBrowser({
                   className="h-7 px-2 text-xs text-muted-foreground"
                   onClick={() => setSelectedExportFactors([])}
                 >
-                  전체 해제
+                  {t('deselect_all')}
                 </Button>
               </div>
             </div>
@@ -2495,7 +2497,7 @@ export default function RecordBrowser({
 
             {canSplitPapsByClass && (
               <div className="space-y-1.5 pt-1">
-                <div className="text-xs font-semibold text-slate-700">파일 구성 방식</div>
+                <div className="text-xs font-semibold text-slate-700">{t('c.pe.RecordBrowser.135')}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2507,8 +2509,8 @@ export default function RecordBrowser({
                         : "border-border hover:bg-muted/50 text-slate-700"
                     )}
                   >
-                    <div>전체 1개 파일</div>
-                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">전체 명단을 한 시트에 저장</div>
+                    <div>{t('c.pe.RecordBrowser.136')}</div>
+                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">{t('c.pe.RecordBrowser.137')}</div>
                   </button>
                   <button
                     type="button"
@@ -2520,8 +2522,8 @@ export default function RecordBrowser({
                         : "border-border hover:bg-muted/50 text-slate-700"
                     )}
                   >
-                    <div>학급별 파일 (ZIP)</div>
-                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">학급별 엑셀을 ZIP으로 묶음</div>
+                    <div>{t('c.pe.RecordBrowser.138')}</div>
+                    <div className="text-[10px] font-normal text-muted-foreground mt-0.5">{t('c.pe.RecordBrowser.139')}</div>
                   </button>
                 </div>
               </div>
@@ -2535,7 +2537,7 @@ export default function RecordBrowser({
               size="sm"
               onClick={() => setIsPapsExportDialogOpen(false)}
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -2545,7 +2547,7 @@ export default function RecordBrowser({
               disabled={selectedExportFactors.length === 0}
             >
               <Printer className="mr-1.5 h-3.5 w-3.5" />
-              인쇄하기
+              {t('p.parents.volunteer.85')}
             </Button>
             <Button
               type="button"
@@ -2554,7 +2556,7 @@ export default function RecordBrowser({
               disabled={selectedExportFactors.length === 0}
             >
               <FileDown className="mr-1.5 h-3.5 w-3.5" />
-              엑셀 다운로드
+              {t('teacher_afterschool.btn_save_excel')}
             </Button>
           </DialogFooter>
         </DialogContent>

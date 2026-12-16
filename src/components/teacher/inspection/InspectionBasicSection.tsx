@@ -8,12 +8,16 @@ import { Label } from '@/components/ui/label';
 import type { InspectionData, InspectionVendor } from '@/lib/types/inspection';
 import { emptyVendor, type InspectionErrors } from '@/lib/inspection/inspectionRules';
 import { errorClass, FieldError } from './InspectionFieldBits';
+import { useTranslation } from '@/hooks/use-translation';
 
-const Req = () => (
+const Req = () => {
+  const { t } = useTranslation();
+  return (
   <span className="text-destructive" aria-hidden="true">
-    *<span className="sr-only">필수</span>
+    *<span className="sr-only">{t('c.teacher.inspection.InspectionBasicSection.1')}</span>
   </span>
 );
+};
 
 /** 1. 사업명 · 납품처/납품일 · 검수일 */
 export function InspectionBasicSection({
@@ -25,6 +29,7 @@ export function InspectionBasicSection({
   errors: InspectionErrors;
   onChange: (patch: Partial<InspectionData>) => void;
 }) {
+  const { t } = useTranslation();
   const updateVendor = (id: string, patch: Partial<InspectionVendor>) =>
     onChange({ vendors: data.vendors.map((v) => (v.id === id ? { ...v, ...patch } : v)) });
 
@@ -32,7 +37,7 @@ export function InspectionBasicSection({
     <section className="space-y-4">
       <div>
         <Label htmlFor="insp-projectName" className="font-bold">
-          사업명 <Req />
+          {t('c.teacher.inspection.InspectionBasicSection.2')}{' '} <Req />
         </Label>
         <Input
           id="insp-projectName"
@@ -47,7 +52,7 @@ export function InspectionBasicSection({
       <div>
         <div className="flex items-center justify-between">
           <Label className="font-bold">
-            납품처 · 납품일 <Req />
+            {t('c.teacher.inspection.InspectionBasicSection.3')}{' '} <Req />
           </Label>
           <Button
             type="button"
@@ -56,7 +61,7 @@ export function InspectionBasicSection({
             className="h-9 gap-1 text-primary font-semibold"
             onClick={() => onChange({ vendors: [...data.vendors, emptyVendor(data.vendors[data.vendors.length - 1]?.deliveryDate || '')] })}
           >
-            <Plus className="h-4 w-4" /> 납품처 추가
+            <Plus className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionBasicSection.4')}
           </Button>
         </div>
         <div className="mt-1 space-y-2">
@@ -68,7 +73,7 @@ export function InspectionBasicSection({
                 <div className="flex items-center gap-2">
                   <Input
                     id={`insp-vendor-${v.id}-name`}
-                    aria-label="납품처"
+                    aria-label={t('c.teacher.inspection.InspectionBasicSection.5')}
                     value={v.name}
                     onChange={(e) => updateVendor(v.id, { name: e.target.value })}
                     aria-invalid={!!nameErr || undefined}
@@ -77,7 +82,7 @@ export function InspectionBasicSection({
                   <Input
                     id={`insp-vendor-${v.id}-date`}
                     type="date"
-                    aria-label="납품일"
+                    aria-label={t('c.teacher.inspection.InspectionBasicSection.6')}
                     value={v.deliveryDate}
                     onChange={(e) => updateVendor(v.id, { deliveryDate: e.target.value })}
                     aria-invalid={!!dateErr || undefined}
@@ -88,7 +93,7 @@ export function InspectionBasicSection({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="납품처 삭제"
+                      aria-label={t('c.teacher.inspection.InspectionBasicSection.7')}
                       className="h-10 w-10 shrink-0 text-slate-500"
                       onClick={() => onChange({ vendors: data.vendors.filter((x) => x.id !== v.id) })}
                     >
@@ -106,7 +111,7 @@ export function InspectionBasicSection({
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <div>
           <Label htmlFor="insp-inspectionDate" className="font-bold">
-            검수일 <Req />
+            {t('c.teacher.inspection.InspectionBasicSection.8')}{' '} <Req />
           </Label>
           <Input
             id="insp-inspectionDate"
@@ -119,7 +124,7 @@ export function InspectionBasicSection({
         </div>
         <div>
           <Label htmlFor="insp-inspectorPosition" className="font-bold">
-            내 직책
+            {t('c.teacher.inspection.InspectionBasicSection.9')}
           </Label>
           <Input
             id="insp-inspectorPosition"

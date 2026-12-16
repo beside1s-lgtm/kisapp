@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Bus, ShieldAlert, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from '@/hooks/use-translation';
 
 export const BUS_SAFETY_CONSENT_STORAGE_KEY = 'kisapp_bus_safety_consent_v1';
 
@@ -27,6 +28,7 @@ export function BusSafetyConsentModal({
   onConsentGranted,
   onCancel,
 }: BusSafetyConsentModalProps) {
+  const { t } = useTranslation();
   const [hasAgreed, setHasAgreed] = useState(false);
 
   const handleClose = () => {
@@ -89,7 +91,7 @@ export function BusSafetyConsentModal({
               />
               <div className="space-y-2 flex-1">
                 <label htmlFor="bus-consent-required" className="font-bold text-slate-900 flex items-center gap-1.5 cursor-pointer select-none text-xs sm:text-sm">
-                  <span className="text-amber-700 text-xs bg-amber-100 font-bold px-2 py-0.5 rounded-full shrink-0">필수</span>
+                  <span className="text-amber-700 text-xs bg-amber-100 font-bold px-2 py-0.5 rounded-full shrink-0">{t('c.teacher.inspection.InspectionBasicSection.1')}</span>
                   <span>스쿨버스 안전수칙 및 이용 규정 준수 동의</span>
                 </label>
 
@@ -188,15 +190,15 @@ export function BusSafetyConsentModal({
           <div className="text-xs text-slate-500 flex items-center gap-1">
             {hasAgreed ? (
               <span className="text-emerald-600 font-semibold flex items-center gap-1 text-[11px] sm:text-xs">
-                <CheckCircle2 className="h-4 w-4" /> 규정 준수 동의 완료
+                <CheckCircle2 className="h-4 w-4" /> {' '}{t('c.bus.BusSafetyConsentModal.33')}
               </span>
             ) : (
-              <span className="text-rose-500 font-medium text-[11px] sm:text-xs">※ 필수 항목에 동의해주세요.</span>
+              <span className="text-rose-500 font-medium text-[11px] sm:text-xs">{t('c.bus.BusSafetyConsentModal.34')}</span>
             )}
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={handleClose} className="text-xs h-9 px-3">
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -204,7 +206,7 @@ export function BusSafetyConsentModal({
               onClick={handleSubmit}
               className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-9 px-4 sm:px-5 shadow-sm disabled:opacity-50"
             >
-              동의하고 신청하기
+              {t('c.bus.BusSafetyConsentModal.35')}
             </Button>
           </div>
         </DialogFooter>

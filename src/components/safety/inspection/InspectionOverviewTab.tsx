@@ -34,8 +34,10 @@ import { openSafetyInspectionPrintWindow, saveSafetyInspectionToGoogleDrive } fr
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function InspectionOverviewTab() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const { toast } = useToast();
 
@@ -118,13 +120,13 @@ export function InspectionOverviewTab() {
   // 상단 툴바 일괄 점검 완료
   const handleBatchCompleteAll = async () => {
     if (stats.uninspectedCount === 0) {
-      toast({ title: '알림', description: '이미 모든 시설의 안전점검이 완료되었습니다.' });
+      toast({ title: t('notice'), description: t('c.safety.inspection.InspectionOverviewTab.2') });
       return;
     }
 
     if (
       !confirm(
-        `${monthDisplay}월 미점검 시설 ${stats.uninspectedCount}개소를 모두 '양호(O)'로 일괄 완료 처리하시겠습니까?`
+        t('c.safety.inspection.InspectionOverviewTab.3', { monthDisplay, uninspectedCount: stats.uninspectedCount })
       )
     ) {
       return;
@@ -134,12 +136,12 @@ export function InspectionOverviewTab() {
     try {
       const res = await batchCompleteAllInspections(selectedYearMonth, inspectorName, inspectorEmail);
       toast({
-        title: '일괄 점검 완료',
-        description: `${monthDisplay}월 미점검 시설 ${res.completedCount}개소가 모두 양호(O)로 완료 처리되었습니다.`,
+        title: t('c.safety.inspection.InspectionOverviewTab.4'),
+        description: t('c.safety.inspection.InspectionOverviewTab.5', { monthDisplay, completedCount: res.completedCount }),
       });
       loadData();
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '일괄 완료 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('c.safety.inspection.InspectionOverviewTab.6'), description: e.message });
     } finally {
       setIsBatchCompleting(false);
     }
@@ -157,12 +159,12 @@ export function InspectionOverviewTab() {
       );
 
       if (!res.success) {
-        throw new Error(res.error || '드라이브 저장에 실패했습니다.');
+        throw new Error(res.error || t('c.safety.inspection.InspectionOverviewTab.7'));
       }
 
       toast({
-        title: 'Google Drive 저장 완료',
-        description: `${monthDisplay}월 안전점검표가 인쇄 출력물과 100% 동일한 A4 가로 PDF로 Google Drive '07_안전점검표' 폴더에 저장되었습니다.`,
+        title: t('c.batch_document_print_modal.10'),
+        description: t('c.safety.inspection.InspectionOverviewTab.8', { monthDisplay }),
         action: res.webViewLink ? (
           <Button
             size="sm"
@@ -170,15 +172,15 @@ export function InspectionOverviewTab() {
             className="text-xs h-7 gap-1"
             onClick={() => window.open(res.webViewLink, '_blank')}
           >
-            열기 <ExternalLink className="w-3 h-3" />
+            {t('c.document_form.DriveFilingHandoverCard.7')}{' '} <ExternalLink className="w-3 h-3" />
           </Button>
         ) : undefined,
       });
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '드라이브 저장 실패',
-        description: err.message || '저장 중 오류가 발생했습니다.',
+        title: t('c.safety.inspection.InspectionOverviewTab.9'),
+        description: err.message || t('c.batch_document_print_modal.13'),
       });
     } finally {
       setIsSavingDrive(false);
@@ -196,14 +198,14 @@ export function InspectionOverviewTab() {
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                매월 4일 정기 안전점검표 종합 현황
+                {t('c.safety.inspection.InspectionOverviewTab.10')}
               </h3>
               <Badge variant="outline" className="text-[10px] font-bold text-amber-800 bg-amber-50 border-amber-200">
-                정기 점검
+                {t('c.safety.inspection.InspectionOverviewTab.11')}
               </Badge>
             </div>
             <p className="text-xs text-slate-500 font-medium">
-              학교 시설별 담당 교사 매칭 및 매월 4일 점검표 종합 취합·미점검 추적
+              {t('c.safety.inspection.InspectionOverviewTab.12')}
             </p>
           </div>
         </div>
@@ -215,16 +217,16 @@ export function InspectionOverviewTab() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="2026-12">2026년 12월</SelectItem>
-              <SelectItem value="2026-11">2026년 11월</SelectItem>
-              <SelectItem value="2026-10">2026년 10월</SelectItem>
-              <SelectItem value="2026-09">2026년 09월</SelectItem>
-              <SelectItem value="2026-08">2026년 08월</SelectItem>
-              <SelectItem value="2026-07">2026년 07월</SelectItem>
-              <SelectItem value="2026-06">2026년 06월</SelectItem>
-              <SelectItem value="2026-05">2026년 05월</SelectItem>
-              <SelectItem value="2026-04">2026년 04월</SelectItem>
-              <SelectItem value="2026-03">2026년 03월</SelectItem>
+              <SelectItem value="2026-12">{t('c.safety.inspection.InspectionOverviewTab.13')}</SelectItem>
+              <SelectItem value="2026-11">{t('c.safety.inspection.InspectionOverviewTab.14')}</SelectItem>
+              <SelectItem value="2026-10">{t('c.safety.inspection.InspectionOverviewTab.15')}</SelectItem>
+              <SelectItem value="2026-09">{t('c.safety.inspection.InspectionOverviewTab.16')}</SelectItem>
+              <SelectItem value="2026-08">{t('c.safety.inspection.InspectionOverviewTab.17')}</SelectItem>
+              <SelectItem value="2026-07">{t('c.safety.inspection.InspectionOverviewTab.18')}</SelectItem>
+              <SelectItem value="2026-06">{t('c.safety.inspection.InspectionOverviewTab.19')}</SelectItem>
+              <SelectItem value="2026-05">{t('c.safety.inspection.InspectionOverviewTab.20')}</SelectItem>
+              <SelectItem value="2026-04">{t('c.safety.inspection.InspectionOverviewTab.21')}</SelectItem>
+              <SelectItem value="2026-03">{t('c.safety.inspection.InspectionOverviewTab.22')}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -234,10 +236,10 @@ export function InspectionOverviewTab() {
               onClick={handleBatchCompleteAll}
               disabled={isBatchCompleting}
               className="h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
-              title="미점검 시설 전원 일괄 점검 완료"
+              title={t('c.safety.inspection.InspectionOverviewTab.23')}
             >
               <CheckCheck className="w-3.5 h-3.5 mr-1" />
-              {isBatchCompleting ? '처리 중...' : '일괄 점검 완료'}
+              {isBatchCompleting ? t('processing') : t('c.safety.inspection.InspectionOverviewTab.4')}
             </Button>
           )}
 
@@ -247,14 +249,14 @@ export function InspectionOverviewTab() {
             onClick={handleSaveToDrive}
             disabled={isSavingDrive}
             className="h-8 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 border-emerald-300 shadow-2xs"
-            title="화면 인쇄 서식 그대로 A4 가로 PDF로 Google Drive에 저장합니다"
+            title={t('c.safety.inspection.InspectionOverviewTab.24')}
           >
             {isSavingDrive ? (
               <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin text-emerald-600" />
             ) : (
               <UploadCloud className="w-3.5 h-3.5 mr-1 text-emerald-600" />
             )}
-            <span>Google Drive에 저장</span>
+            <span>{t('c.safety.inspection.InspectionOverviewTab.25')}</span>
           </Button>
 
           <Button
@@ -262,10 +264,10 @@ export function InspectionOverviewTab() {
             size="sm"
             onClick={() => openSafetyInspectionPrintWindow(facilities, records, selectedYearMonth)}
             className="h-8 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border-slate-200"
-            title="A4 1장 학교 공식 서식 인쇄"
+            title={t('c.safety.inspection.InspectionOverviewTab.27')}
           >
             <Printer className="w-3.5 h-3.5 mr-1" />
-            서식 인쇄
+            {t('c.safety.inspection.InspectionOverviewTab.26')}
           </Button>
 
           <Button
@@ -284,42 +286,42 @@ export function InspectionOverviewTab() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <Card className="border border-slate-200 bg-white shadow-2xs">
           <CardContent className="p-3.5 space-y-1">
-            <span className="text-[11px] font-bold text-slate-500">점검 대상 시설</span>
+            <span className="text-[11px] font-bold text-slate-500">{t('c.safety.inspection.InspectionOverviewTab.28')}</span>
             <div className="text-lg sm:text-xl font-black text-slate-900">
-              {stats.totalCount} <span className="text-xs font-normal text-slate-500">개소</span>
+              {stats.totalCount} <span className="text-xs font-normal text-slate-500">{t('c.safety.inspection.InspectionOverviewTab.29')}</span>
             </div>
-            <p className="text-[10px] text-slate-400">1~6학년 일반교실 및 전교 특별실</p>
+            <p className="text-[10px] text-slate-400">{t('c.safety.inspection.InspectionOverviewTab.30')}</p>
           </CardContent>
         </Card>
 
         <Card className="border border-emerald-200 bg-emerald-50/30 shadow-2xs">
           <CardContent className="p-3.5 space-y-1">
-            <span className="text-[11px] font-bold text-emerald-800">점검 완료 시설</span>
+            <span className="text-[11px] font-bold text-emerald-800">{t('c.safety.inspection.InspectionOverviewTab.31')}</span>
             <div className="text-lg sm:text-xl font-black text-emerald-700 flex items-baseline gap-1.5">
               <span>{stats.completedCount}</span>
               <span className="text-xs font-bold text-emerald-600">({stats.completionRate}%)</span>
             </div>
-            <p className="text-[10px] text-emerald-600">담당 교사 서명(인) 제출 완료</p>
+            <p className="text-[10px] text-emerald-600">{t('c.safety.inspection.InspectionOverviewTab.32')}</p>
           </CardContent>
         </Card>
 
         <Card className={`border shadow-2xs ${stats.uninspectedCount > 0 ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-white'}`}>
           <CardContent className="p-3.5 space-y-1">
-            <span className="text-[11px] font-bold text-rose-800">미점검 시설</span>
+            <span className="text-[11px] font-bold text-rose-800">{t('c.safety.inspection.InspectionOverviewTab.33')}</span>
             <div className="text-lg sm:text-xl font-black text-rose-600">
-              {stats.uninspectedCount} <span className="text-xs font-normal text-slate-500">개소</span>
+              {stats.uninspectedCount} <span className="text-xs font-normal text-slate-500">{t('c.safety.inspection.InspectionOverviewTab.29')}</span>
             </div>
-            <p className="text-[10px] text-rose-500">접속 시 점검표 팝업 자동 독려</p>
+            <p className="text-[10px] text-rose-500">{t('c.safety.inspection.InspectionOverviewTab.34')}</p>
           </CardContent>
         </Card>
 
         <Card className="border border-amber-200 bg-amber-50/30 shadow-2xs">
           <CardContent className="p-3.5 space-y-1">
-            <span className="text-[11px] font-bold text-amber-800">시설관리팀(520) 요청</span>
+            <span className="text-[11px] font-bold text-amber-800">{t('c.safety.inspection.InspectionOverviewTab.35')}</span>
             <div className="text-lg sm:text-xl font-black text-amber-700">
-              {stats.issueCount} <span className="text-xs font-normal text-slate-500">건</span>
+              {stats.issueCount} <span className="text-xs font-normal text-slate-500">{t('p.registry.31')}</span>
             </div>
-            <p className="text-[10px] text-amber-600">점검 중 이상 발견 및 보수 요청</p>
+            <p className="text-[10px] text-amber-600">{t('c.safety.inspection.InspectionOverviewTab.36')}</p>
           </CardContent>
         </Card>
       </div>
@@ -333,13 +335,13 @@ export function InspectionOverviewTab() {
             </div>
             <div>
               <div className="text-sm font-black flex items-center gap-2">
-                <span>선생님의 {monthDisplay}월 안전점검표 작성이 필요합니다!</span>
+                <span>{t('c.safety.inspection.InspectionOverviewTab.37', { monthDisplay })}</span>
                 <Badge className="bg-white text-amber-900 font-bold text-[10px]">
-                  미점검 {myPendingFacilities.length}개소
+                  {t('c.safety.inspection.InspectionOverviewTab.38', { length: myPendingFacilities.length })}
                 </Badge>
               </div>
               <p className="text-xs text-amber-100 mt-0.5">
-                담당 장소: {myPendingFacilities.map(f => f.fullName || f.name).join(', ')}
+                {t('c.safety.inspection.InspectionOverviewTab.39')}{' '} {myPendingFacilities.map(f => f.fullName || f.name).join(', ')}
               </p>
             </div>
           </div>
@@ -348,7 +350,7 @@ export function InspectionOverviewTab() {
             onClick={() => setIsPopupModalOpen(true)}
             className="bg-white text-amber-900 hover:bg-amber-50 font-bold text-xs h-9 px-4 shrink-0 shadow-xs"
           >
-            지금 점검표 작성하기
+            {t('c.safety.inspection.InspectionOverviewTab.40')}
           </Button>
         </div>
       )}

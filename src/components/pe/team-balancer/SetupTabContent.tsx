@@ -15,6 +15,7 @@ import {
 import { Users, BarChart2, SlidersHorizontal, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Student, MeasurementItem } from '@/lib/pe/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type ClassSelection = {
   [grade: string]: {
@@ -78,6 +79,7 @@ export function SetupTabContent({
   setExcludeNonParticipants: (val: boolean) => void;
   handleBalanceTeams: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="w-full h-full overflow-y-auto overscroll-contain p-2 sm:p-3 space-y-2.5">
       {/* 카드 1: 대상 학년 & 반 선택 */}
@@ -85,10 +87,10 @@ export function SetupTabContent({
         <div className="flex items-center justify-between">
           <Label className="text-xs font-black text-slate-800 flex items-center gap-1">
             <Users className="w-3.5 h-3.5 text-indigo-600" />
-            1. 대상 학급 및 클럽 선택
+            {t('c.pe.team_balancer.SetupTabContent.1')}
           </Label>
           <Badge variant="outline" className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border-indigo-200">
-            선택 대상 {targetStudents.length}명
+            {t('c.pe.team_balancer.SetupTabContent.2', { length: targetStudents.length })}
           </Badge>
         </div>
 
@@ -115,7 +117,7 @@ export function SetupTabContent({
                         : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
                     )}
                   >
-                    {grade}학년 전체
+                    {t('c.pe.team_balancer.SetupTabContent.3', { grade })}
                   </button>
                 </div>
                 <div className="flex items-center gap-1 flex-wrap pl-1">
@@ -138,7 +140,7 @@ export function SetupTabContent({
                             : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                         )}
                       >
-                        {classNum}반
+                        {t('c.pe.team_balancer.SetupTabContent.4', { classNum })}
                       </button>
                     );
                   })}
@@ -150,7 +152,7 @@ export function SetupTabContent({
           {/* 스포츠 클럽 선택 */}
           {sportsClubs.length > 0 && (
             <div className="pt-1 flex items-center gap-1 flex-wrap">
-              <span className="text-[11px] font-bold text-slate-500 mr-1">스포츠클럽:</span>
+              <span className="text-[11px] font-bold text-slate-500 mr-1">{t('c.pe.team_balancer.SetupTabContent.5')}</span>
               {sportsClubs.map((club) => {
                 const isChecked = clubSelection[club.id] || false;
                 return (
@@ -179,7 +181,7 @@ export function SetupTabContent({
         <div className="flex items-center justify-between">
           <Label className="text-xs font-black text-slate-800 flex items-center gap-1">
             <BarChart2 className="w-3.5 h-3.5 text-indigo-600" />
-            2. 밸런스 기준 종목 (다중 선택)
+            {t('c.pe.team_balancer.SetupTabContent.6')}
           </Label>
           <div className="flex items-center gap-1">
             <button
@@ -190,7 +192,7 @@ export function SetupTabContent({
               }}
               className="text-[10px] font-bold text-indigo-600 hover:underline px-1"
             >
-              PAPS만
+              {t('c.pe.team_balancer.SetupTabContent.7')}
             </button>
             <span className="text-slate-300">|</span>
             <button
@@ -198,7 +200,7 @@ export function SetupTabContent({
               onClick={() => setSelectedItemNames(uniqueItems.map((i) => i.name))}
               className="text-[10px] font-bold text-indigo-600 hover:underline px-1"
             >
-              전체선택
+              {t('c.pe.team_balancer.SetupTabContent.8')}
             </button>
             <span className="text-slate-300">|</span>
             <button
@@ -206,7 +208,7 @@ export function SetupTabContent({
               onClick={() => setSelectedItemNames([])}
               className="text-[10px] font-bold text-slate-500 hover:underline px-1"
             >
-              해제
+              {t('c.teacher.homeroom.BusUnassignConfirmDialog.12')}
             </button>
           </div>
         </div>
@@ -243,19 +245,19 @@ export function SetupTabContent({
       <div className="p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
         <Label className="text-xs font-black text-slate-800 flex items-center gap-1">
           <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
-          3. 편성 방식 및 필터 옵션
+          {t('c.pe.team_balancer.SetupTabContent.9')}
         </Label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           {/* 성별 구분 */}
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-500">성별 옵션</span>
+            <span className="text-[10px] font-bold text-slate-500">{t('c.pe.team_balancer.SetupTabContent.10')}</span>
             <div className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 rounded-lg">
               {[
-                { id: 'all', label: '혼성' },
-                { id: 'separate', label: '성별분리' },
-                { id: '남', label: '남학생만' },
-                { id: '여', label: '여학생만' },
+                { id: 'all', label: t('c.pe.team_balancer.SetupTabContent.11') },
+                { id: 'separate', label: t('c.pe.team_balancer.SetupTabContent.12') },
+                { id: t('p.parents.bus.apply.21'), label: t('c.teacher.homeroom.seating.SeatingPickerBar.6') },
+                { id: t('p.parents.bus.apply.22'), label: t('c.teacher.homeroom.seating.SeatingPickerBar.7') },
               ].map((g) => (
                 <button
                   key={g.id}
@@ -276,12 +278,12 @@ export function SetupTabContent({
 
           {/* 밸런스 기준 */}
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-500">편성 로직</span>
+            <span className="text-[10px] font-bold text-slate-500">{t('c.pe.team_balancer.SetupTabContent.13')}</span>
             <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-100 rounded-lg">
               {[
-                { id: 'balanced', label: '균등 실력' },
-                { id: 'by-ability', label: '실력순' },
-                { id: 'random', label: '무작위' },
+                { id: 'balanced', label: t('c.pe.team_balancer.SetupTabContent.14') },
+                { id: 'by-ability', label: t('c.pe.team_balancer.SetupTabContent.15') },
+                { id: 'random', label: t('c.pe.team_balancer.SetupTabContent.16') },
               ].map((b) => (
                 <button
                   key={b.id}
@@ -302,15 +304,15 @@ export function SetupTabContent({
 
           {/* 팀 수 / 팀당 인원 기준 */}
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-500">나누는 기준</span>
+            <span className="text-[10px] font-bold text-slate-500">{t('c.pe.team_balancer.SetupTabContent.17')}</span>
             <div className="flex items-center gap-1">
               <Select value={divideBy} onValueChange={(v) => setDivideBy(v as any)}>
                 <SelectTrigger className="h-7 text-xs font-bold bg-slate-50 flex-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="teams" className="text-xs">팀 수 기준</SelectItem>
-                  <SelectItem value="members" className="text-xs">팀당 인원 기준</SelectItem>
+                  <SelectItem value="teams" className="text-xs">{t('c.pe.team_balancer.SetupTabContent.18')}</SelectItem>
+                  <SelectItem value="members" className="text-xs">{t('c.pe.team_balancer.SetupTabContent.19')}</SelectItem>
                 </SelectContent>
               </Select>
               {divideBy === 'teams' ? (
@@ -322,7 +324,7 @@ export function SetupTabContent({
                     className="w-16 h-7 text-xs font-bold text-center"
                     min={2}
                   />
-                  <span className="text-[11px] font-bold text-slate-600">개 팀</span>
+                  <span className="text-[11px] font-bold text-slate-600">{t('c.pe.team_balancer.SetupTabContent.20')}</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-1 shrink-0">
@@ -333,7 +335,7 @@ export function SetupTabContent({
                     className="w-16 h-7 text-xs font-bold text-center"
                     min={2}
                   />
-                  <span className="text-[11px] font-bold text-slate-600">명씩</span>
+                  <span className="text-[11px] font-bold text-slate-600">{t('c.pe.team_balancer.SetupTabContent.21')}</span>
                 </div>
               )}
             </div>
@@ -347,7 +349,7 @@ export function SetupTabContent({
               onCheckedChange={(c) => setExcludeNonParticipants(!!c)}
             />
             <Label htmlFor="ex-non" className="text-[11px] font-bold text-slate-700 cursor-pointer">
-              측정 기록 없는 학생 제외
+              {t('c.pe.team_balancer.SetupTabContent.22')}
             </Label>
           </div>
         </div>
@@ -362,7 +364,7 @@ export function SetupTabContent({
           className="w-full h-10 text-xs font-black bg-indigo-700 hover:bg-indigo-800 text-white shadow-md flex items-center justify-center gap-1.5"
         >
           <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>선택된 조건으로 팀 편성 실행 ({targetStudents.length}명 대상)</span>
+          <span>{t('c.pe.team_balancer.SetupTabContent.23', { length: targetStudents.length })}</span>
         </Button>
       </div>
     </div>

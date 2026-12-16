@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check, ChevronsUpDown, Search, PlusCircle, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 export const STANDARD_SYSTEM_DUTIES = [
   '학교 체육/PAPS 관리',
@@ -40,9 +41,11 @@ export function PrimaryDutyCombobox({
   onChange,
   orgStructure,
   userEmail,
-  placeholder = '담당 업무를 선택하거나 직접 추가하세요 (복수 선택)',
+  placeholder: placeholderProp,
   className,
 }: PrimaryDutyComboboxProps) {
+  const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t('c.handover.PrimaryDutyCombobox.12');
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [loadedOrg, setLoadedOrg] = useState<Partial<OrgStructure> | null>(orgStructure || null);
@@ -231,7 +234,7 @@ export function PrimaryDutyCombobox({
               }
             }
           }}
-          placeholder="업무명 검색 또는 직접 입력 후 Enter..."
+          placeholder={t('c.handover.PrimaryDutyCombobox.14')}
           className="h-8 pl-8 pr-2 text-xs bg-slate-50 border-slate-200 focus:bg-white"
         />
       </div>
@@ -245,7 +248,7 @@ export function PrimaryDutyCombobox({
         >
           <div className="flex items-center gap-1.5 truncate">
             <PlusCircle className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">직접 추가: &quot;{search.trim()}&quot;</span>
+            <span className="truncate">{t('c.handover.PrimaryDutyCombobox.15', { search: search.trim() })}</span>
           </div>
           <Badge variant="outline" className="text-[10px] bg-white text-indigo-600 border-indigo-200 shrink-0">
             Enter
@@ -259,10 +262,10 @@ export function PrimaryDutyCombobox({
         onWheel={(e) => e.stopPropagation()}
       >
         {filteredDuties.length === 0 && !search.trim() && (
-          <div className="p-3 text-center text-xs text-slate-400">등록된 업무 목록이 없습니다.</div>
+          <div className="p-3 text-center text-xs text-slate-400">{t('c.handover.PrimaryDutyCombobox.16')}</div>
         )}
         {filteredDuties.length === 0 && search.trim() && hasExactMatch && (
-          <div className="p-3 text-center text-xs text-slate-400">검색 결과가 없습니다.</div>
+          <div className="p-3 text-center text-xs text-slate-400">{t('c.user_search.7')}</div>
         )}
         {filteredDuties.map(duty => {
           const isSelected = selectedSet.has(duty);
@@ -294,7 +297,7 @@ export function PrimaryDutyCombobox({
                 <span className="truncate">{duty}</span>
                 {isAssigned && (
                   <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-indigo-50 text-indigo-700 border-indigo-200 font-bold shrink-0">
-                    배정 업무
+                    {t('c.handover.PrimaryDutyCombobox.17')}
                   </Badge>
                 )}
               </div>
@@ -306,7 +309,7 @@ export function PrimaryDutyCombobox({
       {/* 하단 요약 및 선택 완료 닫기 버튼 */}
       <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-slate-500">
-          총 <span className="text-indigo-700 font-bold">{values.length}개</span> 선택됨
+          {t('p.attendance_registry.3')}{' '} <span className="text-indigo-700 font-bold">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.23', { length: values.length })}</span> {' '}{t('p.teacher.homeroom.67')}
         </span>
         <Button
           type="button"
@@ -317,7 +320,7 @@ export function PrimaryDutyCombobox({
           }}
           className="h-7 px-2.5 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
         >
-          선택 완료
+          {t('c.handover.PrimaryDutyCombobox.18')}
         </Button>
       </div>
     </div>,
@@ -348,7 +351,7 @@ export function PrimaryDutyCombobox({
               <span className="font-semibold text-slate-900 truncate">{values[0]}</span>
               {values.length > 1 && (
                 <Badge className="bg-indigo-100 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-bold px-1.5 py-0 h-4.5 shrink-0">
-                  외 {values.length - 1}건
+                  {t('p.parents.26', { v: values.length - 1 })}
                 </Badge>
               )}
             </>

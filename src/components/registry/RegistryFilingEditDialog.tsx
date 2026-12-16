@@ -24,6 +24,7 @@ import { FolderOpen, Loader2 } from 'lucide-react';
 import type { ApprovalDoc } from '@/lib/types';
 import type { DriveFilingFolderOption } from '@/lib/drive/deptFolderMapping';
 import { updateApprovedDocFilingFolder } from '@/lib/services/documentService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RegistryFilingEditDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ export function RegistryFilingEditDialog({
   driveEnabled,
   onSaved,
 }: RegistryFilingEditDialogProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedValue, setSelectedValue] = useState<string>('');
   const [alsoArchiveToDrive, setAlsoArchiveToDrive] = useState<boolean>(true);
@@ -69,7 +71,7 @@ export function RegistryFilingEditDialog({
     if (!docItem) return;
     const chosen = filingOptions.find((o) => o.value === selectedValue);
     if (!chosen) {
-      toast({ variant: 'destructive', description: '편철할 저장 문서함을 선택해 주세요.' });
+      toast({ variant: 'destructive', description: t('c.registry.RegistryFilingEditDialog.1') });
       return;
     }
 
@@ -89,18 +91,18 @@ export function RegistryFilingEditDialog({
       if (res.archiveError) {
         toast({
           variant: 'destructive',
-          title: '편철 폴더 지정 완료 (Drive 저장 일부 실패)',
-          description: `문서함은 '${chosen.label}'(으)로 지정되었으나 Google Drive PDF 업로드 중 오류가 발생했습니다: ${res.archiveError}`,
+          title: t('c.registry.RegistryFilingEditDialog.2'),
+          description: t('c.registry.RegistryFilingEditDialog.3', { label: chosen.label, archiveError: res.archiveError }),
         });
       } else if (res.driveArchived) {
         toast({
-          title: '편철 폴더 지정 및 Drive 저장 완료',
-          description: `'${chosen.label}' 문서함에 지정되고 Google Drive에도 결재완료 PDF가 저장되었습니다.`,
+          title: t('c.registry.RegistryFilingEditDialog.4'),
+          description: t('c.registry.RegistryFilingEditDialog.5', { label: chosen.label }),
         });
       } else {
         toast({
-          title: '편철 폴더 지정 완료',
-          description: `문서가 '${chosen.label}' 문서함으로 편철되었습니다.`,
+          title: t('c.registry.RegistryFilingEditDialog.6'),
+          description: t('c.registry.RegistryFilingEditDialog.7', { label: chosen.label }),
         });
       }
       onOpenChange(false);
@@ -108,9 +110,9 @@ export function RegistryFilingEditDialog({
       console.error('[RegistryFilingEditDialog] save error:', err);
       toast({
         variant: 'destructive',
-        title: '폴더 지정 실패',
+        title: t('c.registry.RegistryFilingEditDialog.8'),
         description:
-          err?.message || '문서의 편철 폴더를 수정하는 중 오류가 발생했습니다. 권한을 확인해 주세요.',
+          err?.message || t('c.registry.RegistryFilingEditDialog.9'),
       });
     } finally {
       setSaving(false);
@@ -125,10 +127,10 @@ export function RegistryFilingEditDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
             <FolderOpen className="w-4 h-4 text-indigo-600" />
-            <span>결재 완료 문서 편철 폴더 지정</span>
+            <span>{t('c.registry.RegistryFilingEditDialog.10')}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            기존에 저장 문서함이 지정되지 않은 결재 문서를 부서/업무별 편철 폴더로 분류합니다.
+            {t('c.registry.RegistryFilingEditDialog.11')}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,47 +138,47 @@ export function RegistryFilingEditDialog({
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <Badge variant="outline" className="text-[10.5px] font-mono bg-white">
-                {docItem.docNo || '문서번호 없음'}
+                {docItem.docNo || t('c.document_list.8')}
               </Badge>
               {docItem.isFaceToFace && (
                 <Badge variant="outline" className="text-[10.5px] bg-amber-50 text-amber-800 border-amber-300">
-                  대면결재
+                  {t('p.registry.1')}
                 </Badge>
               )}
-              <span className="text-[11px] text-slate-500">기안자: {docItem.requesterName}</span>
+              <span className="text-[11px] text-slate-500">{t('c.registry.RegistryFilingEditDialog.12', { requesterName: docItem.requesterName })}</span>
             </div>
             <p className="text-xs sm:text-sm font-bold text-slate-900 break-words">
               {docItem.title}
             </p>
             <p className="text-[11px] text-slate-500">
-              현재 편철 상태:{' '}
+              {t('c.registry.RegistryFilingEditDialog.13', { v: ' ' })}
               <span className="font-semibold text-slate-700">
                 {docItem.driveTargetFolderLabel ||
                   (docItem.driveTargetDeptName && docItem.driveTargetTaskName
                     ? `${docItem.driveTargetDeptName} > ${docItem.driveTargetTaskName}`
-                    : '미지정 / 폴더 없음')}
+                    : t('c.registry.RegistryFilingEditDialog.14'))}
               </span>
             </p>
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-slate-800">
-              편철 저장 문서함 <span className="text-destructive">*</span>
+              {t('c.registry.RegistryFilingEditDialog.15')}{' '} <span className="text-destructive">*</span>
             </Label>
             {filingOptions.length === 0 ? (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md p-2.5">
-                선택 가능한 편철 폴더 목록이 없습니다. 시스템 설정 &gt; Google Drive에서 폴더 동기화를 먼저 실행해 주세요.
+                {t('c.registry.RegistryFilingEditDialog.16')}
               </p>
             ) : (
               <Select value={selectedValue} onValueChange={setSelectedValue}>
                 <SelectTrigger className="h-9 text-xs sm:text-sm bg-white">
-                  <SelectValue placeholder="편철할 부서/업무 폴더를 선택하세요" />
+                  <SelectValue placeholder={t('c.registry.RegistryFilingEditDialog.17')} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
                   {filingOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value} className="text-xs sm:text-sm">
                       {opt.label}
-                      {opt.isVirtual ? ' (자동 생성)' : ''}
+                      {opt.isVirtual ? t('c.registry.RegistryFilingEditDialog.18') : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -193,7 +195,7 @@ export function RegistryFilingEditDialog({
                 className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               <span>
-                선택한 Google Drive 편철 폴더로 결재완료문서 PDF 사본도 함께 저장합니다.
+                {t('c.registry.RegistryFilingEditDialog.19')}
               </span>
             </label>
           )}
@@ -208,7 +210,7 @@ export function RegistryFilingEditDialog({
             disabled={saving}
             className="h-8 text-xs"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -218,7 +220,7 @@ export function RegistryFilingEditDialog({
             className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>편철 폴더 저장</span>
+            <span>{t('c.registry.RegistryFilingEditDialog.20')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

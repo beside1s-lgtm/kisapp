@@ -151,14 +151,14 @@ export function BusFareManagementTab({
               siblingDiscountRate
           });
           toast({
-              title: "요금제 및 분기 설정 저장 완료",
-              description: `[평일/토요일] 요금제, 분기 기간, 학년별 제외일수, 개별 조정 내역이 성공적으로 저장되었습니다.`
+              title: t('p.admin.bus.components.bus_configuration_tab.62'),
+              description: t('p.admin.bus.components.bus_fare_tab.133')
           });
       } catch (err) {
           toast({
               variant: "destructive",
-              title: "저장 실패",
-              description: "요금 설정을 저장하는 도중 오류가 발생했습니다."
+              title: t('c.document_form.10'),
+              description: t('p.admin.bus.components.bus_configuration_tab.64')
           });
       } finally {
           setIsFareSaving(false);
@@ -168,7 +168,7 @@ export function BusFareManagementTab({
   // 특정 학년 제외일수 추가
   const handleAddGradeException = () => {
       if (!selectedExceptionGrade || exceptionDaysInput <= 0) {
-          toast({ variant: "destructive", title: "입력 오류", description: "학년과 1일 이상의 제외 일수를 입력해주세요." });
+          toast({ variant: "destructive", title: t('c.document_view.9'), description: t('p.admin.bus.components.bus_configuration_tab.65') });
           return;
       }
 
@@ -190,7 +190,7 @@ export function BusFareManagementTab({
       }));
 
       toast({
-          title: "학년별 제외일수 반영",
+          title: t('p.admin.bus.components.bus_configuration_tab.66'),
           description: `${selectedExceptionGrade}학년 등교일수 -${exceptionDaysInput}일 (${exceptionReasonInput || '특정 활동'}) 제외가 적용되었습니다.`
       });
   };
@@ -210,8 +210,8 @@ export function BusFareManagementTab({
           };
       }));
       toast({
-          title: "제외일수 삭제",
-          description: `${grade}학년 제외일수 설정이 해제되었습니다.`
+          title: t('p.admin.bus.components.bus_configuration_tab.68'),
+          description: t('p.admin.bus.components.bus_configuration_tab.69', { grade })
       });
   };
 
@@ -282,11 +282,11 @@ export function BusFareManagementTab({
       try {
           await updateGlobalSettings({ quarters: updatedQuarters });
           toast({
-              title: "학생 금액 수정 반영 완료",
-              description: `[${editingStudentDetail.studentName}] 학생의 요금 산출 조정 내용이 저장되었습니다.`
+              title: t('p.admin.bus.components.bus_fare_tab.134'),
+              description: t('p.admin.bus.components.bus_fare_tab.135', { studentName: editingStudentDetail.studentName })
           });
       } catch (err) {
-          toast({ variant: "destructive", title: "저장 실패", description: "설정 동기화 중 오류가 발생했습니다." });
+          toast({ variant: "destructive", title: t('c.document_form.10'), description: t('p.admin.bus.components.bus_fare_tab.136') });
       }
   };
 
@@ -311,11 +311,11 @@ export function BusFareManagementTab({
       try {
           await updateGlobalSettings({ quarters: updatedQuarters });
           toast({
-              title: "수정 초기화 완료",
-              description: `[${editingStudentDetail.studentName}] 학생의 요금이 기본 계산식으로 복원되었습니다.`
+              title: t('p.admin.bus.components.bus_fare_tab.137'),
+              description: t('p.admin.bus.components.bus_fare_tab.138', { studentName: editingStudentDetail.studentName })
           });
       } catch (err) {
-          toast({ variant: "destructive", title: "초기화 실패", description: "설정 동기화 중 오류가 발생했습니다." });
+          toast({ variant: "destructive", title: t('c.document_form.80'), description: t('p.admin.bus.components.bus_fare_tab.136') });
       }
   };
 
@@ -323,7 +323,7 @@ export function BusFareManagementTab({
   const handleIssueBillsToParents = async () => {
       const ridingStudents = fareCalculationResult.studentDetails.filter(d => d.isRiding);
       if (ridingStudents.length === 0) {
-          toast({ variant: "destructive", title: "발송 불가", description: "탑승 학생이 없어 발송할 청구서가 없습니다." });
+          toast({ variant: "destructive", title: t('c.afterschool.teacher.AfterschoolBillingModal.5'), description: t('p.admin.bus.components.bus_fare_tab.139') });
           return;
       }
 
@@ -369,15 +369,15 @@ export function BusFareManagementTab({
           setLastIssuedAt(nowStr);
 
           toast({
-              title: "📩 학부모 서비스 청구서 발송 완료",
-              description: `≪ ${currentQuarter.name} ≫ 총 ${ridingStudents.length}명의 학생 청구서가 발송되었습니다. 학부모 로그인 시 팝업으로 상세 산출 내역이 전달됩니다.`
+              title: t('p.admin.bus.components.bus_fare_tab.140'),
+              description: t('p.admin.bus.components.bus_fare_tab.141', { name: currentQuarter.name, length: ridingStudents.length })
           });
       } catch (err) {
           console.error("Failed to issue bus fare bills:", err);
           toast({
               variant: "destructive",
-              title: "청구서 발송 실패",
-              description: "청구서를 발송하는 도중 오류가 발생했습니다."
+              title: t('c.afterschool.teacher.AfterschoolBillingModal.9'),
+              description: t('c.afterschool.teacher.AfterschoolBillingModal.10')
           });
       } finally {
           setIsIssuingBills(false);
@@ -391,10 +391,10 @@ export function BusFareManagementTab({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <CardTitle className="text-lg font-extrabold text-indigo-950 flex items-center gap-2">
-                            <span className="text-xl">💲</span> 스쿨버스 요금제 및 분기별 정산 설정
+                            <span className="text-xl">💲</span> {' '}{t('p.admin.bus.components.bus_fare_tab.142')}
                         </CardTitle>
                         <CardDescription className="text-xs text-slate-600 mt-1">
-                            분기별 학사일정(등교일수), 3명 이하 소수 목적지 일일 추가금, 형제 복수탑승 할인(둘째 이하 10%) 및 Zone별 거리 요금을 통합 관리합니다.
+                            {t('p.admin.bus.components.bus_fare_tab.143')}
                         </CardDescription>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -405,7 +405,7 @@ export function BusFareManagementTab({
                             className="text-xs font-bold h-9 bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50 shadow-xs flex items-center gap-1.5 cursor-pointer"
                         >
                             <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-                            <span>📋 {currentQuarter.name} 요금 청구서 확인 ({students.length}명)</span>
+                            <span>{t('p.admin.bus.components.bus_fare_tab.144', { name: currentQuarter.name, length: students.length })}</span>
                         </Button>
                     </div>
                 </div>
@@ -422,7 +422,7 @@ export function BusFareManagementTab({
                                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                         )}
                     >
-                        <span>📅 평일 요금제 (월~금 정규/등하교)</span>
+                        <span>{t('p.admin.bus.components.bus_fare_tab.145')}</span>
                     </button>
                     <button
                         type="button"
@@ -434,7 +434,7 @@ export function BusFareManagementTab({
                                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                         )}
                     >
-                        <span>🚌 토요일 요금제 (토요 방과후 전용)</span>
+                        <span>{t('p.admin.bus.components.bus_fare_tab.146')}</span>
                     </button>
                 </div>
             </CardHeader>
@@ -443,22 +443,22 @@ export function BusFareManagementTab({
                 {/* 화폐 단위 및 기본 안내 */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200/80">
                     <div className="flex items-center gap-3">
-                        <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">기본 화폐 단위 설정</Label>
+                        <Label className="text-xs font-bold text-slate-700 whitespace-nowrap">{t('p.admin.bus.components.bus_fare_tab.147')}</Label>
                         <select
                             value={busFareCurrency}
                             onChange={(e) => setBusFareCurrency(e.target.value as any)}
                             className="h-8 text-xs border border-slate-300 rounded-md px-2.5 font-bold text-slate-800 bg-white"
                         >
-                            <option value="VND">VND (베트남 동)</option>
-                            <option value="KRW">KRW (대한민국 원)</option>
-                            <option value="USD">USD (미국 달러)</option>
+                            <option value="VND">{t('p.admin.bus.components.bus_fare_tab.148')}</option>
+                            <option value="KRW">{t('p.admin.bus.components.bus_fare_tab.149')}</option>
+                            <option value="USD">{t('p.admin.bus.components.bus_fare_tab.150')}</option>
                         </select>
                     </div>
                     <div className="text-xs text-slate-600 font-medium">
                         {busFareTab === 'weekday' ? (
-                            <span className="text-indigo-800 font-bold">ℹ️ 평일 요금은 일일요금(거리별+소수탑승가산) × 분기 등교일수(휴업일 및 학년제외 차감) - 형제할인(10%)으로 산출됩니다.</span>
+                            <span className="text-indigo-800 font-bold">{t('p.admin.bus.components.bus_fare_tab.151')}</span>
                         ) : (
-                            <span className="text-amber-800 font-bold">ℹ️ 토요 방과후학교 신청자에게 적용될 토요일 전용 거리별 요금을 설정합니다.</span>
+                            <span className="text-amber-800 font-bold">{t('p.admin.bus.components.bus_fare_tab.152')}</span>
                         )}
                     </div>
                 </div>
@@ -472,7 +472,7 @@ export function BusFareManagementTab({
                             <div className="flex items-center gap-2">
                                 <Calendar className="w-4 h-4 text-indigo-600" />
                                 <Label className="text-xs font-bold text-slate-800">
-                                    📅 분기(Quarter) 기간 설정 & 학사일정 평일 등교일수 연동
+                                    {t('p.admin.bus.components.bus_fare_tab.153')}
                                 </Label>
                             </div>
                             <div className="flex items-center gap-1.5">
@@ -483,7 +483,7 @@ export function BusFareManagementTab({
                                     onClick={() => setIsAddQuarterDialogOpen(true)}
                                     className="h-7 text-[11px] font-bold text-indigo-700 bg-white border-indigo-200 hover:bg-indigo-50"
                                 >
-                                    <PlusCircle className="w-3 h-3 mr-1" /> 새 분기 추가
+                                    <PlusCircle className="w-3 h-3 mr-1" /> {' '}{t('p.admin.bus.components.bus_fare_tab.154')}
                                 </Button>
                             </div>
                         </div>
@@ -511,7 +511,7 @@ export function BusFareManagementTab({
                         {/* 활성 분기 기간 편집 폼 */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white p-3.5 rounded-lg border border-slate-200">
                             <div className="space-y-1">
-                                <Label className="text-[11px] font-bold text-slate-600">분기 명칭</Label>
+                                <Label className="text-[11px] font-bold text-slate-600">{t('p.admin.bus.components.bus_fare_tab.155')}</Label>
                                 <Input
                                     value={currentQuarter.name}
                                     onChange={(e) => {
@@ -522,7 +522,7 @@ export function BusFareManagementTab({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-[11px] font-bold text-slate-600">분기 시작일</Label>
+                                <Label className="text-[11px] font-bold text-slate-600">{t('p.admin.bus.components.bus_fare_tab.156')}</Label>
                                 <Input
                                     type="date"
                                     value={currentQuarter.startDate}
@@ -534,7 +534,7 @@ export function BusFareManagementTab({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-[11px] font-bold text-slate-600">분기 종료일</Label>
+                                <Label className="text-[11px] font-bold text-slate-600">{t('p.admin.bus.components.bus_fare_tab.157')}</Label>
                                 <Input
                                     type="date"
                                     value={currentQuarter.endDate}
@@ -551,23 +551,22 @@ export function BusFareManagementTab({
                         <div className="bg-indigo-50/70 border border-indigo-200/80 p-3 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                             <div className="space-y-1">
                                 <div className="font-bold text-indigo-950 flex items-center gap-1.5 flex-wrap">
-                                    <span>🗓️ 기본 평일 등교일수:</span>
+                                    <span>{t('p.admin.bus.components.bus_fare_tab.158')}</span>
                                     <Badge className="bg-indigo-600 text-white font-bold text-xs px-2 py-0.5">
-                                        {currentQuarter.manualDays ? `${currentQuarter.manualDays}일 (수동 지정)` : `${currentQuarterDaysInfo.schoolDays}일 (학사일정 연동)`}
+                                        {currentQuarter.manualDays ? t('p.admin.bus.components.bus_fare_tab.159', { manualDays: currentQuarter.manualDays }) : t('p.admin.bus.components.bus_fare_tab.160', { schoolDays: currentQuarterDaysInfo.schoolDays })}
                                     </Badge>
                                     <span className="text-slate-500 text-[11px] font-normal">
                                         ({currentQuarter.startDate} ~ {currentQuarter.endDate})
                                     </span>
                                 </div>
                                 <div className="text-[11px] text-slate-600">
-                                    • 전체 기간 {currentQuarterDaysInfo.totalDays}일 중 평일(월~금) {currentQuarterDaysInfo.weekdays}일, 
-                                    학사일정 상 공휴일/휴업일 <span className="font-bold text-rose-600">{currentQuarterDaysInfo.holidays.length}일 제외</span>됨
+                                    {t('p.admin.bus.components.bus_fare_tab.161', { totalDays: currentQuarterDaysInfo.totalDays, weekdays: currentQuarterDaysInfo.weekdays })}{' '} <span className="font-bold text-rose-600">{t('p.admin.bus.components.bus_fare_tab.163', { length: currentQuarterDaysInfo.holidays.length })}</span>{t('p.admin.bus.components.bus_fare_tab.162')}
                                 </div>
                                 {currentQuarterDaysInfo.holidays.length > 0 && (
                                     <div className="flex flex-wrap gap-1 pt-1">
                                         {currentQuarterDaysInfo.holidays.map((h, i) => (
                                             <span key={i} className="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded font-medium">
-                                                {h.date.slice(5)} {h.reason || '휴업일'}
+                                                {h.date.slice(5)} {h.reason || t('c.academic_calendar_sync_modal.38')}
                                             </span>
                                         ))}
                                     </div>
@@ -581,7 +580,7 @@ export function BusFareManagementTab({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => {
-                                            if (confirm(`"${currentQuarter.name}" 분기를 삭제하시겠습니까?`)) {
+                                            if (confirm(t('p.admin.bus.components.bus_fare_tab.165', { name: currentQuarter.name }))) {
                                                 const remaining = quarters.filter(q => q.id !== currentQuarter.id);
                                                 setQuarters(remaining);
                                                 setActiveQuarterId(remaining[0].id);
@@ -589,7 +588,7 @@ export function BusFareManagementTab({
                                         }}
                                         className="h-7 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
                                     >
-                                        <Trash2 className="w-3.5 h-3.5 mr-1" /> 분기 삭제
+                                        <Trash2 className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.admin.bus.components.bus_fare_tab.164')}
                                     </Button>
                                 )}
                             </div>
@@ -601,41 +600,41 @@ export function BusFareManagementTab({
                                 <div className="flex items-center gap-1.5">
                                     <GraduationCap className="w-4 h-4 text-indigo-600" />
                                     <Label className="text-xs font-bold text-slate-800">
-                                        🎓 학년별 등교일수 제외(차감) 설정
+                                        {t('p.admin.bus.components.bus_fare_tab.166')}
                                     </Label>
                                 </div>
                                 <span className="text-[11px] text-slate-500">
-                                    💡 특정 학년의 수학여행, 수련활동 등 사전 계획된 미이용 일수를 차감합니다.
+                                    {t('p.admin.bus.components.bus_fare_tab.167')}
                                 </span>
                             </div>
 
                             {/* 입력 폼 */}
                             <div className="flex flex-wrap items-center gap-2 p-2 bg-slate-50 rounded-md border">
                                 <div className="flex items-center gap-1">
-                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">대상 학년:</Label>
+                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">{t('p.admin.students.batch_photo_modal.14')}</Label>
                                     <select
                                         value={selectedExceptionGrade}
                                         onChange={(e) => setSelectedExceptionGrade(e.target.value)}
                                         className="h-8 text-xs font-bold border rounded-md px-2 bg-white text-slate-800"
                                     >
-                                        <option value="K">유치원(K)</option>
-                                        <option value="1">1학년</option>
-                                        <option value="2">2학년</option>
-                                        <option value="3">3학년</option>
-                                        <option value="4">4학년</option>
-                                        <option value="5">5학년</option>
-                                        <option value="6">6학년</option>
-                                        <option value="7">7학년</option>
-                                        <option value="8">8학년</option>
-                                        <option value="9">9학년</option>
-                                        <option value="10">10학년</option>
-                                        <option value="11">11학년</option>
-                                        <option value="12">12학년</option>
+                                        <option value="K">{t('p.admin.bus.components.bus_fare_tab.168')}</option>
+                                        <option value="1">{t('c.afterschool.teacher.AfterschoolBillingModal.40')}</option>
+                                        <option value="2">{t('c.afterschool.teacher.AfterschoolBillingModal.41')}</option>
+                                        <option value="3">{t('c.afterschool.teacher.AfterschoolBillingModal.42')}</option>
+                                        <option value="4">{t('c.afterschool.teacher.AfterschoolBillingModal.43')}</option>
+                                        <option value="5">{t('c.afterschool.teacher.AfterschoolBillingModal.44')}</option>
+                                        <option value="6">{t('c.afterschool.teacher.AfterschoolBillingModal.45')}</option>
+                                        <option value="7">{t('p.admin.bus.components.bus_fare_tab.169')}</option>
+                                        <option value="8">{t('p.admin.bus.components.bus_fare_tab.170')}</option>
+                                        <option value="9">{t('p.admin.bus.components.bus_fare_tab.171')}</option>
+                                        <option value="10">{t('p.admin.bus.components.bus_fare_tab.172')}</option>
+                                        <option value="11">{t('p.admin.bus.components.bus_fare_tab.173')}</option>
+                                        <option value="12">{t('p.admin.bus.components.bus_fare_tab.174')}</option>
                                     </select>
                                 </div>
 
                                 <div className="flex items-center gap-1">
-                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">제외일수:</Label>
+                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">{t('p.admin.bus.components.bus_fare_tab.175')}</Label>
                                     <div className="relative w-20">
                                         <Input
                                             type="number"
@@ -645,15 +644,15 @@ export function BusFareManagementTab({
                                             onChange={(e) => setExceptionDaysInput(parseInt(e.target.value, 10) || 0)}
                                             className="h-8 text-xs font-bold pr-5 text-right bg-white"
                                         />
-                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-bold">일</span>
+                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-bold">{t('day_short.sunday')}</span>
                                     </div>
                                 </div>
 
                                 <div className="flex items-center gap-1 flex-1 min-w-[140px]">
-                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">사유:</Label>
+                                    <Label className="text-[11px] font-bold text-slate-600 shrink-0">{t('parents.history.label_reason')}</Label>
                                     <Input
                                         type="text"
-                                        placeholder="예: 6학년 수학여행"
+                                        placeholder={t('p.admin.bus.components.bus_fare_tab.176')}
                                         value={exceptionReasonInput}
                                         onChange={(e) => setExceptionReasonInput(e.target.value)}
                                         className="h-8 text-xs font-medium bg-white"
@@ -666,7 +665,7 @@ export function BusFareManagementTab({
                                     onClick={handleAddGradeException}
                                     className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 cursor-pointer"
                                 >
-                                    <PlusCircle className="w-3.5 h-3.5 mr-1" /> 제외 적용
+                                    <PlusCircle className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.admin.bus.components.bus_fare_tab.177')}
                                 </Button>
                             </div>
 
@@ -683,19 +682,19 @@ export function BusFareManagementTab({
                                                     key={grd}
                                                     className="flex items-center gap-1.5 bg-indigo-50/90 text-indigo-900 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-medium shadow-2xs"
                                                 >
-                                                    <span className="font-bold text-indigo-800">{grd}학년</span>
+                                                    <span className="font-bold text-indigo-800">{t('p.admin.bus.components.bus_fare_tab.178', { grd })}</span>
                                                     <Badge variant="destructive" className="text-[10px] py-0 h-4 px-1.5 font-extrabold">
-                                                        -{days}일 제외
+                                                        {t('p.admin.bus.components.bus_fare_tab.179', { days })}
                                                     </Badge>
                                                     {reason && <span className="text-[11px] text-slate-600">({reason})</span>}
                                                     <span className="text-emerald-700 font-bold bg-white px-1.5 py-0.2 rounded border border-emerald-200 text-[11px]">
-                                                        ➜ 최종 {actualDays}일 적용
+                                                        {t('p.admin.bus.components.bus_fare_tab.180', { actualDays })}
                                                     </span>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveGradeException(grd)}
                                                         className="text-slate-400 hover:text-rose-600 ml-1 p-0.5 rounded-full hover:bg-rose-50 transition cursor-pointer"
-                                                        title="제외 설정 해제"
+                                                        title={t('p.admin.bus.components.bus_fare_tab.181')}
                                                     >
                                                         <X className="w-3.5 h-3.5" />
                                                     </button>
@@ -705,7 +704,7 @@ export function BusFareManagementTab({
                                     </div>
                                 ) : (
                                     <p className="text-[11px] text-slate-400 italic">
-                                        현재 설정된 학년별 제외 일수가 없습니다. (모든 학년에게 기본 {currentQuarterDaysInfo.schoolDays}일이 동일하게 적용됩니다)
+                                        {t('p.admin.bus.components.bus_fare_tab.182', { schoolDays: currentQuarterDaysInfo.schoolDays })}
                                     </p>
                                 )}
                             </div>
@@ -723,10 +722,10 @@ export function BusFareManagementTab({
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                     <Users className="w-4 h-4 text-rose-500" />
-                                    3명 이하 목적지 탑승 시 일일 추가요금
+                                    {t('p.admin.bus.components.bus_fare_tab.183')}
                                 </Label>
                                 <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 text-[10px]">
-                                    소수 탑승지 가산
+                                    {t('p.admin.bus.components.bus_fare_tab.184')}
                                 </Badge>
                             </div>
                             <div className="relative">
@@ -738,11 +737,11 @@ export function BusFareManagementTab({
                                     placeholder="0"
                                 />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                                    {busFareCurrency === 'KRW' ? '원' : busFareCurrency === 'USD' ? '$' : 'VND'}
+                                    {busFareCurrency === 'KRW' ? t('p.teacher.afterschool.new.33') : busFareCurrency === 'USD' ? '$' : 'VND'}
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-500 leading-relaxed">
-                                💡 동일 목적지 탑승 인원이 <b>1~3명</b>인 경우 일일 기본요금에 위 금액이 합산되어 분기 등교일수만큼 청구됩니다.
+                                {t('p.admin.bus.components.bus_fare_tab.185')}{' '} <b>{t('p.admin.bus.components.bus_fare_tab.187')}</b>{t('p.admin.bus.components.bus_fare_tab.186')}
                             </p>
                         </div>
 
@@ -751,10 +750,10 @@ export function BusFareManagementTab({
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                     <Users className="w-4 h-4 text-indigo-500" />
-                                    형제/자매 복수 탑승 시 둘째 이하 할인율
+                                    {t('p.admin.bus.components.bus_fare_tab.188')}
                                 </Label>
                                 <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px]">
-                                    형제 할인
+                                    {t('p.admin.bus.components.bus_fare_tab.189')}
                                 </Badge>
                             </div>
                             <div className="relative">
@@ -772,7 +771,7 @@ export function BusFareManagementTab({
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-500 leading-relaxed">
-                                💡 형제가 <b>2명 이상 복수 탑승</b>할 때, 최고 학년(첫째)은 100% 정상 납부하고 둘째 이하 동생들에게 위 할인율이 적용됩니다.
+                                {t('p.admin.bus.components.bus_fare_tab.190')}{' '} <b>{t('p.admin.bus.components.bus_fare_tab.192')}</b>{t('p.admin.bus.components.bus_fare_tab.191')}
                             </p>
                         </div>
                     </div>
@@ -785,14 +784,14 @@ export function BusFareManagementTab({
                     <div className="flex items-center justify-between flex-wrap gap-2">
                         <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <DollarSign className="w-4 h-4 text-emerald-600" />
-                            {busFareTab === 'weekday' ? '📅 평일 목적지 그룹(Zone)별 일일 요금표' : '🚌 토요일 목적지 그룹(Zone)별 1회 탑승 요금표'}
+                            {busFareTab === 'weekday' ? t('p.admin.bus.components.bus_fare_tab.193') : t('p.admin.bus.components.bus_fare_tab.194')}
                         </Label>
                         <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                                const newGroupName = prompt('추가할 목적지 그룹(Zone) 이름을 입력하세요 (예: Zone D (특수거리)):');
+                                const newGroupName = prompt(t('p.admin.bus.components.bus_fare_tab.196'));
                                 if (newGroupName && newGroupName.trim()) {
                                     const trimmed = newGroupName.trim();
                                     if (busFareTab === 'weekday') {
@@ -804,7 +803,7 @@ export function BusFareManagementTab({
                             }}
                             className="h-7 text-xs font-bold text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 cursor-pointer"
                         >
-                            <PlusCircle className="w-3.5 h-3.5 mr-1" /> 새 목적지 그룹(Zone) 추가
+                            <PlusCircle className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.admin.bus.components.bus_fare_tab.195')}
                         </Button>
                     </div>
 
@@ -816,7 +815,7 @@ export function BusFareManagementTab({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            if (confirm(`"${groupName}" 그룹을 요금표에서 삭제하시겠습니까?`)) {
+                                            if (confirm(t('p.admin.bus.components.bus_fare_tab.197', { groupName }))) {
                                                 if (busFareTab === 'weekday') {
                                                     setBusFareSettings(prev => {
                                                         const copy = { ...prev };
@@ -852,7 +851,7 @@ export function BusFareManagementTab({
                                         className="pr-12 text-right font-bold text-slate-800 text-xs"
                                     />
                                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                                        {busFareCurrency === 'KRW' ? '원' : busFareCurrency === 'USD' ? '$' : 'VND'}
+                                        {busFareCurrency === 'KRW' ? t('p.teacher.afterschool.new.33') : busFareCurrency === 'USD' ? '$' : 'VND'}
                                     </span>
                                 </div>
                             </div>
@@ -863,7 +862,7 @@ export function BusFareManagementTab({
 
             <CardFooter className="bg-slate-50/80 border-t border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-slate-500 font-medium">
-                    설정을 수정한 후 반드시 <b>[요금 및 분기 설정 저장]</b> 버튼을 눌러야 반영됩니다.
+                    {t('p.admin.bus.components.bus_fare_tab.198')}{' '} <b>{t('p.admin.bus.components.bus_fare_tab.200')}</b> {' '}{t('p.admin.bus.components.bus_fare_tab.199')}
                 </div>
                 <Button
                     type="button"
@@ -871,7 +870,7 @@ export function BusFareManagementTab({
                     disabled={isFareSaving}
                     className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 h-9 shrink-0 shadow-sm cursor-pointer"
                 >
-                    {isFareSaving ? '저장 중...' : '💾 요금 및 분기 설정 저장'}
+                    {isFareSaving ? t('c.teacher.inspection.InspectionForm.26') : t('p.admin.bus.components.bus_fare_tab.201')}
                 </Button>
             </CardFooter>
         </Card>
@@ -880,16 +879,16 @@ export function BusFareManagementTab({
         <Dialog open={isAddQuarterDialogOpen} onOpenChange={setIsAddQuarterDialogOpen}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-base font-bold">새 분기 추가</DialogTitle>
+                    <DialogTitle className="text-base font-bold">{t('p.admin.bus.components.bus_fare_tab.154')}</DialogTitle>
                     <DialogDescription className="text-xs">
-                        새로운 분기의 명칭과 기간을 입력하세요.
+                        {t('p.admin.bus.components.bus_fare_tab.202')}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-3 py-2">
                     <div className="space-y-1">
-                        <Label className="text-xs font-bold">분기 명칭</Label>
+                        <Label className="text-xs font-bold">{t('p.admin.bus.components.bus_fare_tab.155')}</Label>
                         <Input
-                            placeholder="예: 2026학년도 1분기"
+                            placeholder={t('p.admin.bus.components.bus_fare_tab.203')}
                             value={newQuarterName}
                             onChange={(e) => setNewQuarterName(e.target.value)}
                             className="h-8 text-xs font-bold"
@@ -897,7 +896,7 @@ export function BusFareManagementTab({
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">시작일</Label>
+                            <Label className="text-xs font-bold">{t('teacher_page.group_leader_management.start_date')}</Label>
                             <Input
                                 type="date"
                                 value={newQuarterStartDate}
@@ -906,7 +905,7 @@ export function BusFareManagementTab({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">종료일</Label>
+                            <Label className="text-xs font-bold">{t('teacher_page.group_leader_management.end_date')}</Label>
                             <Input
                                 type="date"
                                 value={newQuarterEndDate}
@@ -917,11 +916,11 @@ export function BusFareManagementTab({
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsAddQuarterDialogOpen(false)}>취소</Button>
+                    <Button variant="outline" onClick={() => setIsAddQuarterDialogOpen(false)}>{t('cancel')}</Button>
                     <Button
                         onClick={() => {
                             if (!newQuarterName || !newQuarterStartDate || !newQuarterEndDate) {
-                                toast({ variant: "destructive", title: "입력 오류", description: "모든 항목을 입력해주세요." });
+                                toast({ variant: "destructive", title: t('c.document_view.9'), description: t('p.admin.bus.components.bus_fare_tab.204') });
                                 return;
                             }
                             const newQ: BusQuarterSetting = {
@@ -937,11 +936,11 @@ export function BusFareManagementTab({
                             setNewQuarterStartDate('');
                             setNewQuarterEndDate('');
                             setIsAddQuarterDialogOpen(false);
-                            toast({ title: "분기 추가 완료", description: `"${newQ.name}" 분기가 추가되었습니다.` });
+                            toast({ title: t('p.admin.bus.components.bus_fare_tab.205'), description: t('p.admin.bus.components.bus_fare_tab.206', { name: newQ.name }) });
                         }}
                         className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
                     >
-                        추가하기
+                        {t('c.pe.MeasurementManagement.75')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -957,13 +956,13 @@ export function BusFareManagementTab({
                         <div>
                             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
                                 <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-                                ≪ {currentQuarter.name} ≫ 평일 정규 등하교 버스 요금 청구 내역서
+                                {t('p.admin.bus.components.bus_fare_tab.207', { name: currentQuarter.name })}
                             </DialogTitle>
                             <DialogDescription className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
-                                <span>평일 등교일수 {fareCalculationResult.summary.quarterDays}일 기준 • 소수탑승(3명이하) 가산 및 형제할인(10%) 적용</span>
+                                <span>{t('p.admin.bus.components.bus_fare_tab.208', { quarterDays: fareCalculationResult.summary.quarterDays })}</span>
                                 {lastIssuedAt && (
                                     <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[10px] py-0">
-                                        최근 발송: {new Date(lastIssuedAt).toLocaleDateString()} {new Date(lastIssuedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        {t('c.afterschool.teacher.AfterschoolBillingModal.13', { v: new Date(lastIssuedAt).toLocaleDateString(), v2: new Date(lastIssuedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
                                     </Badge>
                                 )}
                             </DialogDescription>
@@ -981,35 +980,35 @@ export function BusFareManagementTab({
                                         className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-8 shadow-xs cursor-pointer flex items-center gap-1.5"
                                     >
                                         <Send className="w-3.5 h-3.5" />
-                                        <span>{isIssuingBills ? "발송 중..." : "📩 학부모 서비스로 청구서 발송"}</span>
+                                        <span>{isIssuingBills ? t('c.afterschool.teacher.AfterschoolBillingModal.14') : t('p.admin.bus.components.bus_fare_tab.209')}</span>
                                     </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
                                         <AlertDialogTitle className="text-base font-bold flex items-center gap-2">
                                             <Send className="w-5 h-5 text-indigo-600" />
-                                            평일 스쿨버스 요금 청구서 학부모 발송
+                                            {t('p.admin.bus.components.bus_fare_tab.210')}
                                         </AlertDialogTitle>
                                         <AlertDialogDescription asChild>
                                             <div className="text-xs text-slate-600 space-y-2 pt-1">
                                                 <div>
-                                                    <b>≪ {currentQuarter.name} ≫</b> <b>평일(월~금) 정규 등하교 버스 신청 학생 (총 {fareCalculationResult.summary.ridingStudents}명)</b>에게만 청구서가 발송됩니다.
+                                                    <b>≪ {currentQuarter.name} ≫</b> <b>{t('p.admin.bus.components.bus_fare_tab.212', { ridingStudents: fareCalculationResult.summary.ridingStudents })}</b>{t('p.admin.bus.components.bus_fare_tab.211')}
                                                 </div>
                                                 <div className="bg-slate-50 p-3 rounded-lg border text-[11px] text-slate-700 space-y-1">
-                                                    <div>• <b>전달 대상:</b> 평일 목적지가 배정된 탑승 신청 학생 계정으로만 개별 전달됩니다. (미탑승 학생 미발송)</div>
-                                                    <div>• <b>방학/토요 버스 제외:</b> 방학 및 토요 방과후학교 버스요금은 방과후 수강료와 함께 별도 청구됩니다.</div>
-                                                    <div>• <b>전달 방식:</b> 해당 학부모가 서비스 로그인 시 팝업(모달)으로 산출 내역이 즉시 전달됩니다.</div>
+                                                    <div>• <b>{t('p.admin.bus.components.bus_fare_tab.214')}</b> {' '}{t('p.admin.bus.components.bus_fare_tab.213')}</div>
+                                                    <div>• <b>{t('p.admin.bus.components.bus_fare_tab.216')}</b> {' '}{t('p.admin.bus.components.bus_fare_tab.215')}</div>
+                                                    <div>• <b>{t('c.afterschool.teacher.AfterschoolBillingModal.21')}</b> {' '}{t('p.admin.bus.components.bus_fare_tab.217')}</div>
                                                 </div>
                                             </div>
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                        <AlertDialogCancel>취소</AlertDialogCancel>
+                                        <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                                         <AlertDialogAction
                                             onClick={handleIssueBillsToParents}
                                             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs"
                                         >
-                                            확인 및 발송하기
+                                            {t('c.afterschool.teacher.AfterschoolBillingModal.27')}
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -1025,9 +1024,9 @@ export function BusFareManagementTab({
                                     setIsExportingExcel(true);
                                     try {
                                         await downloadBusFareExcel(fareCalculationResult.studentDetails, currentQuarter, busFareCurrency);
-                                        toast({ title: "엑셀 다운로드 완료", description: "스쿨버스 요금 청구서 파일이 다운로드되었습니다." });
+                                        toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16'), description: t('p.admin.bus.components.bus_fare_tab.218') });
                                     } catch (err) {
-                                        toast({ variant: "destructive", title: "다운로드 실패", description: "엑셀 다운로드 중 오류가 발생했습니다." });
+                                        toast({ variant: "destructive", title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.afterschool.teacher.AfterschoolBillingModal.30') });
                                     } finally {
                                         setIsExportingExcel(false);
                                     }
@@ -1035,7 +1034,7 @@ export function BusFareManagementTab({
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 shrink-0 cursor-pointer"
                             >
                                 <Download className="w-3.5 h-3.5 mr-1" />
-                                {isExportingExcel ? "생성 중..." : "엑셀 다운로드 (XLSX)"}
+                                {isExportingExcel ? t('c.afterschool.teacher.AfterschoolBillingModal.31') : t('c.afterschool.teacher.AfterschoolBillingModal.32')}
                             </Button>
                         </div>
                     </div>
@@ -1043,24 +1042,24 @@ export function BusFareManagementTab({
                     {/* 상단 요약 통계 배너 */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3">
                         <div className="bg-white p-2 rounded-lg border text-center">
-                            <div className="text-[10px] text-slate-500 font-medium">탑승 학생</div>
+                            <div className="text-[10px] text-slate-500 font-medium">{t('c.bus.parent_bus_fare_modal.8')}</div>
                             <div className="text-sm font-extrabold text-indigo-700">
-                                {fareCalculationResult.summary.ridingStudents}명 
-                                <span className="text-[10px] text-slate-400 font-normal ml-1">/ 전체 {fareCalculationResult.summary.totalStudents}명</span>
+                                {t('p.admin.bus.components.bus_fare_tab.219', { ridingStudents: fareCalculationResult.summary.ridingStudents })} 
+                                <span className="text-[10px] text-slate-400 font-normal ml-1">{t('p.admin.bus.components.bus_fare_tab.220', { totalStudents: fareCalculationResult.summary.totalStudents })}</span>
                             </div>
                         </div>
                         <div className="bg-white p-2 rounded-lg border text-center">
-                            <div className="text-[10px] text-slate-500 font-medium">분기 평일 등교일수</div>
-                            <div className="text-sm font-extrabold text-slate-800">{fareCalculationResult.summary.quarterDays}일</div>
+                            <div className="text-[10px] text-slate-500 font-medium">{t('p.admin.bus.components.bus_fare_tab.221')}</div>
+                            <div className="text-sm font-extrabold text-slate-800">{t('p.admin.bus.components.bus_fare_tab.222', { quarterDays: fareCalculationResult.summary.quarterDays })}</div>
                         </div>
                         <div className="bg-white p-2 rounded-lg border text-center">
-                            <div className="text-[10px] text-slate-500 font-medium">소수(3명이하) / 형제할인</div>
+                            <div className="text-[10px] text-slate-500 font-medium">{t('p.admin.bus.components.bus_fare_tab.223')}</div>
                             <div className="text-sm font-extrabold text-slate-800">
-                                <span className="text-rose-600">{fareCalculationResult.summary.smallGroupStudents}명</span> / <span className="text-amber-600">{fareCalculationResult.summary.discountedStudents}명</span>
+                                <span className="text-rose-600">{t('p.admin.bus.components.bus_fare_tab.224', { smallGroupStudents: fareCalculationResult.summary.smallGroupStudents })}</span> / <span className="text-amber-600">{t('p.admin.bus.components.bus_fare_tab.225', { discountedStudents: fareCalculationResult.summary.discountedStudents })}</span>
                             </div>
                         </div>
                         <div className="bg-indigo-600 text-white p-2 rounded-lg text-center shadow-xs">
-                            <div className="text-[10px] text-indigo-100 font-medium">분기 총 청구 예정액</div>
+                            <div className="text-[10px] text-indigo-100 font-medium">{t('p.admin.bus.components.bus_fare_tab.226')}</div>
                             <div className="text-sm font-extrabold truncate">
                                 {fareCalculationResult.summary.totalAmount.toLocaleString()} {busFareCurrency}
                             </div>
@@ -1072,7 +1071,7 @@ export function BusFareManagementTab({
                 <div className="p-3 border-b bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <div className="flex flex-wrap items-center gap-2">
                         <Input
-                            placeholder="학생 이름 / 연락처 / 목적지 검색..."
+                            placeholder={t('p.admin.bus.components.bus_fare_tab.227')}
                             value={billingSearchQuery}
                             onChange={(e) => setBillingSearchQuery(e.target.value)}
                             className="h-8 text-xs font-medium w-52 bg-white"
@@ -1082,32 +1081,32 @@ export function BusFareManagementTab({
                             onChange={(e) => setBillingGradeFilter(e.target.value)}
                             className="h-8 text-xs font-bold border rounded-md px-2 bg-white text-slate-700"
                         >
-                            <option value="all">전체 학년</option>
-                            <option value="K">유치원(K)</option>
-                            <option value="1">1학년</option>
-                            <option value="2">2학년</option>
-                            <option value="3">3학년</option>
-                            <option value="4">4학년</option>
-                            <option value="5">5학년</option>
-                            <option value="6">6학년</option>
-                            <option value="7">7학년</option>
-                            <option value="8">8학년</option>
-                            <option value="9">9학년</option>
-                            <option value="10">10학년</option>
-                            <option value="11">11학년</option>
-                            <option value="12">12학년</option>
+                            <option value="all">{t('p.field_trip_registry.9')}</option>
+                            <option value="K">{t('p.admin.bus.components.bus_fare_tab.168')}</option>
+                            <option value="1">{t('c.afterschool.teacher.AfterschoolBillingModal.40')}</option>
+                            <option value="2">{t('c.afterschool.teacher.AfterschoolBillingModal.41')}</option>
+                            <option value="3">{t('c.afterschool.teacher.AfterschoolBillingModal.42')}</option>
+                            <option value="4">{t('c.afterschool.teacher.AfterschoolBillingModal.43')}</option>
+                            <option value="5">{t('c.afterschool.teacher.AfterschoolBillingModal.44')}</option>
+                            <option value="6">{t('c.afterschool.teacher.AfterschoolBillingModal.45')}</option>
+                            <option value="7">{t('p.admin.bus.components.bus_fare_tab.169')}</option>
+                            <option value="8">{t('p.admin.bus.components.bus_fare_tab.170')}</option>
+                            <option value="9">{t('p.admin.bus.components.bus_fare_tab.171')}</option>
+                            <option value="10">{t('p.admin.bus.components.bus_fare_tab.172')}</option>
+                            <option value="11">{t('p.admin.bus.components.bus_fare_tab.173')}</option>
+                            <option value="12">{t('p.admin.bus.components.bus_fare_tab.174')}</option>
                         </select>
                         <select
                             value={billingRidingFilter}
                             onChange={(e) => setBillingRidingFilter(e.target.value as any)}
                             className="h-8 text-xs font-bold border rounded-md px-2 bg-white text-slate-700"
                         >
-                            <option value="riding">탑승 학생만 보기</option>
-                            <option value="all">전체 학생 보기</option>
+                            <option value="riding">{t('p.admin.bus.components.bus_fare_tab.228')}</option>
+                            <option value="all">{t('c.afterschool.teacher.AfterschoolBillingModal.46')}</option>
                         </select>
                     </div>
                     <div className="text-[11px] text-slate-500 font-medium hidden sm:block">
-                        💡 금액에 오류가 있거나 전출/특수 감면이 필요한 경우 우측 <b>[수정 ✏️]</b> 버튼으로 학생별 금액을 직접 조정할 수 있습니다.
+                        {t('p.admin.bus.components.bus_fare_tab.229')}{' '} <b>{t('c.afterschool.teacher.AfterschoolBillingModal.51')}</b> {' '}{t('c.afterschool.teacher.AfterschoolBillingModal.50')}
                     </div>
                 </div>
 
@@ -1117,17 +1116,17 @@ export function BusFareManagementTab({
                         <thead className="sticky top-0 bg-slate-100 text-slate-700 font-bold border-b z-10">
                             <tr>
                                 <th className="p-2 text-center w-10">#</th>
-                                <th className="p-2">학생명</th>
-                                <th className="p-2">학년/반</th>
-                                <th className="p-2">목적지 / Zone</th>
-                                <th className="p-2 text-center">목적지 탑승인원</th>
-                                <th className="p-2 text-right">일일 기본요금</th>
-                                <th className="p-2 text-right">소수추가금</th>
-                                <th className="p-2 text-right font-bold text-slate-900">일일합계</th>
-                                <th className="p-2 text-center">등교일수</th>
-                                <th className="p-2 text-center">형제 할인</th>
-                                <th className="p-2 text-right font-extrabold text-indigo-700">최종 청구 요금</th>
-                                <th className="p-2 text-center w-16">금액 수정</th>
+                                <th className="p-2">{t('c.teacher.homeroom.class_management.MatrixTabContent.6')}</th>
+                                <th className="p-2">{t('student.grade_class')}</th>
+                                <th className="p-2">{t('p.admin.bus.components.bus_fare_tab.230')}</th>
+                                <th className="p-2 text-center">{t('p.admin.bus.components.bus_fare_tab.231')}</th>
+                                <th className="p-2 text-right">{t('p.admin.bus.components.bus_fare_tab.232')}</th>
+                                <th className="p-2 text-right">{t('p.admin.bus.components.bus_fare_tab.233')}</th>
+                                <th className="p-2 text-right font-bold text-slate-900">{t('p.admin.bus.components.bus_fare_tab.234')}</th>
+                                <th className="p-2 text-center">{t('p.admin.bus.components.bus_fare_tab.235')}</th>
+                                <th className="p-2 text-center">{t('p.admin.bus.components.bus_fare_tab.189')}</th>
+                                <th className="p-2 text-right font-extrabold text-indigo-700">{t('p.admin.bus.components.bus_fare_tab.236')}</th>
+                                <th className="p-2 text-center w-16">{t('c.afterschool.teacher.AfterschoolBillingModal.58')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 bg-white">
@@ -1149,7 +1148,7 @@ export function BusFareManagementTab({
                                     return (
                                         <tr>
                                             <td colSpan={12} className="text-center py-10 text-slate-400">
-                                                조건에 해당하는 학생 요금 내역이 없습니다.
+                                                {t('p.admin.bus.components.bus_fare_tab.237')}
                                             </td>
                                         </tr>
                                     );
@@ -1162,13 +1161,13 @@ export function BusFareManagementTab({
                                             <div className="flex items-center gap-1.5">
                                                 <span>{d.studentName}</span>
                                                 {d.isAdjusted && (
-                                                    <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 text-[9px] px-1 py-0" title={d.adjustmentReason || '수동 조정됨'}>
-                                                        수정됨
+                                                    <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 text-[9px] px-1 py-0" title={d.adjustmentReason || t('c.afterschool.teacher.AfterschoolBillingModal.61')}>
+                                                        {t('c.handover.VicePrincipalHandoverTab.24')}
                                                     </Badge>
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="p-2 text-slate-600">{d.grade ? `${d.grade}학년 ${d.studentClass}반` : '-'}</td>
+                                        <td className="p-2 text-slate-600">{d.grade ? t('c.bus.parent_bus_fare_modal.7', { grade: d.grade, studentClass: d.studentClass }) : '-'}</td>
                                         <td className="p-2">
                                             <div className="font-semibold text-slate-800">{d.destinationName}</div>
                                             <div className="text-[10px] text-slate-400">{d.zone}</div>
@@ -1179,7 +1178,7 @@ export function BusFareManagementTab({
                                                     "px-1.5 py-0.5 rounded text-[10px] font-bold border",
                                                     d.isSmallGroup ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-100 text-slate-600"
                                                 )}>
-                                                    {d.destinationRiderCount}명 {d.isSmallGroup ? '(소수)' : ''}
+                                                    {t('p.admin.bus.components.bus_fare_tab.238', { destinationRiderCount: d.destinationRiderCount })}{' '} {d.isSmallGroup ? t('p.admin.bus.components.bus_fare_tab.239') : ''}
                                                 </span>
                                             ) : '-'}
                                         </td>
@@ -1191,20 +1190,20 @@ export function BusFareManagementTab({
                                             {d.totalDailyFare.toLocaleString()}
                                         </td>
                                         <td className="p-2 text-center">
-                                            <div className="font-bold text-slate-800">{d.quarterDays}일</div>
+                                            <div className="font-bold text-slate-800">{t('p.admin.bus.components.bus_fare_tab.222', { quarterDays: d.quarterDays })}</div>
                                             {d.excludedDays > 0 && (
                                                 <div className="text-[10px] text-rose-600 font-semibold leading-tight">
-                                                    (-{d.excludedDays}일 {d.gradeExceptionReason || '수학여행'})
+                                                    {t('p.admin.bus.components.bus_fare_tab.240', { excludedDays: d.excludedDays })}{' '} {d.gradeExceptionReason || '수학여행'})
                                                 </div>
                                             )}
                                         </td>
                                         <td className="p-2 text-center">
                                             {d.isSiblingDiscounted ? (
                                                 <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px]">
-                                                    {d.discountRate}% 할인 (-{d.discountAmount.toLocaleString()})
+                                                    {t('p.admin.bus.components.bus_fare_tab.241', { discountRate: d.discountRate, v: d.discountAmount.toLocaleString() })}
                                                 </Badge>
                                             ) : d.siblingRiderCount >= 2 ? (
-                                                <span className="text-[10px] text-slate-400 font-medium">첫째 (0%)</span>
+                                                <span className="text-[10px] text-slate-400 font-medium">{t('p.admin.bus.components.bus_fare_tab.242')}</span>
                                             ) : (
                                                 <span className="text-[10px] text-slate-300">-</span>
                                             )}
@@ -1224,9 +1223,9 @@ export function BusFareManagementTab({
                                                 variant="ghost"
                                                 onClick={() => handleOpenAdjustmentModal(d)}
                                                 className="h-7 px-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 border border-indigo-200 cursor-pointer"
-                                                title="금액 오류 수정 및 예외 조정"
+                                                title={t('p.admin.bus.components.bus_fare_tab.243')}
                                             >
-                                                <Edit3 className="w-3 h-3 mr-1" /> 수정
+                                                <Edit3 className="w-3 h-3 mr-1" /> {' '}{t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                                             </Button>
                                         </td>
                                     </tr>
@@ -1237,9 +1236,9 @@ export function BusFareManagementTab({
                 </div>
                 <DialogFooter className="p-3 border-t bg-slate-50 shrink-0 flex items-center justify-between">
                     <div className="text-xs text-slate-500 font-medium">
-                        총 {fareCalculationResult.summary.ridingStudents}명 탑승 • 합계: <b className="text-indigo-700">{fareCalculationResult.summary.totalAmount.toLocaleString()} {busFareCurrency}</b>
+                        {t('p.admin.bus.components.bus_fare_tab.244', { ridingStudents: fareCalculationResult.summary.ridingStudents })}{' '} <b className="text-indigo-700">{fareCalculationResult.summary.totalAmount.toLocaleString()} {busFareCurrency}</b>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => setIsBillingModalOpen(false)} className="text-xs">닫기</Button>
+                    <Button variant="outline" size="sm" onClick={() => setIsBillingModalOpen(false)} className="text-xs">{t('close')}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -1252,10 +1251,10 @@ export function BusFareManagementTab({
                 <DialogHeader>
                     <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
                         <Edit3 className="w-4 h-4 text-indigo-600" />
-                        스쿨버스 요금 개별 수정 및 예외 조정
+                        {t('p.admin.bus.components.bus_fare_tab.245')}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-500">
-                        {editingStudentDetail?.studentName} ({editingStudentDetail?.grade}학년 {editingStudentDetail?.studentClass}반) 학생의 요금 산출 내역을 직접 조정합니다.
+                        {t('p.admin.bus.components.bus_fare_tab.246', { studentName: editingStudentDetail?.studentName, grade: editingStudentDetail?.grade, studentClass: editingStudentDetail?.studentClass })}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1263,19 +1262,19 @@ export function BusFareManagementTab({
                     {/* 현재 기본 산출 요약 */}
                     <div className="bg-slate-50 p-3 rounded-lg border space-y-1 text-slate-700">
                         <div className="flex justify-between">
-                            <span>목적지 및 Zone:</span>
+                            <span>{t('p.admin.bus.components.bus_fare_tab.247')}</span>
                             <span className="font-bold">{editingStudentDetail?.destinationName} ({editingStudentDetail?.zone})</span>
                         </div>
                         <div className="flex justify-between">
-                            <span>일일 요금 (기본+소수):</span>
+                            <span>{t('p.admin.bus.components.bus_fare_tab.248')}</span>
                             <span className="font-bold">{editingStudentDetail?.totalDailyFare.toLocaleString()} {busFareCurrency}</span>
                         </div>
                         <div className="flex justify-between">
-                            <span>기본 적용 등교일수:</span>
-                            <span className="font-bold">{editingStudentDetail?.quarterDays}일</span>
+                            <span>{t('p.admin.bus.components.bus_fare_tab.249')}</span>
+                            <span className="font-bold">{t('p.admin.bus.components.bus_fare_tab.222', { quarterDays: editingStudentDetail?.quarterDays })}</span>
                         </div>
                         <div className="flex justify-between text-indigo-700 border-t pt-1 font-extrabold">
-                            <span>현재 청구 요금:</span>
+                            <span>{t('p.admin.bus.components.bus_fare_tab.250')}</span>
                             <span>{editingStudentDetail?.finalQuarterFare.toLocaleString()} {busFareCurrency}</span>
                         </div>
                     </div>
@@ -1283,12 +1282,12 @@ export function BusFareManagementTab({
                     {/* 1. 가감 금액 (할인 또는 추가금) */}
                     <div className="space-y-1">
                         <Label className="text-xs font-bold text-slate-700">
-                            가감 금액 (+추가금 / -할인액)
+                            {t('p.admin.bus.components.bus_fare_tab.251')}
                         </Label>
                         <div className="relative">
                             <Input
                                 type="number"
-                                placeholder="예: -50000 (할인) 또는 20000 (추가)"
+                                placeholder={t('p.admin.bus.components.bus_fare_tab.252')}
                                 value={adjAmount}
                                 onChange={(e) => setAdjAmount(e.target.value)}
                                 className="h-8 text-xs font-bold pr-12 text-right"
@@ -1298,19 +1297,19 @@ export function BusFareManagementTab({
                             </span>
                         </div>
                         <p className="text-[10px] text-slate-400">
-                            기존 계산된 금액에 위 금액이 더해지거나 감액됩니다.
+                            {t('p.admin.bus.components.bus_fare_tab.253')}
                         </p>
                     </div>
 
                     {/* 2. 최종 금액 직접 지정 (오버라이드) */}
                     <div className="space-y-1">
                         <Label className="text-xs font-bold text-slate-700">
-                            최종 청구 금액 직접 지정 (선택사항)
+                            {t('c.afterschool.teacher.AfterschoolBillingModal.72')}
                         </Label>
                         <div className="relative">
                             <Input
                                 type="number"
-                                placeholder="비워둘 경우 자동 계산식 + 가감 금액 적용"
+                                placeholder={t('c.afterschool.teacher.AfterschoolBillingModal.73')}
                                 value={adjCustomFare}
                                 onChange={(e) => setAdjCustomFare(e.target.value)}
                                 className="h-8 text-xs font-bold pr-12 text-right bg-amber-50/40 border-amber-200"
@@ -1320,37 +1319,37 @@ export function BusFareManagementTab({
                             </span>
                         </div>
                         <p className="text-[10px] text-slate-400">
-                            여기에 금액을 입력하면 다른 계산식을 무시하고 이 금액으로 최종 청구됩니다.
+                            {t('p.admin.bus.components.bus_fare_tab.254')}
                         </p>
                     </div>
 
                     {/* 3. 학생 개별 등교일수 수동 지정 */}
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold text-slate-700">등교일수 개별 지정</Label>
+                            <Label className="text-xs font-bold text-slate-700">{t('p.admin.bus.components.bus_fare_tab.255')}</Label>
                             <div className="relative">
                                 <Input
                                     type="number"
-                                    placeholder={`기본: ${currentQuarterDaysInfo.schoolDays}일`}
+                                    placeholder={t('p.admin.bus.components.bus_fare_tab.256', { schoolDays: currentQuarterDaysInfo.schoolDays })}
                                     value={adjCustomDays}
                                     onChange={(e) => setAdjCustomDays(e.target.value)}
                                     className="h-8 text-xs font-bold pr-7 text-right"
                                 />
-                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">일</span>
+                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">{t('day_short.sunday')}</span>
                             </div>
                         </div>
 
                         {/* 4. 형제 할인 수동 제어 */}
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold text-slate-700">형제 할인 강제 적용</Label>
+                            <Label className="text-xs font-bold text-slate-700">{t('p.admin.bus.components.bus_fare_tab.257')}</Label>
                             <select
                                 value={adjForceSibling}
                                 onChange={(e) => setAdjForceSibling(e.target.value as any)}
                                 className="w-full h-8 text-xs font-bold border rounded-md px-2 bg-white text-slate-800"
                             >
-                                <option value="auto">자동 감지 (기본값)</option>
-                                <option value="yes">형제 할인 강제 적용 (10%)</option>
-                                <option value="no">형제 할인 미적용 (첫째/단독)</option>
+                                <option value="auto">{t('p.admin.bus.components.bus_fare_tab.258')}</option>
+                                <option value="yes">{t('p.admin.bus.components.bus_fare_tab.259')}</option>
+                                <option value="no">{t('p.admin.bus.components.bus_fare_tab.260')}</option>
                             </select>
                         </div>
                     </div>
@@ -1358,10 +1357,10 @@ export function BusFareManagementTab({
                     {/* 5. 조정 사유 입력 */}
                     <div className="space-y-1">
                         <Label className="text-xs font-bold text-slate-700">
-                            금액 수정 사유 (학부모 청구서에 표시)
+                            {t('p.admin.bus.components.bus_fare_tab.261')}
                         </Label>
                         <Input
-                            placeholder="예: 5월 10일 전학으로 일할 감액, 장기 질병 결석 감면 등"
+                            placeholder={t('p.admin.bus.components.bus_fare_tab.262')}
                             value={adjReason}
                             onChange={(e) => setAdjReason(e.target.value)}
                             className="h-8 text-xs font-medium"
@@ -1377,16 +1376,16 @@ export function BusFareManagementTab({
                         onClick={handleResetStudentAdjustment}
                         className="text-xs text-rose-600 hover:bg-rose-50 cursor-pointer"
                     >
-                        <RefreshCw className="w-3 h-3 mr-1" /> 기본값으로 복원
+                        <RefreshCw className="w-3 h-3 mr-1" /> {' '}{t('p.admin.bus.components.bus_fare_tab.263')}
                     </Button>
                     <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setIsAdjustmentModalOpen(false)}>취소</Button>
+                        <Button variant="outline" size="sm" onClick={() => setIsAdjustmentModalOpen(false)}>{t('cancel')}</Button>
                         <Button
                             size="sm"
                             onClick={handleSaveStudentAdjustment}
                             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
                         >
-                            조정 사항 저장
+                            {t('c.afterschool.teacher.AfterschoolBillingModal.78')}
                         </Button>
                     </div>
                 </DialogFooter>

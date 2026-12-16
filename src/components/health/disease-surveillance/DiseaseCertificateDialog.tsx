@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { DiseaseRecord } from '@/lib/services/healthService';
 import { compressCertificateImage } from '@/lib/imageResize';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface DiseaseCertificateDialogProps {
   open: boolean;
@@ -21,6 +22,7 @@ export function DiseaseCertificateDialog({
   record,
   onUpdateCertificate,
 }: DiseaseCertificateDialogProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -34,7 +36,7 @@ export function DiseaseCertificateDialog({
       const compressed = await compressCertificateImage(file);
       await onUpdateCertificate(record, true, compressed);
     } catch (err: any) {
-      alert(err.message || '사진 처리에 실패했습니다.');
+      alert(err.message || t('c.health.disease_surveillance.DiseaseCertificateDialog.1'));
     } finally {
       setIsProcessing(false);
     }
@@ -56,27 +58,27 @@ export function DiseaseCertificateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <FileCheck className="w-5 h-5 text-indigo-600" />
-            소견서 / 진단서 확인 및 직권 관리
+            {t('c.health.disease_surveillance.DiseaseCertificateDialog.2')}
           </DialogTitle>
           <DialogDescription className="text-xs">
             <span className="font-bold text-slate-800">
-              [{record.grade}-{record.classNum}] {record.studentName} 학생
+              {t('c.health.disease_surveillance.DiseaseCertificateDialog.4', { grade: record.grade, classNum: record.classNum, studentName: record.studentName })}
             </span>
-            의 결석 증빙서류 확인 및 보건교사 직권 제출 여부 설정
+            {t('c.health.disease_surveillance.DiseaseCertificateDialog.3')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-2">
           {/* 현재 상태 배지 */}
           <div className="flex items-center justify-between bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-            <span className="text-xs font-semibold text-slate-600">현재 소견서 등록 상태:</span>
+            <span className="text-xs font-semibold text-slate-600">{t('c.health.disease_surveillance.DiseaseCertificateDialog.5')}</span>
             {record.medicalCertificateSubmitted ? (
               <Badge className="bg-sky-600 text-white font-bold text-xs px-2 py-0.5">
-                제출 완료
+                {t('p.parents.apply.51')}
               </Badge>
             ) : (
               <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 font-bold text-xs px-2 py-0.5">
-                미제출
+                {t('c.teacher.disease.StaffDiseaseHistory.20')}
               </Badge>
             )}
           </div>
@@ -88,7 +90,7 @@ export function DiseaseCertificateDialog({
                 <div className="max-h-[300px] overflow-auto rounded-lg border bg-white p-1">
                   <img
                     src={record.medicalCertificateUrl}
-                    alt="의사 소견서/진단서 사진"
+                    alt={t('c.health.disease_surveillance.DiseaseCertificateDialog.6')}
                     className="max-h-[280px] mx-auto object-contain rounded"
                   />
                 </div>
@@ -102,7 +104,7 @@ export function DiseaseCertificateDialog({
                     disabled={isProcessing}
                   >
                     <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                    사진 교체 등록
+                    {t('c.health.disease_surveillance.DiseaseCertificateDialog.7')}
                   </Button>
                 </div>
               </div>
@@ -110,9 +112,9 @@ export function DiseaseCertificateDialog({
               <div className="text-center py-6 px-4 space-y-2.5">
                 <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
                 <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-slate-700">첨부된 소견서 사진이 없습니다.</p>
+                  <p className="text-xs font-bold text-slate-700">{t('c.health.disease_surveillance.DiseaseCertificateDialog.8')}</p>
                   <p className="text-[11px] text-slate-500 leading-tight">
-                    사진 서류가 없더라도 보건교사 직권으로 [제출 완료] 처리할 수 있습니다.
+                    {t('c.health.disease_surveillance.DiseaseCertificateDialog.9')}
                   </p>
                 </div>
                 <Button
@@ -124,7 +126,7 @@ export function DiseaseCertificateDialog({
                   disabled={isProcessing}
                 >
                   <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                  소견서 사진 직접 첨부하기
+                  {t('c.health.disease_surveillance.DiseaseCertificateDialog.10')}
                 </Button>
               </div>
             )}
@@ -149,7 +151,7 @@ export function DiseaseCertificateDialog({
               onClick={() => handleToggleStatus(false)}
               className="w-full sm:w-auto h-8 text-xs text-rose-600 border-rose-300 hover:bg-rose-50 font-bold"
             >
-              미제출로 변경
+              {t('c.health.disease_surveillance.DiseaseCertificateDialog.11')}
             </Button>
           ) : (
             <Button
@@ -160,7 +162,7 @@ export function DiseaseCertificateDialog({
               className="w-full sm:w-auto h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
-              보건교사 직권 제출완료 처리
+              {t('c.health.disease_surveillance.DiseaseCertificateDialog.12')}
             </Button>
           )}
           <Button
@@ -170,7 +172,7 @@ export function DiseaseCertificateDialog({
             onClick={() => onOpenChange(false)}
             className="w-full sm:w-auto h-8 text-xs"
           >
-            닫기
+            {t('close')}
           </Button>
         </DialogFooter>
       </DialogContent>

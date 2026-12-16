@@ -22,6 +22,7 @@ import type { InspectionData } from '@/lib/types/inspection';
 import type { InspectionDraft } from '@/lib/inspection/inspectionDrafts';
 import { computeInvoice, formatVnd } from '@/lib/inspection/inspectionRules';
 import { inspectionPrintInputFromDoc, printInspection } from '@/lib/inspection/inspectionPrint';
+import { useTranslation } from '@/hooks/use-translation';
 
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: '교감 결재 대기', className: 'bg-amber-100 text-amber-900 border-amber-300' },
@@ -34,11 +35,12 @@ const STATUS: Record<string, { label: string; className: string }> = {
 const canDeleteDoc = (doc: ApprovalDoc) => doc.status === 'rejected' || doc.status === 'recalled';
 
 function Summary({ d, extra }: { d?: InspectionData; extra?: string }) {
+  const { t } = useTranslation();
   const total = d ? computeInvoice(d).grand : 0;
   return (
     <p className="mt-1 text-xs text-slate-600">
-      검수일 {d?.inspectionDate || '-'} · 품목 {d?.items.filter((it) => it.name.trim()).length || 0}개 · 합계{' '}
-      <span className="font-bold tabular-nums">{formatVnd(total)}</span>동{extra ? ` · ${extra}` : ''}
+      {t('c.teacher.inspection.InspectionHistory.3', { v: d?.inspectionDate || '-' })}{' '} {d?.items.filter((it) => it.name.trim()).length || 0}{t('c.teacher.inspection.InspectionHistory.4', { v: ' ' })}
+      <span className="font-bold tabular-nums">{formatVnd(total)}</span>{t('c.teacher.inspection.InspectionItemsSection.22')}{extra ? ` · ${extra}` : ''}
     </p>
   );
 }
@@ -63,6 +65,7 @@ export function InspectionHistory({
   onReuse: (doc: ApprovalDoc) => void;
   onDeleteDoc: (doc: ApprovalDoc) => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -71,7 +74,7 @@ export function InspectionHistory({
     const input = inspectionPrintInputFromDoc(doc);
     if (!input) return;
     if (!printInspection(input)) {
-      toast({ variant: 'destructive', title: '팝업이 차단되었습니다.', description: '브라우저 팝업 차단을 해제한 뒤 다시 눌러 주세요.' });
+      toast({ variant: 'destructive', title: t('c.teacher.inspection.InspectionHistory.5'), description: t('c.teacher.inspection.InspectionHistory.6') });
     }
   };
 
@@ -98,14 +101,14 @@ export function InspectionHistory({
 
   const targetName =
     target?.kind === 'draft'
-      ? target.draft.data.projectName || '(사업명 없음)'
+      ? target.draft.data.projectName || t('c.teacher.inspection.InspectionHistory.7')
       : target?.doc.inspectionData?.projectName || target?.doc.title;
 
   return (
     <div className="space-y-5">
       {drafts.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-black text-slate-800">임시 저장 ({drafts.length})</h3>
+          <h3 className="text-sm font-black text-slate-800">{t('c.teacher.inspection.InspectionHistory.8', { length: drafts.length })}</h3>
           <ul className="space-y-2">
             {drafts.map((dr) => (
               <li key={dr.id} className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 sm:p-4">
@@ -113,15 +116,15 @@ export function InspectionHistory({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="outline" className="whitespace-nowrap border-slate-300 bg-white text-slate-700">
-                        임시 저장
+                        {t('c.teacher.inspection.InspectionForm.27')}
                       </Badge>
-                      <span className="truncate font-bold text-slate-900">{dr.data.projectName || '(사업명 없음)'}</span>
+                      <span className="truncate font-bold text-slate-900">{dr.data.projectName || t('c.teacher.inspection.InspectionHistory.7')}</span>
                     </div>
                     <Summary d={dr.data} extra={`${format(new Date(dr.savedAt), 'M월 d일 HH:mm')} 저장`} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Button type="button" size="sm" className="h-10 gap-1 font-bold" onClick={() => onOpenDraft(dr)}>
-                      <PenLine className="h-4 w-4" /> 이어 쓰기
+                      <PenLine className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionHistory.10')}
                     </Button>
                     <Button
                       type="button"
@@ -130,7 +133,7 @@ export function InspectionHistory({
                       className="h-10 gap-1 font-semibold text-[#B01E23]"
                       onClick={() => setTarget({ kind: 'draft', draft: dr })}
                     >
-                      <Trash2 className="h-4 w-4" /> 삭제
+                      <Trash2 className="h-4 w-4" /> {' '}{t('delete')}
                     </Button>
                   </div>
                 </div>
@@ -141,9 +144,9 @@ export function InspectionHistory({
       )}
 
       <section className="space-y-2">
-        {drafts.length > 0 && <h3 className="text-sm font-black text-slate-800">상신한 검수조서 ({docs.length})</h3>}
+        {drafts.length > 0 && <h3 className="text-sm font-black text-slate-800">{t('c.teacher.inspection.InspectionHistory.11', { length: docs.length })}</h3>}
         {docs.length === 0 ? (
-          <p className="py-12 text-center text-sm text-slate-500">상신한 검수조서가 없습니다.</p>
+          <p className="py-12 text-center text-sm text-slate-500">{t('c.teacher.inspection.InspectionHistory.12')}</p>
         ) : (
           <ul className="space-y-2">
             {docs.map((doc) => {
@@ -164,7 +167,7 @@ export function InspectionHistory({
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Button asChild variant="ghost" size="sm" className="h-10 gap-1 font-semibold">
                         <Link href={`/documents/${doc.id}`}>
-                          <FileText className="h-4 w-4" /> 보기
+                          <FileText className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionHistory.13')}
                         </Link>
                       </Button>
                       <Button
@@ -175,11 +178,11 @@ export function InspectionHistory({
                         disabled={!d}
                         onClick={() => onReuse(doc)}
                       >
-                        <Copy className="h-4 w-4" /> 재사용
+                        <Copy className="h-4 w-4" /> {' '}{t('c.teacher.inspection.InspectionHistory.14')}
                       </Button>
                       {doc.status === 'approved' && (
                         <Button type="button" size="sm" className="h-10 gap-1 font-bold" onClick={() => handlePrint(doc)}>
-                          <Printer className="h-4 w-4" /> 출력
+                          <Printer className="h-4 w-4" /> {' '}{t('c.document_view.56')}
                         </Button>
                       )}
                       {canDeleteDoc(doc) && (
@@ -190,7 +193,7 @@ export function InspectionHistory({
                           className="h-10 gap-1 font-semibold text-[#B01E23]"
                           onClick={() => setTarget({ kind: 'doc', doc })}
                         >
-                          <Trash2 className="h-4 w-4" /> 삭제
+                          <Trash2 className="h-4 w-4" /> {' '}{t('delete')}
                         </Button>
                       )}
                     </div>
@@ -202,7 +205,7 @@ export function InspectionHistory({
         )}
         {docs.some((d) => d.status === 'pending' || d.status === 'approved') && (
           <p className="text-xs text-slate-500 break-keep">
-            ※ 교감 결재 대기 문서는 [보기]에서 회수한 뒤 삭제할 수 있습니다. 결재 완료 문서는 공문서라 삭제할 수 없습니다.
+            {t('c.teacher.inspection.InspectionHistory.15')}
           </p>
         )}
       </section>
@@ -210,13 +213,13 @@ export function InspectionHistory({
       <AlertDialog open={!!target} onOpenChange={(o) => !o && !deleting && setTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{target?.kind === 'draft' ? '임시 저장본 삭제' : '검수조서 삭제'}</AlertDialogTitle>
+            <AlertDialogTitle>{target?.kind === 'draft' ? t('c.teacher.inspection.InspectionHistory.16') : t('c.teacher.inspection.InspectionHistory.17')}</AlertDialogTitle>
             <AlertDialogDescription className="break-keep">
-              「{targetName}」을(를) 삭제할까요? 삭제하면 되돌릴 수 없습니다.
+              {t('c.teacher.inspection.InspectionHistory.18', { targetName })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>취소</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -226,7 +229,7 @@ export function InspectionHistory({
               }}
             >
               {deleting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              삭제
+              {t('delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

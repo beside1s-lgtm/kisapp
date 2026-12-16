@@ -22,8 +22,10 @@ import { DiseaseTable } from './disease-surveillance/DiseaseTable';
 import { DiseaseAddDialog } from './disease-surveillance/DiseaseAddDialog';
 import { DiseaseEditDialog } from './disease-surveillance/DiseaseEditDialog';
 import { DiseaseCertificateDialog } from './disease-surveillance/DiseaseCertificateDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   
   // 1. 초등 / 중등 / 교직원 선택 상태 (기본값: 초등)
@@ -36,8 +38,8 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
 
   const isAnnualMode = selectedMonth === 'all';
   const periodLabel = isAnnualMode 
-    ? `${selectedYear}학년도 연간 전체 (3월~익년 2월)` 
-    : `${selectedYear}년 ${selectedMonth}월`;
+    ? t('c.health.DiseaseSurveillanceManagement.1', { selectedYear }) 
+    : t('c.health.DiseaseSurveillanceManagement.2', { selectedYear, selectedMonth });
 
   // 데이터 목록 및 로딩 상태
   const [records, setRecords] = useState<DiseaseRecord[]>([]);
@@ -75,7 +77,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
       setRecords(data);
     } catch (e) {
       console.error(e);
-      toast({ title: '데이터 로드 실패', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.3'), variant: 'destructive' });
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -183,14 +185,14 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
       const isStaffRec = record.schoolLevel === 'staff' || record.targetType === 'staff';
       toast({
         title: nextStatus === 'recovered' 
-          ? (isStaffRec ? '출근재개(완치) 처리 완료' : '등교재개(완치) 처리 완료') 
+          ? (isStaffRec ? t('c.health.DiseaseSurveillanceManagement.4') : t('c.health.DiseaseSurveillanceManagement.5')) 
           : nextStatus === 'isolated' 
-          ? (isStaffRec ? '출근중지(격리) 상태로 변경' : '등교중지(격리) 상태로 변경') 
-          : '관찰중 상태로 변경',
+          ? (isStaffRec ? t('c.health.DiseaseSurveillanceManagement.6') : t('c.health.DiseaseSurveillanceManagement.7')) 
+          : t('c.health.DiseaseSurveillanceManagement.8'),
         description: `${record.studentName} ${isStaffRec ? '교직원' : '학생'} 상태가 갱신되었습니다.`
       });
     } catch (err) {
-      toast({ title: '상태 변경 실패', variant: 'destructive' });
+      toast({ title: t('c.teacher.disease.StaffDiseaseHistory.3'), variant: 'destructive' });
     }
   };
 
@@ -213,11 +215,11 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
       } : r));
       const isStaffRec = record.schoolLevel === 'staff' || record.targetType === 'staff';
       toast({
-        title: nextVal ? '소견서: 제출완료로 변경' : '소견서: 미제출로 변경',
+        title: nextVal ? t('c.health.DiseaseSurveillanceManagement.9') : t('c.health.DiseaseSurveillanceManagement.10'),
         description: `${record.studentName} ${isStaffRec ? '교직원' : '학생'}의 소견서 상태가 반영되었습니다.`
       });
     } catch (err) {
-      toast({ title: '소견서 상태 변경 실패', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.11'), variant: 'destructive' });
     }
   };
 
@@ -253,24 +255,24 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
         } : null);
       }
       toast({
-        title: submitted ? '소견서: 제출 완료 처리됨' : '소견서: 미제출 처리됨',
-        description: `${record.studentName} 학생의 소견서 상태가 정상 반영되었습니다.`
+        title: submitted ? t('c.health.DiseaseSurveillanceManagement.12') : t('c.health.DiseaseSurveillanceManagement.13'),
+        description: t('c.health.DiseaseSurveillanceManagement.14', { studentName: record.studentName })
       });
     } catch (err) {
       console.error('handleUpdateCertificate error:', err);
-      toast({ title: '소견서 상태 저장 실패', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.15'), variant: 'destructive' });
     }
   };
 
   // 삭제
   const handleDelete = async (record: DiseaseRecord) => {
-    if (!window.confirm(`${record.studentName} 학생의 기록을 삭제하시겠습니까?`)) return;
+    if (!window.confirm(t('c.health.DiseaseSurveillanceManagement.16', { studentName: record.studentName }))) return;
     try {
       await deleteDiseaseRecord(record.id);
-      toast({ title: '삭제 완료', description: '기록이 삭제되었습니다.' });
+      toast({ title: t('p.recalled.2'), description: t('c.health.DiseaseSurveillanceManagement.17') });
       loadData(true);
     } catch (err) {
-      toast({ title: '삭제 실패', variant: 'destructive' });
+      toast({ title: t('p.inbox.29'), variant: 'destructive' });
     }
   };
 
@@ -290,7 +292,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
   // 질병명 및 분류 수정 저장
   const handleSaveDiseaseEdit = async () => {
     if (!editingRecord || !editDiseaseName.trim()) {
-      toast({ title: '병명을 입력해주세요.', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.18'), variant: 'destructive' });
       return;
     }
     setIsSavingEdit(true);
@@ -317,13 +319,13 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
       } : r));
 
       toast({
-        title: '질병 정보가 수정되었습니다.',
-        description: `${editingRecord.studentName} 학생: [${trimmedName}]`
+        title: t('c.health.DiseaseSurveillanceManagement.19'),
+        description: t('c.health.DiseaseSurveillanceManagement.20', { studentName: editingRecord.studentName, trimmedName })
       });
       setIsEditDiseaseOpen(false);
     } catch (err: any) {
       console.error('handleSaveDiseaseEdit error:', err);
-      toast({ title: '수정 실패', description: err.message, variant: 'destructive' });
+      toast({ title: t('c.parents_apply.AbsenceEditDialog.24'), description: err.message, variant: 'destructive' });
     } finally {
       setIsSavingEdit(false);
     }
@@ -335,7 +337,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
     let sheetTitle = isAnnualMode ? `${selectedYear}학년도_연간` : `${selectedYear}년_${selectedMonth}월`;
 
     if (mode === 'annual' && !isAnnualMode) {
-      toast({ title: '연간 전체 데이터 준비 중...' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.23') });
       const annualData = await getDiseaseRecordsByPeriod(selectedYear, 'all');
       targetList = annualData.filter(r => {
         const gradeNum = parseInt(r.grade, 10) || 1;
@@ -369,7 +371,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
     }
 
     if (targetList.length === 0) {
-      toast({ title: '내보낼 데이터가 없습니다.', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.25'), variant: 'destructive' });
       return;
     }
 
@@ -411,7 +413,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
     XLSX.utils.book_append_sheet(wb, ws, `${levelKo}${catTag}_${sheetTitle}`);
     const filename = `${levelKo}_감염병_및_질병현황${catTag}_${sheetTitle}.xlsx`;
     XLSX.writeFile(wb, filename);
-    toast({ title: '엑셀 다운로드 완료', description: filename });
+    toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16'), description: filename });
   };
 
   // A4 표준 보고서 팝업 인쇄 (월간 또는 연간 전체 선택 가능)
@@ -420,7 +422,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
     let titlePeriod = isAnnualMode ? `${selectedYear}학년도 연간 전체` : `${selectedYear}년 ${selectedMonth}월`;
 
     if (mode === 'annual' && !isAnnualMode) {
-      toast({ title: '연간 전체 인쇄 데이터 준비 중...' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.31') });
       const annualData = await getDiseaseRecordsByPeriod(selectedYear, 'all');
       targetList = annualData.filter(r => {
         const isStaffRec = r.schoolLevel === 'staff' || r.targetType === 'staff';
@@ -437,7 +439,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
     const docTitle = `${titlePeriod}_${levelKo}_감염병_및_질병현황_보고서`;
     const popup = window.open('', '_blank', 'width=1000,height=800');
     if (!popup) {
-      toast({ title: '팝업 차단을 해제해주세요.', variant: 'destructive' });
+      toast({ title: t('c.health.DiseaseSurveillanceManagement.33'), variant: 'destructive' });
       return;
     }
 
@@ -536,14 +538,14 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
             <div className="flex items-center gap-2">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
                 <Activity className="w-5 h-5 text-rose-600" />
-                감염병 및 질병현황
+                {t('p.teacher.health.10')}
               </CardTitle>
               <span className="text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
-                월별 대장 · 초·중등·교직원 격리
+                {t('c.health.DiseaseSurveillanceManagement.44')}
               </span>
             </div>
             <CardDescription className="text-xs mt-1">
-              담임 교사가 출석부 및 결석계에서 병결 처리한 학생과 교직원 건강/질병 신고 내역을 실시간으로 취합하며, 유증상자 발생 학급 및 부서만 핀포인트로 표시합니다.
+              {t('c.health.DiseaseSurveillanceManagement.45')}
             </CardDescription>
           </div>
 
@@ -559,7 +561,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
               }`}
             >
               <School className="w-4 h-4 text-emerald-600" />
-              초등 (1~6학년)
+              {t('c.health.DiseaseSurveillanceManagement.46')}
             </button>
             <button
               type="button"
@@ -571,7 +573,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
               }`}
             >
               <GraduationCap className="w-4 h-4 text-indigo-600" />
-              중등 (7~12학년)
+              {t('c.health.DiseaseSurveillanceManagement.47')}
             </button>
             <button
               type="button"
@@ -583,7 +585,7 @@ export function DiseaseSurveillanceManagement({ students }: DiseaseSurveillanceP
               }`}
             >
               <Users className="w-4 h-4 text-purple-600" />
-              교직원
+              {t('ui.role.교직원')}
             </button>
           </div>
         </div>

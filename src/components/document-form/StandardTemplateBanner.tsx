@@ -29,6 +29,7 @@ import {
   getStandardTemplateLabel,
 } from '@/lib/services/standardDocTemplateService';
 import type { ResolvedCustomDuty } from '@/lib/types/customDuty';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StandardTemplateBannerProps {
   activeTemplateKey: string | null;
@@ -55,6 +56,7 @@ export function StandardTemplateBanner({
   onResetDefault,
   onRebuildAfterschoolLive,
 }: StandardTemplateBannerProps) {
+  const { t } = useTranslation();
   const [includeAttachments, setIncludeAttachments] = useState(true);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState('');
@@ -85,21 +87,21 @@ export function StandardTemplateBanner({
           {displayLabel ? (
             <>
               <span className="text-xs font-extrabold text-indigo-950 truncate">
-                적용 표준 서식: {displayLabel}
+                {t('c.document_form.StandardTemplateBanner.1', { displayLabel })}
               </span>
               {hasCustomOverride ? (
                 <Badge className="bg-emerald-600 text-white text-[10px] font-bold shrink-0">
-                  수정된 기본값 적용 중
+                  {t('c.document_form.StandardTemplateBanner.2')}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="bg-white text-slate-600 border-slate-200 text-[10px] font-bold shrink-0">
-                  시스템 기본 틀
+                  {t('c.document_form.StandardTemplateBanner.3')}
                 </Badge>
               )}
             </>
           ) : (
             <span className="text-xs font-bold text-slate-700">
-              현재 작성 중인 제목·본문·붙임을 담당 업무의 표준 기안문서 기본값으로 저장할 수 있습니다.
+              {t('c.document_form.StandardTemplateBanner.4')}
             </span>
           )}
         </div>
@@ -110,7 +112,7 @@ export function StandardTemplateBanner({
               checked={includeAttachments}
               onCheckedChange={(v) => setIncludeAttachments(Boolean(v))}
             />
-            <span>붙임파일 포함</span>
+            <span>{t('c.document_form.StandardTemplateBanner.5')}</span>
           </label>
 
           {activeTemplateKey ? (
@@ -123,7 +125,7 @@ export function StandardTemplateBanner({
                 className="h-7 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
               >
                 {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                <span>수정 내용을 기본값으로 저장</span>
+                <span>{t('c.document_form.StandardTemplateBanner.6')}</span>
               </Button>
 
               {hasCustomOverride && afterschoolMode && onRebuildAfterschoolLive && (
@@ -133,10 +135,10 @@ export function StandardTemplateBanner({
                   variant="outline"
                   onClick={onRebuildAfterschoolLive}
                   className="h-7 text-xs font-bold bg-white border-teal-200 text-teal-800 hover:bg-teal-50 gap-1"
-                  title="현재 개설 강좌·수업료 데이터를 기준으로 본문을 다시 생성합니다."
+                  title={t('c.document_form.StandardTemplateBanner.7')}
                 >
                   <RefreshCw className="w-3 h-3" />
-                  <span>현재 강좌 데이터로 채우기</span>
+                  <span>{t('c.document_form.StandardTemplateBanner.8')}</span>
                 </Button>
               )}
 
@@ -150,7 +152,7 @@ export function StandardTemplateBanner({
                   className="h-7 text-xs font-bold bg-white border-slate-200 text-slate-600 hover:text-rose-600 gap-1"
                 >
                   {isResetting ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
-                  <span>초기 서식 복원</span>
+                  <span>{t('c.document_form.StandardTemplateBanner.9')}</span>
                 </Button>
               )}
             </>
@@ -168,7 +170,7 @@ export function StandardTemplateBanner({
               className="h-7 text-xs font-bold bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-50 gap-1"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>표준 서식 기본값으로 저장</span>
+              <span>{t('c.document_form.StandardTemplateBanner.10')}</span>
             </Button>
           )}
         </div>
@@ -179,32 +181,32 @@ export function StandardTemplateBanner({
           <DialogHeader>
             <DialogTitle className="text-sm font-extrabold flex items-center gap-2">
               <BookmarkCheck className="w-4 h-4 text-indigo-600" />
-              <span>표준 기안문서 기본값 등록 대상 선택</span>
+              <span>{t('c.document_form.StandardTemplateBanner.11')}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              현재 작성된 제목·본문 틀{includeAttachments ? ' 및 첨부파일' : ''}을 어떤 업무의 기본 서식으로 저장할지 선택하세요.
+              {t('c.document_form.StandardTemplateBanner.12')}{includeAttachments ? t('c.document_form.StandardTemplateBanner.14') : ''}{t('c.document_form.StandardTemplateBanner.13')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-800">저장 대상 업무/서식</Label>
+              <Label className="text-xs font-bold text-slate-800">{t('c.document_form.StandardTemplateBanner.15')}</Label>
               <Select value={selectedTarget} onValueChange={setSelectedTarget}>
                 <SelectTrigger className="h-9 text-xs font-semibold">
-                  <SelectValue placeholder="업무 또는 표준 서식을 선택하세요" />
+                  <SelectValue placeholder={t('c.document_form.StandardTemplateBanner.16')} />
                 </SelectTrigger>
                 <SelectContent>
                   {customDuties.length > 0 && (
                     <SelectGroup>
-                      <SelectLabel className="text-[10px] font-bold text-indigo-700">내 배정 커스텀 업무</SelectLabel>
+                      <SelectLabel className="text-[10px] font-bold text-indigo-700">{t('c.document_form.StandardTemplateBanner.17')}</SelectLabel>
                       {customDuties.map((cd) => (
                         <SelectItem key={cd.workspaceId} value={`duty:${cd.dutyName}`} className="text-xs font-semibold">
-                          [커스텀 업무] {cd.dutyName}
+                          {t('c.document_form.StandardTemplateBanner.18', { dutyName: cd.dutyName })}
                         </SelectItem>
                       ))}
                     </SelectGroup>
                   )}
                   <SelectGroup>
-                    <SelectLabel className="text-[10px] font-bold text-slate-500">기존 시스템 표준 서식</SelectLabel>
+                    <SelectLabel className="text-[10px] font-bold text-slate-500">{t('c.document_form.StandardTemplateBanner.19')}</SelectLabel>
                     {STANDARD_DOC_TEMPLATE_CATALOG.map((item) => (
                       <SelectItem key={item.key} value={item.key} className="text-xs">
                         {item.label}
@@ -212,7 +214,7 @@ export function StandardTemplateBanner({
                     ))}
                   </SelectGroup>
                   <SelectItem value="__custom_input__" className="text-xs font-bold text-indigo-600">
-                    + 업무명 직접 입력...
+                    {t('c.document_form.StandardTemplateBanner.20')}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -220,11 +222,11 @@ export function StandardTemplateBanner({
 
             {selectedTarget === '__custom_input__' && (
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700">업무명 입력</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('c.document_form.StandardTemplateBanner.21')}</Label>
                 <Input
                   value={customDutyInput}
                   onChange={(e) => setCustomDutyInput(e.target.value)}
-                  placeholder="예: 신입생 모집"
+                  placeholder={t('c.document_form.StandardTemplateBanner.22')}
                   className="h-8 text-xs"
                 />
               </div>
@@ -232,7 +234,7 @@ export function StandardTemplateBanner({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setIsAssignDialogOpen(false)}>
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -242,7 +244,7 @@ export function StandardTemplateBanner({
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-1"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              <span>기본값으로 저장</span>
+              <span>{t('c.document_form.StandardTemplateBanner.23')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

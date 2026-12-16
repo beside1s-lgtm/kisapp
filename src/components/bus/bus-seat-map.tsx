@@ -169,8 +169,8 @@ const BusSeatMapComponent = ({
                 </TooltipTrigger>
                 {student && (
                   <TooltipContent>
-                    <p>이름: {formatStudentName(student)}</p>
-                    <p>목적지: {getDestinationName(student)}</p>
+                    <p>{t('c.bus.bus_seat_map.1', { v: formatStudentName(student) })}</p>
+                    <p>{t('c.bus.bus_seat_map.2', { v: getDestinationName(student) })}</p>
                   </TooltipContent>
                 )}
               </Tooltip>
@@ -198,7 +198,7 @@ const BusSeatMapComponent = ({
                     isNotBoarding && 'bg-blue-300 dark:bg-blue-800 border-solid'
                   )}
                 >
-                  <span className="absolute top-1 left-1 text-[10px] font-bold text-muted-foreground">{seat.seatNumber === 0 ? '입석' : seat.seatNumber}</span>
+                  <span className="absolute top-1 left-1 text-[10px] font-bold text-muted-foreground">{seat.seatNumber === 0 ? t('ui.standing_seat') : seat.seatNumber}</span>
                   {seatContent}
                 </div>
               </div>
@@ -215,7 +215,7 @@ const BusSeatMapComponent = ({
           return (
             <div className="mt-8 border-t pt-4 border-amber-200">
               <h4 className="text-[11px] font-bold text-amber-600 mb-3 flex items-center gap-2 uppercase tracking-tight">
-                <XCircle className="w-3.5 h-3.5" /> {t('admin.student_management.overflow.title', '기타/대기 좌석')} (레이아웃 외 배정: {overflowStudents.length}명)
+                <XCircle className="w-3.5 h-3.5" /> {t('admin.student_management.overflow.title')} {' '}{t('c.bus.bus_seat_map.3', { length: overflowStudents.length })}
               </h4>
               <div className="flex flex-wrap gap-2.5">
                 {overflowStudents.map(seat => {
@@ -231,7 +231,7 @@ const BusSeatMapComponent = ({
                         highlightedSeatNumber === seat.seatNumber && "ring-2 ring-primary ring-offset-2"
                       )}
                     >
-                      <span className="font-bold text-amber-700 bg-amber-200/50 px-1 rounded">{seat.seatNumber === 0 ? '입석' : seat.seatNumber}</span>
+                      <span className="font-bold text-amber-700 bg-amber-200/50 px-1 rounded">{seat.seatNumber === 0 ? t('ui.standing_seat') : seat.seatNumber}</span>
                       <span className="font-medium text-amber-900">{formatStudentName(student)}</span>
                     </div>
                   );

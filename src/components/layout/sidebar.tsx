@@ -37,6 +37,7 @@ import {
   ArrowRightLeft,
   CalendarRange,
   ClipboardCheck,
+  Languages,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -54,12 +55,15 @@ import {
   checkHealthAccessPermission, 
   checkHomeroomAccessPermission, 
   checkSafetyAccessPermission, 
+  checkKoreanSchoolAccessPermission,
   checkHandoverAdminPermission,
   checkGraduationAccessPermission,
   checkAfterschoolAccessPermission,
   checkBusAccessPermission,
   checkVolunteerAccessPermission,
 } from '@/lib/services/permissionService';
+import { useKoreanSchoolMembership } from '@/hooks/use-korean-school';
+import { KOREAN_SCHOOL_INSTRUCTOR_ROLE } from '@/lib/korean-school/constants';
 import type { Course } from '@/lib/afterschool/types';
 import type { OrgStructure } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -79,6 +83,7 @@ import {
   getCustomDutyHref,
 } from '@/lib/services/customDutyService';
 import type { CustomDutyWorkspace } from '@/lib/types/customDuty';
+import { useTranslation } from '@/hooks/use-translation';
 
 type NavItemProps = {
   href: string;
@@ -201,6 +206,7 @@ const DropdownSection = ({
 
 export default function AppSidebar() {
   const pathname = usePathname();
+  const { t } = useTranslation();
   const { user, profile, isParent } = useAuth();
   const isInstructor = profile?.role === '강사';
   
@@ -238,6 +244,13 @@ export default function AppSidebar() {
   const canAccessSafety = useMemo(() => {
     return checkSafetyAccessPermission(user?.email, profile, orgStructure);
   }, [user?.email, profile, orgStructure]);
+
+  // 한글학교: 담당자 권한 또는 운영 학기 학급 담임 배정
+  const isKoreanSchoolInstructor = profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE;
+  const koreanSchoolMembership = useKoreanSchoolMembership(user?.email, !!user && !isParent && !isInstructor && !isKoreanSchoolInstructor);
+  const canAccessKoreanSchool = useMemo(() => {
+    return checkKoreanSchoolAccessPermission(user?.email, profile, orgStructure) || koreanSchoolMembership.isTeacher;
+  }, [user?.email, profile, orgStructure, koreanSchoolMembership.isTeacher]);
 
   // 학년 말 인수인계 총괄 업무 담당자 권한 (담당자, 교무부장, 관리자 전용)
   const canAccessHandover = useMemo(() => {
@@ -333,7 +346,8 @@ export default function AppSidebar() {
       const isStandaloneMode = 
         typeof window !== 'undefined' && 
         (window.matchMedia('(display-mode: standalone)').matches || 
-         (window.navigator as any).standalone === true);
+         (window.navigator as any).standalone === true ||
+          /Electron\//.test(window.navigator.userAgent)); // KIS 메신저(PC)에서 연 웹앱 창도 앱처럼 쓰므로 설치 안내 숨김
       setIsStandalone(isStandaloneMode);
     };
 
@@ -443,6 +457,7 @@ export default function AppSidebar() {
       '/teacher/pe',
       '/teacher/health',
       '/teacher/safety',
+      '/teacher/korean-school',
       '/volunteer',
       '/admin/students',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -506,10 +521,10 @@ export default function AppSidebar() {
   // 방과후 바로가기 라벨 (본인의 강좌명 8자 제한 + 수업 관리, 강좌가 있는 경우만 노출)
   const afterschoolShortcutLabel = useMemo(() => {
     if (myAfterschoolCourses.length === 0) return null;
-    const rawTitle = (myAfterschoolCourses[0].title || '방과후').trim();
+    const rawTitle = (myAfterschoolCourses[0].title || t('ui.sidebar.afterschool_default')).trim();
     const shortTitle = rawTitle.length > 8 ? `${rawTitle.slice(0, 8)}...` : rawTitle;
-    return `${shortTitle} 수업 관리`;
-  }, [myAfterschoolCourses]);
+    return t('ui.sidebar.afterschool_class', { title: shortTitle });
+  }, [myAfterschoolCourses, t]);
 
   // 사용자가 선택한 바로가기 항목 필터링 (Hooks 규칙: early return 이전에 선언)
   const selectedShortcutItems = useMemo(() => {
@@ -553,6 +568,7 @@ export default function AppSidebar() {
     '/teacher/pe',
     '/teacher/health',
     '/teacher/safety',
+    '/teacher/korean-school',
     '/volunteer',
     '/admin/students',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -598,12 +614,24 @@ export default function AppSidebar() {
       case 'UserPlus': return <UserPlus className={className} />;
       case 'Calendar': return <Calendar className={className} />;
       case 'ClipboardCheck': return <ClipboardCheck className={className} />;
+      case 'Languages': return <Languages className={className} />;
       default: return <Sparkles className={className} />;
     }
   };
 
   // 전자결재 총 대기 합계
   const totalApprovalBadge = inboxCount + pendingCount + parentAbsenceCount + parentFieldTripCount;
+
+  // 한글학교 전용 강사 계정: 한글학교 담임 화면만 사용
+  if (isKoreanSchoolInstructor) {
+    return (
+      <aside className="w-64 space-y-2.5 shrink-0 p-3 h-full max-h-full hidden lg:block overflow-y-auto pb-6 transition-all scrollbar-thin">
+        <Card className="p-2 bg-card shadow-xs space-y-1.5 border-border/80">
+          <NavItem href="/teacher/korean-school" label={t('ui.sidebar.korean_school')} icon={<Languages size={16} />} />
+        </Card>
+      </aside>
+    );
+  }
 
   return (
     <aside className="w-64 space-y-2.5 shrink-0 p-3 h-full max-h-full hidden lg:block overflow-y-auto pb-6 transition-all scrollbar-thin">
@@ -615,7 +643,7 @@ export default function AppSidebar() {
         >
           <Link href="/new">
             <Plus className="mr-2 h-5 w-5" />
-            신규 기안 작성
+            {t('ui.sidebar.new_draft')}
           </Link>
         </Button>
       )}
@@ -629,7 +657,7 @@ export default function AppSidebar() {
                 {/* 1. 전자결재 서비스 드롭다운 */}
                 <DropdownSection
                   id="approval"
-                  title="전자결재 서비스"
+                  title={t('ui.sidebar.approval_service')}
                   icon={<FileSignature size={18} />}
                   badge={totalApprovalBadge}
                   showNewBadge={hasApprovalNew && !openSections.approval}
@@ -637,18 +665,18 @@ export default function AppSidebar() {
                   onToggle={() => toggleSection('approval')}
                   hasActiveChild={isApprovalActive}
                 >
-                  <NavItem href="/inbox" label="미결재함" icon={<Inbox size={16} />} count={inboxCount} isSubItem badgeColor="bg-[#c30d23] text-white" />
-                  <NavItem href="/sent" label="상신함" icon={<Send size={16} />} isSubItem />
-                  <NavItem href="/pending" label="진행 문서함" icon={<FileClock size={16} />} count={pendingCount} isSubItem badgeColor="bg-[#cea320] text-white" />
-                  <NavItem href="/circular" label="공람 문서함" icon={<Eye size={16} />} isSubItem />
-                  <NavItem href="/recalled" label="회수 문서함" icon={<Undo2 size={16} />} isSubItem />
-                  <NavItem href="/rejected" label="반려 문서함" icon={<XCircle size={16} className="text-[#c30d23]" />} isSubItem />
+                  <NavItem href="/inbox" label={t('ui.feature.inbox')} icon={<Inbox size={16} />} count={inboxCount} isSubItem badgeColor="bg-[#c30d23] text-white" />
+                  <NavItem href="/sent" label={t('ui.feature.sent')} icon={<Send size={16} />} isSubItem />
+                  <NavItem href="/pending" label={t('ui.feature.pending')} icon={<FileClock size={16} />} count={pendingCount} isSubItem badgeColor="bg-[#cea320] text-white" />
+                  <NavItem href="/circular" label={t('ui.feature.circular')} icon={<Eye size={16} />} isSubItem />
+                  <NavItem href="/recalled" label={t('ui.feature.recalled')} icon={<Undo2 size={16} />} isSubItem />
+                  <NavItem href="/rejected" label={t('ui.feature.rejected')} icon={<XCircle size={16} className="text-[#c30d23]" />} isSubItem />
                   <div className="h-px bg-border/60 my-1"></div>
-                  <NavItem href="/registry" label="문서등록대장" icon={<ListFilter size={16} />} isSubItem />
-                  <NavItem href="/attendance-registry" label="결석계 보관함" icon={<CalendarCheck size={16} />} count={parentAbsenceCount} isSubItem badgeColor="bg-primary text-primary-foreground" />
-                  <NavItem href="/field-trip-registry" label="체험학습 문서함" icon={<FileText size={16} />} count={parentFieldTripCount} isSubItem badgeColor="bg-primary text-primary-foreground" />
+                  <NavItem href="/registry" label={t('ui.feature.registry')} icon={<ListFilter size={16} />} isSubItem />
+                  <NavItem href="/attendance-registry" label={t('ui.feature.absence-registry')} icon={<CalendarCheck size={16} />} count={parentAbsenceCount} isSubItem badgeColor="bg-primary text-primary-foreground" />
+                  <NavItem href="/field-trip-registry" label={t('ui.feature.field-trip-registry')} icon={<FileText size={16} />} count={parentFieldTripCount} isSubItem badgeColor="bg-primary text-primary-foreground" />
                   {canAccessVolunteer && (
-                    <NavItem href="/volunteer?tab=registry" label="봉사활동 대장" icon={<HeartHandshake size={16} />} isSubItem />
+                    <NavItem href="/volunteer?tab=registry" label={t('ui.feature.volunteer-registry')} icon={<HeartHandshake size={16} />} isSubItem />
                   )}
                 </DropdownSection>
 
@@ -657,7 +685,7 @@ export default function AppSidebar() {
                 {/* 2. 교원 서비스 드롭다운 */}
                 <DropdownSection
                   id="teacher"
-                  title="교원 서비스"
+                  title={t('ui.sidebar.teacher_service')}
                   icon={<GraduationCap size={18} />}
                   badge={teacherDutyCount}
                   showNewBadge={hasTeacherNew && !openSections.teacher}
@@ -665,18 +693,18 @@ export default function AppSidebar() {
                   onToggle={() => toggleSection('teacher')}
                   hasActiveChild={isTeacherActive}
                 >
-                  <NavItem href="/teacher/duty" label="교원 복무" icon={<Briefcase size={16} />} count={teacherDutyCount} isSubItem badgeColor="bg-emerald-600 text-white" />
-                  <NavItem href="/teacher/overtime" label="초과근무" icon={<Clock size={16} />} isSubItem />
-                  <NavItem href="/teacher/substitution" label="보결 관리" icon={<UserPlus size={16} />} isSubItem />
-                  <NavItem href="/teacher/disease" label="건강/질병 신고" icon={<Activity size={16} />} isSubItem />
-                  <NavItem href="/teacher/inspection" label="검사검수" icon={<ClipboardCheck size={16} />} isSubItem />
+                  <NavItem href="/teacher/duty" label={t('ui.feature.teacher-duty')} icon={<Briefcase size={16} />} count={teacherDutyCount} isSubItem badgeColor="bg-emerald-600 text-white" />
+                  <NavItem href="/teacher/overtime" label={t('ui.feature.teacher-overtime')} icon={<Clock size={16} />} isSubItem />
+                  <NavItem href="/teacher/substitution" label={t('ui.feature.teacher-substitution')} icon={<UserPlus size={16} />} isSubItem />
+                  <NavItem href="/teacher/disease" label={t('ui.feature.teacher-disease')} icon={<Activity size={16} />} isSubItem />
+                  <NavItem href="/teacher/inspection" label={t('ui.feature.teacher-inspection')} icon={<ClipboardCheck size={16} />} isSubItem />
                   {canAccessHandover && (
-                    <NavItem href="/teacher/handover" label="학년 말 인수인계" icon={<ArrowRightLeft size={16} />} isSubItem />
+                    <NavItem href="/teacher/handover" label={t('ui.feature.teacher-handover')} icon={<ArrowRightLeft size={16} />} isSubItem />
                   )}
                   {canAccessStudentAdmin && (
-                    <NavItem href="/admin/year-transition" label="학년도 전환 준비" icon={<CalendarRange size={16} />} isSubItem />
+                    <NavItem href="/admin/year-transition" label={t('ui.sidebar.year_transition')} icon={<CalendarRange size={16} />} isSubItem />
                   )}
-                  <NavItem href="/teacher/registry" label="교원 서비스 조회" icon={<ListFilter size={16} />} isSubItem />
+                  <NavItem href="/teacher/registry" label={t('ui.feature.teacher-registry')} icon={<ListFilter size={16} />} isSubItem />
                 </DropdownSection>
 
                 <div className="h-px bg-border/60 my-1 mx-1"></div>
@@ -684,46 +712,49 @@ export default function AppSidebar() {
                 {/* 3. 교육활동 드롭다운 */}
                 <DropdownSection
                   id="education"
-                  title="교육활동"
+                  title={t('ui.sidebar.education')}
                   icon={<BookOpen size={18} />}
                   isOpen={openSections.education}
                   onToggle={() => toggleSection('education')}
                   hasActiveChild={isEducationActive}
                 >
                   {canAccessHomeroom && (
-                    <NavItem href="/teacher/homeroom" label="담임 업무 (출결/체험 대리)" icon={<Users2 size={16} />} isSubItem />
+                    <NavItem href="/teacher/homeroom" label={t('ui.sidebar.homeroom')} icon={<Users2 size={16} />} isSubItem />
                   )}
                   {canAccessStudentRecords && (
-                    <NavItem href="/teacher/student-records" label="학생출결/전출" icon={<ClipboardCheck size={16} />} isSubItem />
+                    <NavItem href="/teacher/student-records" label={t('ui.sidebar.student_records')} icon={<ClipboardCheck size={16} />} isSubItem />
                   )}
                   {canAccessGraduation && (
-                    <NavItem href="/teacher/graduation" label="졸업 업무" icon={<GraduationCap size={16} />} isSubItem />
+                    <NavItem href="/teacher/graduation" label={t('ui.sidebar.graduation')} icon={<GraduationCap size={16} />} isSubItem />
                   )}
                   {canAccessAfterschool && (
                     <NavItem 
                       href={myAfterschoolCourses[0]?.id ? `/teacher/afterschool?courseId=${myAfterschoolCourses[0].id}` : '/teacher/afterschool'} 
-                      label={afterschoolShortcutLabel || "방과후 수업 관리"} 
+                      label={afterschoolShortcutLabel || t('ui.feature.afterschool')} 
                       icon={<BookOpen size={16} />} 
                       isSubItem 
                     />
                   )}
                   {canAccessBus && (
-                    <NavItem href="/teacher/bus" label="스쿨버스 탑승 관리" icon={<Bus size={16} />} isSubItem />
+                    <NavItem href="/teacher/bus" label={t('ui.feature.bus')} icon={<Bus size={16} />} isSubItem />
                   )}
                   {canAccessPe && (
-                    <NavItem href="/teacher/pe" label="학교 체육 (PAPS)" icon={<Activity size={16} />} isSubItem />
+                    <NavItem href="/teacher/pe" label={t('ui.feature.pe')} icon={<Activity size={16} />} isSubItem />
                   )}
                   {canAccessHealth && (
-                    <NavItem href="/teacher/health" label="학생 건강 (보건실)" icon={<Stethoscope size={16} />} isSubItem />
+                    <NavItem href="/teacher/health" label={t('ui.feature.health')} icon={<Stethoscope size={16} />} isSubItem />
                   )}
                   {canAccessSafety && (
-                    <NavItem href="/teacher/safety" label="학생 안전지도 관리" icon={<ShieldAlert size={16} />} isSubItem />
+                    <NavItem href="/teacher/safety" label={t('ui.feature.safety')} icon={<ShieldAlert size={16} />} isSubItem />
+                  )}
+                  {canAccessKoreanSchool && (
+                    <NavItem href="/teacher/korean-school" label={t('ui.sidebar.korean_school')} icon={<Languages size={16} />} isSubItem />
                   )}
                   {canAccessVolunteer && (
-                    <NavItem href="/volunteer" label="학생 봉사활동" icon={<HeartHandshake size={16} />} isSubItem />
+                    <NavItem href="/volunteer" label={t('ui.feature.volunteer')} icon={<HeartHandshake size={16} />} isSubItem />
                   )}
                   {canAccessStudentAdmin && (
-                    <NavItem href="/admin/students" label="통합 학생 계정 관리" icon={<Users size={16} />} isSubItem />
+                    <NavItem href="/admin/students" label={t('ui.feature.students')} icon={<Users size={16} />} isSubItem />
                   )}
                   {myCustomDuties.map((cd) => {
                     const ws = customWorkspacesMap[cd.workspaceId];
@@ -749,17 +780,17 @@ export default function AppSidebar() {
               <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 mb-1.5 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Pin size={12} className="text-primary rotate-45" />
-                  <span>{isInstructor ? "담당 업무 바로가기" : "바로가기"}</span>
+                  <span>{isInstructor ? t('ui.sidebar.my_shortcuts') : t('ui.sidebar.shortcuts')}</span>
                 </div>
                 {!isInstructor && (
                   <button
                     type="button"
                     onClick={() => setIsShortcutsModalOpen(true)}
                     className="text-[10px] text-muted-foreground hover:text-primary flex items-center gap-0.5 px-1.5 py-0.5 rounded-md hover:bg-muted font-bold transition-colors cursor-pointer"
-                    title="바로가기 메뉴 개인 설정"
+                    title={t('ui.sidebar.shortcut_settings_title')}
                   >
                     <Settings2 size={11} />
-                    <span>설정</span>
+                    <span>{t('ui.sidebar.settings')}</span>
                   </button>
                 )}
               </div>
@@ -776,13 +807,13 @@ export default function AppSidebar() {
                           ? "bg-teal-500/15 text-teal-800 font-black shadow-xs"
                           : "text-slate-700 hover:bg-teal-50 hover:text-teal-800"
                       )}
-                      title="방과후 수업 출석부 관리"
+                      title={t('ui.sidebar.afterschool_attendance_title')}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="p-1 rounded-lg bg-teal-500/10 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-colors">
                           <BookOpen size={14} />
                         </div>
-                        <span className="truncate">{afterschoolShortcutLabel || '방과후 출석부 관리'}</span>
+                        <span className="truncate">{afterschoolShortcutLabel || t('ui.sidebar.afterschool_attendance')}</span>
                       </div>
                       <span className="text-[10px] text-teal-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                         →
@@ -803,7 +834,7 @@ export default function AppSidebar() {
                         <div className="p-1 rounded-lg bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                           <Bus size={14} />
                         </div>
-                        <span className="truncate">스쿨버스 탑승 관리</span>
+                        <span className="truncate">{t('ui.feature.bus')}</span>
                       </div>
                       <span className="text-[10px] text-blue-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                         →
@@ -814,7 +845,7 @@ export default function AppSidebar() {
                   <>
                     {selectedShortcutItems.length === 0 ? (
                       <div className="p-2.5 text-center border border-dashed rounded-xl bg-muted/20">
-                        <p className="text-[11px] text-muted-foreground mb-1.5">선택된 바로가기가 없습니다.</p>
+                        <p className="text-[11px] text-muted-foreground mb-1.5">{t('ui.sidebar.no_shortcuts')}</p>
                         <Button
                           type="button"
                           variant="outline"
@@ -823,7 +854,7 @@ export default function AppSidebar() {
                           className="h-7 text-xs font-bold w-full"
                         >
                           <Plus className="w-3 h-3 mr-1" />
-                          바로가기 설정
+                          {t('ui.sidebar.shortcut_setup')}
                         </Button>
                       </div>
                     ) : (
@@ -843,10 +874,10 @@ export default function AppSidebar() {
                                 <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
                                   {renderShortcutIcon(item.iconName)}
                                 </div>
-                                <span className="truncate">{item.label}</span>
+                                <span className="truncate">{t(`ui.feature.${item.id}`, { defaultValue: item.label })}</span>
                               </div>
                               <span className="text-[10px] text-indigo-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                                연동
+                                {t('ui.sidebar.sync')}
                               </span>
                             </button>
                           );
@@ -870,7 +901,7 @@ export default function AppSidebar() {
                               )}>
                                 {renderShortcutIcon(item.iconName)}
                               </div>
-                              <span className="truncate">{item.label}</span>
+                              <span className="truncate">{t(`ui.feature.${item.id}`, { defaultValue: item.label })}</span>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
                               {badge && (
@@ -898,18 +929,18 @@ export default function AppSidebar() {
           /* 학부모 서비스 드롭다운 */
           <DropdownSection
             id="parents"
-            title="학부모 서비스"
+            title={t('ui.sidebar.parent_service')}
             icon={<Users size={18} />}
             isOpen={openSections.parents}
             onToggle={() => toggleSection('parents')}
             hasActiveChild={isParentsActive}
           >
-            <NavItem href="/parents-absence" label="결석계 조회" icon={<CalendarOff size={16} />} isSubItem />
-            <NavItem href="/parents-fieldtrip" label="체험학습 신청서 조회" icon={<Backpack size={16} />} isSubItem />
-            <NavItem href="/parents/volunteer" label="봉사활동 신청" icon={<HeartHandshake size={16} />} isSubItem />
-            <NavItem href="/parents/registry" label="출결/체험 내역 조회" icon={<ListFilter size={16} />} isSubItem />
-            <NavItem href="/parents/afterschool" label="방과후학교" icon={<BookOpen size={16} />} isSubItem />
-            <NavItem href="/parents/bus" label="스쿨버스" icon={<Bus size={16} />} isSubItem />
+            <NavItem href="/parents-absence" label={t('ui.sidebar.parents_absence')} icon={<CalendarOff size={16} />} isSubItem />
+            <NavItem href="/parents-fieldtrip" label={t('ui.sidebar.parents_fieldtrip')} icon={<Backpack size={16} />} isSubItem />
+            <NavItem href="/parents/volunteer" label={t('ui.sidebar.parents_volunteer')} icon={<HeartHandshake size={16} />} isSubItem />
+            <NavItem href="/parents/registry" label={t('ui.sidebar.parents_registry')} icon={<ListFilter size={16} />} isSubItem />
+            <NavItem href="/parents/afterschool" label={t('ui.sidebar.afterschool')} icon={<BookOpen size={16} />} isSubItem />
+            <NavItem href="/parents/bus" label={t('ui.sidebar.bus')} icon={<Bus size={16} />} isSubItem />
           </DropdownSection>
         )}
 
@@ -917,7 +948,7 @@ export default function AppSidebar() {
         <div className="h-px bg-border/60 my-1 mx-1"></div>
         <div className="pt-1 pb-1">
           <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 mb-1">
-            <span>빠른 도구</span>
+            <span>{t('ui.sidebar.quick_tools')}</span>
           </div>
           <div className="px-0.5 mb-1.5">
             <SidebarFeatureSearch />
@@ -932,10 +963,10 @@ export default function AppSidebar() {
                 <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
                   <Calendar size={14} />
                 </div>
-                <span className="truncate">캘린더 동기화 열기</span>
+                <span className="truncate">{t('ui.sidebar.open_calendar_sync')}</span>
               </div>
               <span className="text-[10px] text-indigo-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                연동
+                {t('ui.sidebar.sync')}
               </span>
             </button>
 
@@ -949,10 +980,10 @@ export default function AppSidebar() {
                   <div className="p-1 rounded-lg bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors">
                     <Download size={14} />
                   </div>
-                  <span className="truncate">전용 앱 설치하기</span>
+                  <span className="truncate">{t('ui.sidebar.install_app')}</span>
                 </div>
                 <span className="text-[9px] bg-amber-100 text-amber-800 font-black px-1.5 py-0.5 rounded-full">
-                  설치
+                  {t('ui.sidebar.install')}
                 </span>
               </button>
             )}

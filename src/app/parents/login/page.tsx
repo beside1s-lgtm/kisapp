@@ -43,13 +43,13 @@ export default function ParentsLoginPage() {
       // The useEffect will handle redirection on success
     } catch (error: any) {
       console.error('Sign-in failed', error);
-      let description = '로그인 중 오류가 발생했습니다.';
+      let description = t('p.parents.login.1');
       if (error.code === 'auth/popup-closed-by-user') {
-        description = '로그인 팝업이 닫혔습니다. 다시 시도해주세요.';
+        description = t('p.parents.login.2');
       } else if (error.code === 'auth/cancelled-popup-request') {
-        description = '여러 번의 로그인 시도가 감지되었습니다. 잠시 후 다시 시도해주세요.';
+        description = t('p.parents.login.3');
       }
-      toast({ variant: 'destructive', title: '로그인 실패', description: description });
+      toast({ variant: 'destructive', title: t('p.parents.login.4'), description: description });
     } finally {
       setIsSigningIn(false);
     }
@@ -92,7 +92,7 @@ export default function ParentsLoginPage() {
 
         {process.env.NODE_ENV === 'development' && (
           <div className="mt-8 p-4 border border-amber-200 bg-amber-50/70 rounded-2xl text-left space-y-3 shadow-inner">
-            <p className="text-xs font-bold text-amber-800">🛠️ 개발자 테스트 도구 (학부모)</p>
+            <p className="text-xs font-bold text-amber-800">{t('p.parents.login.5')}</p>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -100,7 +100,7 @@ export default function ParentsLoginPage() {
                 onClick={() => bypassLogin('parent')}
                 className="bg-white border-amber-300 text-amber-900 text-xs w-full h-10 rounded-xl"
               >
-                학부모 세션 주입
+                {t('p.parents.login.6')}
               </Button>
             </div>
           </div>

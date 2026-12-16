@@ -8,6 +8,7 @@ import { SlidersHorizontal, CheckCircle2, RotateCcw, AlertCircle } from 'lucide-
 import type { OrgStructure, UserProfile } from '@/lib/types';
 import { checkPeAccessPermission, checkHealthAccessPermission, checkHomeroomAccessPermission, checkSafetyAccessPermission } from '@/lib/services/permissionService';
 import { updateUserCustomMajorTasks } from '@/lib/services/userService';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface TaskAssignmentContext {
   email: string;
@@ -355,6 +356,7 @@ export function MajorTasksModal({
   availableTasks = ALL_MAJOR_TASKS,
   userEmail,
 }: MajorTasksModalProps) {
+  const { t } = useTranslation();
   const [currentSelected, setCurrentSelected] = useState<string[]>(selectedIds);
 
   useEffect(() => {
@@ -394,19 +396,19 @@ export function MajorTasksModal({
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-base font-bold flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
-            <span>주요 담당 업무 설정</span>
+            <span>{t('c.dashboard.major_tasks_modal.23')}</span>
           </DialogTitle>
           <p className="text-xs text-muted-foreground">
-            선생님의 실제 담당 업무 중 대시보드 상단에 항상 노출할 항목을 최대 3개까지 선택하세요.
+            {t('c.dashboard.major_tasks_modal.24')}
           </p>
         </DialogHeader>
 
         {availableTasks.length === 0 ? (
           <div className="py-8 px-4 text-center space-y-2 border border-dashed rounded-xl bg-slate-50/50">
             <AlertCircle className="w-8 h-8 text-slate-400 mx-auto" />
-            <p className="text-xs font-bold text-slate-700">배정된 주요 담당 업무가 없습니다.</p>
+            <p className="text-xs font-bold text-slate-700">{t('c.dashboard.major_tasks_modal.25')}</p>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              조직도에서 담임, 방과후, 스쿨버스, 체육/보건, 부서 업무 등이 배정되면 자동으로 선택 가능한 목록이 나타납니다.
+              {t('c.dashboard.major_tasks_modal.26')}
             </p>
           </div>
         ) : (
@@ -438,21 +440,21 @@ export function MajorTasksModal({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-slate-900 truncate">
-                          {task.name}
+                          {t(`ui.major.${task.id}.name`, { defaultValue: task.name })}
                         </span>
                         <Badge variant="outline" className="text-[9px] px-1 py-0 font-semibold bg-white">
-                          {task.badge}
+                          {t(`ui.major.${task.id}.badge`, { defaultValue: task.badge })}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                        {task.description}
+                        {t(`ui.major.${task.id}.desc`, { defaultValue: task.description })}
                       </p>
                     </div>
                   </div>
 
                   {isChecked && (
                     <Badge className="bg-indigo-600 text-white text-[9px] px-1.5 py-0 font-bold shrink-0">
-                      배치 {orderIndex + 1}
+                      {t('c.dashboard.major_tasks_modal.27', { v: orderIndex + 1 })}
                     </Badge>
                   )}
                 </div>
@@ -462,7 +464,7 @@ export function MajorTasksModal({
         )}
 
         <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
-          <span>선택됨: {currentSelected.length} / {Math.min(3, availableTasks.length)}개</span>
+          <span>{t('c.dashboard.major_tasks_modal.28', { length: currentSelected.length, Math: Math.min(3, availableTasks.length) })}</span>
           {availableTasks.length > 0 && (
             <button
               type="button"
@@ -470,7 +472,7 @@ export function MajorTasksModal({
               className="text-slate-500 hover:text-indigo-600 flex items-center gap-1 font-semibold cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>기본값 복원</span>
+              <span>{t('c.dashboard.major_tasks_modal.29')}</span>
             </button>
           )}
         </div>
@@ -483,7 +485,7 @@ export function MajorTasksModal({
             onClick={() => onOpenChange(false)}
             className="h-8 text-xs font-semibold"
           >
-            취소
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -492,7 +494,7 @@ export function MajorTasksModal({
             disabled={availableTasks.length === 0}
             className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
           >
-            설정 저장
+            {t('c.dashboard.major_tasks_modal.30')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -60,8 +60,10 @@ import {
   HandoverLockStatus
 } from '@/lib/services/handoverLockService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 function HandoverPageContent() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const mainTabFromUrl = (searchParams.get('mainTab') as 'duty' | 'fixture') || 'duty';
@@ -100,13 +102,13 @@ function HandoverPageContent() {
   const [preselectedDutyForNew, setPreselectedDutyForNew] = useState<string | null>(null);
 
   const handleDeleteDraftDoc = async (docItem: HandoverDocument) => {
-    if (!window.confirm(`"${docItem.primaryDuty}" 인수인계서 초안을 삭제하시겠습니까?`)) return;
+    if (!window.confirm(t('p.teacher.handover.1', { primaryDuty: docItem.primaryDuty }))) return;
     try {
       await deleteHandoverDraft(docItem.id);
-      toast({ title: '삭제 완료', description: '인수인계서 초안이 삭제되었습니다.' });
+      toast({ title: t('p.recalled.2'), description: t('p.teacher.handover.2') });
       await loadAllData();
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '삭제 실패', description: err?.message || '삭제 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', title: t('p.inbox.29'), description: err?.message || t('admin.bus_config.suggestions.delete_all.error') });
     }
   };
 
@@ -115,15 +117,15 @@ function HandoverPageContent() {
     try {
       await markHandoverSuccessorChecked(docItem.id, user.email, profile?.name);
       toast({
-        title: '인수 확인·서명 완료',
+        title: t('c.handover.HandoverViewer.2'),
         description: `[${docItem.primaryDuty}] ${describeReceiverCheckDone(docItem)}`,
       });
       await loadAllData();
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '수신 확인 실패',
-        description: err?.message || '수신 확인 처리 중 오류가 발생했습니다.',
+        title: t('p.teacher.handover.3'),
+        description: err?.message || t('c.handover.SuccessorHandoverPopupModal.2'),
       });
     }
   };
@@ -196,8 +198,8 @@ function HandoverPageContent() {
     if (!isAcademicHead) return;
     const targetLock = !isLocked;
     const confirmMsg = targetLock
-      ? '2026학년도 학년 말 인수인계 기능을 마감(잠금)하시겠습니까?\n\n잠금 시 교원들의 신규 작성 및 수정이 차단되며, 읽기 전용 및 인쇄만 가능해집니다.'
-      : '2026학년도 학년 말 인수인계 기능을 다시 오픈(잠금 해제)하시겠습니까?\n\n잠금 해제 시 교원들이 인계서 작성, 수정, 제출을 다시 진행할 수 있습니다.';
+      ? t('p.teacher.handover.4')
+      : t('p.teacher.handover.5');
 
     if (!window.confirm(confirmMsg)) return;
 
@@ -209,16 +211,16 @@ function HandoverPageContent() {
         year: CURRENT_SCHOOL_YEAR
       });
       toast({
-        title: targetLock ? '인수인계 기능 잠금 완료' : '인수인계 기능 잠금 해제',
+        title: targetLock ? t('p.teacher.handover.6') : t('p.teacher.handover.7'),
         description: targetLock
-          ? '2026학년도 인수인계가 마감되어 교원들의 작성이 잠겼습니다.'
-          : '2026학년도 인수인계가 다시 오픈되어 작성이 가능해졌습니다.'
+          ? t('p.teacher.handover.8')
+          : t('p.teacher.handover.9')
       });
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '잠금 상태 변경 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.'
+        title: t('p.teacher.handover.10'),
+        description: err?.message || t('admin.new_applications.acknowledge_error')
       });
     } finally {
       setIsLockUpdating(false);
@@ -245,7 +247,7 @@ function HandoverPageContent() {
           className="h-8 text-xs font-bold gap-1 text-slate-700 hover:bg-slate-100"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>목록으로 돌아가기</span>
+          <span>{t('p.teacher.handover.11')}</span>
         </Button>
 
         <HandoverViewer
@@ -272,27 +274,27 @@ function HandoverPageContent() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900">
-                {mainTab === 'duty' ? '교원 업무 인수인계' : '학급・특별실 비품 인수인계'}
+                {mainTab === 'duty' ? t('p.teacher.handover.12') : t('p.teacher.handover.13')}
               </h2>
               <Badge variant="outline" className="text-[10px] font-bold bg-white text-[#0E6EB8] border-[#0E6EB8]/30">
-                2026학년도
+                {t('c.document_form.126')}
               </Badge>
               {isLocked ? (
                 <Badge className="text-[10px] font-bold bg-[#C30D23] text-white gap-1 px-1.5 shadow-2xs">
                   <Lock className="w-3 h-3" />
-                  <span>마감(잠김)</span>
+                  <span>{t('c.handover.admin.HandoverNoticeSendDialog.19')}</span>
                 </Badge>
               ) : (
                 <Badge className="text-[10px] font-bold bg-emerald-600 text-white gap-1 px-1.5 shadow-2xs">
                   <LockOpen className="w-3 h-3" />
-                  <span>진행중(열림)</span>
+                  <span>{t('p.teacher.handover.14')}</span>
                 </Badge>
               )}
             </div>
             <p className="text-[11px] text-slate-500">
               {mainTab === 'duty'
-                ? '개인별 기안문서, 연간 추진과업, 시기별 인계 타임라인을 관리합니다.'
-                : '학급 및 특별실 비품 인계서 작성, 품목 학습 템플릿 및 교감 입회 확인을 관리합니다.'}
+                ? t('p.teacher.handover.15')
+                : t('p.teacher.handover.16')}
             </p>
           </div>
         </div>
@@ -302,7 +304,7 @@ function HandoverPageContent() {
           {isAcademicHead && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border bg-white shadow-2xs">
               <span className="text-[11px] font-bold text-slate-600 hidden md:inline">
-                인수인계 제어:
+                {t('p.teacher.handover.17')}
               </span>
               <button
                 type="button"
@@ -313,7 +315,7 @@ function HandoverPageContent() {
                     ? 'bg-rose-50 text-[#C30D23] border border-rose-200 hover:bg-rose-100'
                     : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                 }`}
-                title={isLocked ? '클릭 시 인수인계 잠금 해제 (재오픈)' : '클릭 시 인수인계 잠금 (마감)'}
+                title={isLocked ? t('p.teacher.handover.18') : t('p.teacher.handover.19')}
               >
                 {isLockUpdating ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -322,7 +324,7 @@ function HandoverPageContent() {
                 ) : (
                   <LockOpen className="w-3.5 h-3.5 text-emerald-600" />
                 )}
-                <span>{isLocked ? '인수인계 잠김 (열기)' : '인수인계 열림 (잠그기)'}</span>
+                <span>{isLocked ? t('p.teacher.handover.20') : t('p.teacher.handover.21')}</span>
               </button>
             </div>
           )}
@@ -341,7 +343,7 @@ function HandoverPageContent() {
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>업무 인수인계</span>
+              <span>{t('p.teacher.handover.22')}</span>
             </button>
             <button
               type="button"
@@ -356,7 +358,7 @@ function HandoverPageContent() {
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>비품 인수인계</span>
+              <span>{t('p.teacher.handover.23')}</span>
             </button>
           </div>
         </div>
@@ -372,16 +374,16 @@ function HandoverPageContent() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold text-[#C30D23]">
-                  2026학년도 학년 말 인수인계가 최종 마감(잠금)되었습니다.
+                  {t('p.teacher.handover.24')}
                 </span>
                 {lockStatus?.lockedByName && (
                   <span className="text-[11px] text-slate-500">
-                    ({lockStatus.lockedByName} 처리 | {lockStatus.lockedAt ? lockStatus.lockedAt.split('T')[0] : ''})
+                    {t('p.teacher.handover.25', { lockedByName: lockStatus.lockedByName })}{' '} {lockStatus.lockedAt ? lockStatus.lockedAt.split('T')[0] : ''})
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-600 mt-0.5">
-                교무부장(관리자)이 인수인계를 마감하여 신규 작성, 수정, 제출이 제한됩니다. 기제출된 문서는 언제든 열람 및 A4 인쇄/PDF 저장이 가능합니다.
+                {t('p.teacher.handover.26')}
               </p>
             </div>
           </div>
@@ -395,7 +397,7 @@ function HandoverPageContent() {
               className="h-7 text-xs font-bold gap-1 text-[#0E6EB8] border-[#0E6EB8]/30 bg-white hover:bg-blue-50 shrink-0"
             >
               <LockOpen className="w-3.5 h-3.5" />
-              <span>잠금 해제 (재오픈)</span>
+              <span>{t('p.teacher.handover.27')}</span>
             </Button>
           )}
         </div>
@@ -424,7 +426,7 @@ function HandoverPageContent() {
               className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <FileEdit className="w-3.5 h-3.5" />
-              <span>내 인수인계서 작성/제출</span>
+              <span>{t('p.teacher.handover.28')}</span>
               {myDocs.length > 0 && (
                 <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#0E6EB8] font-bold">
                   {myDocs.length}
@@ -437,7 +439,7 @@ function HandoverPageContent() {
               className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
             >
               <Inbox className="w-3.5 h-3.5" />
-              <span>수신 인수인계 목록</span>
+              <span>{t('p.teacher.handover.29')}</span>
               {receivedDocs.length > 0 && (
                 <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-50 text-[#0E6EB8] font-bold">
                   {receivedDocs.length}
@@ -453,7 +455,7 @@ function HandoverPageContent() {
                 className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>교감 최종 결재</span>
+                <span>{t('c.handover.fixture.FixtureHandoverMainTab.33')}</span>
                 {vpDocs.length > 0 && (
                   <Badge className="text-[10px] h-4 px-1 bg-[#C30D23] text-white font-bold animate-pulse">
                     {vpDocs.length}
@@ -468,7 +470,7 @@ function HandoverPageContent() {
                 className="text-xs font-bold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0E6EB8] data-[state=active]:shadow-2xs rounded-lg gap-1.5"
               >
                 <Layers className="w-3.5 h-3.5 text-[#0E6EB8]" />
-                <span>교무부장 총괄 관리</span>
+                <span>{t('p.teacher.handover.30')}</span>
                 {waitingAcademicHeadCount > 0 && (
                   <Badge className="text-[10px] h-4 px-1 bg-[#0E6EB8] text-white font-bold">
                     {waitingAcademicHeadCount}
@@ -486,7 +488,7 @@ function HandoverPageContent() {
                 className="text-xs font-bold px-3 py-1.5 h-9 rounded-lg gap-1.5 border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:border-emerald-600 data-[state=active]:shadow-2xs"
               >
                 <Archive className="w-3.5 h-3.5" />
-                <span>전년도 업무 보관함</span>
+                <span>{t('p.teacher.handover.31')}</span>
                 {archivedDocs.length > 0 && (
                   <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-emerald-100 text-emerald-800 font-bold">
                     {archivedDocs.length}
@@ -531,12 +533,12 @@ function HandoverPageContent() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="space-y-0.5">
                         <h3 className="font-bold text-sm text-slate-800">
-                          내 업무별 인수인계서 ({myDocs.length}건
-                          {assignedDuties.length > 0 ? ` / 담당 업무 ${assignedDuties.length}개` : ''})
+                          {t('p.teacher.handover.32', { length: myDocs.length })}
+                          {assignedDuties.length > 0 ? t('p.teacher.handover.33', { length: assignedDuties.length }) : ''})
                         </h3>
                         {hasMultiDuty && (
                           <p className="text-[11px] text-slate-500">
-                            담당 업무가 여러 개인 경우 각 업무별로 별도의 인수인계서를 작성해 제출할 수 있습니다.
+                            {t('p.teacher.handover.34')}
                           </p>
                         )}
                       </div>
@@ -546,7 +548,7 @@ function HandoverPageContent() {
                         disabled={isLocked}
                         onClick={() => {
                           if (isLocked) {
-                            alert('2026학년도 학년 말 인수인계가 최종 마감(잠금)되어 신규 작성이 불가합니다.');
+                            alert(t('p.teacher.handover.35'));
                             return;
                           }
                           setPreselectedDutyForNew(unwrittenDuties[0] || null);
@@ -560,7 +562,7 @@ function HandoverPageContent() {
                         }`}
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
-                        <span>새 인수인계서 작성</span>
+                        <span>{t('p.teacher.handover.36')}</span>
                       </Button>
                     </div>
 
@@ -569,10 +571,10 @@ function HandoverPageContent() {
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
                             <FilePlus2 className="w-4 h-4 text-indigo-600" />
-                            <span>미작성 담당 업무 ({unwrittenDuties.length}건) — 업무별 인수인계서 작성</span>
+                            <span>{t('p.teacher.handover.37', { length: unwrittenDuties.length })}</span>
                           </span>
                           <span className="text-[11px] text-indigo-700 font-medium">
-                            아래 업무를 선택하면 해당 업무 전용 타임라인과 폴더가 자동 구성된 작성기가 열립니다.
+                            {t('p.teacher.handover.38')}
                           </span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -584,7 +586,7 @@ function HandoverPageContent() {
                               disabled={isLocked}
                               onClick={() => {
                                 if (isLocked) {
-                                  alert('2026학년도 학년 말 인수인계가 최종 마감(잠금)되어 신규 작성이 불가합니다.');
+                                  alert(t('p.teacher.handover.35'));
                                   return;
                                 }
                                 setPreselectedDutyForNew(duty);
@@ -597,7 +599,7 @@ function HandoverPageContent() {
                             >
                               <div className="min-w-0">
                                 <div className="text-xs font-extrabold text-slate-900 truncate">{duty}</div>
-                                <div className="text-[10px] text-indigo-600 font-semibold">인수인계서 작성하기</div>
+                                <div className="text-[10px] text-indigo-600 font-semibold">{t('p.teacher.handover.39')}</div>
                               </div>
                               <PlusCircle className="w-4 h-4 text-indigo-600 shrink-0" />
                             </Button>
@@ -619,15 +621,15 @@ function HandoverPageContent() {
                                   <span className="font-black text-xs sm:text-sm text-slate-900">
                                     {doc.primaryDuty}
                                   </span>
-                                  <span className="text-[11px] text-slate-400 font-medium">({doc.year}학년도)</span>
+                                  <span className="text-[11px] text-slate-400 font-medium">{t('p.teacher.handover.40', { year: doc.year })}</span>
                                 </div>
                                 {doc.subDuties && doc.subDuties.length > 0 && (
-                                  <p className="text-[11px] text-slate-500">병행 표기 업무: {doc.subDuties.join(', ')}</p>
+                                  <p className="text-[11px] text-slate-500">{t('p.teacher.handover.41', { v: doc.subDuties.join(', ') })}</p>
                                 )}
                               </div>
 
                               <div>
-                                {doc.status === 'DRAFT' && <Badge variant="outline" className="text-[10px]">작성 중</Badge>}
+                                {doc.status === 'DRAFT' && <Badge variant="outline" className="text-[10px]">{t('p.teacher.handover.42')}</Badge>}
                                 {(doc.status === 'SUBMITTED_WAITING_ACADEMIC_HEAD' || doc.status === 'SUBMITTED_WAITING_SUCCESSOR') && (
                                   <Badge variant="outline" className="bg-sky-50 text-sky-800 text-[10px] border-sky-300 font-bold">
                                     {getHandoverStatusLabel(doc.status)}
@@ -635,7 +637,7 @@ function HandoverPageContent() {
                                 )}
                                 {doc.status === 'ASSIGNED_TO_SUCCESSOR' && (
                                   <Badge variant="outline" className="bg-blue-50 text-blue-800 text-[10px] border-blue-300 font-bold">
-                                    인수자 배정 완료
+                                    {t('p.teacher.handover.43')}
                                   </Badge>
                                 )}
                                 {(doc.status === 'READY_FOR_VP_APPROVAL' || doc.status === 'SUCCESSOR_APPROVED') && (
@@ -645,17 +647,17 @@ function HandoverPageContent() {
                                 )}
                                 {(doc.status === 'VICE_PRINCIPAL_APPROVED' || doc.status === 'ARCHIVED') && (
                                   <Badge className="bg-emerald-600 text-white text-[10px] font-bold">
-                                    최종 승인 완료
+                                    {t('p.teacher.handover.44')}
                                   </Badge>
                                 )}
                                 {doc.status === 'REVISION_REQUESTED' && (
                                   <Badge variant="outline" className="bg-orange-50 text-orange-800 text-[10px] border-orange-300 font-bold">
-                                    수정 요청 (보완 필요)
+                                    {t('p.teacher.handover.45')}
                                   </Badge>
                                 )}
                                 {doc.status === 'REJECTED' && (
                                   <Badge variant="destructive" className="text-[10px] font-bold">
-                                    반려 (보완 필요)
+                                    {t('p.teacher.handover.46')}
                                   </Badge>
                                 )}
                               </div>
@@ -663,25 +665,25 @@ function HandoverPageContent() {
 
                             {doc.status === 'REVISION_REQUESTED' && doc.revisionRequestReason && (
                               <div className="p-2 rounded-lg bg-orange-50 border border-orange-200 text-[11px] text-orange-900">
-                                <b>수정 요청 ({doc.revisionRequestedByRole || '교감'}):</b> {doc.revisionRequestReason}
+                                <b>{t('p.teacher.handover.47')}{doc.revisionRequestedByRole || t('ui.role.교감')}):</b> {doc.revisionRequestReason}
                               </div>
                             )}
                             {doc.status === 'REJECTED' && doc.rejectionReason && (
                               <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900">
-                                <b>반려 사유:</b> {doc.rejectionReason}
+                                <b>{t('parents.history.reject_reason')}</b> {doc.rejectionReason}
                               </div>
                             )}
 
                             <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs text-slate-600 space-y-1">
                               <div className="flex justify-between text-[11px]">
-                                <span>배정 인수자:</span>
+                                <span>{t('p.teacher.handover.48')}</span>
                                 <span className="font-bold text-slate-800">
-                                  {doc.targetSuccessorName || '미배정 (대기 중)'}
+                                  {doc.targetSuccessorName || t('p.teacher.handover.49')}
                                 </span>
                               </div>
                               <div className="flex justify-between text-[11px]">
-                                <span>인계 항목 수:</span>
-                                <span className="font-bold text-indigo-600">{(doc.items || []).length}건</span>
+                                <span>{t('p.teacher.handover.50')}</span>
+                                <span className="font-bold text-indigo-600">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: (doc.items || []).length })}</span>
                               </div>
                             </div>
 
@@ -693,10 +695,10 @@ function HandoverPageContent() {
                                   size="sm"
                                   onClick={() => handleDeleteDraftDoc(doc)}
                                   className="h-7 px-2 text-xs text-slate-400 hover:text-rose-600 hover:bg-rose-50 mr-auto gap-1"
-                                  title="초안 삭제"
+                                  title={t('p.teacher.handover.51')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                  <span>삭제</span>
+                                  <span>{t('delete')}</span>
                                 </Button>
                               )}
                               <Button
@@ -709,7 +711,7 @@ function HandoverPageContent() {
                                 }}
                                 className="h-7 text-xs font-semibold px-2.5"
                               >
-                                열람 / 인쇄
+                                {t('p.teacher.handover.52')}
                               </Button>
                               <Button
                                 type="button"
@@ -717,7 +719,7 @@ function HandoverPageContent() {
                                 onClick={() => setSelectedDocForEdit(doc)}
                                 className="h-7 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5"
                               >
-                                수정하기
+                                {t('c.pe.TournamentManagement.42')}
                               </Button>
                             </div>
                           </Card>
@@ -743,11 +745,11 @@ function HandoverPageContent() {
                           className="h-8 text-xs font-bold gap-1 text-slate-700"
                         >
                           <ChevronLeft className="w-4 h-4" />
-                          <span>내 인계서 목록으로</span>
+                          <span>{t('p.teacher.handover.53')}</span>
                         </Button>
                       ) : hasSingleCoveredDraft ? (
                         <span className="text-xs font-bold text-slate-600">
-                          작성 중인 인수인계서 ({myDocs[0].primaryDuty})
+                          {t('p.teacher.handover.54', { primaryDuty: myDocs[0].primaryDuty })}
                         </span>
                       ) : <span />}
 
@@ -764,7 +766,7 @@ function HandoverPageContent() {
                           className="h-8 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1"
                         >
                           <PlusCircle className="w-3.5 h-3.5" />
-                          <span>다른 업무 인수인계서 추가 작성</span>
+                          <span>{t('p.teacher.handover.55')}</span>
                         </Button>
                       )}
                     </div>
@@ -796,19 +798,19 @@ function HandoverPageContent() {
         <TabsContent value="received" className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-slate-800">
-              내가 인수해야 할 업무 목록 ({receivedDocs.length}건)
+              {t('p.teacher.handover.56', { length: receivedDocs.length })}
             </h3>
             <span className="text-xs text-slate-400">
-              배정된 인수인계서를 검토한 후 인수 확인 서명을 진행하세요.
+              {t('p.teacher.handover.57')}
             </span>
           </div>
 
           {receivedDocs.length === 0 ? (
             <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-2">
               <Inbox className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-semibold text-slate-600">수신된 인수인계서가 없습니다.</p>
+              <p className="text-xs font-semibold text-slate-600">{t('p.teacher.handover.58')}</p>
               <p className="text-[11px] text-slate-400">
-                새 학년도 업무 분장이 확정되어 관리자에 의해 인수자로 지정되면 이곳에 자동 배정됩니다.
+                {t('p.teacher.handover.59')}
               </p>
             </div>
           ) : (
@@ -823,17 +825,17 @@ function HandoverPageContent() {
                       <span className="font-black text-xs sm:text-sm text-blue-950">
                         {doc.primaryDuty}
                       </span>
-                      <p className="text-[11px] text-slate-500">인계자: {doc.authorName} ({doc.authorEmail})</p>
+                      <p className="text-[11px] text-slate-500">{t('p.teacher.handover.60', { authorName: doc.authorName, authorEmail: doc.authorEmail })}</p>
                     </div>
 
                     <div className="flex flex-col items-end gap-1">
                       {doc.successorChecked ? (
                         <Badge className="bg-[#0E6EB8] text-white text-[10px] font-bold shadow-2xs">
-                          {doc.successorSignature ? '인수 서명 완료' : '수신 확인 완료'}
+                          {doc.successorSignature ? t('p.teacher.handover.61') : t('c.handover.fixture.FixtureHandoverMainTab.67')}
                         </Badge>
                       ) : isHandoverAwaitingSuccessorSignature(doc) ? (
                         <Badge className="bg-[#C30D23] text-white text-[10px] font-bold animate-pulse shadow-2xs">
-                          확인·서명 필요
+                          {t('p.teacher.handover.62')}
                         </Badge>
                       ) : null}
 
@@ -841,28 +843,28 @@ function HandoverPageContent() {
                         <Badge
                           variant="outline"
                           className="bg-amber-50 text-amber-900 text-[10px] border-amber-300 font-bold whitespace-nowrap"
-                          title={`아직 서명하지 않은 인수자: ${doc.pendingOtherReceiverNames.join(', ')}`}
+                          title={t('p.teacher.handover.64', { v: doc.pendingOtherReceiverNames.join(', ') })}
                         >
-                          다른 인수자 서명 대기 ({doc.pendingOtherReceiverNames.join(', ')})
+                          {t('p.teacher.handover.63', { v: doc.pendingOtherReceiverNames.join(', ') })}
                         </Badge>
                       ) : isHandoverInAcademicHeadQueue(doc.status) && (
                         <Badge variant="outline" className="bg-sky-50 text-sky-800 text-[10px] border-sky-300 font-bold">
-                          교무부장 확인 대기
+                          {t('c.handover.fixture.FixtureHandoverList.24')}
                         </Badge>
                       ))}
                       {doc.status === 'READY_FOR_VP_APPROVAL' && (
                         <Badge variant="outline" className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold">
-                          교감 결재 대기
+                          {t('c.afterschool.teacher.EvidenceApprovalCard.14')}
                         </Badge>
                       )}
                       {doc.status === 'SUCCESSOR_APPROVED' && (
                         <Badge variant="outline" className="bg-[#CEA320]/10 text-[#8d6917] text-[10px] border-[#CEA320]/40 font-bold">
-                          인수 완료 (교감 결재 대기)
+                          {t('p.teacher.handover.65')}
                         </Badge>
                       )}
                       {doc.status === 'VICE_PRINCIPAL_APPROVED' && (
                         <Badge className="bg-emerald-600 text-white text-[10px] font-bold">
-                          최종 승인 완료
+                          {t('p.teacher.handover.44')}
                         </Badge>
                       )}
                     </div>
@@ -870,12 +872,12 @@ function HandoverPageContent() {
 
                   <div className="bg-blue-50/50 p-2.5 rounded-lg border border-[#0E6EB8]/20 text-xs text-blue-900 space-y-1">
                     <div className="flex justify-between text-[11px]">
-                      <span>인계 항목 수:</span>
-                      <span className="font-bold text-[#0E6EB8]">{(doc.items || []).length}건</span>
+                      <span>{t('p.teacher.handover.50')}</span>
+                      <span className="font-bold text-[#0E6EB8]">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: (doc.items || []).length })}</span>
                     </div>
                     {doc.folderUrl && (
                       <div className="text-[11px] truncate">
-                        <span>폴더: </span>
+                        <span>{t('p.teacher.handover.66')}{' '} </span>
                         <a href={doc.folderUrl} target="_blank" className="underline font-bold text-[#0E6EB8]">
                           {doc.folderUrl}
                         </a>
@@ -892,7 +894,7 @@ function HandoverPageContent() {
                         className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white px-3 gap-1 shadow-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>확인 및 서명</span>
+                        <span>{t('c.handover.fixture.FixtureSuccessorPopupModal.10')}</span>
                       </Button>
                     )}
                     <Button
@@ -906,7 +908,7 @@ function HandoverPageContent() {
                       className="h-8 text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-50 px-3 gap-1"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>{isHandoverAwaitingSuccessorSignature(doc) ? '열람 후 서명' : '상세 열람'}</span>
+                      <span>{isHandoverAwaitingSuccessorSignature(doc) ? t('p.teacher.handover.67') : t('c.handover.fixture.FixtureHandoverMainTab.71')}</span>
                     </Button>
                   </div>
                 </Card>
@@ -935,17 +937,17 @@ function HandoverPageContent() {
         <TabsContent value="archive" className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-slate-800">
-              최종 결재 완료 및 아카이브 보관함 ({archivedDocs.length}건)
+              {t('p.teacher.handover.68', { length: archivedDocs.length })}
             </h3>
             <span className="text-xs text-slate-400">
-              결재가 완료된 인수인계서와 전년도 업무 드라이브 폴더 링크를 언제든 열람할 수 있습니다.
+              {t('p.teacher.handover.69')}
             </span>
           </div>
 
           {archivedDocs.length === 0 ? (
             <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-1">
               <Archive className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-semibold text-slate-600">보관된 아카이브 문서가 없습니다.</p>
+              <p className="text-xs font-semibold text-slate-600">{t('p.teacher.handover.70')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -960,11 +962,11 @@ function HandoverPageContent() {
                         {doc.primaryDuty}
                       </span>
                       <p className="text-[11px] text-slate-500">
-                        인계자: {doc.authorName} | 인수자: {doc.targetSuccessorName}
+                        {t('p.teacher.handover.71', { authorName: doc.authorName, targetSuccessorName: doc.targetSuccessorName })}
                       </p>
                     </div>
                     <Badge className="bg-emerald-600 text-white text-[10px] font-bold">
-                      아카이브 완료
+                      {t('p.teacher.handover.72')}
                     </Badge>
                   </div>
 
@@ -979,7 +981,7 @@ function HandoverPageContent() {
                           className="h-7 text-[11px] font-bold text-slate-700 border-slate-300 hover:bg-slate-50 px-2 gap-1"
                         >
                           <ExternalLink className="w-3 h-3" />
-                          <span>업무 폴더</span>
+                          <span>{t('p.teacher.handover.73')}</span>
                         </Button>
                       )}
                       {doc.archivedDriveFolderUrl && (
@@ -991,7 +993,7 @@ function HandoverPageContent() {
                           className="h-7 text-[11px] font-bold text-emerald-700 border-emerald-300 hover:bg-emerald-50 px-2 gap-1"
                         >
                           <ExternalLink className="w-3 h-3" />
-                          <span>{doc.archivedTargetYear || (Number(doc.year) + 1)}년 인수인계 폴더</span>
+                          <span>{t('c.handover.HandoverViewer.40', { v: doc.archivedTargetYear || (Number(doc.year) + 1) })}</span>
                         </Button>
                       )}
                       {doc.archivedDriveFileUrl && (
@@ -1003,7 +1005,7 @@ function HandoverPageContent() {
                           className="h-7 text-[11px] font-bold text-indigo-700 border-indigo-200 hover:bg-indigo-50 px-2 gap-1"
                         >
                           <ExternalLink className="w-3 h-3" />
-                          <span>결재완료 파일</span>
+                          <span>{t('p.teacher.handover.74')}</span>
                         </Button>
                       )}
                     </div>
@@ -1018,7 +1020,7 @@ function HandoverPageContent() {
                       }}
                       className="h-7 text-xs font-semibold px-2.5"
                     >
-                      상세 / 인쇄
+                      {t('p.teacher.handover.75')}
                     </Button>
                   </div>
                 </Card>
@@ -1052,8 +1054,9 @@ function HandoverPageContent() {
 }
 
 export default function TeacherHandoverPage() {
+  const { t } = useTranslation();
   return (
-    <MainLayout title="학년 말 인수인계">
+    <MainLayout title={t('ui.feature.teacher-handover')}>
       <Suspense fallback={
         <div className="flex justify-center items-center py-20">
           <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />

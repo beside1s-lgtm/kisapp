@@ -79,6 +79,7 @@ import { SetupTabContent, type ClassSelection } from './team-balancer/SetupTabCo
 import { StudentsTabContent } from './team-balancer/StudentsTabContent';
 import { StudentMoveDialog } from './team-balancer/StudentMoveDialog';
 import { ScoutingReportDialog } from './team-balancer/ScoutingReportDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface TeamBalancerProps {
   allStudents: Student[];
@@ -99,6 +100,7 @@ export default function TeamBalancer({
   onTeamGroupDelete,
   sportsClubs,
 }: TeamBalancerProps) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const school = 'KISH';
   const { toast } = useToast();
@@ -224,7 +226,7 @@ export default function TeamBalancer({
     setBalancingStrategy(group.balancingStrategy || 'balanced');
     setLeftoverStudents([]);
     setActiveTab('teams');
-    toast({ title: "팀 편성 로드 완료" });
+    toast({ title: t('c.pe.TeamBalancer.1') });
   };
 
   const targetStudents = useMemo(() => {
@@ -327,7 +329,7 @@ export default function TeamBalancer({
       Object.entries(allItemRanks).forEach(([item, ranks]: [string, any]) => {
         const rankInfo = Array.isArray(ranks) ? ranks.find((r: any) => r.studentId === student.id) : null;
         if (rankInfo) {
-          studentRanks[item] = `${ranks.length}명 중 ${rankInfo.rank}등`;
+          studentRanks[item] = t('c.pe.TeamBalancer.2', { length: ranks.length, rank: rankInfo.rank });
         }
       });
 
@@ -343,7 +345,7 @@ export default function TeamBalancer({
       });
       setScoutingReport(result);
     } catch (e) {
-      toast({ variant: "destructive", title: "AI 분석 실패" });
+      toast({ variant: "destructive", title: t('c.pe.TeamBalancer.3') });
     } finally {
       setIsReportLoading(false);
     }
@@ -354,7 +356,7 @@ export default function TeamBalancer({
       .filter(([, s]) => s)
       .map(([id]) => id);
     if (!ids.length) {
-      toast({ variant: "destructive", title: "학생을 선택하세요" });
+      toast({ variant: "destructive", title: t('student_page.select_student_prompt') });
       return;
     }
 
@@ -366,7 +368,7 @@ export default function TeamBalancer({
     }
 
     if (!studentsToBalance.length) {
-      toast({ variant: "destructive", title: "선택된 조건에 맞는 학생이 없습니다" });
+      toast({ variant: "destructive", title: t('c.pe.TeamBalancer.4') });
       return;
     }
 
@@ -448,7 +450,7 @@ export default function TeamBalancer({
         const femaleTeamCount = Math.floor(females.length / membersPerTeam);
 
         if (maleTeamCount === 0 && femaleTeamCount === 0) {
-          toast({ variant: "destructive", title: "인원이 팀당 인원 설정보다 적습니다" });
+          toast({ variant: "destructive", title: t('c.pe.TeamBalancer.9') });
           return;
         }
 
@@ -500,7 +502,7 @@ export default function TeamBalancer({
       } else if (divideBy === 'members') {
         const teamCount = Math.floor(baseList.length / membersPerTeam);
         if (teamCount === 0) {
-          toast({ variant: "destructive", title: "인원이 너무 적습니다" });
+          toast({ variant: "destructive", title: t('c.pe.TeamBalancer.12') });
           return;
         }
         const toDist = baseList.slice(0, teamCount * membersPerTeam);
@@ -543,7 +545,7 @@ export default function TeamBalancer({
       })
     );
     setActiveTab('teams');
-    toast({ title: "팀 편성 완료" });
+    toast({ title: t('c.pe.TeamBalancer.17') });
   };
 
   const handleRenameTeam = (teamId: string, newName: string) => {
@@ -580,7 +582,7 @@ export default function TeamBalancer({
       });
     });
     setStudentToMove(null);
-    toast({ title: `${student.name} 학생 이동 완료` });
+    toast({ title: t('c.pe.TeamBalancer.18', { name: student.name }) });
   };
 
   const handleDeleteTeamGroup = async () => {
@@ -589,16 +591,16 @@ export default function TeamBalancer({
       await deleteTeamGroup(school, selectedTeamGroupId);
       onTeamGroupDelete(selectedTeamGroupId);
       resetToNewTeam();
-      toast({ title: "팀 편성 삭제 완료" });
+      toast({ title: t('c.pe.TeamBalancer.19') });
     } catch (error) {
       console.error("Failed to delete team group", error);
-      toast({ variant: "destructive", title: "삭제 실패" });
+      toast({ variant: "destructive", title: t('p.inbox.29') });
     }
   };
 
   const handleSendTeams = async () => {
     if (!school || !teams.length || !teamGroupName.trim()) {
-      toast({ variant: "destructive", title: "편성 이름을 입력해주세요" });
+      toast({ variant: "destructive", title: t('c.pe.TeamBalancer.20') });
       return;
     }
     setIsSending(true);
@@ -619,7 +621,7 @@ export default function TeamBalancer({
       };
       await saveTeamGroup(school, input);
       onTeamGroupUpdate(input);
-      toast({ title: selectedTeamGroupId ? "업데이트 완료" : "팀 편성 저장 및 전달 완료" });
+      toast({ title: selectedTeamGroupId ? t('c.pe.TeamBalancer.21') : t('c.pe.TeamBalancer.22') });
     } finally {
       setIsSending(false);
     }
@@ -689,8 +691,8 @@ export default function TeamBalancer({
             <SelectTrigger className="w-[105px] sm:w-[150px] h-7 px-2 text-[11px] font-bold bg-slate-50 border-slate-300">
               <span className="truncate">
                 {selectedTeamGroupId
-                  ? teamGroups.find((g) => g.id === selectedTeamGroupId)?.description || "편성 선택"
-                  : "저장된 편성"}
+                  ? teamGroups.find((g) => g.id === selectedTeamGroupId)?.description || t('c.pe.TeamBalancer.26')
+                  : t('c.pe.TeamBalancer.27')}
               </span>
             </SelectTrigger>
             <SelectContent>
@@ -707,28 +709,28 @@ export default function TeamBalancer({
             size="sm"
             onClick={resetToNewTeam}
             className="h-7 px-2 text-[11px] font-bold bg-slate-50 border-slate-300 text-slate-700"
-            title="새 편성 시작"
+            title={t('c.pe.TeamBalancer.28')}
           >
             <RefreshCw className="w-3 h-3 mr-1" />
-            <span className="hidden sm:inline">새 편성</span>
+            <span className="hidden sm:inline">{t('c.pe.TeamBalancer.29')}</span>
           </Button>
 
           {selectedTeamGroupId && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500 hover:bg-red-50" title="편성 삭제">
+                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500 hover:bg-red-50" title={t('c.pe.TeamBalancer.30')}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>편성 삭제</AlertDialogTitle>
+                  <AlertDialogTitle>{t('c.pe.TeamBalancer.30')}</AlertDialogTitle>
                 </AlertDialogHeader>
-                <p className="text-xs text-slate-600">이 팀 편성 데이터를 영구히 삭제하시겠습니까?</p>
+                <p className="text-xs text-slate-600">{t('c.pe.TeamBalancer.31')}</p>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>취소</AlertDialogCancel>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={handleDeleteTeamGroup} className="bg-red-600 text-white">
-                    삭제
+                    {t('delete')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -741,7 +743,7 @@ export default function TeamBalancer({
           <Input
             value={teamGroupName}
             onChange={(e) => setTeamGroupName(e.target.value)}
-            placeholder="편성 이름 (예: 5학년 축구)"
+            placeholder={t('c.pe.TeamBalancer.32')}
             className="h-7 text-[11px] px-2 font-bold bg-slate-50 border-slate-300"
           />
           <Button
@@ -749,10 +751,10 @@ export default function TeamBalancer({
             onClick={handleSendTeams}
             disabled={isSending || teams.length === 0}
             className="h-7 px-2 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-xs"
-            title="학생들에게 팀 정보 전달 및 저장"
+            title={t('c.pe.TeamBalancer.33')}
           >
             {isSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3 sm:mr-1" />}
-            <span className="hidden sm:inline">저장</span>
+            <span className="hidden sm:inline">{t('save')}</span>
           </Button>
         </div>
       </div>
@@ -772,7 +774,7 @@ export default function TeamBalancer({
             )}
           >
             <Trophy className="w-3 h-3 text-amber-500" />
-            <span>팀 배정</span>
+            <span>{t('c.pe.TeamBalancer.34')}</span>
             {teams.length > 0 && (
               <span className="ml-0.5 px-1 py-0.2 bg-indigo-100 text-indigo-800 rounded-full text-[9px] font-black">
                 {teams.length}
@@ -792,10 +794,10 @@ export default function TeamBalancer({
             )}
           >
             <Sliders className="w-3 h-3" />
-            <span>조건 설정</span>
+            <span>{t('c.pe.TeamBalancer.35')}</span>
             {targetStudents.length > 0 && (
               <span className="ml-0.5 px-1 py-0.2 bg-slate-100 text-slate-700 rounded-full text-[9px] font-black">
-                {targetStudents.length}명
+                {t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: targetStudents.length })}
               </span>
             )}
           </button>
@@ -812,7 +814,7 @@ export default function TeamBalancer({
             )}
           >
             <Users className="w-3 h-3" />
-            <span>학생 분석</span>
+            <span>{t('c.pe.TeamBalancer.36')}</span>
             {candidateList.length > 0 && (
               <span className="ml-0.5 px-1 py-0.2 bg-slate-100 text-slate-700 rounded-full text-[9px] font-black">
                 {candidateList.length}
@@ -830,7 +832,7 @@ export default function TeamBalancer({
           className="h-7 px-2 text-[11px] font-black bg-indigo-700 hover:bg-indigo-800 text-white shrink-0 shadow-xs flex items-center gap-1"
         >
           <Shuffle className="w-3 h-3" />
-          <span>{teams.length > 0 ? "다시 편성" : "자동 편성"}</span>
+          <span>{teams.length > 0 ? t('c.pe.TeamBalancer.37') : t('c.pe.TeamBalancer.38')}</span>
         </Button>
       </div>
 

@@ -125,7 +125,7 @@ export default function ParentsBusIndexPage() {
               <span className="text-xs text-muted-foreground font-medium">{profile.studentName}:</span>
               {isBoarding ? (
                 <Badge className="bg-green-100 text-green-800 border-green-200 font-bold text-xs">
-                  {t('parents.bus.boarding_status') || '탑승 중'} ({assignedBus?.name || '배정 대기'})
+                  {t('parents.bus.boarding_status') || '탑승 중'} ({assignedBus?.name || t('p.parents.bus.1')})
                 </Badge>
               ) : (
                 <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 font-bold text-xs">
@@ -141,7 +141,7 @@ export default function ParentsBusIndexPage() {
       <div className="flex items-center justify-between p-2.5 sm:p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl text-amber-900 text-xs">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
-          <span className="font-medium">스쿨버스 안전수칙 및 이용 규정 (학생생활지도규정 제31조 2)</span>
+          <span className="font-medium">{t('p.parents.bus.2')}</span>
         </div>
         <Button
           variant="outline"
@@ -149,7 +149,7 @@ export default function ParentsBusIndexPage() {
           className="h-7 text-xs border-amber-300 text-amber-800 hover:bg-amber-100 bg-white shrink-0"
           onClick={() => setIsConsentModalOpen(true)}
         >
-          {hasConsented ? '동의서 확인' : '동의서 작성'}
+          {hasConsented ? t('p.parents.bus.3') : t('p.parents.bus.4')}
         </Button>
       </div>
 
@@ -202,7 +202,7 @@ export default function ParentsBusIndexPage() {
                   <span>{t('parents.bus_status_btn') || '자녀 탑승 조회'}</span>
                 </div>
                 <Badge className="bg-blue-100 text-blue-800 border-blue-200 font-bold text-[11px]">
-                  {assignedBus?.name || '노선 배정'}
+                  {assignedBus?.name || t('p.parents.bus.5')}
                 </Badge>
               </CardTitle>
               <CardDescription className="text-xs mt-1">

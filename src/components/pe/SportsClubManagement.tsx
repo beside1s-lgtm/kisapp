@@ -51,6 +51,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface SportsClubManagementProps {
   allStudents: Student[];
@@ -63,6 +64,7 @@ export default function SportsClubManagement({
   sportsClubs,
   onClubUpdate,
 }: SportsClubManagementProps) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const school = 'KISH';
   const { toast } = useToast();
@@ -142,8 +144,8 @@ export default function SportsClubManagement({
       return next;
     });
     toast({
-      title: '멤버 추가 완료',
-      description: `${student.name} 학생이 클럽 멤버로 추가되었습니다.`,
+      title: t('c.pe.SportsClubManagement.1'),
+      description: t('c.pe.SportsClubManagement.2', { name: student.name }),
     });
   };
 
@@ -154,8 +156,8 @@ export default function SportsClubManagement({
       return next;
     });
     toast({
-      title: '멤버 제외 완료',
-      description: `${student.name} 학생이 클럽 멤버에서 제외되었습니다.`,
+      title: t('c.pe.SportsClubManagement.3'),
+      description: t('c.pe.SportsClubManagement.4', { name: student.name }),
     });
   };
 
@@ -163,7 +165,7 @@ export default function SportsClubManagement({
     if (!school || !clubName.trim()) {
       toast({
         variant: 'destructive',
-        title: '클럽 이름을 입력해주세요.',
+        title: t('c.pe.SportsClubManagement.5'),
       });
       return;
     }
@@ -175,10 +177,10 @@ export default function SportsClubManagement({
           name: clubName.trim(),
           memberIds,
         });
-        toast({ title: '클럽 정보가 수정되었습니다.' });
+        toast({ title: t('c.pe.SportsClubManagement.6') });
       } else {
         await saveSportsClub(school, clubName.trim(), memberIds);
-        toast({ title: '새로운 스포츠 클럽이 생성되었습니다.' });
+        toast({ title: t('c.pe.SportsClubManagement.7') });
       }
       onClubUpdate();
       handleSelectClub(null);
@@ -186,8 +188,8 @@ export default function SportsClubManagement({
       console.error('Failed to save sports club:', error);
       toast({
         variant: 'destructive',
-        title: '저장 실패',
-        description: '클럽 정보 저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: t('c.pe.SportsClubManagement.8'),
       });
     } finally {
       setIsProcessing(false);
@@ -199,12 +201,12 @@ export default function SportsClubManagement({
     setIsProcessing(true);
     try {
       await deleteSportsClub(school, selectedClub.id);
-      toast({ title: '클럽이 삭제되었습니다.' });
+      toast({ title: t('c.pe.SportsClubManagement.9') });
       onClubUpdate();
       handleSelectClub(null);
     } catch (error) {
       console.error('Failed to delete sports club:', error);
-      toast({ variant: 'destructive', title: '삭제 실패' });
+      toast({ variant: 'destructive', title: t('p.inbox.29') });
     } finally {
       setIsProcessing(false);
     }
@@ -213,10 +215,9 @@ export default function SportsClubManagement({
   return (
     <Card className="bg-transparent shadow-none border-none">
       <CardHeader className="px-0 pt-0 pb-3">
-        <CardTitle className="text-xl">스포츠 클럽 관리</CardTitle>
+        <CardTitle className="text-xl">{t('c.pe.SportsClubManagement.10')}</CardTitle>
         <CardDescription>
-          여러 반의 학생들을 모아 스포츠 클럽을 만들고 관리합니다. 생성된 클럽은
-          '학생별 분석' 탭에서 학급처럼 선택하여 분석할 수 있습니다.
+          {t('c.pe.SportsClubManagement.11')}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0 grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -225,9 +226,9 @@ export default function SportsClubManagement({
           <Card className="border shadow-sm">
             <CardHeader className="p-4 pb-3">
               <CardTitle className="text-base flex items-center justify-between">
-                <span>클럽 목록</span>
+                <span>{t('c.pe.SportsClubManagement.12')}</span>
                 <Badge variant="outline" className="font-normal text-xs">
-                  총 {sportsClubs.length}개
+                  {t('c.teacher.homeroom.class_management.HomeworkArchiveView.23', { length: sportsClubs.length })}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -237,12 +238,12 @@ export default function SportsClubManagement({
                 variant={selectedClub === null ? 'default' : 'outline'}
                 onClick={() => handleSelectClub(null)}
               >
-                <Plus className="mr-2 h-4 w-4" /> 새 클럽 만들기
+                <Plus className="mr-2 h-4 w-4" /> {' '}{t('c.pe.SportsClubManagement.13')}
               </Button>
               <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
                 {sportsClubs.length === 0 ? (
                   <div className="text-center py-6 text-xs text-muted-foreground">
-                    등록된 스포츠 클럽이 없습니다.
+                    {t('c.pe.SportsClubManagement.14')}
                   </div>
                 ) : (
                   sportsClubs.map((club) => {
@@ -265,7 +266,7 @@ export default function SportsClubManagement({
                           variant={isSelected ? 'default' : 'secondary'}
                           className="text-[11px] px-1.5 py-0 shrink-0 font-normal"
                         >
-                          {memberCount}명
+                          {t('c.pe.SportsClubManagement.15', { memberCount })}
                         </Badge>
                       </Button>
                     );
@@ -283,7 +284,7 @@ export default function SportsClubManagement({
             <CardHeader className="p-4 border-b flex flex-row items-center justify-between space-y-0">
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2">
-                  <span>{selectedClub ? '클럽 수정' : '새 클럽 만들기'}</span>
+                  <span>{selectedClub ? t('c.pe.SportsClubManagement.16') : t('c.pe.SportsClubManagement.13')}</span>
                   {selectedClub && (
                     <Badge variant="outline" className="text-xs font-normal">
                       ID: {selectedClub.name}
@@ -302,26 +303,25 @@ export default function SportsClubManagement({
                         disabled={isProcessing}
                       >
                         <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                        클럽 삭제
+                        {t('c.pe.SportsClubManagement.17')}
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
                         <AlertDialogTitle>
-                          정말로 이 클럽을 삭제하시겠습니까?
+                          {t('c.pe.SportsClubManagement.18')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                          이 작업은 되돌릴 수 없습니다. 클럽 정보만 삭제되며,
-                          학생들의 측정 기록 데이터는 보존됩니다.
+                          {t('c.pe.SportsClubManagement.19')}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>취소</AlertDialogCancel>
+                        <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                           onClick={handleDeleteClub}
                           className="bg-destructive hover:bg-destructive/90"
                         >
-                          삭제
+                          {t('delete')}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -338,7 +338,7 @@ export default function SportsClubManagement({
                   ) : (
                     <Save className="mr-1.5 h-3.5 w-3.5" />
                   )}
-                  {selectedClub ? '변경사항 저장' : '클럽 저장'}
+                  {selectedClub ? t('c.profile_modal.34') : t('c.pe.SportsClubManagement.20')}
                 </Button>
               </div>
             </CardHeader>
@@ -347,13 +347,13 @@ export default function SportsClubManagement({
               {/* 1. 클럽 이름 입력 */}
               <div className="space-y-1.5">
                 <Label htmlFor="club-name" className="text-xs font-medium">
-                  클럽 이름
+                  {t('c.pe.SportsClubManagement.21')}
                 </Label>
                 <Input
                   id="club-name"
                   value={clubName}
                   onChange={(e) => setClubName(e.target.value)}
-                  placeholder="예: 축구 대표팀"
+                  placeholder={t('c.pe.SportsClubManagement.22')}
                   className="h-9 text-sm"
                 />
               </div>
@@ -363,10 +363,10 @@ export default function SportsClubManagement({
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
                     <UserPlus className="h-3.5 w-3.5 text-primary" />
-                    새 멤버 추가 (학생 검색)
+                    {t('c.pe.SportsClubManagement.23')}
                   </Label>
                   <span className="text-[11px] text-muted-foreground">
-                    학생 이름을 검색하여 [+ 추가] 버튼을 누르세요
+                    {t('c.pe.SportsClubManagement.24')}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -374,7 +374,7 @@ export default function SportsClubManagement({
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="text"
-                      placeholder="추가할 학생 이름으로 검색..."
+                      placeholder={t('c.pe.SportsClubManagement.25')}
                       value={searchTerm}
                       onChange={(e) => {
                         setSearchTerm(e.target.value);
@@ -410,7 +410,7 @@ export default function SportsClubManagement({
                     onClick={handleSearch}
                   >
                     <Search className="mr-1.5 h-3.5 w-3.5" />
-                    검색
+                    {t('p.parents.bus.student.student_page_content.1')}
                   </Button>
                 </div>
 
@@ -418,18 +418,18 @@ export default function SportsClubManagement({
                 {hasSearched && (
                   <div className="border rounded-md bg-background overflow-hidden mt-2">
                     <div className="px-3 py-1.5 bg-muted/60 text-[11px] font-medium text-muted-foreground border-b flex justify-between items-center">
-                      <span>검색 결과: {searchedStudents.length}명</span>
+                      <span>{t('c.pe.SportsClubManagement.26', { length: searchedStudents.length })}</span>
                       <button
                         type="button"
                         onClick={handleClearSearch}
                         className="text-[10px] text-muted-foreground hover:underline"
                       >
-                        결과 닫기
+                        {t('c.pe.SportsClubManagement.27')}
                       </button>
                     </div>
                     {searchedStudents.length === 0 ? (
                       <div className="text-center py-5 text-xs text-muted-foreground">
-                        '{searchTerm}' 학생을 찾을 수 없습니다.
+                        {t('c.pe.SportsClubManagement.28', { searchTerm })}
                       </div>
                     ) : (
                       <div className="max-h-48 overflow-y-auto divide-y">
@@ -445,8 +445,8 @@ export default function SportsClubManagement({
                                   {student.name}
                                 </span>
                                 <span className="text-muted-foreground text-[11px]">
-                                  {student.grade}학년 {student.classNum}반{' '}
-                                  {student.studentNum ? `${student.studentNum}번` : ''}
+                                  {t('c.pe.SportsClubManagement.29', { grade: student.grade, classNum: student.classNum, v: ' ' })}
+                                  {student.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: student.studentNum }) : ''}
                                 </span>
                                 <Badge variant="outline" className="text-[10px] py-0 px-1 font-normal">
                                   {student.gender}
@@ -459,7 +459,7 @@ export default function SportsClubManagement({
                                     className="text-[11px] font-normal text-muted-foreground bg-muted"
                                   >
                                     <Check className="mr-1 h-3 w-3 text-emerald-600" />
-                                    소속됨
+                                    {t('c.pe.SportsClubManagement.30')}
                                   </Badge>
                                 ) : (
                                   <Button
@@ -469,7 +469,7 @@ export default function SportsClubManagement({
                                     onClick={() => handleAddStudent(student)}
                                   >
                                     <UserPlus className="mr-1 h-3 w-3" />
-                                    멤버 추가
+                                    {t('c.pe.SportsClubManagement.31')}
                                   </Button>
                                 )}
                               </div>
@@ -487,10 +487,10 @@ export default function SportsClubManagement({
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold flex items-center gap-1.5">
                     <UserCheck className="h-3.5 w-3.5 text-primary" />
-                    클럽 멤버 명단
+                    {t('c.pe.SportsClubManagement.32')}
                   </Label>
                   <span className="text-xs font-semibold text-primary">
-                    총 {currentMembers.length}명
+                    {t('c.document_form.MobileCirculationDialog.2', { length: currentMembers.length })}
                   </span>
                 </div>
 
@@ -499,12 +499,12 @@ export default function SportsClubManagement({
                     <Table>
                       <TableHeader className="sticky top-0 bg-muted/90 z-10">
                         <TableRow className="h-8">
-                          <TableHead className="w-16 text-center text-xs py-1">학년</TableHead>
-                          <TableHead className="w-16 text-center text-xs py-1">반</TableHead>
-                          <TableHead className="w-16 text-center text-xs py-1">번호</TableHead>
-                          <TableHead className="text-xs py-1">이름</TableHead>
-                          <TableHead className="w-16 text-center text-xs py-1">성별</TableHead>
-                          <TableHead className="w-20 text-center text-xs py-1">관리</TableHead>
+                          <TableHead className="w-16 text-center text-xs py-1">{t('student.grade')}</TableHead>
+                          <TableHead className="w-16 text-center text-xs py-1">{t('student.class')}</TableHead>
+                          <TableHead className="w-16 text-center text-xs py-1">{t('student.number')}</TableHead>
+                          <TableHead className="text-xs py-1">{t('student.name')}</TableHead>
+                          <TableHead className="w-16 text-center text-xs py-1">{t('student.gender')}</TableHead>
+                          <TableHead className="w-20 text-center text-xs py-1">{t('c.document_form.155')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -516,9 +516,9 @@ export default function SportsClubManagement({
                             >
                               <div className="flex flex-col items-center justify-center gap-1.5">
                                 <Users2 className="h-6 w-6 text-muted-foreground/50" />
-                                <span>소속된 멤버가 없습니다.</span>
+                                <span>{t('c.pe.SportsClubManagement.33')}</span>
                                 <span className="text-[11px]">
-                                  위의 검색창에서 학생 이름을 검색하여 멤버를 추가해주세요.
+                                  {t('c.pe.SportsClubManagement.34')}
                                 </span>
                               </div>
                             </TableCell>
@@ -559,7 +559,7 @@ export default function SportsClubManagement({
                                   onClick={() => handleRemoveStudent(student)}
                                 >
                                   <UserMinus className="mr-1 h-3 w-3" />
-                                  제외
+                                  {t('c.document_form.160')}
                                 </Button>
                               </TableCell>
                             </TableRow>
@@ -573,7 +573,7 @@ export default function SportsClubManagement({
 
               {/* 하단 보조 액션 바 */}
               <div className="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground">
-                <span>선택된 멤버: {currentMembers.length}명</span>
+                <span>{t('c.pe.SportsClubManagement.35', { length: currentMembers.length })}</span>
                 <Button
                   size="sm"
                   className="h-8 text-xs px-4"
@@ -585,7 +585,7 @@ export default function SportsClubManagement({
                   ) : (
                     <Save className="mr-1.5 h-3.5 w-3.5" />
                   )}
-                  {selectedClub ? '변경사항 저장' : '클럽 생성'}
+                  {selectedClub ? t('c.profile_modal.34') : t('c.pe.SportsClubManagement.36')}
                 </Button>
               </div>
             </CardContent>

@@ -3,7 +3,7 @@
 import type { FC, ReactNode } from 'react';
 import React from 'react';
 import Link from 'next/link';
-import { Home, LogOut, ArrowLeft, Bus, ShieldAlert, Loader2, User as UserIcon } from 'lucide-react';
+import { Home, LogOut, ArrowLeft, Bus, ShieldAlert, Loader2, User as UserIcon, MessageCircle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { ProfileModal } from '../profile-modal';
@@ -45,6 +45,9 @@ export const MainLayout: FC<MainLayoutProps> = ({
 }) => {
   const pathname = usePathname();
   const router = useRouter();
+  // 휴대폰 여부 — KIS 메신저 바로가기 버튼은 휴대폰에서만 표시 (PC는 데스크톱 메신저 앱 사용)
+  const [isPhone, setIsPhone] = React.useState(false);
+  React.useEffect(() => { setIsPhone(/Android|iPhone|iPod/i.test(navigator.userAgent)); }, []);
   const { user, profile, logout, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -55,8 +58,8 @@ export const MainLayout: FC<MainLayoutProps> = ({
   }
 
   const renderMobileTitle = () => {
-    if (typeof title === 'string' && title.includes('전자결재 대시보드')) {
-      return '대시보드';
+    if (typeof title === 'string' && (title.includes('전자결재 대시보드') || title === t('ui.inbox.page_title'))) {
+      return t('ui.common.dashboard');
     }
     return title || getPageTitle();
   };
@@ -77,7 +80,7 @@ export const MainLayout: FC<MainLayoutProps> = ({
       return (
         <div className="flex flex-col justify-center items-center h-screen bg-background gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-xs text-muted-foreground font-semibold">{t('loading.auth') || '인증 정보 확인 중...'}</p>
+          <p className="text-xs text-muted-foreground font-semibold">{t('loading.auth')}</p>
         </div>
       );
     }
@@ -94,20 +97,20 @@ export const MainLayout: FC<MainLayoutProps> = ({
           <div className="w-16 h-16 bg-rose-100 rounded-2xl flex items-center justify-center mb-4 text-rose-600">
             <ShieldAlert className="w-9 h-9 stroke-[2]" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">접근 권한 없음 (Access Denied)</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">{t('ui.layout.access_denied')}</h2>
           <p className="text-xs text-slate-500 leading-relaxed mb-6">
-            로그인이 필요한 시스템 기능입니다.<br />
-            비로그인 사용자는 해당 페이지에 접근할 수 없습니다.
+            {t('ui.layout.login_required_1')}<br />
+            {t('ui.layout.login_required_2')}
           </p>
           <div className="flex flex-col gap-2.5 w-full">
             <Button asChild className="w-full h-11 font-bold text-sm bg-primary hover:bg-primary/95 shadow-md">
               <Link href={`/login?redirect=${encodeURIComponent(pathname)}`}>
-                로그인 페이지로 이동
+                {t('ui.layout.go_login')}
               </Link>
             </Button>
             <Button asChild variant="outline" className="w-full h-10 text-xs font-semibold text-slate-600">
               <Link href="/teacher/bus">
-                스쿨버스 선생님 페이지로 이동
+                {t('ui.layout.go_bus_teacher')}
               </Link>
             </Button>
           </div>
@@ -130,19 +133,19 @@ export const MainLayout: FC<MainLayoutProps> = ({
           <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mb-4 text-amber-600">
             <ShieldAlert className="w-9 h-9 stroke-[2]" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">접근 권한 제한</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">{t('ui.layout.access_restricted')}</h2>
           <p className="text-xs text-slate-500 leading-relaxed mb-6">
-            강사 직책은 <strong>방과후수업 출석부</strong>와 <strong>스쿨버스 탑승 관리</strong> 페이지만 이용할 수 있습니다.
+            {t('ui.layout.instructor_only_1')} <strong>{t('ui.layout.afterschool_attendance')}</strong>, <strong>{t('ui.feature.bus')}</strong> {t('ui.layout.instructor_only_2')}
           </p>
           <div className="flex flex-col gap-2.5 w-full">
             <Button asChild className="w-full h-11 font-bold text-sm bg-teal-600 hover:bg-teal-700 text-white shadow-md">
               <Link href="/teacher/afterschool">
-                방과후수업 출석부로 이동
+                {t('ui.layout.go_afterschool_attendance')}
               </Link>
             </Button>
             <Button asChild variant="outline" className="w-full h-10 text-xs font-semibold text-slate-600">
               <Link href="/teacher/bus">
-                스쿨버스 탑승 관리로 이동
+                {t('ui.layout.go_bus_boarding')}
               </Link>
             </Button>
           </div>
@@ -196,13 +199,13 @@ export const MainLayout: FC<MainLayoutProps> = ({
                       {user ? (
                         <div className="flex items-center gap-1 shrink-0">
                           {pathname !== '/' && (
-                            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => router.back()} title="뒤로가기">
+                            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => router.back()} title={t('ui.common.back')}>
                               <ArrowLeft className="h-4 w-4" />
                               <span className="sr-only">Back</span>
                             </Button>
                           )}
                           {showHomeButton && (
-                            <Button asChild variant="outline" size="icon" className="h-8 w-8 shrink-0" title={isInstructor ? "방과후 출석부 홈" : "결재 홈"}>
+                            <Button asChild variant="outline" size="icon" className="h-8 w-8 shrink-0" title={isInstructor ? t('ui.layout.afterschool_home') : t('ui.layout.approval_home')}>
                               <Link href={homeHref}>
                                 <Home className="h-4 w-4" />
                                 <span className="sr-only">Home</span>
@@ -213,7 +216,7 @@ export const MainLayout: FC<MainLayoutProps> = ({
                       ) : (
                         <div className="flex items-center gap-1 px-2 py-1 bg-indigo-50/90 text-indigo-700 rounded-lg border border-indigo-200/70 text-xs font-bold shrink-0 shadow-xs">
                           {pathname.startsWith('/attendance/share/') ? (
-                            <span className="font-extrabold tracking-tight">KIS 출석부</span>
+                            <span className="font-extrabold tracking-tight">{t('ui.layout.kis_attendance')}</span>
                           ) : (
                             <>
                               <Bus className="h-4 w-4 text-indigo-600 shrink-0" />
@@ -239,13 +242,20 @@ export const MainLayout: FC<MainLayoutProps> = ({
                   {/* Row 1 우측: rightActions(mobileSubHeader 없을 때만) + 모바일 프로필(서명) 버튼 + LanguageSwitcher + 로그아웃 */}
                   <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                       {!mobileSubHeader && rightActions}
+                      {user && profile && isPhone && (
+                        <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-slate-600 hover:bg-muted" title={t('ui.layout.kis_messenger')}>
+                          <a href="/messenger/" aria-label={t('ui.layout.open_messenger')}>
+                            <MessageCircle className="h-5 w-5" />
+                          </a>
+                        </Button>
+                      )}
                       {user && profile && (
                         <ProfileModal>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 rounded-full p-0 shrink-0 hover:bg-muted"
-                            title="내 프로필 및 서명 설정"
+                            title={t('ui.layout.profile_signature')}
                           >
                             <Avatar className="h-8 w-8 shrink-0 border border-slate-200">
                               <AvatarImage src={user?.photoURL || ''} alt={profile?.name || ''} />
@@ -287,13 +297,13 @@ export const MainLayout: FC<MainLayoutProps> = ({
                   {user ? (
                     <div className="flex items-center gap-1.5 shrink-0">
                       {pathname !== '/' && (
-                        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => router.back()} title="뒤로가기">
+                        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => router.back()} title={t('ui.common.back')}>
                           <ArrowLeft className="h-4 w-4" />
                           <span className="sr-only">Back</span>
                         </Button>
                       )}
                       {showHomeButton && (
-                        <Button asChild variant="outline" size="icon" className="h-8 w-8 shrink-0" title={isInstructor ? "방과후 출석부 홈" : "결재 홈"}>
+                        <Button asChild variant="outline" size="icon" className="h-8 w-8 shrink-0" title={isInstructor ? t('ui.layout.afterschool_home') : t('ui.layout.approval_home')}>
                           <Link href={homeHref}>
                             <Home className="h-4 w-4" />
                             <span className="sr-only">Home</span>
@@ -304,7 +314,7 @@ export const MainLayout: FC<MainLayoutProps> = ({
                   ) : (
                     <div className="flex items-center gap-1 px-2 py-1 bg-indigo-50/90 text-indigo-700 rounded-lg border border-indigo-200/70 text-xs font-bold shrink-0 shadow-xs">
                       {pathname.startsWith('/attendance/share/') ? (
-                        <span className="font-extrabold tracking-tight">KIS 출석부</span>
+                        <span className="font-extrabold tracking-tight">{t('ui.layout.kis_attendance')}</span>
                       ) : (
                         <>
                           <Bus className="h-4 w-4 text-indigo-600 shrink-0" />

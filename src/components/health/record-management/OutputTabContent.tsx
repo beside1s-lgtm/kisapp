@@ -8,6 +8,7 @@ import { FileDown, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Student } from '@/lib/pe/types';
 import type { InputForm } from './InputTabContent';
+import { useTranslation } from '@/hooks/use-translation';
 
 const IMMUNIZATION_DISEASES = [
   "디프테리아", "백일해", "파상풍", "홍역", "볼거리(유행성이하선염)", "풍진",
@@ -86,6 +87,7 @@ export function OutputTabContent({
   editedPreview: Record<string, string>;
   setEditedPreview: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
+  const { t } = useTranslation();
   // 미리보기용 실시간 에디터 셀 컴포넌트
   const EditableCell = ({
     fieldKey,
@@ -139,36 +141,36 @@ export function OutputTabContent({
       {/* 출력 제어 바 */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-muted/20 p-4 rounded-xl border border-border/80 no-print">
         <div className="flex flex-wrap gap-4 items-center">
-          <span className="text-sm font-black mr-2">출력 항목 제어:</span>
+          <span className="text-sm font-black mr-2">{t('c.health.record_management.OutputTabContent.1')}</span>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-profile" checked={printOptions.profile} onCheckedChange={c => setPrintOptions({...printOptions, profile: !!c})} />
             <label htmlFor="opt-profile" className="text-xs font-bold cursor-pointer">1. 인적사항</label>
           </div>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-immunization" checked={printOptions.immunization} onCheckedChange={c => setPrintOptions({...printOptions, immunization: !!c})} />
-            <label htmlFor="opt-immunization" className="text-xs font-bold cursor-pointer">2. 예방접종</label>
+            <label htmlFor="opt-immunization" className="text-xs font-bold cursor-pointer">{t('c.health.record_management.OutputTabContent.2')}</label>
           </div>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-growth" checked={printOptions.growth} onCheckedChange={c => setPrintOptions({...printOptions, growth: !!c})} />
-            <label htmlFor="opt-growth" className="text-xs font-bold cursor-pointer">3. 발달상황</label>
+            <label htmlFor="opt-growth" className="text-xs font-bold cursor-pointer">{t('c.health.record_management.OutputTabContent.3')}</label>
           </div>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-ability" checked={printOptions.ability} onCheckedChange={c => setPrintOptions({...printOptions, ability: !!c})} />
-            <label htmlFor="opt-ability" className="text-xs font-bold cursor-pointer">4. 신체능력</label>
+            <label htmlFor="opt-ability" className="text-xs font-bold cursor-pointer">{t('c.health.record_management.OutputTabContent.4')}</label>
           </div>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-exams" checked={printOptions.exams} onCheckedChange={c => setPrintOptions({...printOptions, exams: !!c})} />
-            <label htmlFor="opt-exams" className="text-xs font-bold cursor-pointer">5. 건강검진</label>
+            <label htmlFor="opt-exams" className="text-xs font-bold cursor-pointer">{t('c.health.record_management.OutputTabContent.5')}</label>
           </div>
           <div className="flex items-center space-x-2">
             <Checkbox id="opt-others" checked={printOptions.others} onCheckedChange={c => setPrintOptions({...printOptions, others: !!c})} />
-            <label htmlFor="opt-others" className="text-xs font-bold cursor-pointer">6. 별도검사</label>
+            <label htmlFor="opt-others" className="text-xs font-bold cursor-pointer">{t('c.health.record_management.OutputTabContent.6')}</label>
           </div>
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" className="gap-2" onClick={handleExportPreviewToExcel}><FileDown className="h-4 w-4" /> 엑셀 다운로드</Button>
-          <Button className="gap-2" onClick={() => window.print()}><Printer className="h-4 w-4" /> 인쇄하기</Button>
+          <Button variant="outline" className="gap-2" onClick={handleExportPreviewToExcel}><FileDown className="h-4 w-4" /> {' '}{t('teacher_afterschool.btn_save_excel')}</Button>
+          <Button className="gap-2" onClick={() => window.print()}><Printer className="h-4 w-4" /> {' '}{t('p.parents.volunteer.85')}</Button>
         </div>
       </div>
 
@@ -535,8 +537,9 @@ export function OutputTabContent({
                     <td className="border border-black bg-muted/5 p-1 text-center w-16">검진일자</td>
                     {["1", "2", "3", "4", "5", "6", "중1", "고1"].map(grade => {
                       const cleanG = grade.replace("중", "").replace("고", "");
+                      const val = inputForm.healthExams[grade]?.general?.date || (grade === cleanG ? inputForm.healthExams[cleanG]?.general?.date : "") || "";
                       return (
-                        <EditableCell key={grade} fieldKey={`exam-gen-date-${grade}`} defaultValue={inputForm.healthExams[cleanG]?.general?.date || ""} className="text-center" />
+                        <EditableCell key={grade} fieldKey={`exam-gen-date-${grade}`} defaultValue={val} className="text-center" />
                       );
                     })}
                   </tr>
@@ -544,8 +547,9 @@ export function OutputTabContent({
                     <td className="border border-black bg-muted/5 p-1 text-center">검진기관</td>
                     {["1", "2", "3", "4", "5", "6", "중1", "고1"].map(grade => {
                       const cleanG = grade.replace("중", "").replace("고", "");
+                      const val = inputForm.healthExams[grade]?.general?.institution || (grade === cleanG ? inputForm.healthExams[cleanG]?.general?.institution : "") || "";
                       return (
-                        <EditableCell key={grade} fieldKey={`exam-gen-inst-${grade}`} defaultValue={inputForm.healthExams[cleanG]?.general?.institution || ""} className="text-center" />
+                        <EditableCell key={grade} fieldKey={`exam-gen-inst-${grade}`} defaultValue={val} className="text-center" />
                       );
                     })}
                   </tr>
@@ -554,8 +558,9 @@ export function OutputTabContent({
                     <td className="border border-black bg-muted/5 p-1 text-center">검진일자</td>
                     {["1", "2", "3", "4", "5", "6", "중1", "고1"].map(grade => {
                       const cleanG = grade.replace("중", "").replace("고", "");
+                      const val = inputForm.healthExams[grade]?.dental?.date || (grade === cleanG ? inputForm.healthExams[cleanG]?.dental?.date : "") || "";
                       return (
-                        <EditableCell key={grade} fieldKey={`exam-den-date-${grade}`} defaultValue={inputForm.healthExams[cleanG]?.dental?.date || ""} className="text-center" />
+                        <EditableCell key={grade} fieldKey={`exam-den-date-${grade}`} defaultValue={val} className="text-center" />
                       );
                     })}
                   </tr>
@@ -563,8 +568,9 @@ export function OutputTabContent({
                     <td className="border border-black bg-muted/5 p-1 text-center">검진기관</td>
                     {["1", "2", "3", "4", "5", "6", "중1", "고1"].map(grade => {
                       const cleanG = grade.replace("중", "").replace("고", "");
+                      const val = inputForm.healthExams[grade]?.dental?.institution || (grade === cleanG ? inputForm.healthExams[cleanG]?.dental?.institution : "") || "";
                       return (
-                        <EditableCell key={grade} fieldKey={`exam-den-inst-${grade}`} defaultValue={inputForm.healthExams[cleanG]?.dental?.institution || ""} className="text-center" />
+                        <EditableCell key={grade} fieldKey={`exam-den-inst-${grade}`} defaultValue={val} className="text-center" />
                       );
                     })}
                   </tr>

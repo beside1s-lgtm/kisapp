@@ -16,6 +16,7 @@ import { Pin, PinOff, Search, User, UserX, Check, ArrowLeftRight } from 'lucide-
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { DeskSlot } from '@/lib/types/seating';
 import { isMaleStudent } from '@/lib/services/seatingService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StudentAssignModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
   onAssignStudent,
   onStartMove,
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
 
   // 현재 이미 배정(고정)된 학생 ID 맵
@@ -76,15 +78,15 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
           <DialogTitle className="text-base font-bold text-slate-900 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
               <Pin className="w-4 h-4 text-orange-500" />
-              <span>좌석 사전 지정 및 학생 배정</span>
+              <span>{t('c.teacher.homeroom.seating.StudentAssignModal.1')}</span>
             </span>
             <Badge variant="outline" className="text-xs bg-slate-100 font-semibold">
-              {targetSlot.groupId ? `${targetSlot.groupId}분단/모둠 ` : ''}
-              {targetSlot.row + 1}행 {targetSlot.col + 1}열
+              {targetSlot.groupId ? t('c.teacher.homeroom.seating.StudentAssignModal.3', { groupId: targetSlot.groupId }) : ''}
+              {t('c.teacher.homeroom.seating.StudentAssignModal.2', { v: targetSlot.row + 1, v2: targetSlot.col + 1 })}
             </Badge>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 mt-1">
-            특정 학생을 미리 이 자리에 고정해 두면, 랜덤 배정을 돌려도 이 자리는 그대로 유지됩니다.
+            {t('c.teacher.homeroom.seating.StudentAssignModal.4')}
           </DialogDescription>
         </DialogHeader>
 
@@ -95,20 +97,20 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
               <User className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs text-slate-500 font-medium">현재 좌석 학생</div>
+              <div className="text-xs text-slate-500 font-medium">{t('c.teacher.homeroom.seating.StudentAssignModal.5')}</div>
               <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                 {currentStudent ? (
                   <>
-                    <span>{currentStudent.studentNum ? `${currentStudent.studentNum}번 ` : ''}{currentStudent.name}</span>
+                    <span>{currentStudent.studentNum ? t('p.teacher.homeroom.63', { studentNum: currentStudent.studentNum }) : ''}{currentStudent.name}</span>
                     {targetSlot.isFixed && (
                       <Badge className="bg-orange-500 text-white text-[10px] h-4 px-1 font-bold gap-0.5">
                         <Pin className="w-2.5 h-2.5" />
-                        고정됨
+                        {t('c.teacher.homeroom.seating.StudentAssignModal.6')}
                       </Badge>
                     )}
                   </>
                 ) : (
-                  <span className="text-slate-400">빈 좌석 (미배정)</span>
+                  <span className="text-slate-400">{t('c.teacher.homeroom.seating.StudentAssignModal.7')}</span>
                 )}
               </div>
             </div>
@@ -129,7 +131,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
                     className="h-7 text-xs font-bold gap-1 text-orange-600 border-orange-300 hover:bg-orange-50"
                   >
                     <ArrowLeftRight className="w-3 h-3" />
-                    <span>자리 옮기기</span>
+                    <span>{t('c.teacher.homeroom.seating.PraiseModal.23')}</span>
                   </Button>
                 )}
                 <Button
@@ -145,12 +147,12 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
                   {targetSlot.isFixed ? (
                     <>
                       <PinOff className="w-3 h-3 text-slate-500" />
-                      <span>고정 해제</span>
+                      <span>{t('c.teacher.homeroom.seating.PraiseModal.24')}</span>
                     </>
                   ) : (
                     <>
                       <Pin className="w-3 h-3 text-orange-500" />
-                      <span>자리 고정</span>
+                      <span>{t('c.teacher.homeroom.seating.PraiseModal.25')}</span>
                     </>
                   )}
                 </Button>
@@ -165,7 +167,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
                   className="h-7 text-xs font-bold gap-1 text-rose-600 hover:bg-rose-50"
                 >
                   <UserX className="w-3 h-3" />
-                  <span>비우기</span>
+                  <span>{t('c.teacher.homeroom.seating.PraiseModal.27')}</span>
                 </Button>
               </>
             )}
@@ -178,7 +180,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="학생 이름 또는 번호 검색..."
+            placeholder={t('c.teacher.homeroom.seating.reward.AccountListSubTab.11')}
             className="pl-9 h-9 text-xs rounded-xl"
           />
         </div>
@@ -188,7 +190,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
           <div className="space-y-1 p-1">
             {filteredStudents.length === 0 ? (
               <div className="text-center py-8 text-xs text-slate-400">
-                검색된 학생이 없습니다.
+                {t('c.teacher.homeroom.seating.StudentAssignModal.8')}
               </div>
             ) : (
               filteredStudents.map((student) => {
@@ -226,7 +228,7 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}
                       >
-                        {isMale ? '남' : '여'}
+                        {isMale ? t('p.parents.bus.apply.21') : t('p.parents.bus.apply.22')}
                       </Badge>
                     </div>
 
@@ -234,15 +236,15 @@ export const StudentAssignModal: React.FC<StudentAssignModalProps> = ({
                       {isCurrent ? (
                         <Badge className="bg-orange-500 text-white text-[10px] font-bold gap-0.5">
                           <Check className="w-2.5 h-2.5" />
-                          현재 좌석 (고정)
+                          {t('c.teacher.homeroom.seating.StudentAssignModal.9')}
                         </Badge>
                       ) : isAssignedElsewhere ? (
                         <Badge variant="outline" className="text-[10px] text-slate-500">
-                          {assignedSlot.groupId ? `${assignedSlot.groupId}분단 ` : ''}배정됨
+                          {assignedSlot.groupId ? t('c.teacher.homeroom.seating.StudentAssignModal.11', { groupId: assignedSlot.groupId }) : ''}{t('c.teacher.homeroom.seating.StudentAssignModal.10')}
                         </Badge>
                       ) : (
                         <span className="text-[11px] text-orange-600 font-bold hover:underline">
-                          이 자리에 고정
+                          {t('c.teacher.homeroom.seating.StudentAssignModal.12')}
                         </span>
                       )}
                     </div>

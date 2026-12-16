@@ -13,6 +13,7 @@ import {
 import { AccountListSubTab } from './AccountListSubTab';
 import { RewardItemSettingSubTab } from './RewardItemSettingSubTab';
 import { TransactionHistorySubTab } from './TransactionHistorySubTab';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface RewardManagerTabProps {
   classKey: string;
@@ -23,6 +24,7 @@ export const RewardManagerTab: React.FC<RewardManagerTabProps> = ({
   classKey,
   slots = [],
 }) => {
+  const { t } = useTranslation();
   const [subTab, setSubTab] = useState<'accounts' | 'items' | 'history'>('accounts');
   const [accounts, setAccounts] = useState<StudentRewardAccount[]>([]);
   const [rewardItems, setRewardItems] = useState<RewardItem[]>([]);
@@ -65,10 +67,10 @@ export const RewardManagerTab: React.FC<RewardManagerTabProps> = ({
           </div>
           <div>
             <p className="font-black text-slate-900">
-              학급 포인트 통장 & 보상 관리
+              {t('c.teacher.homeroom.seating.reward.RewardManagerTab.1')}
             </p>
             <p className="text-[11px] text-slate-500">
-              칭찬 시 누적되는 등급/온도계 점수와 별도로, 보상 교환 시 소비되는 가상 학급 화폐를 관리합니다.
+              {t('c.teacher.homeroom.seating.reward.RewardManagerTab.2')}
             </p>
           </div>
         </div>
@@ -86,21 +88,21 @@ export const RewardManagerTab: React.FC<RewardManagerTabProps> = ({
             className="rounded-xl font-bold text-xs data-[state=active]:bg-white data-[state=active]:text-amber-800 data-[state=active]:shadow-xs gap-1.5 transition-all"
           >
             <WalletCards className="w-3.5 h-3.5" />
-            <span>포인트 통장 현황</span>
+            <span>{t('c.teacher.homeroom.seating.reward.RewardManagerTab.3')}</span>
           </TabsTrigger>
           <TabsTrigger
             value="items"
             className="rounded-xl font-bold text-xs data-[state=active]:bg-white data-[state=active]:text-blue-800 data-[state=active]:shadow-xs gap-1.5 transition-all"
           >
             <Gift className="w-3.5 h-3.5" />
-            <span>보상 아이템 목록</span>
+            <span>{t('c.teacher.homeroom.seating.reward.RewardManagerTab.4')}</span>
           </TabsTrigger>
           <TabsTrigger
             value="history"
             className="rounded-xl font-bold text-xs data-[state=active]:bg-white data-[state=active]:text-slate-800 data-[state=active]:shadow-xs gap-1.5 transition-all"
           >
             <History className="w-3.5 h-3.5" />
-            <span>거래 내역 ({transactions.length})</span>
+            <span>{t('c.teacher.homeroom.seating.reward.RewardManagerTab.5', { length: transactions.length })}</span>
           </TabsTrigger>
         </TabsList>
 

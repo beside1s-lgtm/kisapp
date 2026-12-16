@@ -35,19 +35,19 @@ export default function ParentHistoryPage() {
   const certFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDeleteDoc = async (docId: string) => {
-    if (!window.confirm("이 문서를 완전히 삭제하시겠습니까? 삭제된 문서는 복구할 수 없습니다.")) return;
+    if (!window.confirm(t('p.parents.history.1'))) return;
     setDeletingDocId(docId);
     try {
       const identifier = profile?.email || user?.email || user?.uid || '';
       const res = await deleteDocument(docId, identifier, !!profile?.isAdmin);
       if (res.success) {
-        toast({ title: '문서가 삭제되었습니다.' });
+        toast({ title: t('p.parents.history.2') });
         setDocuments(prev => prev.filter(d => d.id !== docId));
       } else {
-        toast({ variant: 'destructive', title: '삭제 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('p.inbox.29'), description: res.error });
       }
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '삭제 오류', description: err.message });
+      toast({ variant: 'destructive', title: t('p.rejected.4'), description: err.message });
     } finally {
       setDeletingDocId(null);
     }
@@ -61,13 +61,13 @@ export default function ParentHistoryPage() {
       setCertPreviewUrl(compressed);
       setCertFileName(file.name);
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '파일 변환 오류', description: err.message || '파일 처리에 실패했습니다.' });
+      toast({ variant: 'destructive', title: t('p.parents.history.3'), description: err.message || t('p.parents.history.4') });
     }
   };
 
   const handleSaveSupplementCert = async () => {
     if (!uploadingDocForCert || !certPreviewUrl) {
-      toast({ variant: 'destructive', title: '사진을 먼저 선택해 주세요.' });
+      toast({ variant: 'destructive', title: t('p.parents.history.5') });
       return;
     }
     setIsUploadingCert(true);
@@ -78,7 +78,7 @@ export default function ParentHistoryPage() {
         certFileName || '소견서_보완제출.jpg'
       );
       if (res.success) {
-        toast({ title: '소견서가 제출되었습니다.', description: '담임 교사 및 보건실에 실시간으로 반영되었습니다.' });
+        toast({ title: t('p.parents.history.7'), description: t('p.parents.history.8') });
         setDocuments(prev => prev.map(d => {
           if (d.id === uploadingDocForCert.id) {
             return {
@@ -101,10 +101,10 @@ export default function ParentHistoryPage() {
         setCertPreviewUrl('');
         setCertFileName('');
       } else {
-        toast({ variant: 'destructive', title: '제출 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('p.parents.apply.53'), description: res.error });
       }
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '오류', description: err.message });
+      toast({ variant: 'destructive', title: t('error'), description: err.message });
     } finally {
       setIsUploadingCert(false);
     }
@@ -159,7 +159,7 @@ export default function ParentHistoryPage() {
         </div>
         <div className="text-right shrink-0">
           <span className="text-xs text-muted-foreground font-medium">
-            총 <b className="text-primary font-bold">{documents.length}</b>건
+            {t('p.attendance_registry.3')}{' '} <b className="text-primary font-bold">{documents.length}</b>{t('p.registry.31')}
           </span>
         </div>
       </div>
@@ -177,10 +177,10 @@ export default function ParentHistoryPage() {
       {documents.length === 0 ? (
         <div className="bg-card border rounded-xl p-8 sm:p-12 flex flex-col items-center justify-center text-center shadow-xs">
           <FileText className="w-12 h-12 text-muted-foreground mb-3 opacity-40" />
-          <p className="text-base font-bold mb-1">제출된 신청서가 없습니다.</p>
-          <p className="text-xs text-muted-foreground mb-5">결석계 또는 체험학습 신청서를 작성해 보세요.</p>
+          <p className="text-base font-bold mb-1">{t('p.parents.history.9')}</p>
+          <p className="text-xs text-muted-foreground mb-5">{t('p.parents.history.10')}</p>
           <Button asChild size="sm" className="font-bold">
-            <Link href="/parents/apply">신청서 작성하기</Link>
+            <Link href="/parents/apply">{t('p.parents.history.11')}</Link>
           </Button>
         </div>
       ) : (
@@ -193,7 +193,7 @@ export default function ParentHistoryPage() {
             const isVolunteer = doc.docType === 'volunteer' || pfd?.type?.includes('volunteer') || !!doc.volunteerFormData;
             const isVolunteerReport = isVolunteer && (pfd?.type === 'volunteer-report' || doc.volunteerFormData?.type?.includes('report') || doc.volunteerFormData?.reportSubmitted);
             
-            let docTypeName = '신청서';
+            let docTypeName = t('nav.apply_short');
             let badgeBg = 'bg-indigo-50 text-indigo-700 border-indigo-200';
             if (isAbsence) {
               docTypeName = t('parents.apply.tab_absence') || '결석계';
@@ -205,7 +205,7 @@ export default function ParentHistoryPage() {
               docTypeName = t('parents.apply.report_title') || '결과보고서';
               badgeBg = 'bg-purple-50 text-purple-700 border-purple-200';
             } else if (isVolunteer) {
-              docTypeName = isVolunteerReport ? '봉사활동 확인서' : '봉사활동 계획서';
+              docTypeName = isVolunteerReport ? t('p.parents.history.12') : t('p.parents.history.13');
               badgeBg = 'bg-sky-50 text-sky-700 border-sky-200';
             }
 
@@ -218,9 +218,9 @@ export default function ParentHistoryPage() {
               : doc.title;
 
             const periodText = isAbsence && pfd?.absencePeriod
-              ? `${pfd.absencePeriod.startDate} ~ ${pfd.absencePeriod.endDate} (${pfd.absencePeriod.totalDays}일)`
+              ? t('p.teacher.registry.12', { startDate: pfd.absencePeriod.startDate, endDate: pfd.absencePeriod.endDate, totalDays: pfd.absencePeriod.totalDays })
               : isFieldTrip && pfd?.tripPeriod
-              ? `${pfd.tripPeriod.startDate} ~ ${pfd.tripPeriod.endDate} (${pfd.tripPeriod.totalDays}일)`
+              ? t('p.teacher.registry.12', { startDate: pfd.tripPeriod.startDate, endDate: pfd.tripPeriod.endDate, totalDays: pfd.tripPeriod.totalDays })
               : null;
 
             return (
@@ -276,11 +276,11 @@ export default function ParentHistoryPage() {
                     {isAbsence && (pfd?.absenceType === '병결' || !pfd?.absenceType) && (
                       pfd?.medicalCertificateSubmitted || pfd?.medicalCertificateUrl || (doc.attachments && doc.attachments.length > 0) ? (
                         <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-300 text-[10px] font-bold py-0.5 px-1.5">
-                          소견서 제출완료
+                          {t('p.parents.history.14')}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px] font-bold py-0.5 px-1.5">
-                          소견서 미제출
+                          {t('p.parents.history.15')}
                         </Badge>
                       )
                     )}
@@ -343,7 +343,7 @@ export default function ParentHistoryPage() {
                       }}
                     >
                       <Camera className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">소견서 보완</span>
+                      <span className="truncate">{t('p.parents.history.16')}</span>
                     </Button>
                   )}
 
@@ -356,7 +356,7 @@ export default function ParentHistoryPage() {
                       onClick={() => setEditingDocForAbsence(doc)}
                     >
                       <FileEdit className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                      <span className="truncate">결석계 수정</span>
+                      <span className="truncate">{t('p.parents.history.17')}</span>
                     </Button>
                   )}
 
@@ -387,7 +387,7 @@ export default function ParentHistoryPage() {
                       }}
                     >
                       <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{isVolunteer ? '확인서 작성' : (t('parents.history.btn_write_report') || '보고서 작성')}</span>
+                      <span className="truncate">{isVolunteer ? t('p.parents.history.18') : (t('parents.history.btn_write_report') || '보고서 작성')}</span>
                     </Button>
                   )}
 
@@ -436,10 +436,10 @@ export default function ParentHistoryPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <FileCheck className="w-4 h-4 text-indigo-600" />
-              의사 소견서 / 진단서 (사진 또는 PDF) 보완 제출
+              {t('p.parents.history.19')}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              {uploadingDocForCert?.parentFormData?.studentName} 학생의 결석계에 소견서 또는 진료확인서(사진/PDF)를 등록합니다.
+              {t('p.parents.history.20', { studentName: uploadingDocForCert?.parentFormData?.studentName })}
             </DialogDescription>
           </DialogHeader>
 
@@ -464,7 +464,7 @@ export default function ParentHistoryPage() {
                       <div className="text-center">
                         <p className="text-xs font-bold text-slate-800 break-all">{certFileName || '소견서_진단서.pdf'}</p>
                         <Badge variant="outline" className="mt-1 text-[10px] bg-rose-50 text-rose-700 border-rose-200 font-bold">
-                          PDF 첨부 문서
+                          {t('p.parents.history.22')}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-1.5 mt-2">
@@ -476,7 +476,7 @@ export default function ParentHistoryPage() {
                           className="h-7 text-[11px] gap-1 text-slate-700 font-semibold"
                         >
                           <ExternalLink className="w-3 h-3 text-slate-500" />
-                          새 탭에서 보기
+                          {t('p.parents.history.23')}
                         </Button>
                         <Button
                           type="button"
@@ -485,7 +485,7 @@ export default function ParentHistoryPage() {
                           onClick={() => certFileInputRef.current?.click()}
                           className="h-7 text-[11px] font-semibold"
                         >
-                          파일 변경
+                          {t('p.parents.history.24')}
                         </Button>
                       </div>
                     </div>
@@ -493,7 +493,7 @@ export default function ParentHistoryPage() {
                     <>
                       <img
                         src={certPreviewUrl}
-                        alt="소견서 미리보기"
+                        alt={t('p.parents.history.25')}
                         className="max-h-60 mx-auto object-contain rounded border border-slate-200 shadow-2xs"
                       />
                       <div className="flex items-center justify-center gap-2">
@@ -504,7 +504,7 @@ export default function ParentHistoryPage() {
                           onClick={() => certFileInputRef.current?.click()}
                           className="h-8 text-xs font-semibold"
                         >
-                          사진 다시 선택
+                          {t('p.parents.history.26')}
                         </Button>
                       </div>
                     </>
@@ -514,7 +514,7 @@ export default function ParentHistoryPage() {
             })() : (
               <div className="border border-dashed border-slate-300 rounded-xl p-6 text-center space-y-3 bg-slate-50/50">
                 <p className="text-xs text-slate-600">
-                  의사 소견서, 진단서, 처방전 사진 또는 PDF 문서를 첨부해 주세요.
+                  {t('p.parents.history.27')}
                 </p>
                 <Button
                   type="button"
@@ -522,7 +522,7 @@ export default function ParentHistoryPage() {
                   className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-1.5"
                 >
                   <Camera className="w-4 h-4" />
-                  사진 촬영 또는 파일(PDF/사진) 선택
+                  {t('p.parents.history.28')}
                 </Button>
               </div>
             )}
@@ -540,7 +540,7 @@ export default function ParentHistoryPage() {
               }}
               className="h-8 text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -549,7 +549,7 @@ export default function ParentHistoryPage() {
               onClick={handleSaveSupplementCert}
               className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
             >
-              {isUploadingCert ? '업로드 중...' : '소견서 제출하기'}
+              {isUploadingCert ? t('c.document_form.187') : t('p.parents.history.29')}
             </Button>
           </DialogFooter>
         </DialogContent>

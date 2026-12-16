@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/hooks/use-toast';
 import { buildStudentRecordSummary, getAcademicYearOfDate, type BestRecordRow } from './studentRecordSummary';
 import { exportStudentRecordXlsx, type StudentRecordExportMode } from './exportStudentRecordXlsx';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface StudentRecordLookupProps {
   allStudents: Student[];
@@ -34,6 +35,7 @@ const studentOrder = (a: Student, b: Student) =>
   a.name.localeCompare(b.name, 'ko');
 
 export default function StudentRecordLookup({ allStudents, allItems, allRecords, schoolName }: StudentRecordLookupProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -89,13 +91,13 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
         summary,
         mode,
         schoolName,
-        periodLabel: yearFilter === 'all' ? '전체 기간' : `${yearFilter}학년도`,
+        periodLabel: yearFilter === 'all' ? t('c.teacher.homeroom.class_management.MatrixTabContent.3') : `${yearFilter}학년도`,
         academicYear: yearFilter === 'all' ? null : Number(yearFilter),
       });
-      toast({ title: '다운로드 완료', description: `${selectedStudent.name} 학생의 ${mode === 'paps' ? 'PAPS' : '전체'} 기록을 엑셀로 저장했습니다.` });
+      toast({ title: t('c.document_form.82'), description: `${selectedStudent.name} 학생의 ${mode === 'paps' ? 'PAPS' : t('teacher_page.all_buses')} 기록을 엑셀로 저장했습니다.` });
     } catch (e) {
       console.error(e);
-      toast({ variant: 'destructive', title: '엑셀 추출 실패', description: '잠시 후 다시 시도해 주세요.' });
+      toast({ variant: 'destructive', title: t('c.pe.student_record_lookup.StudentRecordLookup.2'), description: t('p.teacher.inspection.9') });
     } finally {
       setExporting(null);
     }
@@ -119,7 +121,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
         </TableCell>
         {isPaps && <TableCell className="text-center text-xs whitespace-nowrap">{row.score ?? '-'}</TableCell>}
         <TableCell className="text-center text-xs whitespace-nowrap">{row.date}</TableCell>
-        <TableCell className="text-center text-xs whitespace-nowrap">{row.count}회</TableCell>
+        <TableCell className="text-center text-xs whitespace-nowrap">{t('c.pe.student_record_lookup.StudentRecordLookup.3', { count: row.count })}</TableCell>
         <TableCell className="text-xs text-slate-600 break-keep min-w-[140px]">{row.note || '-'}</TableCell>
       </TableRow>
     ));
@@ -133,8 +135,8 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="학생 이름 검색"
-            aria-label="학생 이름 검색"
+            placeholder={t('c.pe.student_record_lookup.StudentRecordLookup.4')}
+            aria-label={t('c.pe.student_record_lookup.StudentRecordLookup.4')}
             className="h-8 pl-8 pr-7 text-sm"
           />
           {query && (
@@ -145,7 +147,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
                 setSelectedId(null);
               }}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
-              aria-label="검색어 지우기"
+              aria-label={t('ui.search.clear')}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -157,9 +159,9 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">전체 기간</SelectItem>
+              <SelectItem value="all">{t('c.teacher.homeroom.class_management.MatrixTabContent.3')}</SelectItem>
               {availableYears.map((y) => (
-                <SelectItem key={y} value={String(y)}>{y}학년도</SelectItem>
+                <SelectItem key={y} value={String(y)}>{t('c.pe.student_record_lookup.StudentRecordLookup.5', { y })}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -170,21 +172,21 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
           className="h-8 px-2 sm:px-2.5 text-xs font-bold shrink-0 gap-1"
           disabled={!hasAnyRecord || !!exporting}
           onClick={() => handleExport('all')}
-          title="전체 측정 종목 최고 기록을 엑셀로 추출"
+          title={t('c.pe.student_record_lookup.StudentRecordLookup.6')}
         >
           {exporting === 'all' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
-          <span className="hidden sm:inline">전체 기록 추출</span>
-          <span className="sm:hidden">전체</span>
+          <span className="hidden sm:inline">{t('c.pe.student_record_lookup.StudentRecordLookup.7')}</span>
+          <span className="sm:hidden">{t('teacher_page.all_buses')}</span>
         </Button>
         <Button
           size="sm"
           className="h-8 px-2 sm:px-2.5 text-xs font-bold shrink-0 gap-1"
           disabled={!summary || summary.papsRows.length === 0 || !!exporting}
           onClick={() => handleExport('paps')}
-          title="PAPS 최고 기록을 엑셀로 추출 (전출 학생 기록 전송용)"
+          title={t('c.pe.student_record_lookup.StudentRecordLookup.8')}
         >
           {exporting === 'paps' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
-          <span className="hidden sm:inline">PAPS 기록 추출</span>
+          <span className="hidden sm:inline">{t('c.pe.student_record_lookup.StudentRecordLookup.9')}</span>
           <span className="sm:hidden">PAPS</span>
         </Button>
       </div>
@@ -194,7 +196,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
         {showResults && (
           <div className="bg-white rounded-xl border border-slate-200/90 p-2">
             {matches.length === 0 ? (
-              <p className="text-xs text-slate-500 px-1 py-2">‘{query.trim()}’ 이름의 학생이 없습니다.</p>
+              <p className="text-xs text-slate-500 px-1 py-2">{t('c.pe.student_record_lookup.StudentRecordLookup.10', { query: query.trim() })}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {matches.map((s) => (
@@ -209,7 +211,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
                     <span className="text-[11px] text-slate-500 whitespace-nowrap">
                       {s.grade}-{s.classNum}-{s.studentNum} · {s.gender}
                     </span>
-                    <span className="text-[10px] text-slate-400 whitespace-nowrap">기록 {recordCountByStudent.get(s.id) || 0}건</span>
+                    <span className="text-[10px] text-slate-400 whitespace-nowrap">{t('c.pe.student_record_lookup.StudentRecordLookup.11', { v: recordCountByStudent.get(s.id) || 0 })}</span>
                   </button>
                 ))}
               </div>
@@ -219,9 +221,9 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
 
         {!selectedStudent && !showResults && (
           <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-            학생 이름을 검색하여 선택하면 종목별 최고 기록을 확인하고 엑셀(A4 1장)로 추출할 수 있습니다.
+            {t('c.pe.student_record_lookup.StudentRecordLookup.12')}
             <br />
-            <span className="text-xs text-slate-400">전출 학생 PAPS 기록 전송 시 [PAPS 기록 추출]을 사용하세요.</span>
+            <span className="text-xs text-slate-400">{t('c.pe.student_record_lookup.StudentRecordLookup.13')}</span>
           </div>
         )}
 
@@ -232,25 +234,25 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
               <div className="flex items-center gap-2">
                 <span className="text-base font-bold">{selectedStudent.name}</span>
                 <span className="text-xs text-slate-500 whitespace-nowrap">
-                  {selectedStudent.grade}학년 {selectedStudent.classNum}반 {selectedStudent.studentNum}번 · {selectedStudent.gender}
+                  {t('c.pe.student_record_lookup.StudentRecordLookup.14', { grade: selectedStudent.grade, classNum: selectedStudent.classNum, studentNum: selectedStudent.studentNum, gender: selectedStudent.gender })}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-500">PAPS 종합</span>
+                <span className="text-slate-500">{t('c.pe.student_record_lookup.StudentRecordLookup.15')}</span>
                 <Badge variant="outline" className={`whitespace-nowrap ${gradeBadgeClass(summary.totalGrade)}`}>{summary.totalGrade}</Badge>
-                {summary.totalScore !== null && <span className="font-semibold">{summary.totalScore}점</span>}
+                {summary.totalScore !== null && <span className="font-semibold">{t('c.pe.student_record_lookup.StudentRecordLookup.16', { totalScore: summary.totalScore })}</span>}
               </div>
-              <span className="text-[11px] text-slate-400 sm:ml-auto">여러 회차 측정 종목은 최고 기록 1건만 표시됩니다.</span>
+              <span className="text-[11px] text-slate-400 sm:ml-auto">{t('c.pe.student_record_lookup.StudentRecordLookup.17')}</span>
             </div>
 
             {/* PAPS */}
             <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
-              <div className="px-3 py-2 text-sm font-bold text-primary border-b">PAPS 기록</div>
+              <div className="px-3 py-2 text-sm font-bold text-primary border-b">{t('c.pe.student_record_lookup.StudentRecordLookup.18')}</div>
               <div className="overflow-x-auto">
                 <Table className="min-w-[720px]">
                   <TableHeader className="bg-slate-100">
                     <TableRow>
-                      {['체력요인', '측정 종목', '최고 기록', '등급', '점수(20)', '측정일', '횟수', '비고'].map((h) => (
+                      {[t('c.pe.student_record_lookup.StudentRecordLookup.19'), t('c.pe.student_record_lookup.StudentRecordLookup.20'), t('c.pe.student_record_lookup.StudentRecordLookup.21'), t('c.pe.student_record_lookup.StudentRecordLookup.22'), t('c.pe.student_record_lookup.StudentRecordLookup.23'), t('c.pe.ClassAnalytics.31'), t('c.pe.student_record_lookup.StudentRecordLookup.24'), t('teacher_afterschool.th_remarks')].map((h) => (
                         <TableHead key={h} className="text-center text-xs font-bold whitespace-nowrap">{h}</TableHead>
                       ))}
                     </TableRow>
@@ -258,7 +260,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
                   <TableBody>
                     {summary.papsRows.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center text-xs text-slate-500 py-6">측정된 PAPS 기록이 없습니다.</TableCell>
+                        <TableCell colSpan={8} className="text-center text-xs text-slate-500 py-6">{t('c.pe.student_record_lookup.StudentRecordLookup.25')}</TableCell>
                       </TableRow>
                     ) : (
                       renderRows(summary.papsRows, true)
@@ -270,12 +272,12 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
 
             {/* 기타 종목 */}
             <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
-              <div className="px-3 py-2 text-sm font-bold text-slate-700 border-b">기타 측정 종목</div>
+              <div className="px-3 py-2 text-sm font-bold text-slate-700 border-b">{t('c.pe.student_record_lookup.StudentRecordLookup.26')}</div>
               <div className="overflow-x-auto">
                 <Table className="min-w-[640px]">
                   <TableHeader className="bg-slate-100">
                     <TableRow>
-                      {['분류', '측정 종목', '최고 기록', '평가', '측정일', '횟수', '비고'].map((h) => (
+                      {[t('c.pe.student_record_lookup.StudentRecordLookup.27'), t('c.pe.student_record_lookup.StudentRecordLookup.20'), t('c.pe.student_record_lookup.StudentRecordLookup.21'), t('c.pe.student_record_lookup.StudentRecordLookup.28'), t('c.pe.ClassAnalytics.31'), t('c.pe.student_record_lookup.StudentRecordLookup.24'), t('teacher_afterschool.th_remarks')].map((h) => (
                         <TableHead key={h} className="text-center text-xs font-bold whitespace-nowrap">{h}</TableHead>
                       ))}
                     </TableRow>
@@ -283,7 +285,7 @@ export default function StudentRecordLookup({ allStudents, allItems, allRecords,
                   <TableBody>
                     {summary.otherRows.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center text-xs text-slate-500 py-6">측정된 기타 종목 기록이 없습니다.</TableCell>
+                        <TableCell colSpan={7} className="text-center text-xs text-slate-500 py-6">{t('c.pe.student_record_lookup.StudentRecordLookup.29')}</TableCell>
                       </TableRow>
                     ) : (
                       renderRows(summary.otherRows, false)

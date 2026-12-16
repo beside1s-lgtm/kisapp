@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import type { SeatingViewOptions } from '@/lib/types/seating';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface ViewOptionsPopoverProps {
   options: SeatingViewOptions;
@@ -22,6 +23,7 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
   options,
   onChange,
 }) => {
+  const { t } = useTranslation();
   const toggle = (key: keyof SeatingViewOptions) => {
     onChange({
       ...options,
@@ -38,12 +40,12 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
           className="h-8 text-xs gap-1.5 border-slate-200 text-slate-700 bg-white hover:bg-slate-50"
         >
           <Eye className="w-3.5 h-3.5 text-slate-500" />
-          <span>보기 설정</span>
+          <span>{t('c.teacher.homeroom.seating.ViewOptionsPopover.1')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 p-2">
         <DropdownMenuLabel className="text-xs font-bold text-slate-500 px-2 py-1">
-          수업 화면 표시 옵션
+          {t('c.teacher.homeroom.seating.ViewOptionsPopover.2')}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
 
@@ -53,7 +55,7 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
           className="text-xs gap-2 py-1.5 cursor-pointer font-medium"
         >
           <Image className="w-4 h-4 text-amber-500 shrink-0" />
-          <span>학생 사진 표시</span>
+          <span>{t('c.teacher.homeroom.seating.ViewOptionsPopover.3')}</span>
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuCheckboxItem
@@ -62,7 +64,7 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
           className="text-xs gap-2 py-1.5 cursor-pointer font-medium"
         >
           <Star className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
-          <span>칭찬 포인트 표시</span>
+          <span>{t('c.teacher.homeroom.seating.ViewOptionsPopover.4')}</span>
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuCheckboxItem
@@ -71,7 +73,7 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
           className="text-xs gap-2 py-1.5 cursor-pointer font-medium"
         >
           <BarChart2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>모둠/학급 게이지 표시</span>
+          <span>{t('c.teacher.homeroom.seating.ViewOptionsPopover.5')}</span>
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuCheckboxItem
@@ -80,7 +82,7 @@ export const ViewOptionsPopover: React.FC<ViewOptionsPopoverProps> = ({
           className="text-xs gap-2 py-1.5 cursor-pointer font-medium"
         >
           <Users className="w-4 h-4 text-indigo-500 shrink-0" />
-          <span>성별 배지 표시</span>
+          <span>{t('c.teacher.homeroom.seating.ViewOptionsPopover.6')}</span>
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -23,6 +23,7 @@ import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import type { HomeroomHomework, HomeroomHomeworkCheck } from '@/lib/types/homeroomClass';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface StudentHomeworkEval {
   studentId: string;
@@ -82,6 +83,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
   onDeleteHomework,
   onToggleHwCheck,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedArchivedHwId, setSelectedArchivedHwId] = useState<string | null>(null);
 
@@ -158,8 +160,8 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
   const handleExportXLSX = () => {
     if (archivedHomeworks.length === 0) {
       toast({
-        title: '내보낼 데이터 없음',
-        description: '확인(아카이브)된 숙제가 최소 1건 이상 있어야 합니다.',
+        title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.5'),
+        description: t('c.teacher.homeroom.class_management.HomeworkArchiveView.6'),
         variant: 'destructive',
       });
       return;
@@ -218,8 +220,8 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
 
     XLSX.writeFile(wb, `${classLabel}_확인된숙제_통계평가_${todayStr}.xlsx`);
     toast({
-      title: '엑셀 다운로드 완료',
-      description: '확인된 숙제 기반 학생별 통계 및 등급 평가 엑셀이 생성되었습니다.',
+      title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16'),
+      description: t('c.teacher.homeroom.class_management.HomeworkArchiveView.17'),
     });
   };
 
@@ -230,12 +232,12 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
         <Card className="rounded-xl border-slate-200/90 shadow-2xs bg-white">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-              <span>보관된 과제 (N)</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkArchiveView.18')}</span>
               <Archive className="w-4 h-4 text-slate-400" />
             </div>
             <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
               {archivedHomeworks.length}
-              <span className="text-xs font-bold text-slate-400 ml-1">개</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">{t('c.sidebar_shortcuts_modal.6')}</span>
             </div>
           </CardContent>
         </Card>
@@ -243,7 +245,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
         <Card className="rounded-xl border-slate-200/90 shadow-2xs bg-white">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-              <span>학급 평균 달성률</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkArchiveView.19')}</span>
               <TrendingUp className="w-4 h-4 text-emerald-500" />
             </div>
             <div className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
@@ -256,12 +258,12 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
         <Card className="rounded-xl border-slate-200/90 shadow-2xs bg-white">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-              <span>우수 (90% 이상)</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkArchiveView.20')}</span>
               <Award className="w-4 h-4 text-emerald-600" />
             </div>
             <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
               {overallStats.gradeCounts.매우잘함}
-              <span className="text-xs font-bold text-slate-400 ml-1">명</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">{t('afterschool.teacher.person_count')}</span>
             </div>
           </CardContent>
         </Card>
@@ -269,12 +271,12 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
         <Card className="rounded-xl border-slate-200/90 shadow-2xs bg-white">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-              <span>지도 필요 (59% 이하)</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkArchiveView.21')}</span>
               <AlertCircle className="w-4 h-4 text-rose-500" />
             </div>
             <div className="text-xl sm:text-2xl font-black text-rose-600 mt-1">
               {overallStats.gradeCounts.미흡}
-              <span className="text-xs font-bold text-slate-400 ml-1">명</span>
+              <span className="text-xs font-bold text-slate-400 ml-1">{t('afterschool.teacher.person_count')}</span>
             </div>
           </CardContent>
         </Card>
@@ -287,10 +289,10 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
             <div className="flex items-center gap-2">
               <Archive className="w-4 h-4 text-indigo-600 shrink-0" />
               <CardTitle className="text-sm sm:text-base font-black text-slate-800">
-                확인 완료된 숙제 보관함
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.22')}
               </CardTitle>
               <Badge className="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0 border-0">
-                총 {archivedHomeworks.length}개
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.23', { length: archivedHomeworks.length })}
               </Badge>
             </div>
 
@@ -302,7 +304,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
               className="h-8 sm:h-9 text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer self-start sm:self-auto"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>제출 통계/평가 XLSX 다운로드</span>
+              <span>{t('c.teacher.homeroom.class_management.HomeworkArchiveView.24')}</span>
             </Button>
           </div>
         </CardHeader>
@@ -312,10 +314,10 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
             <div className="p-8 text-center text-slate-400">
               <Archive className="w-8 h-8 mx-auto mb-2 text-slate-300" />
               <p className="text-xs sm:text-sm font-semibold">
-                담임교사 확인 처리된 숙제가 아직 없습니다.
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.25')}
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                활성 숙제 목록에서 검사가 끝난 숙제의 [확인] 버튼을 누르면 이곳으로 안전하게 아카이브됩니다.
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.26')}
               </p>
             </div>
           ) : (
@@ -349,7 +351,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                               {hw.title}
                             </span>
                             <Badge className="bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0 h-4 border-0 shrink-0">
-                              확인됨
+                              {t('lost_and_found.status.acknowledged')}
                             </Badge>
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-1">
@@ -357,7 +359,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                             <span>{hw.dateWithDay || hw.date}</span>
                             <span>·</span>
                             <span className="font-bold text-emerald-700">
-                              제출 {doneCount}/{totalCount}명 ({pct}%)
+                              {t('c.teacher.homeroom.class_management.HomeworkArchiveView.27', { doneCount, totalCount, pct })}
                             </span>
                           </div>
                         </div>
@@ -373,10 +375,10 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                             variant="outline"
                             onClick={() => onToggleConfirm(hw.id, false)}
                             className="h-7 text-[11px] font-bold px-2 text-indigo-700 border-indigo-200 hover:bg-indigo-50 cursor-pointer"
-                            title="활성 숙제 목록으로 되돌리기"
+                            title={t('c.teacher.homeroom.class_management.HomeworkArchiveView.28')}
                           >
                             <RotateCcw className="w-3 h-3 mr-1" />
-                            <span>되돌리기</span>
+                            <span>{t('admin.teacher_assignment.undo')}</span>
                           </Button>
                           {onDeleteHomework && (
                             <Button
@@ -385,7 +387,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                               variant="ghost"
                               onClick={() => onDeleteHomework(hw.id)}
                               className="h-7 w-7 p-0 text-rose-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
-                              title="삭제"
+                              title={t('delete')}
                             >
                               <Trash2 className="w-3 h-3" />
                             </Button>
@@ -410,10 +412,10 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                 <div className="mt-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
                   <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-200">
                     <span className="text-xs font-black text-slate-800">
-                      [{selectedArchivedHw.title}] 학생별 제출 상세 확인
+                      {t('c.teacher.homeroom.class_management.HomeworkArchiveView.29', { title: selectedArchivedHw.title })}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      카드를 클릭하여 제출 상태를 수정할 수 있습니다.
+                      {t('c.teacher.homeroom.class_management.HomeworkArchiveView.30')}
                     </span>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-1.5">
@@ -435,7 +437,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                           }`}
                         >
                           <span className="text-[9px] text-slate-400">
-                            {s.studentNum ? `${s.studentNum}번` : ''}
+                            {s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}
                           </span>
                           <span className="text-xs font-bold truncate max-w-[60px]">{s.name}</span>
                           <span
@@ -443,7 +445,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                               isDone ? 'text-emerald-600' : 'text-slate-300'
                             }`}
                           >
-                            {isDone ? '✓ 완료' : '미제출'}
+                            {isDone ? t('c.teacher.homeroom.class_management.HomeworkArchiveView.31') : t('c.teacher.disease.StaffDiseaseHistory.20')}
                           </span>
                         </button>
                       );
@@ -464,28 +466,28 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-emerald-600 shrink-0" />
                 <CardTitle className="text-sm sm:text-base font-black text-slate-800">
-                  학생별 숙제 제출율 및 등급 평가
+                  {t('c.teacher.homeroom.class_management.HomeworkArchiveView.32')}
                 </CardTitle>
               </div>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                보관된 전체 숙제 수({archivedHomeworks.length}개) 기준 학생별 달성률 및 등급
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.33', { length: archivedHomeworks.length })}
               </p>
             </div>
 
             {/* 등급 기준 안내 배지 바 */}
             <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-              <span className="text-slate-400 font-semibold mr-0.5">등급 기준:</span>
+              <span className="text-slate-400 font-semibold mr-0.5">{t('c.teacher.homeroom.class_management.HomeworkArchiveView.34')}</span>
               <Badge className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0 h-4 border-0">
-                매우잘함 (90~100%)
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.35')}
               </Badge>
               <Badge className="bg-blue-100 text-blue-800 text-[10px] font-bold px-1.5 py-0 h-4 border-0">
-                잘함 (80~89%)
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.36')}
               </Badge>
               <Badge className="bg-amber-100 text-amber-850 text-[10px] font-bold px-1.5 py-0 h-4 border-0">
-                보통 (60~79%)
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.37')}
               </Badge>
               <Badge className="bg-rose-100 text-rose-800 text-[10px] font-bold px-1.5 py-0 h-4 border-0">
-                미흡 (59% 이하)
+                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.38')}
               </Badge>
             </div>
           </div>
@@ -496,11 +498,11 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 w-14 text-center">번호</th>
-                  <th className="py-2.5 px-3 min-w-[90px]">학생 이름</th>
-                  <th className="py-2.5 px-3 text-center min-w-[100px]">제출 현황 (M/N)</th>
-                  <th className="py-2.5 px-3 min-w-[140px]">달성률 (%)</th>
-                  <th className="py-2.5 px-3 text-center min-w-[90px]">평가 등급</th>
+                  <th className="py-2.5 px-3 w-14 text-center">{t('student.number')}</th>
+                  <th className="py-2.5 px-3 min-w-[90px]">{t('p.parents.setup.23')}</th>
+                  <th className="py-2.5 px-3 text-center min-w-[100px]">{t('c.teacher.homeroom.class_management.HomeworkArchiveView.39')}</th>
+                  <th className="py-2.5 px-3 min-w-[140px]">{t('c.teacher.homeroom.class_management.HomeworkArchiveView.40')}</th>
+                  <th className="py-2.5 px-3 text-center min-w-[90px]">{t('ui.hw_grade.label')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -539,7 +541,7 @@ export const HomeworkArchiveView: React.FC<HomeworkArchiveViewProps> = ({
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       <Badge className={`${evalItem.badgeClass} text-[11px] px-2 py-0.5 border`}>
-                        {evalItem.grade}
+                        {t(`ui.hw_grade.${evalItem.grade}`, { defaultValue: evalItem.grade })}
                       </Badge>
                     </td>
                   </tr>

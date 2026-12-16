@@ -13,6 +13,7 @@ src/
 │   ├── (app)/            # 교직원/관리자 내부 포털 (MainLayout 적용)
 │   ├── (auth)/           # 인증 (로그인 등)
 │   ├── parents/          # 학부모 전용 포털 (ParentLayout 적용)
+│   ├── korean-school/    # 한글학교 공개 신청 화면 (수강·강사, 로그인 없음)
 │   ├── teacher/          # 단독 뷰 (스쿨버스 교사용 화면 등)
 │   └── api/              # 서버 API 엔드포인트 (Drive 연동 등)
 ├── components/           # UI 컴포넌트 (도메인별 격리)
@@ -22,6 +23,7 @@ src/
 │   ├── document-form/    # 전자결재 기안 양식 및 결재선 다이얼로그
 │   ├── health/           # 보건실 건강기록 관리 및 세부 탭
 │   ├── inbox/            # 문서 수신함 및 통계 차트
+│   ├── korean-school/    # 한글학교 담당자·담임·공개 신청 화면
 │   ├── layout/           # 전역 레이아웃 (헤더, 사이드바 등)
 │   ├── parents-apply/    # 학부모 신청서 모바일/데스크탑 분리 컴포넌트
 │   ├── pe/               # 체육/PAPS 및 팀 밸런서 분리 컴포넌트
@@ -34,6 +36,7 @@ src/
 ├── lib/                  # 비즈니스 로직, 서비스 계층, 유틸리티
 │   ├── afterschool/      # 방과후 비즈니스 로직 및 모의 데이터
 │   ├── kisbus/           # 스쿨버스 DB(kisbusDb) 연동 및 배정 알고리즘
+│   ├── korean-school/    # 한글학교 규칙·반 배정·스쿨버스 연동·인쇄·알림
 │   ├── pe/               # PAPS 평가 엔진 및 체육 보고서 생성기
 │   ├── server/           # 서버 사이드 전용 로직 (Google Auth 등)
 │   ├── services/         # 도메인별 Firestore 서비스 레이어
@@ -86,6 +89,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/pe/page.tsx` : 체육 관리, PAPS, 팀 편성기
   * `src/app/(app)/teacher/health/page.tsx` : 보건 관리 및 학생 건강기록부 (건강기록부·감염병·전출생 건강기록부 탭)
   * `src/app/(app)/teacher/afterschool/page.tsx` : 방과후 강사 출석부 및 수강생 관리
+  * `src/app/(app)/teacher/korean-school/page.tsx` : 한글학교 (담당자 화면: 학기·수강 신청·강사·반 편성·연간계획·평가·수상 / 담임 화면 `?view=homeroom&classId=&tab=`: 출석부·학급 앨범·수업 자료·운영계획·평가·통지표). 권한 `checkKoreanSchoolAccessPermission`: 관리자·로그인 이동 화면이 한글학교인 '담당' 계정·'한글학교' 직책/업무 배정자. 담임은 학급 배정만으로 담임 화면이 열리고, '한글학교강사' 직책(본교 계정 없는 강사)은 이 화면만 쓴다 (`(app)/layout.tsx` 이동 제한, 사이드바·하단 메뉴 1개)
   * `src/app/(app)/volunteer/page.tsx` : 학생 봉사활동 계획서 및 보고서 승인 관리
 * **대장 조회**
   * `src/app/(app)/attendance-registry/page.tsx` : 전교 출결 마스터 대장
@@ -108,6 +112,10 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 
 ### 다. 단독 교사 화면 & API
 * `src/app/teacher/bus/page.tsx` : 스쿨버스 탑승 지도 교사용 화면 (전체 탑승, QR 체크)
+* **한글학교 공개 신청 (로그인 없음)**
+  * `src/app/korean-school/apply/page.tsx` : 한글학교 수강 신청 (강좌·학년·성별·학생 이름·보호자 전화·주소·토요 스쿨버스 이용, 같은 학생 중복 신청 차단, 다른 자녀 이어서 신청)
+  * `src/app/korean-school/instructor/page.tsx` : 한글학교 강사 신청 (임시 양식 — 정식 양식을 받으면 교체, 중등·외부 강사는 [시스템 접근 필요] 체크)
+  * `src/app/api/korean-school/apply/route.ts` / `instructor/route.ts` : 공개 신청 API (GET 운영 학기 안내, POST 접수 — `src/lib/server/koreanSchoolPublic.ts`가 Admin SDK로 저장)
 * `src/app/api/drive/` : Google Drive 연동 API (폴더 동기화, 결석계 완결 PDF 자동 아카이빙, 시트 생성 등)
   * `src/app/api/drive/archive-absence/route.ts` : 결석계 최종 승인 시 Google Drive 03_결석계(완료) 폴더에 소견서 포함 완결 PDF 자동 아카이빙
   * `src/app/api/drive/archive-handover/route.ts` : 학년 말 인수인계(업무 및 비품) 교감 최종 결재 완료 시 Google Drive 인수인계 폴더에 A4 완결 PDF 자동 아카이빙
@@ -250,6 +258,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `OutputTabContent.tsx` : 학급/학년별 통계 및 결과 통지표 출력 탭
   * `HealthConfigPanel.tsx` : 검사 항목 및 정상 범위 설정 패널
   * `InstitutionDialog.tsx` : 구강/건강검진 외부 의료기관 관리 모달
+  * `LegacyImportDialog.tsx` : 기존 건강기록부(Student Info 양식) 다중 파일 일괄 이관 모달
+  * `parseLegacyHealthExcel.ts` : 기존 시스템 건강기록부 엑셀 파서·학생 매칭·병합 유틸리티
   * `LocalBadge.tsx` : 보건 공통 검사 상태 표시 배지
 
 ### 마. 체육 관리 및 팀 밸런서 (`src/components/pe/`)
@@ -346,6 +356,23 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `CourseManagement.tsx` : 강좌 개별/일괄 관리 및 승인
 * `StudentManagement.tsx` : 방과후 수강생 및 대기자 관리
 
+### 카-2. 한글학교 (`src/components/korean-school/`)
+* `manager/ManagerView.tsx` : 담당자 화면 (수강 신청 | 강사 | 반 편성 | 연간계획 | 평가·수상 | 예산 탭), `manager/TermBar.tsx` : 학기 선택·새 학기(이전 학기 설정 이어받기)·운영 학기 지정, `manager/TermCloseControl.tsx` : [학기 종료](수료 기록·스쿨버스 명단에서 빼기·좌석 비우기)·종료 취소
+* `manager/applications/` : 수강 신청 기간·안내·링크/QR 설정(`ApplySettingsCard`), 신청 학생 표(확정·취소·전체 확정·엑셀·직접 추가, `StudentApplicationsTable`), 학생 입력(`StudentFormDialog`)
+* `manager/instructors/` : 강사 모집 기간·링크·교직원 메신저 모집 안내(`InstructorSettingsCard`), 강사 신청 표(선발·반려·접근 권한 부여/회수, `InstructorApplicationsTable`), 강사 직접 추가(`InstructorFormDialog`), 신청서 보기·지원서 출력(`InstructorDetailDialog`)
+* `manager/classes/` : 학급 목록·만들기·담임 배정(`ClassListPanel`, `ClassEditDialog`), 학생 반 배정(인원·요주의·수준·성별 고르게 자동 배정·번호 다시 매기기, `StudentPlacementPanel`), 학급별 구성표(`ClassBalanceSummary`), 스쿨버스로 학생 보내기(`BusSyncCard`)
+* `manager/plan/` : 연간계획(운영기간·수업 요일·휴업일·행사, `AnnualPlanCard`), 학급별 수업 일자(`ClassDatesDialog`), 운영계획 제출 현황·제출 요청(`ClassPlanTable`)
+* `manager/evaluation/` : 평가 영역 설정, 반별 진단평가·학기말 평가 입력 현황·입력 요청, 수상(개근상 자동 판별·직접 입력·명단 인쇄) — `EvaluationAwardsTab`이 묶음
+* `manager/budget/` : 예산 — `BudgetTab`(조율: 편성 | 집행 현황 | 학급 증빙 | 집행 내역), `BudgetPlanCard`(총액·항목별 편성 — 공통 금액 / 학급별 1인당 단가 × 학생 수, 확정 시 학급 배분·편성 수정), `BudgetExecutionCard`(항목별 편성·사용·잔액·집행률, 학급별 배분·사용), `ClassEvidenceCard`+`BudgetTable`(영수증·검수조서 제출 요청·일괄 확인·zip 다운로드), `BudgetRequestDialog`(기한·안내 → 담임 메신저 팝업 `?tab=budget`), `BudgetExpenseLedger`·`BudgetExpenseDialog`(담당자 집행 기록 + 담임 전자 검수조서)
+* `homeroom/budget/` : 담임 예산 탭 — `HomeroomBudgetTab`(우리 반 항목별 배분·사용·잔액, 영수증/검수조서 파일 올리기), `KsInspectionDialog`(예산 항목 고르고 검사검수 `InspectionForm`을 그대로 띄워 교감 결재 상신 + 학급 예산에 연결)
+* `shared/BudgetFileList.tsx` : 예산 증빙 파일·전자 검수조서(`/documents/{id}`) 목록 공용, `shared/MoneyInput.tsx` : 동(VND) 금액 입력
+* `homeroom/HomeroomView.tsx` : 담임 화면 (반 선택 + 출석부 | 학생 관리 | 학급 앨범 | 수업 자료 | 운영계획 | 평가·통지표 | 예산) — `AttendanceTab`(저장 시 스쿨버스 반영)·`StudentsTab`(메모·요주의·수준)·`AttendanceSummaryTable`·`AlbumTab`·`MaterialsTab`·`CurriculumPlanTab`·`EvaluationTab`(통지표 인쇄)
+* `public/` : 공개 신청 화면 (`StudentApplyForm`·`InstructorApplyForm`·`PublicFormLayout`·`PublicTermHeader`·`PrivacyConsent`·`usePublicTerm`)
+* `public/instructor-apply/` : 강사 신청서를 학교 '교사 지원서·자기소개서' 양식대로 받는 조각 — 입력 상태(`formState`), 자격 요건(`QualificationFields`), 1~3지망 학년·과목(`PreferenceFields`), 외부 교원 교직 경력·토요한글학교 교육경력(`CareerFields`), 신청인 서명(`SignatureField`, 불러온 이전 서명 사용 가능), 로그인한 교직원·강사의 내 정보·지난 지원서 불러오기(`PrefillCard`)
+* `shared/ExcelImportDialog.tsx` : 엑셀 일괄 등록 창(템플릿 받기·파일 고르기·미리 보기·오류 행 안내), 학생 `manager/applications/StudentImportButton.tsx`·강사 `manager/instructors/InstructorImportButton.tsx`의 [엑셀 업로드] 버튼에서 씀
+* `shared/student-record/` : 학생 기록 (교직원 전용, 학부모 비공개) — `StudentRecordDialog`(반 편성 참고 수준·요주의 `StudentFlagsForm`, 메모 `StudentNotesSection`, 지난 학기 수료·메모 `StudentHistorySection`), 이름 옆 표시 `StudentBadges`(요주의·수준·메모 수·수료 n회·지난 학기 요주의)
+* `shared/` : 공용 조각 (`SectionCard`·`WindowStateBadge`·`LinkShareBox`(링크 복사·QR)·`ChipListEditor`·`DateItemsEditor`·`ConfirmDialog`)
+
 ### 타. 전자결재 및 공통 (`src/components/document-form/`, `src/components/inbox/`)
 * `document-form/` : 기안서 폼 컨테이너 및 결재선/공람 다이얼로그
 * `inbox/OvertimeBarChart.tsx` : 부서/개인별 초과근무 시간대별 시각화 차트
@@ -412,6 +439,11 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/lib/types/praisePromotion.ts` : 칭찬 성장 등급 승급 학생 정보 및 등급별 순차 그룹 모델
 * `src/lib/services/praiseRewardService.ts` : 보상 아이템 CRUD, 학생 계좌 싱크, 칭찬 적립/보상 소비/수동 입출금 및 거래 내역 영속화 엔진
 * `src/lib/services/praisePromotionStore.ts` : 승급 판별 평가 및 등급별 승급 이벤트 발행 버스
+* `src/lib/services/koreanSchoolService.ts` : 한글학교 학기·수강 신청 학생·강사·학급, 담임 소속 조회, 접근 권한 부여/회수 (본교 계정이 없으면 `users` 문서를 '한글학교강사' 직책으로 생성)
+* `src/lib/services/koreanSchoolImportService.ts` : 한글학교 학생·강사 명단 엑셀 일괄 저장(강사는 이메일 기준으로 있으면 고침)
+* `src/lib/services/koreanSchoolRecordService.ts` : 한글학교 학생 기록 — 학기 종료(수료 기록 + 스쿨버스 명단 정리)·종료 취소, 반 편성 참고 수준·요주의·메모(`staffNotes`), 지난 학기 이력(이름 + 보호자 전화번호로 같은 학생 판별, `useKoreanSchoolHistory` 훅)
+* `src/lib/services/koreanSchoolBudgetService.ts` : 한글학교 예산 — 편성 `korean_school_terms/{학기ID}/budget_plan/main`(임시 저장·확정 시 학급 배분·편성 수정), 집행 내역 `budget_expenses`, 학급 예산 `budgets/{classId}` 배분액·제출 요청 기록·영수증/검수조서 파일(Storage `korean_school/{학기ID}/{classId}/budget/`)·전자 검수조서 연결·담당자 확인
+* `src/lib/services/koreanSchoolClassService.ts` : 한글학교 출석부(저장 시 스쿨버스 승차 반영)·학급 앨범·수업 자료·운영계획 파일·평가·수상 — 데이터는 `korean_school_terms/{학기ID}`의 하위 컬렉션 `students`·`instructors`·`classes`·`attendance`·`posts`·`evaluations`·`awards`, 파일은 Storage `korean_school/{학기ID}/`
 
 ### 나. 스쿨버스 로직 (`src/lib/kisbus/`)
 * `assignments.ts` : 등교/하교/방과후 버스 좌석 배정 엔진
@@ -427,6 +459,21 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/lib/pe/peReportEngine.ts` : 체육 평가 보고서 텍스트 생성
 * `src/lib/afterschool/schedule.ts` : 방과후 수업 요일/시간 스케줄 유틸
 * `src/lib/afterschool/fareCalculator.ts` : 방과후 수강료 및 버스 요금 계산
+
+### 다-2. 한글학교 로직 (`src/lib/korean-school/`)
+* `constants.ts` : 경로·직책('한글학교강사')·기본 강좌/학년/평가 영역·성취 수준·라벨, 스쿨버스 학년 표기(`ksBusGrade` → 'S3')
+* `rules.ts` : 신청 기간 상태, 학기 기본값, 수업 일자 계산(휴업일 제외), 출결 집계·개근 판별, 정렬, 전화번호·이름 정규화, Firestore 저장 전 정리(`cleanForFirestore`)
+* `instructorApplication.ts` : 강사 지원서 공용 규칙(자격 이름, 4~8학년 과목 선택, 근무 기간 문구), `instructorPrint.ts` : 교사 지원서·자기소개서 A4 출력(신청 완료 화면·강사 명단 공용)
+* `bulkImport.ts` : 학생·강사 명단 엑셀 템플릿 만들기·파일 읽기·행 검사(강좌·학년·성별·전화·이메일·소속, 이미 있는 학생 건너뛰기)
+* `placement.ts` : 반 자동 배정(인원·요주의·수준·성별 균형)·학급별 구성 집계·번호 다시 매기기
+* `budgetPlan.ts` : 예산 편성·집행 계산 (기본 항목 강사비·학급운영비·교재비·학습준비물비·협의회비·공통운영비, 학급별 학생 수·배분액, 항목/학급별 사용액)
+* `budget.ts` : 학급 예산 상태(미할당·할당·제출 요청·일부 제출·제출 완료·확인 완료)·사용액, 증빙 zip(학급별 폴더, 전자 검수조서는 인쇄 버튼이 든 HTML)
+* `busSync.ts` : 스쿨버스(kisbusDb) 학생 등록(학년 앞 'S', 동명이인은 연동 ID → 학생 ID → 이름+전화번호로만 매칭)·출결을 그날 요일 노선 승차 기록에 반영·학기 종료 시 명단에서 빼고 좌석 비우기(`removeKoreanSchoolStudentsFromKisbus`)
+* `notify.ts` : 메신저 팝업 (담임 배정·강사 모집/선발·운영계획/평가 입력 요청, 바로가기 → 담임 화면 해당 반·탭)
+* `printing.ts` / `excel.ts` / `imageResize.ts` / `format.ts` : 통지표·수상 명단 인쇄(팝업 창), 신청 학생 엑셀, 사진 줄이기, 날짜 표시
+* `src/lib/server/koreanSchoolPrefill.ts` : 한글학교 강사 신청서 불러오기(로그인한 본인 계정 정보·가장 최근 지원서·지난 학기 담임 기록으로 교육경력), API `src/app/api/korean-school/instructor/prefill/route.ts`
+* `src/lib/server/koreanSchoolPublic.ts` : 공개 수강·강사 신청 접수 (Admin SDK, 서버 전용)
+* `src/lib/types/koreanSchool.ts` : 한글학교 데이터 타입 / `src/hooks/use-korean-school.ts` : 학기 목록·학기 데이터·담임 소속 구독 훅
 
 ### 라. 전역 디자인 시스템 및 학교 공식 브랜드 컬러
 * `src/app/globals.css` : 학교 공식 브랜드 컬러 3종(:root `--primary-color: #2471B2`, `--secondary-color: #B01E23`, `--accent-color: #C49832`) 및 ShadCN UI 시맨틱 HSL 토큰 정의

@@ -10,6 +10,7 @@ import { getAbsenceGuidance } from '@/lib/absence/absenceGuidance';
 import { openFileInNewTab } from '@/lib/utils';
 
 import type { Attachment } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function DesktopAbsenceForm({
   watchGradeClassNumber,
@@ -54,6 +55,7 @@ export function DesktopAbsenceForm({
   attachments?: Attachment[];
   onAttachmentsChange?: (attachments: Attachment[]) => void;
 }) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 통합 첨부파일 목록 (attachments 우선, 없으면 medicalCertificateUrl)
@@ -69,7 +71,7 @@ export function DesktopAbsenceForm({
 
     const availableSlots = 5 - currentAttachments.length;
     if (availableSlots <= 0) {
-      alert('첨부파일은 최대 5개까지만 등록할 수 있습니다.');
+      alert(t('c.parents_apply.AbsenceEditDialog.12'));
       return;
     }
 
@@ -89,7 +91,7 @@ export function DesktopAbsenceForm({
         onCertificateChange(merged[0].data, merged[0].name);
       }
     } catch (err: any) {
-      alert(err.message || '파일 처리에 실패했습니다.');
+      alert(err.message || t('p.parents.history.4'));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -115,15 +117,15 @@ export function DesktopAbsenceForm({
         <>
           <div className="bg-slate-50 border border-slate-200 p-2.5 sm:p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 mb-4 sm:mb-6 print:hidden">
             <div>
-              <h5 className="font-bold text-slate-800 text-xs sm:text-sm">연간 누적 결석 현황 (올해)</h5>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">병결, 미인정, 기타 결석의 합계 (출석인정 제외)</p>
+              <h5 className="font-bold text-slate-800 text-xs sm:text-sm">{t('c.parents_apply.DesktopAbsenceForm.1')}</h5>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{t('c.parents_apply.DesktopAbsenceForm.2')}</p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-[10px] sm:text-xs text-muted-foreground block">누적 / 한도 (유급)</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground block">{t('c.parents_apply.DesktopAbsenceForm.3')}</span>
               <span className={`text-xs sm:text-base md:text-sm font-black whitespace-nowrap ${isOverAbsenceLimit ? 'text-destructive' : 'text-slate-700'}`}>
-                {isLoadingLimits ? '...' : `${accumulatedAbsenceDays}일`}
-                {` + 신청 ${watchAbsenceTotalDays}일 = 총 ${accumulatedAbsenceDays + Number(watchAbsenceTotalDays)}일`}
-                {` / 63일`}
+                {isLoadingLimits ? '...' : t('p.parents.20', { accumulatedAbsenceDays })}
+                {t('c.parents_apply.DesktopAbsenceForm.4', { watchAbsenceTotalDays, v: accumulatedAbsenceDays + Number(watchAbsenceTotalDays) })}
+                {t('c.parents_apply.DesktopAbsenceForm.5')}
               </span>
             </div>
           </div>
@@ -132,7 +134,7 @@ export function DesktopAbsenceForm({
             <div className="bg-destructive/10 text-destructive p-3 sm:p-4 rounded-lg text-xs sm:text-sm font-semibold flex items-start gap-2 border border-destructive/20 mb-4 sm:mb-6 print:hidden">
               <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">한해 총 결석 일수가 63일을 초과할 경우 교육과정 수료(진급)가 불가할 수 있습니다.</p>
+                <p className="font-bold">{t('c.parents_apply.DesktopAbsenceForm.6')}</p>
               </div>
             </div>
           )}
@@ -168,7 +170,7 @@ export function DesktopAbsenceForm({
                       value={watchStudentName || ''}
                       onChange={(e) => setValue('studentName', e.target.value, { shouldValidate: true })}
                       className={`flex-1 max-w-[120px] sm:max-w-[150px] bg-transparent border-b border-gray-300 focus:border-black focus:outline-none font-bold text-center text-xs sm:text-sm ${errors.studentName ? 'border-destructive' : ''}`}
-                      placeholder="학생 이름"
+                      placeholder={t('p.parents.setup.23')}
                       readOnly={!!profile?.studentName}
                     />
                   </div>
@@ -218,9 +220,9 @@ export function DesktopAbsenceForm({
                   className="border border-gray-300 rounded px-1.5 py-0.5 focus:border-black focus:outline-none bg-transparent text-xs sm:text-sm"
                 >
                   <option value="병결">병결</option>
-                  <option value="미인정">미인정</option>
-                  <option value="출석인정">출석인정</option>
-                  <option value="기타">기타</option>
+                  <option value="미인정">{'미인정'}</option>
+                  <option value="출석인정">{'출석인정'}</option>
+                  <option value="기타">{'기타'}</option>
                 </select>
                 <div className="mt-1.5 print:hidden">
                   <AbsenceEvidenceGuide absenceType={watch('absenceType')} />
@@ -281,7 +283,7 @@ export function DesktopAbsenceForm({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-700">
-                      첨부된 증빙서류 ({currentAttachments.length}/5)
+                      {t('c.parents_apply.DesktopAbsenceForm.21', { length: currentAttachments.length })}
                     </span>
                     {currentAttachments.length < 5 && (
                       <button
@@ -290,7 +292,7 @@ export function DesktopAbsenceForm({
                         className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded text-[11px] font-bold shadow-2xs"
                       >
                         <Camera className="w-3 h-3 text-indigo-600" />
-                        추가 첨부 (+{5 - currentAttachments.length})
+                        {t('c.parents_apply.DesktopAbsenceForm.22', { v: 5 - currentAttachments.length })}
                       </button>
                     )}
                   </div>
@@ -321,12 +323,12 @@ export function DesktopAbsenceForm({
                                 <FileImage className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               )}
                               <span className="text-xs font-bold text-slate-800 truncate">
-                                {att.name || `증빙서류_${idx + 1}`}
+                                {att.name || t('c.parents_apply.DesktopAbsenceForm.24', { v: idx + 1 })}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[10px] text-slate-500 font-sans">
-                                {isPdf ? 'PDF 문서' : '이미지 사진'}
+                                {isPdf ? t('c.document_view.EvidenceAttachmentSection.12') : t('c.parents_apply.AbsenceEditDialog.42')}
                               </span>
                               <button
                                 type="button"
@@ -334,7 +336,7 @@ export function DesktopAbsenceForm({
                                 className="text-[10px] text-blue-600 hover:underline font-semibold inline-flex items-center gap-0.5"
                               >
                                 <ExternalLink className="w-2.5 h-2.5" />
-                                새 탭 열기
+                                {t('c.parents_apply.DesktopAbsenceForm.25')}
                               </button>
                             </div>
                           </div>
@@ -342,7 +344,7 @@ export function DesktopAbsenceForm({
                             type="button"
                             onClick={() => handleRemoveAttachment(idx)}
                             className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 shrink-0 print:hidden"
-                            title="파일 삭제"
+                            title={t('c.parents_apply.DesktopAbsenceForm.26')}
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -367,7 +369,7 @@ export function DesktopAbsenceForm({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-bold shadow-2xs shrink-0"
                   >
                     <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                    사진/PDF 파일 첨부 (최대 5개)
+                    {t('c.parents_apply.DesktopAbsenceForm.28')}
                   </button>
                 </div>
               )}
@@ -383,13 +385,13 @@ export function DesktopAbsenceForm({
                 <div className="flex items-center gap-3">
                   <span className="font-medium">학 생 :</span>
                   <span className="min-w-[80px] text-center font-bold mr-2">{watchStudentName || '이름 입력'}</span>
-                  <span className="inline-block text-center w-8 text-transparent select-none">(인)</span>
+                  <span className="inline-block text-center w-8 text-transparent select-none">{'(인)'}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">학부모 :</span>
                   <span className="min-w-[80px] text-center font-bold mr-2 text-blue-800">{profile?.parentName || '학부모'}</span>
                   <span className="relative inline-block text-center w-8 ml-1">
-                    <span className="font-medium">(인)</span>
+                    <span className="font-medium">{'(인)'}</span>
                     {profile?.parentSignature && (
                       <img
                         src={profile.parentSignature}

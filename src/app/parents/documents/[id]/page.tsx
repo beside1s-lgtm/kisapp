@@ -36,7 +36,7 @@ export default function ParentDocumentDetailPage() {
         ]);
 
         if (!docRes) {
-          setError('문서를 찾을 수 없습니다.');
+          setError(t('p.documents.id.2'));
           return;
         }
 
@@ -44,7 +44,7 @@ export default function ParentDocumentDetailPage() {
           (docRes.requesterEmail && user?.email && docRes.requesterEmail.toLowerCase() === user.email.toLowerCase()) ||
           (docRes.requesterId && user?.uid && docRes.requesterId === user.uid);
         if (!isOwner) {
-          setError('열람 권한이 없습니다.');
+          setError(t('p.parents.documents.id.1'));
           return;
         }
 
@@ -55,7 +55,7 @@ export default function ParentDocumentDetailPage() {
           setConfigData({});
         }
       } catch (err: any) {
-        setError(err.message || '문서 로딩 중 오류가 발생했습니다.');
+        setError(err.message || t('p.parents.documents.id.2'));
       } finally {
         setIsLoading(false);
       }
@@ -80,8 +80,8 @@ export default function ParentDocumentDetailPage() {
         </Button>
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>오류</AlertTitle>
-          <AlertDescription>{error || '문서를 불러올 수 없습니다.'}</AlertDescription>
+          <AlertTitle>{t('error')}</AlertTitle>
+          <AlertDescription>{error || t('p.parents.documents.id.3')}</AlertDescription>
         </Alert>
       </div>
     );

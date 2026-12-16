@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, Settings2 } from "lucide-react";
+import { Search, Settings2, UploadCloud } from "lucide-react";
 import { format } from "date-fns";
 import { parseExcel } from "@/lib/utils";
 import * as XLSX from "xlsx";
@@ -26,27 +26,44 @@ import { HealthConfigPanel } from './record-management/HealthConfigPanel';
 import { InputTabContent } from './record-management/InputTabContent';
 import { OutputTabContent } from './record-management/OutputTabContent';
 import { InstitutionDialog } from './record-management/InstitutionDialog';
+import { LegacyImportDialog } from './record-management/LegacyImportDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 const IMMUNIZATION_DISEASES = [
   "디프테리아", "백일해", "파상풍", "홍역", "볼거리(유행성이하선염)", "풍진",
   "폴리오(소아마비)", "결핵", "일본뇌염", "수두", "B형 간염", "신종인플루엔자A(H1N1)", "기타"
 ];
 
-// 학년 목록 (초1 ~ 고3)
+// 학년 목록 (초1 ~ 고3, 통합 시스템 학년 1~12 매핑)
 const ALL_GRADES_LIST = [
-  { key: "초1", label: "초등 1학년", gradeNum: "1" },
-  { key: "초2", label: "초등 2학년", gradeNum: "2" },
-  { key: "초3", label: "초등 3학년", gradeNum: "3" },
-  { key: "초4", label: "초등 4학년", gradeNum: "4" },
-  { key: "초5", label: "초등 5학년", gradeNum: "5" },
-  { key: "초6", label: "초등 6학년", gradeNum: "6" },
-  { key: "중1", label: "중등 1학년", gradeNum: "1" },
-  { key: "중2", label: "중등 2학년", gradeNum: "2" },
-  { key: "중3", label: "중등 3학년", gradeNum: "3" },
-  { key: "고1", label: "고등 1학년", gradeNum: "1" },
-  { key: "고2", label: "고등 2학년", gradeNum: "2" },
-  { key: "고3", label: "고등 3학년", gradeNum: "3" }
+  { key: "초1", label: "초등 1학년", gradeNum: "1", absGrade: 1 },
+  { key: "초2", label: "초등 2학년", gradeNum: "2", absGrade: 2 },
+  { key: "초3", label: "초등 3학년", gradeNum: "3", absGrade: 3 },
+  { key: "초4", label: "초등 4학년", gradeNum: "4", absGrade: 4 },
+  { key: "초5", label: "초등 5학년", gradeNum: "5", absGrade: 5 },
+  { key: "초6", label: "초등 6학년", gradeNum: "6", absGrade: 6 },
+  { key: "중1", label: "중등 1학년", gradeNum: "1", absGrade: 7 },
+  { key: "중2", label: "중등 2학년", gradeNum: "2", absGrade: 8 },
+  { key: "중3", label: "중등 3학년", gradeNum: "3", absGrade: 9 },
+  { key: "고1", label: "고등 1학년", gradeNum: "1", absGrade: 10 },
+  { key: "고2", label: "고등 2학년", gradeNum: "2", absGrade: 11 },
+  { key: "고3", label: "고등 3학년", gradeNum: "3", absGrade: 12 }
 ];
+
+// 한국 학년도(3월~익년 2월) 기준 연도 계산
+function getAcademicYear(dateInput: string | Date): number | null {
+  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  if (isNaN(d.getTime())) return null;
+  const month = d.getMonth() + 1;
+  return month <= 2 ? d.getFullYear() - 1 : d.getFullYear();
+}
+
+// 학생 통합 ID 및 구 체육 UUID(peStudentId) 동시 매칭
+function isStudentRecordMatch(record: MeasurementRecord, student: Student): boolean {
+  if (record.studentId === student.id) return true;
+  if (student.peStudentId && record.studentId === student.peStudentId) return true;
+  return false;
+}
 
 export function HealthRecordManagement({
   students,
@@ -59,6 +76,7 @@ export function HealthRecordManagement({
   records: MeasurementRecord[];
   onUpdate: () => void;
 }) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const { toast } = useToast();
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
@@ -71,6 +89,7 @@ export function HealthRecordManagement({
 
   // 기관 설정 팝업 상태
   const [isInstDialogOpen, setIsInstDialogOpen] = useState<boolean>(false);
+  const [isLegacyImportOpen, setIsLegacyImportOpen] = useState<boolean>(false);
   const [generalInstInput, setGeneralInstInput] = useState<string>("");
   const [dentalInstInput, setDentalInstInput] = useState<string>("");
   const [generalInstitutions, setGeneralInstitutions] = useState<string[]>([]);
@@ -216,7 +235,7 @@ export function HealthRecordManagement({
       general: generalInstitutions,
       dental: dentalInstitutions
     });
-    toast({ title: "기관 설정 저장 완료" });
+    toast({ title: t('c.health.HealthRecordManagement.36') });
   };
 
   // 건강기록부 전체 정보 저장
@@ -236,9 +255,9 @@ export function HealthRecordManagement({
         otherExams: inputForm.otherExams
       });
       onUpdate();
-      toast({ title: "저장 완료", description: "학생 건강기록부 정보가 정상 저장되었습니다." });
+      toast({ title: t('c.teacher.homeroom.EditHomeroomStudentDialog.13'), description: t('c.health.HealthRecordManagement.37') });
     } catch (e) {
-      toast({ variant: "destructive", title: "저장 실패" });
+      toast({ variant: "destructive", title: t('c.document_form.10') });
     }
   };
 
@@ -247,66 +266,38 @@ export function HealthRecordManagement({
     if (!currentStudent) return {};
     const result: Record<string, { height?: number; weight?: number; bmiGrade?: string; stdWeightGrade?: string }> = {};
 
-    const currentSchoolLevel = currentStudent.school.includes("중") 
-      ? "중" 
-      : (currentStudent.school.includes("고") ? "고" : "초");
-
-    // 학생 측정 기록 필터링
-    const studentRecords = records.filter(r => r.studentId === currentStudent.id);
-    const history = currentStudent.schoolHistory || [];
+    const currentGradeInt = parseInt(currentStudent.grade);
+    const currentAcademicYear = getAcademicYear(new Date()) ?? new Date().getFullYear();
+    const studentRecords = records.filter(r => isStudentRecordMatch(r, currentStudent));
 
     ALL_GRADES_LIST.forEach(g => {
-      if (!g.key.startsWith(currentSchoolLevel)) return;
-      // 1. 학년도 연도 매칭 또는 추정
-      // history에서 동일 학년에 부합하는 연도 찾기
-      const historyMatch = history.find(h => {
-        const isElementary = g.key.startsWith("초") && h.grade === g.gradeNum && parseInt(h.grade) <= 6;
-        const isMiddle = g.key.startsWith("중") && h.grade === g.gradeNum && parseInt(h.grade) <= 3;
-        const isHigh = g.key.startsWith("고") && h.grade === g.gradeNum && parseInt(h.grade) <= 3;
-        // 단순 추정이지만, 학생 정보 상에 초/중/고 구분이 학교 유형에 종속되므로
-        // 여기서는 학년 일치로 필터링
-        return h.grade === g.gradeNum;
-      });
+      const gradeRecords = studentRecords.filter(r => {
+        const recordAcademicYear = getAcademicYear(r.date);
+        if (recordAcademicYear === null || isNaN(currentGradeInt)) return false;
+        const diff = currentAcademicYear - recordAcademicYear;
+        return currentGradeInt - diff === g.absGrade;
+      }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-      let recordsForGrade = studentRecords;
-      if (historyMatch) {
-        // 이력이 존재하면 정해진 학년의 기록들 사용
-        // 대략적으로 해당 학년 시점의 데이터 필터링
-        // (실제 데이터 기록의 날짜와 학년도 연도 매칭)
+      const legacyEntry = currentStudent.legacyGrowth?.[g.key];
+
+      if (gradeRecords.length === 0) {
+        if (legacyEntry) {
+          result[g.key] = legacyEntry;
+        }
+        return;
       }
 
-      // 간단하게 폴백: 키/몸무게 측정 결과들 중, 
-      // PAPS 신장/체중 종목의 학년별 연동 데이터 추출
-      // 체육 성장 기록 시스템 내 기록은 r.item === '신장', '체중' 또는 '체질량지수(BMI)'
-      const 신장기록 = studentRecords.filter(r => (r.item.includes("신장") || r.item.includes("키")));
-      const 체중기록 = studentRecords.filter(r => (r.item.includes("체중") || r.item.includes("몸무게")));
+      const matchHeight = gradeRecords.find(r =>
+        r.height !== undefined || r.item.includes("신장") || r.item.includes("키")
+      );
+      const matchWeight = gradeRecords.find(r =>
+        r.weight !== undefined || r.item.includes("체중") || r.item.includes("몸무게")
+      );
 
-      // 각 학년별 측정 수치 분배 (측정 당시 학년 데이터가 r에 저장되므로, 
-      // 만약 store 상의 학생이 현재 6학년이고, 기록 시점의 학생 학년 정보는 s?.grade 로 records 쿼리할 때 매칭)
-      // 여기서는 학생의 기록 중 해당 학년('grade') 시점에 찍힌 최신 기록을 찾는다.
-      const matchHeight = 신장기록.find(r => {
-        // 기록의 연도로 학년을 역산하거나, 또는 기록 저장 시점의 s?.grade에 매칭
-        // 여기서는 단순화하여 학생의 기록 중 r.value 가 그 학년의 정상 키 범위인지를 대략 보고 넣거나, 
-        // 혹은 기록 입력 시점에 s.grade가 records에 백업되어 있으므로, 
-        // studentId 에 매핑된 records 중 기록 연도를 s.schoolHistory 연도와 대조
-        const recordYear = new Date(r.date).getFullYear();
-        const currentYear = new Date().getFullYear();
-        const diff = currentYear - recordYear;
-        const targetGradeInt = parseInt(currentStudent.grade) - diff;
-        return targetGradeInt.toString() === g.gradeNum;
-      });
+      const hVal = matchHeight?.height ?? ((matchHeight?.item.includes("신장") || matchHeight?.item.includes("키")) ? matchHeight?.value : undefined);
+      const wVal = matchWeight?.weight ?? ((matchWeight?.item.includes("체중") || matchWeight?.item.includes("몸무게")) ? matchWeight?.value : undefined);
 
-      const matchWeight = 체중기록.find(r => {
-        const recordYear = new Date(r.date).getFullYear();
-        const currentYear = new Date().getFullYear();
-        const diff = currentYear - recordYear;
-        const targetGradeInt = parseInt(currentStudent.grade) - diff;
-        return targetGradeInt.toString() === g.gradeNum;
-      });
-
-      if (matchHeight || matchWeight) {
-        const hVal = matchHeight?.value || matchHeight?.height;
-        const wVal = matchWeight?.value || matchWeight?.weight;
+      if (hVal || wVal) {
         let bmiText = "정상체중";
         if (hVal && wVal) {
           const bmi = wVal / ((hVal / 100) * (hVal / 100));
@@ -319,8 +310,10 @@ export function HealthRecordManagement({
           height: hVal,
           weight: wVal,
           bmiGrade: bmiText,
-          stdWeightGrade: "정상체중"
+          stdWeightGrade: legacyEntry?.stdWeightGrade || "정상체중"
         };
+      } else if (legacyEntry) {
+        result[g.key] = legacyEntry;
       }
     });
 
@@ -348,38 +341,53 @@ export function HealthRecordManagement({
       totalGrade?: string;
     }> = {};
 
-    const currentSchoolLevel = currentStudent.school.includes("중") 
-      ? "중" 
-      : (currentStudent.school.includes("고") ? "고" : "초");
-
-    const studentRecords = records.filter(r => r.studentId === currentStudent.id);
+    const currentGradeInt = parseInt(currentStudent.grade);
+    const currentAcademicYear = getAcademicYear(new Date()) ?? new Date().getFullYear();
+    const studentRecords = records.filter(r => isStudentRecordMatch(r, currentStudent));
 
     ALL_GRADES_LIST.forEach(g => {
-      if (!g.key.startsWith(currentSchoolLevel)) return;
-      // 해당 학년도의 기록 필터링
       const gradeRecords = studentRecords.filter(r => {
-        const recordYear = new Date(r.date).getFullYear();
-        const currentYear = new Date().getFullYear();
-        const diff = currentYear - recordYear;
-        const targetGradeInt = parseInt(currentStudent.grade) - diff;
-        return targetGradeInt.toString() === g.gradeNum;
+        const recordAcademicYear = getAcademicYear(r.date);
+        if (recordAcademicYear === null || isNaN(currentGradeInt)) return false;
+        const diff = currentAcademicYear - recordAcademicYear;
+        return currentGradeInt - diff === g.absGrade;
       });
 
-      if (gradeRecords.length === 0) return;
+      const legacyEntry = currentStudent.legacyAbility?.[g.key];
+
+      if (gradeRecords.length === 0) {
+        if (legacyEntry) {
+          result[g.key] = legacyEntry;
+        }
+        return;
+      }
+
+      const studentAtGrade: Student = { ...currentStudent, grade: String(g.absGrade) };
 
       // 각 체력 요소별 종목 필터링 (최신 기록 1개씩만)
       const getFactorInfo = (keywords: string[]) => {
-        const match = gradeRecords.filter(r => keywords.some(kw => r.item.includes(kw))).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+        const match = gradeRecords
+          .filter(r => keywords.some(kw => r.item.includes(kw)))
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
         if (!match) return null;
-        const grade = getPapsGrade(match.item, currentStudent, match.value);
-        const score = calculatePapsScore(match.item, currentStudent, match.value);
+        const grade = getPapsGrade(match.item, studentAtGrade, match.value);
+        const score = calculatePapsScore(match.item, studentAtGrade, match.value);
         return { value: match.value, grade: grade ? `${grade}등급` : "-", score: score || 0 };
       };
 
+      const isElementary = g.absGrade <= 6;
+      const isFemale = currentStudent.gender === '여';
+
       const shuttleRun = getFactorInfo(["왕복오래달리기"]);
-      const runWalk1000 = getFactorInfo(["1000m", "오래달리기-걷기"]);
-      const runWalk1600 = getFactorInfo(["1600m"]);
-      const runWalk1200 = getFactorInfo(["1200m"]);
+      const runWalk1000 = isElementary
+        ? getFactorInfo(["1000m", "오래달리기-걷기"])
+        : getFactorInfo(["1000m"]);
+      const runWalk1600 = (!isElementary && !isFemale)
+        ? getFactorInfo(["1600m", "오래달리기-걷기"])
+        : getFactorInfo(["1600m"]);
+      const runWalk1200 = (!isElementary && isFemale)
+        ? getFactorInfo(["1200m", "오래달리기-걷기"])
+        : getFactorInfo(["1200m"]);
       const stepTest = getFactorInfo(["스텝"]);
       const sitAndReach = getFactorInfo(["앉아윗몸앞으로굽히기", "앉아윗몸 앞으로 굽히기"]);
       const totalFlexibility = getFactorInfo(["종합유연성"]);
@@ -388,17 +396,20 @@ export function HealthRecordManagement({
       const gripHanging = getFactorInfo(["악력", "매달리기"]);
       const run50m = getFactorInfo(["50m"]);
       const standingLongJump = getFactorInfo(["제자리"]);
-      const bodyFat = getFactorInfo(["체지방률", "BMI", "체질량지수"]);
+      // 체지방률(%)은 체지방률 측정 기록만 매칭하고, BMI는 5대 요소 점수 산출에 활용
+      const bodyFat = getFactorInfo(["체지방률", "체지방"]);
+      const bmiFactor = getFactorInfo(["BMI", "체질량지수"]);
 
-      // 대표 PAPS 점수 계산용 (기본 5개 요소 대표값 활용)
+      // 대표 PAPS 점수 계산용 (5대 체력요소 대표값 활용)
       const repCardio = shuttleRun || runWalk1000 || runWalk1600 || runWalk1200 || stepTest;
       const repFlex = sitAndReach || totalFlexibility;
       const repStrength = sitUps || pushUps || gripHanging;
       const repSpeed = run50m || standingLongJump;
+      const repBody = bodyFat || bmiFactor;
 
       let totalPapsScore = 0;
       let count = 0;
-      [repCardio, repFlex, repStrength, repSpeed].forEach(f => {
+      [repCardio, repFlex, repStrength, repSpeed, repBody].forEach(f => {
         if (f) {
           totalPapsScore += f.score;
           count++;
@@ -445,7 +456,7 @@ export function HealthRecordManagement({
       setIsUploading(true);
       try {
         const uploadedData = await parseExcel<any>(file);
-        if (uploadedData.length === 0) throw new Error("데이터가 없습니다.");
+        if (uploadedData.length === 0) throw new Error(t('c.health.HealthRecordManagement.66'));
 
         let updateCount = 0;
         await Promise.all(students.map(async (student) => {
@@ -476,9 +487,9 @@ export function HealthRecordManagement({
         }));
 
         onUpdate();
-        toast({ title: "검진결과 일괄 등록 성공", description: `${updateCount}명의 검진 내역이 반영되었습니다.` });
+        toast({ title: t('c.health.HealthRecordManagement.67'), description: t('c.health.HealthRecordManagement.68', { updateCount }) });
       } catch (err: any) {
-        toast({ variant: "destructive", title: "업로드 실패", description: err.message || "파일 형식을 확인해주세요." });
+        toast({ variant: "destructive", title: t('c.document_form.97'), description: err.message || t('c.health.HealthRecordManagement.69') });
       } finally {
         setIsUploading(false);
       }
@@ -552,14 +563,25 @@ export function HealthRecordManagement({
 
     XLSX.utils.book_append_sheet(wb, ws, "건강기록부");
     XLSX.writeFile(wb, `${currentStudent.name}_건강기록부_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-    toast({ title: "엑셀 다운로드 완료" });
+    toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16') });
   };
 
   return (
     <Card className="shadow-lg border border-border/80">
-      <CardHeader className="bg-muted/10 border-b">
-        <CardTitle className="premium-gradient-text text-xl">학생 건강기록부 관리</CardTitle>
-        <CardDescription>학생의 인적사항, 전염병 예방접종 및 PAPS 측정 결과를 통합하여 건강기록부를 작성하고 관리합니다.</CardDescription>
+      <CardHeader className="bg-muted/10 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <CardTitle className="premium-gradient-text text-xl">{t('p.teacher.health.9')}</CardTitle>
+          <CardDescription>{t('c.health.HealthRecordManagement.89')}</CardDescription>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="no-print shrink-0 border-primary/40 text-primary hover:bg-primary/5"
+          onClick={() => setIsLegacyImportOpen(true)}
+        >
+          <UploadCloud className="w-4 h-4 mr-1.5" />
+          {t('c.health.HealthRecordManagement.90')}
+        </Button>
       </CardHeader>
       <CardContent className="space-y-6 pt-6">
         
@@ -573,25 +595,25 @@ export function HealthRecordManagement({
         {/* 학생 선택 및 필터 */}
         <div className="flex flex-wrap items-center gap-2 bg-muted/20 p-3 rounded-xl border border-border/50 no-print">
           <Select value={selectedGradeFilter} onValueChange={(v) => { setSelectedGradeFilter(v); setSelectedClassFilter("all"); }}>
-            <SelectTrigger className="w-[120px]"><SelectValue placeholder="학년 필터" /></SelectTrigger>
+            <SelectTrigger className="w-[120px]"><SelectValue placeholder={t('c.health.HealthRecordManagement.91')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">전체 학년</SelectItem>
-              {gradesList.map(g => <SelectItem key={g} value={g}>{g}학년</SelectItem>)}
+              <SelectItem value="all">{t('p.field_trip_registry.9')}</SelectItem>
+              {gradesList.map(g => <SelectItem key={g} value={g}>{t('p.field_trip_registry.10', { g })}</SelectItem>)}
             </SelectContent>
           </Select>
 
           <Select value={selectedClassFilter} onValueChange={setSelectedClassFilter} disabled={selectedGradeFilter === "all"}>
-            <SelectTrigger className="w-[120px]"><SelectValue placeholder="반 필터" /></SelectTrigger>
+            <SelectTrigger className="w-[120px]"><SelectValue placeholder={t('c.health.HealthRecordManagement.92')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">전체 반</SelectItem>
-              {classList.map(c => <SelectItem key={c} value={c}>{c}반</SelectItem>)}
+              <SelectItem value="all">{t('c.health.HealthRecordManagement.93')}</SelectItem>
+              {classList.map(c => <SelectItem key={c} value={c}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
             </SelectContent>
           </Select>
 
           <div className="relative w-full sm:w-[200px]">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="학생 이름 검색..."
+              placeholder={t('admin.student_management.search.placeholder')}
               value={searchName}
               onChange={e => setSearchName(e.target.value)}
               className="pl-8"
@@ -600,27 +622,27 @@ export function HealthRecordManagement({
 
           <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
             <SelectTrigger className="w-full sm:w-[250px] font-bold text-primary border-primary/30">
-              <SelectValue placeholder="대상 학생을 선택해주세요" />
+              <SelectValue placeholder={t('c.health.HealthRecordManagement.94')} />
             </SelectTrigger>
             <SelectContent>
               {filteredStudents.map(s => (
                 <SelectItem key={s.id} value={s.id}>
-                  {s.grade}학년 {s.classNum}반 {s.studentNum}번 {s.name} ({s.gender})
+                  {t('c.health.HealthRecordManagement.95', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum, name: s.name, gender: s.gender })}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
 
           <Button variant="outline" className="ml-auto gap-2" onClick={() => setIsInstDialogOpen(true)}>
-            <Settings2 className="h-4 w-4" /> 지정 검진기관 설정
+            <Settings2 className="h-4 w-4" /> {' '}{t('c.health.HealthRecordManagement.96')}
           </Button>
         </div>
 
         {currentStudent ? (
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6 no-print">
-              <TabsTrigger value="input" className="text-base font-bold">1. 건강기록부 정보 입력</TabsTrigger>
-              <TabsTrigger value="output" className="text-base font-bold">2. 인쇄 및 미리보기 (출력)</TabsTrigger>
+              <TabsTrigger value="input" className="text-base font-bold">{t('c.health.HealthRecordManagement.97')}</TabsTrigger>
+              <TabsTrigger value="output" className="text-base font-bold">{t('c.health.HealthRecordManagement.98')}</TabsTrigger>
             </TabsList>
 
             {/* 입력 탭 */}
@@ -652,7 +674,7 @@ export function HealthRecordManagement({
         ) : (
           <div className="h-64 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-muted-foreground gap-2">
             <Search className="h-10 w-10 opacity-30" />
-            <span>건강기록부를 관리할 학생을 선택해 주세요.</span>
+            <span>{t('c.health.HealthRecordManagement.99')}</span>
           </div>
         )}
       </CardContent>
@@ -670,6 +692,14 @@ export function HealthRecordManagement({
         dentalInstitutions={dentalInstitutions}
         setDentalInstitutions={setDentalInstitutions}
         handleSaveInstitutions={handleSaveInstitutions}
+      />
+
+      {/* 기존 건강기록부 다중 파일 일괄 이관 모달 */}
+      <LegacyImportDialog
+        open={isLegacyImportOpen}
+        onOpenChange={setIsLegacyImportOpen}
+        students={students}
+        onImported={onUpdate}
       />
       <style>{`
         @media print {

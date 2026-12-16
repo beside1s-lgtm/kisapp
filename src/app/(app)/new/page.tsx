@@ -8,6 +8,7 @@ import { getDocumentById } from '@/lib/services/documentService';
 import { ApprovalDoc } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { MainLayout } from '@/components/layout/main-layout';
+import { useTranslation } from '@/hooks/use-translation';
 
 // [핵심] useSearchParams를 사용하는 로직을 별도 컴포넌트로 분리
 function NewDocumentContent() {
@@ -89,10 +90,11 @@ function NewDocumentContent() {
 }
 
 export default function NewDocumentPage() {
+  const { t } = useTranslation();
   const router = useRouter();
 
   return (
-    <MainLayout title="새 결재문서 작성">
+    <MainLayout title={t('p.new.2')}>
       <div className="max-w-4xl mx-auto">
          <div className="mb-3 sm:mb-8">
               <Button
@@ -102,13 +104,13 @@ export default function NewDocumentPage() {
                   className="mb-2 sm:mb-4 -ml-2 text-muted-foreground hover:text-foreground hidden sm:flex items-center gap-1"
               >
                   <ChevronLeft className="h-4 w-4" />
-                  뒤로가기
+                  {t('back')}
               </Button>
               <h1 className="font-headline text-xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
                   <PenTool className="h-5 w-5 sm:h-8 sm:w-8 text-primary shrink-0" />
-                  새 결재문서 작성
+                  {t('p.new.2')}
               </h1>
-              <p className="text-muted-foreground mt-1 text-xs sm:text-sm hidden sm:block">아래 양식을 작성하여 새 결재를 요청하세요.</p>
+              <p className="text-muted-foreground mt-1 text-xs sm:text-sm hidden sm:block">{t('p.new.3')}</p>
           </div>
           
         {/* [중요] useSearchParams를 사용하는 컴포넌트는 반드시 Suspense로 감싸야 함 */}

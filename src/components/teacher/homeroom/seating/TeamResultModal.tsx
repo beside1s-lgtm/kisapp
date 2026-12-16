@@ -25,6 +25,7 @@ import {
   type ClassTeamData,
 } from '@/lib/types/teams';
 import { isFemaleStudent } from '@/lib/services/seatingService';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface DisplayTeam {
   id: number;
@@ -45,6 +46,7 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
   onOpenChange,
   teams,
 }) => {
+  const { t } = useTranslation();
   if (!teams || teams.length === 0) return null;
 
   return (
@@ -60,11 +62,11 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center justify-center gap-1.5">
             <Sparkles className="w-5 h-5 text-rose-500 animate-spin-slow" />
-            <span>팀 나누기 완료!</span>
+            <span>{t('c.teacher.homeroom.seating.TeamResultModal.1')}</span>
             <Sparkles className="w-5 h-5 text-rose-500 animate-spin-slow" />
           </DialogTitle>
           <DialogDescription className="text-xs font-bold text-rose-800">
-            총 {teams.length}개 팀으로 편성되었으며, 자리배치도 책상에 팀 색상이 실시간 반영되었습니다! 🎨
+            {t('c.teacher.homeroom.seating.TeamResultModal.2', { length: teams.length })}
           </DialogDescription>
           <button
             type="button"
@@ -100,7 +102,7 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
                       </span>
                     </div>
                     <Badge className={`${theme.badge} text-white font-bold text-[10px] px-2 py-0.2 shrink-0 border-0`}>
-                      {team.members.length}명
+                      {t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: team.members.length })}
                     </Badge>
                   </div>
 
@@ -126,7 +128,7 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
                           )}
                           <span>{member.name}</span>
                           <span className={`text-[8px] font-bold px-1 rounded-xs ${isFemale ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
-                            {isFemale ? '여' : '남'}
+                            {isFemale ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                           </span>
                         </div>
                       );
@@ -146,7 +148,7 @@ export const TeamResultModal: React.FC<TeamResultModalProps> = ({
             onClick={() => onOpenChange(false)}
             className="px-6 text-xs font-black bg-[#C30D23] hover:bg-[#8E1519] text-white shadow-sm"
           >
-            확인 및 자리배치 색상 보기
+            {t('c.teacher.homeroom.seating.TeamResultModal.3')}
           </Button>
         </div>
       </DialogContent>

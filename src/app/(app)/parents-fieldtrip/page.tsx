@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from '@/hooks/use-translation';
 
 const STATUS_MAP = {
   submitted: { label: '접수 완료', color: 'bg-sky-100 text-sky-800 border-sky-200' },
@@ -18,6 +19,7 @@ const STATUS_MAP = {
 };
 
 export default function ParentsFieldTripPage() {
+  const { t } = useTranslation();
     const { user, profile } = useAuth();
     const [docs, setDocs] = useState<ApprovalDoc[]>([]);
     const [loading, setLoading] = useState(true);
@@ -46,15 +48,15 @@ export default function ParentsFieldTripPage() {
             <div className="flex flex-col gap-2">
                 <h1 className="font-headline text-3xl font-bold flex items-center gap-3">
                     <Backpack className="h-8 w-8 text-primary" />
-                    체험학습 신청서 조회
+                    {t('ui.sidebar.parents_fieldtrip')}
                 </h1>
-                <p className="text-muted-foreground">학부모님이 제출한 교외 체험학습 신청서 목록입니다.</p>
+                <p className="text-muted-foreground">{t('p.parents_fieldtrip.3')}</p>
             </div>
 
             {docs.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-12 text-center border rounded-xl bg-muted/20">
                     <Backpack className="h-12 w-12 text-muted-foreground/50 mb-4" />
-                    <p className="text-lg font-medium text-muted-foreground">표시할 문서가 없습니다.</p>
+                    <p className="text-lg font-medium text-muted-foreground">{t('c.document_list.1')}</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -69,7 +71,7 @@ export default function ParentsFieldTripPage() {
                                     <CardHeader className="pb-3">
                                         <div className="flex justify-between items-start mb-2">
                                             <Badge variant="outline" className={statusInfo.color}>
-                                                {statusInfo.label}
+                                                {t(`ui.docstatus.${doc.status}`, { defaultValue: statusInfo.label })}
                                             </Badge>
                                             <span className="text-xs text-muted-foreground">
                                                 {new Date(doc.createdAt).toLocaleDateString()}
@@ -86,7 +88,7 @@ export default function ParentsFieldTripPage() {
                                             <div className="flex items-start gap-2">
                                                 <Calendar className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
                                                 <div className="flex flex-col">
-                                                    <span className="font-medium">신청 기간 ({formData?.tripPeriod?.totalDays || 0}일)</span>
+                                                    <span className="font-medium">{t('p.parents_fieldtrip.4', { v: formData?.tripPeriod?.totalDays || 0 })}</span>
                                                     <span className="text-muted-foreground text-xs">
                                                         {formData?.tripPeriod?.startDate} ~ {formData?.tripPeriod?.endDate}
                                                     </span>
@@ -95,15 +97,15 @@ export default function ParentsFieldTripPage() {
                                             <div className="flex items-start gap-2 pt-1 border-t border-border/50">
                                                 <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
                                                 <div className="flex flex-col">
-                                                    <span className="font-medium">유형: {formData?.tripType}</span>
+                                                    <span className="font-medium">{t('p.parents_fieldtrip.5', { tripType: formData?.tripType })}</span>
                                                     <span className="text-muted-foreground text-xs line-clamp-1">
-                                                        장소: {formData?.destination}
+                                                        {t('p.parents_fieldtrip.6', { destination: formData?.destination })}
                                                     </span>
                                                 </div>
                                             </div>
                                         </div>
                                         <div className="flex items-center justify-end text-sm text-primary font-medium pt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            상세 보기 <ChevronRight size={16} className="ml-1" />
+                                            {t('p.parents_fieldtrip.7')}{' '} <ChevronRight size={16} className="ml-1" />
                                         </div>
                                     </CardContent>
                                 </Card>

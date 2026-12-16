@@ -64,6 +64,7 @@ import {
 import { AiIntelligenceCenterDialog } from '@/components/pe/AiIntelligenceCenterDialog';
 import { cn } from '@/lib/utils';
 import PeSettingsDialog from '@/components/pe/PeSettingsDialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 function PeDashboardSkeleton() {
   return (
@@ -81,6 +82,7 @@ function PeDashboardSkeleton() {
 }
 
 export default function TeacherPePage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const school = 'KISH';
   const router = useRouter();
@@ -364,31 +366,31 @@ export default function TeacherPePage() {
     switch (mainCategory) {
       case 'measurement':
         return [
-          { value: 'input', label: '기록 입력' },
-          { value: 'analysis', label: '성장 분석' },
-          { value: 'browser', label: '기록 조회' },
-          { value: 'ranking', label: '명예의 전당' },
+          { value: 'input', label: t('p.teacher.pe.2') },
+          { value: 'analysis', label: t('p.teacher.pe.3') },
+          { value: 'browser', label: t('p.teacher.pe.4') },
+          { value: 'ranking', label: t('p.teacher.pe.5') },
         ];
       case 'competition':
         if (pePerms.isHomeroomOnly) {
           return [
-            { value: 'balancer', label: '학급 팀 밸런서' },
-            { value: 'tournament', label: '토너먼트/리그' },
+            { value: 'balancer', label: t('p.teacher.pe.6') },
+            { value: 'tournament', label: t('p.teacher.pe.7') },
           ];
         }
         return [
-          { value: 'events', label: '체육행사 기획 & 일정' },
-          { value: 'tournament', label: '토너먼트/리그' },
-          { value: 'balancer', label: '팀 밸런서' },
-          { value: 'clubs', label: '스포츠클럽' },
+          { value: 'events', label: t('p.teacher.pe.8') },
+          { value: 'tournament', label: t('p.teacher.pe.7') },
+          { value: 'balancer', label: t('p.teacher.pe.9') },
+          { value: 'clubs', label: t('p.teacher.pe.10') },
         ];
       case 'theory':
         return [
-          { value: 'theory', label: 'AI 문제 출제 및 배포' },
+          { value: 'theory', label: t('p.teacher.pe.11') },
         ];
       case 'data':
         return [
-          { value: 'data', label: '종목 및 PAPS 설정' },
+          { value: 'data', label: t('p.teacher.pe.12') },
         ];
       default:
         return [];
@@ -437,16 +439,16 @@ export default function TeacherPePage() {
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-base sm:text-lg font-black text-slate-900">학교 체육 시스템 접근 권한 필요</h2>
+            <h2 className="text-base sm:text-lg font-black text-slate-900">{t('p.teacher.pe.13')}</h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-              현재 계정({user?.email || '알 수 없음'})에는 학교 체육 성장 기록 시스템 담당 권한이 부여되어 있지 않습니다.
+              {t('p.teacher.pe.14')}{user?.email || t('lost_and_found.status.unknown')}{t('p.teacher.pe.15')}
             </p>
           </div>
           <div className="bg-slate-50 rounded-xl p-3 text-left text-xs text-slate-600 space-y-1 border border-slate-200/70 max-w-md mx-auto">
-            <p className="font-bold text-slate-800">권한 부여 안내:</p>
-            <p>1. 관리자 메뉴의 [설정] &gt; [업무 담당 설정] 탭으로 이동</p>
-            <p>2. [학교 체육 / 체육교사] 직책에 본인 계정을 배정</p>
-            <p>3. 또는 소속 부서 관리에서 [학교체육] 업무 담당자로 배정</p>
+            <p className="font-bold text-slate-800">{t('p.teacher.pe.16')}</p>
+            <p>{t('p.teacher.pe.17')}</p>
+            <p>{t('p.teacher.pe.18')}</p>
+            <p>{t('p.teacher.pe.19')}</p>
           </div>
           <div className="pt-2 flex justify-center gap-2">
             <Button
@@ -456,7 +458,7 @@ export default function TeacherPePage() {
               className="text-xs font-bold"
             >
               <Home className="w-3.5 h-3.5 mr-1" />
-              메인으로 이동
+              {t('p.teacher.pe.20')}
             </Button>
           </div>
         </div>
@@ -466,7 +468,7 @@ export default function TeacherPePage() {
 
   return (
     <MainLayout
-      title="학교 체육 성장 기록"
+      title={t('p.teacher.pe.21')}
       isFixedScreen={true}
       contentClassName="p-1 sm:p-3 flex flex-col flex-1 min-h-0 overflow-hidden"
     >
@@ -479,7 +481,7 @@ export default function TeacherPePage() {
           <button
             type="button"
             onClick={() => setIsHeaderCollapsed(false)}
-            title="상단 메뉴 펼치기 (클릭)"
+            title={t('p.teacher.pe.22')}
             className="absolute top-[3px] right-8 w-7 h-4 bg-white border border-slate-300 border-t-0 rounded-b-md shadow-2xs flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-400 transition-all cursor-pointer z-10"
           >
             <ChevronDown className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -495,14 +497,14 @@ export default function TeacherPePage() {
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
                 {/* 페이지 상단에 같은 제목이 있으므로 좁은 화면에서는 숨겨 메뉴 공간 확보 */}
-                <h1 className="hidden lg:inline-block text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">학교 체육 성장 기록</h1>
+                <h1 className="hidden lg:inline-block text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">{t('p.teacher.pe.21')}</h1>
                 {pePerms.isHomeroomOnly && pePerms.homeroom ? (
                   <Badge
                     variant="outline"
                     className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border-emerald-300 px-1.5 sm:px-2 py-0.5 flex items-center gap-1 shadow-2xs"
                   >
                     <GraduationCap className="w-3 h-3 text-emerald-600" />
-                    {pePerms.homeroom.grade}학년 {pePerms.homeroom.classNum}반 담임 ({filteredStudents.length}명)
+                    {t('p.teacher.pe.23', { grade: pePerms.homeroom.grade, classNum: pePerms.homeroom.classNum, length: filteredStudents.length })}
                   </Badge>
                 ) : (
                   <Badge
@@ -510,13 +512,13 @@ export default function TeacherPePage() {
                     onClick={() => setIsSettingsOpen(true)}
                     className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border-indigo-200 px-1.5 sm:px-2 py-0.5 cursor-pointer hover:bg-indigo-100 transition-colors whitespace-nowrap min-w-0 overflow-hidden text-ellipsis block max-w-[280px] md:max-w-none"
                     title={assignedGrades.length > 0
-                      ? `담당 ${assignedGrades.join(',')}학년 (${filteredStudents.length}명 / 전체 ${data.students.length}명) — 클릭하여 담당 학년 설정`
-                      : '클릭하여 담당 학년 설정'}
+                      ? t('p.teacher.pe.24', { assignedGrades: assignedGrades.join(','), length: filteredStudents.length, length2: data.students.length })
+                      : t('p.teacher.pe.25')}
                   >
                     {assignedGrades.length > 0 ? (
-                      <>담당 {assignedGrades.join(',')}학년<span className="hidden xl:inline"> ({filteredStudents.length}명 / 전체 {data.students.length}명)</span></>
+                      <>{t('p.teacher.pe.26', { assignedGrades: assignedGrades.join(',') })}<span className="hidden xl:inline"> {' '}{t('p.teacher.pe.27', { length: filteredStudents.length, length2: data.students.length })}</span></>
                     ) : (
-                      <>학생 {data.students.length}명 (전체)</>
+                      <>{t('p.teacher.pe.28', { length: data.students.length })}</>
                     )}
                   </Badge>
                 )}
@@ -527,17 +529,17 @@ export default function TeacherPePage() {
             <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap justify-between md:justify-end w-full md:w-auto shrink-0 overflow-hidden md:overflow-visible">
               {/* 1단계 대메뉴 선택 (글자 길이만큼만) */}
               <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">구분:</span>
+                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">{t('c.bus.teacher_assignment_view_dialog.1')}</span>
                 <Select value={mainCategory} onValueChange={(v) => handleMainCategoryChange(v as any)}>
-                  <SelectTrigger title="구분" className="w-auto max-w-[130px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-slate-50 border-slate-300 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
-                    <SelectValue placeholder="메뉴 선택" />
+                  <SelectTrigger title={t('p.teacher.registry.1')} className="w-auto max-w-[130px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-slate-50 border-slate-300 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
+                    <SelectValue placeholder={t('p.teacher.pe.29')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="measurement" className="text-xs font-bold">측정 & 분석</SelectItem>
-                    <SelectItem value="competition" className="text-xs font-bold">체육행사 & 대회</SelectItem>
-                    <SelectItem value="theory" className="text-xs font-bold">이론 평가</SelectItem>
+                    <SelectItem value="measurement" className="text-xs font-bold">{t('p.teacher.pe.30')}</SelectItem>
+                    <SelectItem value="competition" className="text-xs font-bold">{t('p.teacher.pe.31')}</SelectItem>
+                    <SelectItem value="theory" className="text-xs font-bold">{t('p.teacher.pe.32')}</SelectItem>
                     {!pePerms.isHomeroomOnly && (
-                      <SelectItem value="data" className="text-xs font-bold">종목 관리</SelectItem>
+                      <SelectItem value="data" className="text-xs font-bold">{t('p.teacher.pe.33')}</SelectItem>
                     )}
                   </SelectContent>
                 </Select>
@@ -545,10 +547,10 @@ export default function TeacherPePage() {
 
               {/* 2단계 세부기능 선택 */}
               <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">기능:</span>
+                <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap hidden xl:inline">{t('p.teacher.pe.34')}</span>
                 <Select value={subCategory} onValueChange={handleSubCategoryChange}>
-                  <SelectTrigger title="기능" className="w-auto max-w-[180px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-indigo-50/70 border-indigo-200 text-indigo-900 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
-                    <SelectValue placeholder="세부 기능" />
+                  <SelectTrigger title={t('p.teacher.pe.35')} className="w-auto max-w-[180px] gap-1 h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap bg-indigo-50/70 border-indigo-200 text-indigo-900 focus:ring-1 shrink-0 [&>svg]:hidden sm:[&>svg]:block [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
+                    <SelectValue placeholder={t('p.teacher.pe.36')} />
                   </SelectTrigger>
                   <SelectContent>
                     {subOptions.map(opt => (
@@ -567,10 +569,10 @@ export default function TeacherPePage() {
                   size="sm"
                   onClick={() => setIsSettingsOpen(true)}
                   className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 p-0 sm:py-2 text-xs font-bold text-indigo-700 bg-indigo-50/60 border-indigo-200 hover:bg-indigo-100 shrink-0 flex items-center justify-center gap-1"
-                  title="체육 교과 담당 학년 설정"
+                  title={t('p.teacher.pe.37')}
                 >
                   <Settings2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">담당 설정</span>
+                  <span className="hidden sm:inline">{t('p.teacher.pe.38')}</span>
                 </Button>
               )}
 
@@ -582,7 +584,7 @@ export default function TeacherPePage() {
                 className="h-7 px-1.5 sm:h-8 sm:px-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-lg shadow-xs text-[11px] sm:text-xs flex items-center gap-0.5 sm:gap-1 shrink-0"
               >
                 <Bot className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" />
-                <span className="hidden lg:inline">AI 인텔리전스</span>
+                <span className="hidden lg:inline">{t('p.teacher.pe.39')}</span>
                 <span className="lg:hidden text-[11px]">AI</span>
               </Button>
 
@@ -593,7 +595,7 @@ export default function TeacherPePage() {
                 onClick={() => loadData(true)}
                 disabled={isRefreshing}
                 className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2 p-0 text-xs text-slate-700 border-slate-200 shrink-0 flex items-center justify-center"
-                title="데이터 새로고침"
+                title={t('p.teacher.pe.40')}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               </Button>
@@ -604,7 +606,7 @@ export default function TeacherPePage() {
                 size="sm"
                 onClick={() => setIsHeaderCollapsed(true)}
                 className="h-7 w-6 sm:h-8 sm:w-auto sm:px-2 p-0 text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 flex items-center justify-center"
-                title="상단 메뉴 접기 (화면 세로 공간 확보)"
+                title={t('p.teacher.pe.41')}
               >
                 <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </Button>

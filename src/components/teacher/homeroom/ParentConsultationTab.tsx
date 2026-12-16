@@ -35,6 +35,7 @@ import {
   bookConsultationSlotTransaction,
   cancelConsultationSlot,
 } from '@/lib/services/homeroomClassService';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface ParentConsultationTabProps {
   classKey: string;
@@ -51,6 +52,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
   userEmail,
   initialRole = 'TEACHER',
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   // 1. 관리자(담임) 설정 상태
@@ -134,7 +136,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     const dates: { dateStr: string; label: string; isExcluded: boolean }[] = [];
     const start = new Date(config.startDate);
     const end = new Date(config.endDate);
-    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayNames = [t('day_short.sunday'), t('day_short.monday'), t('day_short.tuesday'), t('day_short.wednesday'), t('day_short.thursday'), t('day_short.friday'), t('day_short.saturday')];
 
     let curr = new Date(start);
     while (curr <= end) {
@@ -196,7 +198,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     if (current.status === 'BOOKED') {
       if (
         !confirm(
-          `[${current.bookedBy?.studentName}] 학생의 예약이 있습니다. 예약을 취소하고 해당 시간을 잠그시겠습니까?`
+          t('c.teacher.homeroom.ParentConsultationTab.1', { studentName: current.bookedBy?.studentName })
         )
       )
         return;
@@ -212,12 +214,12 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
         userEmail
       );
       toast({
-        title: current.status === 'BLOCKED' ? '신청 가능 처리' : '상담 불가(차단) 처리',
-        description: `${dateStr} (${timeRange}) 상태가 변경되었습니다.`,
+        title: current.status === 'BLOCKED' ? t('c.teacher.homeroom.ParentConsultationTab.2') : t('c.teacher.homeroom.ParentConsultationTab.3'),
+        description: t('c.teacher.homeroom.ParentConsultationTab.4', { dateStr, timeRange }),
       });
     } catch (err) {
       console.error(err);
-      toast({ title: '처리 실패', description: '슬롯 상태 변경 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ParentConsultationTab.5'), description: t('c.teacher.homeroom.ParentConsultationTab.6'), variant: 'destructive' });
     }
   };
 
@@ -237,12 +239,12 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     try {
       await saveConsultationConfig(classKey, nextConfig, userEmail);
       toast({
-        title: exists ? '요일 차단 해제' : '요일 전체 차단 완료',
-        description: `${dateStr} 상담 일정이 ${exists ? '재개' : '차단'}되었습니다.`,
+        title: exists ? t('c.teacher.homeroom.ParentConsultationTab.7') : t('c.teacher.homeroom.ParentConsultationTab.8'),
+        description: `${dateStr} 상담 일정이 ${exists ? t('c.teacher.homeroom.ParentConsultationTab.9') : t('c.teacher.homeroom.ParentConsultationTab.10')}되었습니다.`,
       });
     } catch (err) {
       console.error(err);
-      toast({ title: '설정 저장 실패', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ParentConsultationTab.11'), variant: 'destructive' });
     }
   };
 
@@ -257,14 +259,14 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     try {
       await saveConsultationConfig(classKey, nextConfig, userEmail);
       toast({
-        title: nextStatus ? '상담 신청 접수 시작됨 (ON)' : '상담 신청 접수 종료됨 (OFF)',
+        title: nextStatus ? t('c.teacher.homeroom.ParentConsultationTab.12') : t('c.teacher.homeroom.ParentConsultationTab.13'),
         description: nextStatus
-          ? '학부모 포털에 상담 주간 알림 및 신청 모달이 활성화됩니다.'
-          : '학부모 포털의 상담 주간 알림이 숨겨지고 신규 신청이 마감됩니다.',
+          ? t('c.teacher.homeroom.ParentConsultationTab.14')
+          : t('c.teacher.homeroom.ParentConsultationTab.15'),
       });
     } catch (err) {
       console.error(err);
-      toast({ title: '상태 변경 실패', description: '상담 접수 상태 변경 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.disease.StaffDiseaseHistory.3'), description: t('c.teacher.homeroom.ParentConsultationTab.16'), variant: 'destructive' });
     } finally {
       setIsConfigSaving(false);
     }
@@ -275,10 +277,10 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     setIsConfigSaving(true);
     try {
       await saveConsultationConfig(classKey, config, userEmail);
-      toast({ title: '설정 저장 완료', description: '상담 주간 기간 및 시간 기준이 저장되었습니다.' });
+      toast({ title: t('c.sidebar_shortcuts_modal.3'), description: t('c.teacher.homeroom.ParentConsultationTab.17') });
     } catch (err) {
       console.error(err);
-      toast({ title: '설정 저장 실패', description: '설정 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('c.teacher.homeroom.ParentConsultationTab.11'), description: t('c.teacher.homeroom.ParentConsultationTab.18'), variant: 'destructive' });
     } finally {
       setIsConfigSaving(false);
     }
@@ -287,17 +289,17 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
   // --- [학부모/교사 대리 기능] 실시간 선착순 신청 (runTransaction) ---
   const handleParentBook = async (dateStr: string, timeRange: string) => {
     if (activeRole === 'PARENT' && !config.isOpen) {
-      setAlertMessage('현재 학부모 상담 신청 접수가 마감(종료)되었습니다. 담임 선생님께서 접수를 시작(ON)하신 후 신청해 주세요.');
+      setAlertMessage(t('c.teacher.homeroom.ParentConsultationTab.19'));
       return;
     }
 
     if (!applicantName.trim()) {
-      setAlertMessage('학생 이름을 먼저 입력하거나 목록에서 학생을 선택해 주세요.');
+      setAlertMessage(t('c.teacher.homeroom.ParentConsultationTab.20'));
       return;
     }
 
     if (myBookingId) {
-      setAlertMessage('이미 신청된 상담 일정이 있습니다. 변경하려면 기존 예약을 먼저 취소해 주세요.');
+      setAlertMessage(t('p.parents.consultation.5'));
       return;
     }
 
@@ -305,7 +307,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
     const current = getSlot(dateStr, timeRange);
 
     if (current.status === 'BOOKED' || current.status === 'BLOCKED') {
-      setAlertMessage('이미 예약되었거나 마감된 시간대입니다. 다른 시간을 선택해 주세요.');
+      setAlertMessage(t('p.parents.consultation.6'));
       return;
     }
 
@@ -320,17 +322,17 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
 
       setAlertMessage(null);
       toast({
-        title: '상담 신청 완료',
-        description: `${dateStr} (${timeRange}) ${applicantName.trim()} 학생의 상담이 확정되었습니다.`,
+        title: t('p.parents.consultation.7'),
+        description: t('c.teacher.homeroom.ParentConsultationTab.21', { dateStr, timeRange, applicantName: applicantName.trim() }),
       });
     } catch (err: any) {
       console.error(err);
       if (err.message === 'ALREADY_BOOKED') {
-        setAlertMessage('방금 다른 학부모님께서 먼저 신청을 완료한 시간대입니다. 다른 시간을 선택해 주세요.');
+        setAlertMessage(t('p.parents.consultation.9'));
       } else if (err.message === 'SLOT_BLOCKED') {
-        setAlertMessage('현재 해당 시간대는 상담 불가로 마감되었습니다.');
+        setAlertMessage(t('p.parents.consultation.10'));
       } else {
-        setAlertMessage('신청 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        setAlertMessage(t('p.parents.consultation.11'));
       }
     } finally {
       setIsSubmittingBooking(false);
@@ -340,15 +342,15 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
   // --- [학부모 기능] 예약 취소 ---
   const handleParentCancel = async () => {
     if (!myBookingId) return;
-    if (!confirm('신청된 상담 일정을 취소하시겠습니까? 취소 후 다른 시간대로 다시 신청할 수 있습니다.')) return;
+    if (!confirm(t('p.parents.consultation.12'))) return;
 
     try {
       await cancelConsultationSlot(classKey, myBookingId);
       setMyBookingId(null);
-      toast({ title: '예약 취소 완료', description: '상담 예약이 취소되었습니다. 새로운 시간대를 선택하실 수 있습니다.' });
+      toast({ title: t('p.parents.consultation.13'), description: t('p.parents.consultation.14') });
     } catch (err) {
       console.error(err);
-      toast({ title: '취소 실패', description: '예약 취소 중 오류가 발생했습니다.', variant: 'destructive' });
+      toast({ title: t('p.parents.consultation.15'), description: t('p.parents.consultation.16'), variant: 'destructive' });
     }
   };
 
@@ -368,10 +370,10 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-bold text-xs">
               {classLabel}
             </Badge>
-            <h1 className="text-xl font-black text-slate-800 tracking-tight">학부모 상담 주간 신청 및 시간표</h1>
+            <h1 className="text-xl font-black text-slate-800 tracking-tight">{t('c.teacher.homeroom.ParentConsultationTab.22')}</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            원하는 시간대를 선택하여 실시간 선착순으로 접수합니다. (이중 예약 방지 동시성 제어 적용)
+            {t('c.teacher.homeroom.ParentConsultationTab.23')}
           </p>
         </div>
 
@@ -387,7 +389,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             }`}
           >
             <Settings className="w-3.5 h-3.5 text-indigo-600" />
-            <span>교사 관리 모드</span>
+            <span>{t('c.teacher.homeroom.ParentConsultationTab.24')}</span>
           </button>
           <button
             type="button"
@@ -399,7 +401,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             }`}
           >
             <User className="w-3.5 h-3.5 text-emerald-600" />
-            <span>학부모 신청 모드</span>
+            <span>{t('c.teacher.homeroom.ParentConsultationTab.25')}</span>
           </button>
         </div>
       </div>
@@ -416,7 +418,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             onClick={() => setAlertMessage(null)}
             className="text-xs font-bold underline ml-4 hover:text-rose-950 cursor-pointer"
           >
-            닫기
+            {t('close')}
           </button>
         </div>
       )}
@@ -429,14 +431,14 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
               <div className="flex items-center gap-2">
                 <Settings className="w-4 h-4 text-indigo-600" />
                 <CardTitle className="text-sm font-bold text-slate-800">
-                  상담 주간 일정 및 슬롯 기준 설정
+                  {t('c.teacher.homeroom.ParentConsultationTab.26')}
                 </CardTitle>
               </div>
               <div className="flex items-center gap-2 sm:gap-3">
                 {/* 학부모 상담 시작 / 종료 원터치 제어 버튼 */}
                 <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1 rounded-xl shadow-2xs">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-600">상담 접수:</span>
+                    <span className="text-xs font-bold text-slate-600">{t('c.teacher.homeroom.ParentConsultationTab.27')}</span>
                     <Badge
                       variant="outline"
                       className={`text-[11px] font-black px-2 py-0.5 ${
@@ -445,7 +447,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                           : 'bg-slate-100 text-slate-500 border-slate-300'
                       }`}
                     >
-                      {config.isOpen ? '접수 진행 중 (ON)' : '접수 마감/종료 (OFF)'}
+                      {config.isOpen ? t('c.teacher.homeroom.ParentConsultationTab.28') : t('c.teacher.homeroom.ParentConsultationTab.29')}
                     </Badge>
                   </div>
                   {config.isOpen ? (
@@ -456,9 +458,9 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                       disabled={isConfigSaving}
                       onClick={() => handleToggleOpenStatus(false)}
                       className="h-7 px-2.5 text-xs font-bold border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer shadow-2xs"
-                      title="학부모 신청 접수를 종료(OFF)합니다"
+                      title={t('c.teacher.homeroom.ParentConsultationTab.31')}
                     >
-                      상담 접수 종료
+                      {t('c.teacher.homeroom.ParentConsultationTab.30')}
                     </Button>
                   ) : (
                     <Button
@@ -467,9 +469,9 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                       disabled={isConfigSaving}
                       onClick={() => handleToggleOpenStatus(true)}
                       className="h-7 px-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs"
-                      title="학부모 신청 접수를 시작(ON)합니다"
+                      title={t('c.teacher.homeroom.ParentConsultationTab.33')}
                     >
-                      상담 접수 시작
+                      {t('c.teacher.homeroom.ParentConsultationTab.32')}
                     </Button>
                   )}
                 </div>
@@ -481,7 +483,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                   className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>기준 설정 저장</span>
+                  <span>{t('c.teacher.homeroom.ParentConsultationTab.34')}</span>
                 </Button>
               </div>
             </div>
@@ -490,7 +492,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               {/* 상담 기간 */}
               <div>
-                <Label className="text-slate-600 font-bold mb-1.5 block">상담 기간 (시작 ~ 종료)</Label>
+                <Label className="text-slate-600 font-bold mb-1.5 block">{t('c.teacher.homeroom.ParentConsultationTab.35')}</Label>
                 <div className="flex items-center gap-1.5">
                   <Input
                     type="date"
@@ -510,7 +512,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
 
               {/* 일일 운영 시간 */}
               <div>
-                <Label className="text-slate-600 font-bold mb-1.5 block">상담 시간대 (시작 ~ 종료)</Label>
+                <Label className="text-slate-600 font-bold mb-1.5 block">{t('c.teacher.homeroom.ParentConsultationTab.36')}</Label>
                 <div className="flex items-center gap-1.5">
                   <Input
                     type="time"
@@ -530,24 +532,24 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
 
               {/* 상담 단위 시간 */}
               <div>
-                <Label className="text-slate-600 font-bold mb-1.5 block">1인당 상담 시간</Label>
+                <Label className="text-slate-600 font-bold mb-1.5 block">{t('c.teacher.homeroom.ParentConsultationTab.37')}</Label>
                 <select
                   value={config.slotDuration}
                   onChange={(e) => setConfig((prev) => ({ ...prev, slotDuration: Number(e.target.value) }))}
                   className="w-full h-9 px-3 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
                 >
-                  <option value={15}>15분 단위</option>
-                  <option value={20}>20분 단위 (기본 양식)</option>
-                  <option value={30}>30분 단위</option>
-                  <option value={40}>40분 단위</option>
+                  <option value={15}>{t('c.teacher.homeroom.ParentConsultationTab.38')}</option>
+                  <option value={20}>{t('c.teacher.homeroom.ParentConsultationTab.39')}</option>
+                  <option value={30}>{t('c.teacher.homeroom.ParentConsultationTab.40')}</option>
+                  <option value={40}>{t('c.teacher.homeroom.ParentConsultationTab.41')}</option>
                 </select>
               </div>
 
               {/* 현재 신청 현황 통계 요약 */}
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col justify-center">
-                <div className="text-[11px] text-slate-500 font-medium">현재 예약 현황</div>
+                <div className="text-[11px] text-slate-500 font-medium">{t('c.teacher.homeroom.ParentConsultationTab.42')}</div>
                 <div className="text-lg font-black text-indigo-900 mt-0.5">
-                  총 {bookedSlots.length}명 신청 완료
+                  {t('c.teacher.homeroom.ParentConsultationTab.43', { length: bookedSlots.length })}
                 </div>
               </div>
             </div>
@@ -555,7 +557,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-amber-900 text-xs leading-relaxed flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                <strong>담임 팁:</strong> 아래 표에서 셀을 클릭하면 즉시 <strong>'신청 불가(잠금)'</strong>로 전환됩니다. 이미 예약된 학생이 있는 경우 경고 후 취소 및 잠금 처리할 수 있습니다.
+                <strong>{t('c.teacher.homeroom.ParentConsultationTab.46')}</strong> {' '}{t('c.teacher.homeroom.ParentConsultationTab.44')}{' '} <strong>{t('c.teacher.homeroom.ParentConsultationTab.47')}</strong>{t('c.teacher.homeroom.ParentConsultationTab.45')}
               </span>
             </div>
           </CardContent>
@@ -569,7 +571,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
           <Card className="rounded-2xl border-slate-200 shadow-xs">
             <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                <span className="text-xs font-bold text-slate-700 shrink-0">신청자 선택/입력:</span>
+                <span className="text-xs font-bold text-slate-700 shrink-0">{t('c.teacher.homeroom.ParentConsultationTab.48')}</span>
 
                 {/* 학급 학생 드롭다운 선택 */}
                 {students.length > 0 && (
@@ -579,12 +581,12 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                     disabled={!!myBookingId}
                     className="text-xs h-9 px-3 border border-slate-300 rounded-lg focus:ring-1 focus:ring-indigo-500 bg-white disabled:bg-slate-100 font-medium"
                   >
-                    <option value="">우리 반 학생 선택 (빠른 입력)</option>
+                    <option value="">{t('c.teacher.homeroom.ParentConsultationTab.49')}</option>
                     {students.map((st) => {
                       const valKey = st.studentId || st.id || st.studentEmail;
                       return (
                         <option key={valKey} value={valKey}>
-                          {st.studentNum ? `${st.studentNum}번 ` : ''}
+                          {st.studentNum ? t('p.teacher.homeroom.63', { studentNum: st.studentNum }) : ''}
                           {st.name}
                         </option>
                       );
@@ -594,7 +596,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
 
                 <Input
                   type="text"
-                  placeholder="학생 이름 (예: 홍길동)"
+                  placeholder={t('c.teacher.homeroom.ParentConsultationTab.50')}
                   value={applicantName}
                   onChange={(e) => setApplicantName(e.target.value)}
                   disabled={!!myBookingId}
@@ -602,7 +604,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                 />
                 <Input
                   type="tel"
-                  placeholder="보호자 연락처 (선택)"
+                  placeholder={t('c.teacher.homeroom.ParentConsultationTab.51')}
                   value={applicantPhone}
                   onChange={(e) => setApplicantPhone(e.target.value)}
                   disabled={!!myBookingId}
@@ -611,7 +613,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
               </div>
 
               <div className="text-xs text-slate-500">
-                💡 희망하는 <span className="font-bold text-indigo-600">빈 시간대 셀을 클릭</span>하면 즉시 접수됩니다.
+                {t('c.teacher.homeroom.ParentConsultationTab.52')}{' '} <span className="font-bold text-indigo-600">{t('c.teacher.homeroom.ParentConsultationTab.54')}</span>{t('c.teacher.homeroom.ParentConsultationTab.53')}
               </div>
             </CardContent>
           </Card>
@@ -621,8 +623,8 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             <div className="p-4 bg-slate-100 border border-slate-300 rounded-2xl flex items-center gap-3 text-slate-800 shadow-xs">
               <Lock className="w-5 h-5 text-slate-500 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-slate-800">현재 학부모 상담 신청 접수가 마감(종료)되었습니다.</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">담임 선생님께서 접수를 시작(ON)하시면 빈 시간대를 선택하여 신청할 수 있습니다.</div>
+                <div className="text-xs font-bold text-slate-800">{t('c.teacher.homeroom.ParentConsultationTab.55')}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">{t('c.teacher.homeroom.ParentConsultationTab.56')}</div>
               </div>
             </div>
           )}
@@ -635,9 +637,9 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-emerald-700">상담 신청 완료 (확정)</div>
+                  <div className="text-xs font-bold text-emerald-700">{t('c.teacher.homeroom.ParentConsultationTab.57')}</div>
                   <div className="text-sm font-black mt-0.5">
-                    {myCurrentSlot.date} ({myCurrentSlot.timeRange}) — 학생: {myCurrentSlot.bookedBy?.studentName}
+                    {t('p.parents.consultation.24', { date: myCurrentSlot.date, timeRange: myCurrentSlot.timeRange, studentName: myCurrentSlot.bookedBy?.studentName })}
                   </div>
                 </div>
               </div>
@@ -649,7 +651,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                 className="text-xs font-bold bg-white hover:bg-rose-50 border-rose-200 text-rose-600 gap-1 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>예약 취소 후 변경하기</span>
+                <span>{t('p.parents.consultation.29')}</span>
               </Button>
             </div>
           )}
@@ -663,7 +665,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
             <thead>
               <tr className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700">
                 <th className="p-3 w-48 border-r border-slate-200 bg-slate-100 whitespace-nowrap">
-                  희망 상담 시간 ({config.slotDuration}분)
+                  {t('c.teacher.homeroom.ParentConsultationTab.58', { slotDuration: config.slotDuration })}
                 </th>
                 {dateColumns.map((col) => (
                   <th key={col.dateStr} className="p-3 border-r border-slate-200 last:border-r-0">
@@ -681,7 +683,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                               : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
                           }`}
                         >
-                          {col.isExcluded ? '제외 해제' : '하루 차단'}
+                          {col.isExcluded ? t('c.teacher.homeroom.ParentConsultationTab.59') : t('c.teacher.homeroom.ParentConsultationTab.60')}
                         </button>
                       )}
                     </div>
@@ -710,7 +712,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                       cellContent = (
                         <div className="flex items-center justify-center gap-1 text-[11px] text-slate-400 font-medium">
                           <Lock className="w-3 h-3" />
-                          <span>불가</span>
+                          <span>{t('c.teacher.homeroom.ParentConsultationTab.61')}</span>
                         </div>
                       );
                     } else if (slot.status === 'BOOKED') {
@@ -719,7 +721,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                         cellContent = (
                           <div className="flex items-center justify-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                            <span>{slot.bookedBy?.studentName} (내 신청)</span>
+                            <span>{t('c.teacher.homeroom.ParentConsultationTab.62', { studentName: slot.bookedBy?.studentName })}</span>
                           </div>
                         );
                       } else {
@@ -727,7 +729,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                         cellContent = (
                           <div className="flex items-center justify-center gap-1">
                             <Lock className="w-3 h-3 text-slate-500" />
-                            <span>{activeRole === 'TEACHER' ? slot.bookedBy?.studentName : '마감'}</span>
+                            <span>{activeRole === 'TEACHER' ? slot.bookedBy?.studentName : t('afterschool.badge_full')}</span>
                           </div>
                         );
                       }
@@ -735,7 +737,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                       cellClass += 'bg-white hover:bg-indigo-50/60 cursor-pointer text-slate-400';
                       cellContent = (
                         <span className="text-[11px] text-slate-400 hover:text-indigo-600 font-medium">
-                          {activeRole === 'TEACHER' ? '+ 차단' : '신청 가능'}
+                          {activeRole === 'TEACHER' ? t('c.teacher.homeroom.ParentConsultationTab.63') : t('afterschool.status_open')}
                         </span>
                       );
                     }
@@ -751,7 +753,7 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
                             if (slot.status === 'AVAILABLE' && !col.isExcluded) {
                               handleParentBook(col.dateStr, row.timeRange);
                             } else if (slot.status === 'BOOKED' && !isMySlot) {
-                              setAlertMessage('이미 다른 학부모님께서 신청 완료한 시간대입니다.');
+                              setAlertMessage(t('c.teacher.homeroom.ParentConsultationTab.64'));
                             }
                           }
                         }}
@@ -770,19 +772,19 @@ export const ParentConsultationTab: React.FC<ParentConsultationTabProps> = ({
         <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-4 text-xs font-semibold text-slate-600">
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-white border border-slate-300 rounded-md"></div>
-            <span>신청 가능</span>
+            <span>{t('afterschool.status_open')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-emerald-100 border border-emerald-500 rounded-md"></div>
-            <span>내 예약</span>
+            <span>{t('p.parents.consultation.36')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-slate-200 border border-slate-300 rounded-md"></div>
-            <span>예약 마감</span>
+            <span>{t('p.parents.consultation.34')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 bg-slate-100 border border-slate-200 rounded-md"></div>
-            <span>상담 불가/제외</span>
+            <span>{t('p.parents.consultation.37')}</span>
           </div>
         </div>
       </div>

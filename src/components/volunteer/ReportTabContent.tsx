@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
 import { Loader2, CheckCircle2, FileCheck } from 'lucide-react';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface GroupReportForm {
   startTime: string;
@@ -37,6 +38,7 @@ export function ReportTabContent({
   isSubmitting: boolean;
   setActiveTab: (tab: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="report">
       {originalPlanDoc ? (
@@ -46,14 +48,14 @@ export function ReportTabContent({
               <div>
                 <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2">
                   <FileCheck className="w-5 h-5 text-teal-600" />
-                  봉사활동 확인서 작성 (초등단체)
+                  {t('c.volunteer.ReportTabContent.1')}
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
-                  승인된 단체 계획서를 바탕으로 실제 활동 시간, 사진 및 확인 기관 정보를 등록합니다.
+                  {t('c.volunteer.ReportTabContent.2')}
                 </CardDescription>
               </div>
               <Badge variant="outline" className="text-xs text-teal-700 bg-teal-50 border-teal-200">
-                서식 4
+                {t('c.volunteer.ReportTabContent.3')}
               </Badge>
             </div>
           </CardHeader>
@@ -64,19 +66,17 @@ export function ReportTabContent({
               <div className="bg-teal-50/60 border border-teal-200 p-3.5 rounded-xl space-y-1.5 text-xs">
                 <div className="font-bold text-teal-900 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                  연동된 승인 단체 계획서: {originalPlanDoc.title}
+                  {t('c.volunteer.ReportTabContent.4', { title: originalPlanDoc.title })}
                 </div>
                 <div className="text-slate-600 text-[11px]">
-                  인원: <b>{originalPlanDoc.volunteerFormData?.groupStudents?.length || 1}명</b> &nbsp;|&nbsp;
-                  기관: <b>{originalPlanDoc.volunteerFormData?.institution}</b> &nbsp;|&nbsp;
-                  기간: <b>{originalPlanDoc.volunteerFormData?.period?.startDate} ~ {originalPlanDoc.volunteerFormData?.period?.endDate}</b>
+                  {t('c.volunteer.ReportTabContent.5')}{' '} <b>{t('c.teacher.homeroom.seating.TeamListModal.4', { v: originalPlanDoc.volunteerFormData?.groupStudents?.length || 1 })}</b> {' '}{t('p.parents.volunteer.48')}{' '} <b>{originalPlanDoc.volunteerFormData?.institution}</b> {' '}{t('p.parents.volunteer.49')}{' '} <b>{originalPlanDoc.volunteerFormData?.period?.startDate} ~ {originalPlanDoc.volunteerFormData?.period?.endDate}</b>
                 </div>
               </div>
 
               {/* 실제 활동 시간대 */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">시작 시각 (Start Time)</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('c.volunteer.ReportTabContent.6')}</Label>
                   <Input
                     type="time"
                     value={groupReportForm.startTime}
@@ -86,7 +86,7 @@ export function ReportTabContent({
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">종료 시각 (End Time)</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('c.volunteer.ReportTabContent.7')}</Label>
                   <Input
                     type="time"
                     value={groupReportForm.endTime}
@@ -96,7 +96,7 @@ export function ReportTabContent({
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">인정 실적 시간 (총 시간)</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('c.volunteer.ReportTabContent.8')}</Label>
                   <Input
                     type="number"
                     min={1}
@@ -109,12 +109,12 @@ export function ReportTabContent({
               </div>
 
               <div className="text-[11px] text-red-600 font-medium">
-                ※ 봉사활동 실적은 시간 단위로 기록 권장 &nbsp;|&nbsp; ※ 2026년 12월 31일 봉사활동 확인서 제출 마감
+                {t('p.parents.volunteer.55')}
               </div>
 
               {/* 활동 사진 업로드 (최대 2장) */}
               <div className="space-y-2">
-                <Label className="text-xs font-bold">활동 사진 첨부 (최대 2장)</Label>
+                <Label className="text-xs font-bold">{t('p.parents.volunteer.56')}</Label>
                 <Input
                   type="file"
                   accept="image/*"
@@ -126,7 +126,7 @@ export function ReportTabContent({
                   <div className="flex gap-2.5 mt-2">
                     {groupReportForm.activityPhotos.map((src, i) => (
                       <div key={i} className="relative group border rounded-lg overflow-hidden">
-                        <img src={src} alt="사진" className="h-20 w-32 object-cover" />
+                        <img src={src} alt={t('lost_and_found.photo')} className="h-20 w-32 object-cover" />
                         <button
                           type="button"
                           onClick={() => setGroupReportForm(prev => ({ ...prev, activityPhotos: prev.activityPhotos.filter((_, idx) => idx !== i) }))}
@@ -142,10 +142,10 @@ export function ReportTabContent({
 
               {/* 확인 기관 정보 */}
               <div className="bg-muted/40 p-3.5 rounded-xl border space-y-3">
-                <div className="text-xs font-bold text-slate-700">확인 기관 정보 (Confirmation of Institution)</div>
+                <div className="text-xs font-bold text-slate-700">{t('p.parents.volunteer.59')}</div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <Label className="text-[11px] text-muted-foreground">기관명</Label>
+                    <Label className="text-[11px] text-muted-foreground">{t('p.parents.volunteer.60')}</Label>
                     <Input
                       value={groupReportForm.institutionName}
                       onChange={e => setGroupReportForm({ ...groupReportForm, institutionName: e.target.value })}
@@ -154,20 +154,20 @@ export function ReportTabContent({
                     />
                   </div>
                   <div>
-                    <Label className="text-[11px] text-muted-foreground">연락처</Label>
+                    <Label className="text-[11px] text-muted-foreground">{t('p.parents.volunteer.61')}</Label>
                     <Input
                       value={groupReportForm.phone}
                       onChange={e => setGroupReportForm({ ...groupReportForm, phone: e.target.value })}
-                      placeholder="예: 028-1234-5678"
+                      placeholder={t('c.volunteer.ReportTabContent.9')}
                       className="h-8 text-xs mt-1"
                     />
                   </div>
                   <div>
-                    <Label className="text-[11px] text-muted-foreground">확인자 성명</Label>
+                    <Label className="text-[11px] text-muted-foreground">{t('p.parents.volunteer.63')}</Label>
                     <Input
                       value={groupReportForm.personInCharge}
                       onChange={e => setGroupReportForm({ ...groupReportForm, personInCharge: e.target.value })}
-                      placeholder="예: 김담당"
+                      placeholder={t('c.volunteer.ReportTabContent.10')}
                       required
                       className="h-8 text-xs mt-1"
                     />
@@ -184,7 +184,7 @@ export function ReportTabContent({
                 className="h-9 text-xs"
                 onClick={() => setActiveTab('history')}
               >
-                취소
+                {t('cancel')}
               </Button>
               <Button
                 type="submit"
@@ -192,7 +192,7 @@ export function ReportTabContent({
                 className="h-9 px-4 font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
-                단체 확인서 최종 제출
+                {t('c.volunteer.ReportTabContent.11')}
               </Button>
             </CardFooter>
           </form>
@@ -200,12 +200,12 @@ export function ReportTabContent({
       ) : (
         <Card className="p-8 text-center border shadow-xs">
           <FileCheck className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
-          <p className="font-bold text-sm mb-1">연동된 승인 단체 계획서가 없습니다.</p>
+          <p className="font-bold text-sm mb-1">{t('c.volunteer.ReportTabContent.12')}</p>
           <p className="text-xs text-muted-foreground mb-4">
-            '나의 신청 내역' 탭에서 승인 완료된 단체 계획서의 [확인서 제출] 버튼을 눌러주세요.
+            {t('c.volunteer.ReportTabContent.13')}
           </p>
           <Button size="sm" onClick={() => setActiveTab('history')}>
-            나의 신청 내역으로 이동
+            {t('c.volunteer.ReportTabContent.14')}
           </Button>
         </Card>
       )}

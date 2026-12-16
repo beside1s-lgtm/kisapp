@@ -18,6 +18,7 @@ import type { Destination } from '@/lib/kisbus/types';
 import { Combobox } from '@/components/ui/combobox';
 import { onDocConfigUpdate } from '@/lib/services/settingsService';
 import type { DocConfig } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 async function hashPIN(pin: string) {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
@@ -42,6 +43,7 @@ async function hashPIN(pin: string) {
 }
 
 export default function ParentsSetupPage() {
+  const { t } = useTranslation();
   const { user, profile, fetchProfile } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -180,51 +182,51 @@ export default function ParentsSetupPage() {
     if (!user || !profile) return;
     
     if (!phone || phone.length < 10) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '올바른 연락처를 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.1') });
       return;
     }
 
     if (!parentName.trim()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '학부모 성명을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.2') });
       return;
     }
 
     if (!parentRelation) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '학생과의 관계를 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.3') });
       return;
     }
 
     if (!studentName.trim()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '학생 이름을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.4') });
       return;
     }
 
     if (!studentGrade || !studentClass || !studentNumber) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '자녀의 학년, 반, 번호를 모두 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.5') });
       return;
     }
     
     if (requirePin) {
       if (!profile.hashedPin || pin) {
         if (!pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-          toast({ variant: 'destructive', title: '입력 오류', description: 'PIN은 숫자 4자리여야 합니다.' });
+          toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.6') });
           return;
         }
         
         if (pin !== confirmPin) {
-          toast({ variant: 'destructive', title: '입력 오류', description: 'PIN 번호가 일치하지 않습니다.' });
+          toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.apply.41') });
           return;
         }
       }
     }
 
     if (signatureMode === 'draw' && sigCanvas.current?.isEmpty()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '서명을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.7') });
       return;
     }
     
     if (signatureMode === 'upload' && !uploadedSignatureUrl) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '서명 이미지를 업로드해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('p.parents.setup.8') });
       return;
     }
 
@@ -276,7 +278,7 @@ export default function ParentsSetupPage() {
           }).catch((syncErr) => console.warn('[SetupPage] kisbus sync warning:', syncErr));
         }
 
-        toast({ title: '등록 완료', description: '학부모 프로필 및 인증 정보가 성공적으로 등록되었습니다.' });
+        toast({ title: t('p.parents.setup.9'), description: t('p.parents.setup.10') });
         await fetchProfile(user);
         router.push('/parents');
       } else {
@@ -284,7 +286,7 @@ export default function ParentsSetupPage() {
       }
     } catch (error: any) {
       console.error('Setup failed:', error);
-      toast({ variant: 'destructive', title: '등록 실패', description: error.message || '인증 정보 등록 중 오류가 발생했습니다.' });
+      toast({ variant: 'destructive', title: t('p.parents.setup.11'), description: error.message || t('p.parents.setup.12') });
     } finally {
       setIsSaving(false);
     }
@@ -294,9 +296,9 @@ export default function ParentsSetupPage() {
     <div className="max-w-xl mx-auto py-4 px-3 sm:py-8 sm:px-4">
       <div className="bg-card rounded-xl shadow-sm border p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-8">
         <div className="text-center space-y-1 sm:space-y-2">
-          <h1 className="text-xl sm:text-2xl font-bold font-headline">학부모 최초 정보 등록</h1>
+          <h1 className="text-xl sm:text-2xl font-bold font-headline">{t('p.parents.setup.13')}</h1>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            전자서명과 제출 확인을 위해 필요한 정보를 등록해주세요.
+            {t('p.parents.setup.14')}
           </p>
         </div>
 
@@ -304,29 +306,29 @@ export default function ParentsSetupPage() {
           {/* 학부모 정보 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="parentName" className="text-xs sm:text-sm font-bold">학부모 성명 <span className="text-red-500">*</span></Label>
+              <Label htmlFor="parentName" className="text-xs sm:text-sm font-bold">{t('p.parents.setup.15')}{' '} <span className="text-red-500">*</span></Label>
               <Input 
                 id="parentName" 
-                placeholder="예: 홍길동" 
+                placeholder={t('student.name_placeholder')} 
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
                 className="h-9 sm:h-10 text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="parentRelation" className="text-xs sm:text-sm font-bold">학생과의 관계 <span className="text-red-500">*</span></Label>
+              <Label htmlFor="parentRelation" className="text-xs sm:text-sm font-bold">{t('p.parents.setup.16')}{' '} <span className="text-red-500">*</span></Label>
               <select
                 id="parentRelation"
                 value={parentRelation}
                 onChange={(e) => setParentRelation(e.target.value)}
                 className="flex h-9 sm:h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <option value="">관계 선택</option>
-                <option value="부">부 (아버지)</option>
-                <option value="모">모 (어머니)</option>
-                <option value="조부">조부 (할아버지)</option>
-                <option value="조모">조모 (할머니)</option>
-                <option value="기타">기타 보호자</option>
+                <option value="">{t('p.parents.setup.17')}</option>
+                <option value="부">{t('p.parents.setup.18')}</option>
+                <option value="모">{t('p.parents.setup.19')}</option>
+                <option value="조부">{t('p.parents.setup.20')}</option>
+                <option value="조모">{t('p.parents.setup.21')}</option>
+                <option value="기타">{t('p.parents.setup.22')}</option>
               </select>
             </div>
           </div>
@@ -334,17 +336,17 @@ export default function ParentsSetupPage() {
           {/* 학생 정보 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="studentName" className="text-xs sm:text-sm font-bold">학생 이름 <span className="text-red-500">*</span></Label>
+              <Label htmlFor="studentName" className="text-xs sm:text-sm font-bold">{t('p.parents.setup.23')}{' '} <span className="text-red-500">*</span></Label>
               <Input 
                 id="studentName" 
-                placeholder="예: 홍길동" 
+                placeholder={t('student.name_placeholder')} 
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 className="h-9 sm:h-10 text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="phone" className="text-xs sm:text-sm font-bold">학부모 연락처 <span className="text-red-500">*</span></Label>
+              <Label htmlFor="phone" className="text-xs sm:text-sm font-bold">{t('teacher_afterschool.th_parent_contact')}{' '} <span className="text-red-500">*</span></Label>
               <Input 
                 id="phone" 
                 type="tel" 
@@ -358,7 +360,7 @@ export default function ParentsSetupPage() {
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="studentGrade" className="text-xs sm:text-sm font-bold">학년</Label>
+              <Label htmlFor="studentGrade" className="text-xs sm:text-sm font-bold">{t('student.grade')}</Label>
               <Input 
                 id="studentGrade" 
                 type="number"
@@ -369,7 +371,7 @@ export default function ParentsSetupPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="studentClass" className="text-xs sm:text-sm font-bold">반</Label>
+              <Label htmlFor="studentClass" className="text-xs sm:text-sm font-bold">{t('student.class')}</Label>
               <Input 
                 id="studentClass" 
                 type="number"
@@ -380,7 +382,7 @@ export default function ParentsSetupPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="studentNumber" className="text-xs sm:text-sm font-bold">번호</Label>
+              <Label htmlFor="studentNumber" className="text-xs sm:text-sm font-bold">{t('student.number')}</Label>
               <Input 
                 id="studentNumber" 
                 type="number"
@@ -397,8 +399,8 @@ export default function ParentsSetupPage() {
             <div className="flex items-center justify-between">
               <Label className="text-xs sm:text-sm font-bold text-indigo-950 flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-indigo-600" />
-                <span>등하교 목적지 (스쿨버스 정류장)</span>
-                <span className="text-[11px] font-normal text-slate-500">(선택)</span>
+                <span>{t('p.parents.setup.24')}</span>
+                <span className="text-[11px] font-normal text-slate-500">{t('p.parents.setup.25')}</span>
               </Label>
               <button
                 type="button"
@@ -411,7 +413,7 @@ export default function ParentsSetupPage() {
                 }}
                 className="text-[11px] text-indigo-700 hover:text-indigo-900 font-semibold underline"
               >
-                {isCustomAddress ? '정류장 검색으로 변경' : '직접 주소 입력'}
+                {isCustomAddress ? t('p.parents.setup.26') : t('p.parents.setup.27')}
               </button>
             </div>
 
@@ -421,34 +423,34 @@ export default function ParentsSetupPage() {
                   options={destinationOptions}
                   value={residenceDestinationId}
                   onSelect={handleSelectDestination}
-                  placeholder="스쿨버스 정류장 검색 (예: Hung Vuong KFC, Sky...)"
+                  placeholder={t('p.parents.setup.28')}
                 />
                 {residenceDestinationId && (
                   <div className="flex items-center justify-between px-1 text-xs text-emerald-700 font-medium bg-emerald-50/80 py-1 rounded">
-                    <span>선택된 정류장: <b>{address}</b></span>
+                    <span>{t('p.parents.setup.29')}{' '} <b>{address}</b></span>
                     <button
                       type="button"
                       onClick={() => handleSelectDestination(null)}
                       className="text-slate-400 hover:text-slate-600 text-[11px] underline"
                     >
-                      선택 취소
+                      {t('p.parents.setup.30')}
                     </button>
                   </div>
                 )}
                 <p className="text-[11px] text-slate-500">
-                  정류장을 검색하여 선택하시면 스쿨버스 노선 배차와 실시간 연동됩니다. (미입력 시에도 등록 가능)
+                  {t('p.parents.setup.31')}
                 </p>
               </div>
             ) : (
               <div className="space-y-1.5">
                 <Input
-                  placeholder="직접 거주지 주소 또는 아파트명 입력 (예: Happy Valley B동)"
+                  placeholder={t('p.parents.setup.32')}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="h-9 sm:h-10 text-sm bg-white"
                 />
                 <p className="text-[11px] text-slate-500">
-                  목록에 없는 정류장이나 주소를 직접 입력합니다.
+                  {t('p.parents.setup.33')}
                 </p>
               </div>
             )}
@@ -458,7 +460,7 @@ export default function ParentsSetupPage() {
           {requirePin && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="pin" className="text-xs sm:text-sm font-bold">서명 인증 PIN (숫자 4자리)</Label>
+                <Label htmlFor="pin" className="text-xs sm:text-sm font-bold">{t('p.parents.setup.34')}</Label>
                 <Input 
                   id="pin" 
                   type="password" 
@@ -470,7 +472,7 @@ export default function ParentsSetupPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="confirmPin" className="text-xs sm:text-sm font-bold">PIN 확인</Label>
+                <Label htmlFor="confirmPin" className="text-xs sm:text-sm font-bold">{t('p.parents.setup.35')}</Label>
                 <Input 
                   id="confirmPin" 
                   type="password" 
@@ -486,7 +488,7 @@ export default function ParentsSetupPage() {
 
           <div className="space-y-2">
             <div className="flex justify-between items-end mb-2">
-              <Label>디지털 서명</Label>
+              <Label>{t('p.parents.setup.36')}</Label>
               <div className="flex bg-muted p-1 rounded-lg">
                 <button
                   type="button"
@@ -494,7 +496,7 @@ export default function ParentsSetupPage() {
                   className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center transition-colors ${signatureMode === 'draw' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   <Pencil className="w-3 h-3 mr-1" />
-                  직접 그리기
+                  {t('p.parents.setup.37')}
                 </button>
                 <button
                   type="button"
@@ -502,7 +504,7 @@ export default function ParentsSetupPage() {
                   className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center transition-colors ${signatureMode === 'upload' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   <Upload className="w-3 h-3 mr-1" />
-                  이미지 업로드
+                  {t('c.profile_modal.28')}
                 </button>
               </div>
             </div>
@@ -511,7 +513,7 @@ export default function ParentsSetupPage() {
               <>
                 <div className="flex justify-end mb-2">
                   <Button variant="ghost" size="sm" onClick={clearSignature} className="h-8 px-2 text-muted-foreground text-xs">
-                    <Eraser className="h-4 w-4 mr-1" /> 다시 쓰기
+                    <Eraser className="h-4 w-4 mr-1" /> {' '}{t('p.parents.setup.38')}
                   </Button>
                 </div>
                 <div className="border-2 border-dashed rounded-lg bg-white overflow-hidden relative shadow-inner" style={{ height: '200px', touchAction: 'none' }}>
@@ -523,7 +525,7 @@ export default function ParentsSetupPage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground text-center mt-2">
-                  영역 안에 마우스나 터치로 서명해주세요.
+                  {t('p.parents.setup.39')}
                 </p>
               </>
             ) : (
@@ -534,12 +536,12 @@ export default function ParentsSetupPage() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {uploadedSignatureUrl ? (
-                    <img src={uploadedSignatureUrl} alt="서명 미리보기" className="max-w-full max-h-full object-contain" />
+                    <img src={uploadedSignatureUrl} alt={t('p.parents.setup.40')} className="max-w-full max-h-full object-contain" />
                   ) : (
                     <div className="text-center p-6 flex flex-col items-center text-muted-foreground">
                       <Upload className="w-8 h-8 mb-2 opacity-50" />
-                      <p className="text-sm font-medium">클릭하여 서명 이미지 업로드</p>
-                      <p className="text-xs opacity-70 mt-1">종이에 한 서명 사진을 올려주세요. (배경 자동 제거)</p>
+                      <p className="text-sm font-medium">{t('p.parents.setup.41')}</p>
+                      <p className="text-xs opacity-70 mt-1">{t('p.parents.setup.42')}</p>
                     </div>
                   )}
                   <input 
@@ -553,12 +555,12 @@ export default function ParentsSetupPage() {
                 {uploadedSignatureUrl && (
                   <div className="flex justify-center mt-2">
                     <Button variant="outline" size="sm" onClick={() => setUploadedSignatureUrl(null)}>
-                      <Eraser className="h-4 w-4 mr-1" /> 서명 다시 올리기
+                      <Eraser className="h-4 w-4 mr-1" /> {' '}{t('p.parents.setup.43')}
                     </Button>
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground text-center mt-2">
-                  자동으로 600x300 크기로 변환되며, 흰색 배경이 투명하게 처리됩니다.
+                  {t('p.parents.setup.44')}
                 </p>
               </div>
             )}
@@ -571,9 +573,9 @@ export default function ParentsSetupPage() {
           disabled={isSaving}
         >
           {isSaving ? (
-            <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> 등록 중...</>
+            <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> {' '}{t('p.parents.setup.45')}</>
           ) : (
-            <><Save className="mr-2 h-5 w-5" /> 등록 완료</>
+            <><Save className="mr-2 h-5 w-5" /> {' '}{t('p.parents.setup.9')}</>
           )}
         </Button>
       </div>

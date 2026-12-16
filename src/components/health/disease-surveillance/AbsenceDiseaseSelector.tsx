@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { COMMON_DISEASES, CATEGORY_BADGE_STYLES, DiseaseCategoryType, DiseaseMeta } from './types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface AbsenceDiseaseSelectorProps {
   value: string;
@@ -31,6 +32,7 @@ export function AbsenceDiseaseSelector({
   error,
   className = '',
 }: AbsenceDiseaseSelectorProps) {
+  const { t } = useTranslation();
   // 1. 선택된 질병 형태: 단순질병 | 감염병 | 식중독
   const [selectedCategory, setSelectedCategory] = useState<DiseaseCategoryType>(() => {
     if (initialCategory) return initialCategory;
@@ -172,9 +174,9 @@ export function AbsenceDiseaseSelector({
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-indigo-500" />
-            질병 분류 선택 <span className="text-red-500">*</span>
+            {t('c.health.disease_surveillance.AbsenceDiseaseSelector.1')}{' '} <span className="text-red-500">*</span>
           </span>
-          <span className="text-[10px] text-slate-400">병결 사유 표준 분류</span>
+          <span className="text-[10px] text-slate-400">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.2')}</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {/* 단순질병 */}
@@ -188,7 +190,7 @@ export function AbsenceDiseaseSelector({
             }`}
           >
             <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">단순질병</span>
+            <span className="truncate">{t('ui.disease_cat.단순질병')}</span>
           </button>
 
           {/* 감염병 */}
@@ -202,7 +204,7 @@ export function AbsenceDiseaseSelector({
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">감염병</span>
+            <span className="truncate">{t('ui.disease_cat.감염병')}</span>
           </button>
 
           {/* 식중독 */}
@@ -216,7 +218,7 @@ export function AbsenceDiseaseSelector({
             }`}
           >
             <UtensilsCrossed className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">식중독</span>
+            <span className="truncate">{t('ui.disease_cat.식중독')}</span>
           </button>
         </div>
       </div>
@@ -225,9 +227,9 @@ export function AbsenceDiseaseSelector({
       <div className="space-y-1.5 pt-0.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-slate-700">
-            병명 선택 / 검색 <span className="text-red-500">*</span>
+            {t('c.health.disease_surveillance.AbsenceDiseaseSelector.3')}{' '} <span className="text-red-500">*</span>
           </span>
-          <span className="text-[10px] text-slate-400">클릭하여 선택</span>
+          <span className="text-[10px] text-slate-400">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.4')}</span>
         </div>
 
         {/* 검색 인풋창 */}
@@ -236,7 +238,7 @@ export function AbsenceDiseaseSelector({
           <Input
             type="text"
             placeholder={`${selectedCategory} 병명 검색 (예: ${
-              selectedCategory === '단순질병' ? '감기, 복통, 발열, 중이염' : selectedCategory === '감염병' ? '독감, 수족구, 코로나' : '장염, 식중독, 노로'
+              selectedCategory === '단순질병' ? t('c.health.disease_surveillance.AbsenceDiseaseSelector.5') : selectedCategory === '감염병' ? t('c.health.disease_surveillance.AbsenceDiseaseSelector.6') : t('c.health.disease_surveillance.AbsenceDiseaseSelector.7')
             })`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -285,7 +287,7 @@ export function AbsenceDiseaseSelector({
             }`}
           >
             <Edit3 className="w-3 h-3" />
-            <span>목록에 없음 (직접 입력)</span>
+            <span>{t('c.health.disease_surveillance.AbsenceDiseaseSelector.8')}</span>
           </button>
         </div>
 
@@ -294,11 +296,11 @@ export function AbsenceDiseaseSelector({
           <div className="space-y-1 pt-1 animate-in fade-in-50 duration-200">
             <div className="flex items-center gap-1">
               <Edit3 className="w-3 h-3 text-indigo-600" />
-              <span className="text-[11px] font-bold text-indigo-900">병명 직접 입력</span>
+              <span className="text-[11px] font-bold text-indigo-900">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.9')}</span>
             </div>
             <Input
               type="text"
-              placeholder="병명을 정확히 입력해주세요 (예: 인대 파열, 결막하 출혈, 편도 비대)"
+              placeholder={t('c.health.disease_surveillance.AbsenceDiseaseSelector.10')}
               value={customDiseaseName}
               onChange={(e) => handleCustomNameChange(e.target.value)}
               className="h-8 text-xs bg-white border-indigo-300 focus:border-indigo-500 font-semibold"
@@ -311,12 +313,12 @@ export function AbsenceDiseaseSelector({
       {/* 3. 세부 증상 및 상세 사유 (선택 입력) */}
       <div className="space-y-1 pt-0.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-700">상세 증상 및 사유 (선택)</span>
-          <span className="text-[10px] text-slate-400">의사 소견 / 특이사항</span>
+          <span className="text-[11px] font-bold text-slate-700">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.11')}</span>
+          <span className="text-[10px] text-slate-400">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.12')}</span>
         </div>
         <Input
           type="text"
-          placeholder="예: 38.5도 고열 및 오한으로 인한 가료 요양 필요"
+          placeholder={t('c.health.disease_surveillance.AbsenceDiseaseSelector.13')}
           value={detailReason}
           onChange={(e) => handleDetailChange(e.target.value)}
           className="h-8 text-xs bg-white border-slate-300 focus:border-indigo-400"
@@ -325,13 +327,13 @@ export function AbsenceDiseaseSelector({
 
       {/* 4. 최종 결석계 기재 사유 미리보기 */}
       <div className="bg-white p-2 rounded border border-slate-200 flex flex-col gap-1">
-        <span className="text-[10px] font-bold text-slate-500">결석계 반영 사유 미리보기:</span>
+        <span className="text-[10px] font-bold text-slate-500">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.14')}</span>
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${CATEGORY_BADGE_STYLES[selectedCategory].badge}`}>
             {selectedCategory}
           </Badge>
           <span className="font-bold text-slate-800 text-xs">
-            {activeDiseaseName || <span className="text-slate-400 font-normal">병명을 선택해주세요</span>}
+            {activeDiseaseName || <span className="text-slate-400 font-normal">{t('c.health.disease_surveillance.AbsenceDiseaseSelector.15')}</span>}
           </span>
           {detailReason && (
             <span className="text-slate-600 text-xs">

@@ -25,6 +25,7 @@ import {
   ShieldAlert,
   ArrowRightLeft,
   ClipboardCheck,
+  Languages,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -116,6 +117,16 @@ export const ALL_FEATURES: FeatureItem[] = [
     categoryLabel: '교육활동',
     description: '교내외 순찰 일지, 통학로 안전지도 및 안전사고 접수·조치 대장 관리',
     keywords: ['안전', '안전지도', '순찰', '안전사고', '학교안전', '생활지도'],
+  },
+  {
+    id: 'korean-school',
+    label: '한글학교',
+    href: '/teacher/korean-school',
+    iconName: 'Languages',
+    category: 'education',
+    categoryLabel: '교육활동',
+    description: '한글학교 운영 업무 관리 (준비 중)',
+    keywords: ['한글학교', '한국어', '교민'],
   },
   {
     id: 'volunteer',
@@ -386,6 +397,7 @@ const FEATURE_ICON_MAP: Record<string, LucideIcon> = {
   ShieldAlert,
   ArrowRightLeft,
   ClipboardCheck,
+  Languages,
 };
 
 export function getFeatureIcon(iconName: string, className = 'w-3.5 h-3.5'): React.ReactElement {

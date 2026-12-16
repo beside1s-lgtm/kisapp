@@ -17,6 +17,7 @@ import {
 import { getAssignedDutiesForTeacher, isHandoverEditableByAuthor, isHandoverInAcademicHeadQueue } from '@/lib/services/handoverService';
 import { normalizeDutyName, resolveReceiversFromRoster } from '@/lib/handover/handoverReceivers';
 import { RosterRoleRow, type RosterFieldError } from './RosterRoleRow';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 교무부장 총괄 관리 — 차년도 업무분장표
@@ -50,6 +51,7 @@ export function NextYearDutyRosterEditor({
   isLocked: boolean;
   onSaved?: () => void;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [roles, setRoles] = useState<NextYearDutyRole[] | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -116,7 +118,7 @@ export function NextYearDutyRosterEditor({
   const fillFromThisYear = () => {
     if (preview.unmappedDuties.length === 0) return;
     addRoles(preview.unmappedDuties.map(c => newRole({ name: c.duty, sourceDuties: [c.duty] })));
-    toast({ description: `올해 업무 ${preview.unmappedDuties.length}개를 추가했습니다. 담당자를 지정하고, 합치거나 나눌 업무는 줄을 정리해 주세요.` });
+    toast({ description: t('c.handover.next_year_roster.NextYearDutyRosterEditor.1', { length: preview.unmappedDuties.length }) });
   };
 
   const handleSave = async () => {
@@ -140,24 +142,24 @@ export function NextYearDutyRosterEditor({
         target?.focus();
         target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       });
-      toast({ variant: 'destructive', description: `${problems.length}개 줄을 확인해 주세요. ${problems[0].message}` });
+      toast({ variant: 'destructive', description: t('c.handover.next_year_roster.NextYearDutyRosterEditor.2', { length: problems.length, message: problems[0].message }) });
       return;
     }
     setSaving(true);
     try {
       const result = await saveNextYearRoster(year, clean, currentUserProfile);
       toast({
-        title: '차년도 업무분장표 저장 완료',
+        title: t('c.handover.next_year_roster.NextYearDutyRosterEditor.3'),
         description:
           result.routedCount > 0
-            ? `제출된 인계서 ${result.routedCount}건의 인수자를 새 분장표에 맞게 연결했습니다. 새로 연결된 인수자에게 인수 확인 팝업이 발송됩니다.`
-            : '인수자가 바뀐 제출 인계서는 없습니다. 앞으로 제출되는 인계서는 이 분장표에 따라 자동으로 연결됩니다.',
+            ? t('c.handover.next_year_roster.NextYearDutyRosterEditor.4', { routedCount: result.routedCount })
+            : t('c.handover.next_year_roster.NextYearDutyRosterEditor.5'),
       });
       await load();
       onSaved?.();
     } catch (e: any) {
       console.error('[NextYearDutyRosterEditor] save error:', e);
-      toast({ variant: 'destructive', description: `저장하지 못했습니다: ${e?.message || e}` });
+      toast({ variant: 'destructive', description: t('c.handover.next_year_roster.NextYearDutyRosterEditor.6', { v: e?.message || e }) });
     } finally {
       setSaving(false);
     }
@@ -171,14 +173,13 @@ export function NextYearDutyRosterEditor({
         <div className="space-y-0.5 min-w-0">
           <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
             <Layers className="w-4 h-4 text-[#0E6EB8]" />
-            {year + 1}학년도 업무분장표 (인계서 받을 담당자)
+            {t('c.handover.next_year_roster.NextYearDutyRosterEditor.7', { v: year + 1 })}
           </CardTitle>
           <p className="text-[11px] text-slate-500 break-keep">
-            차년도 업무마다 담당자 1명과 넘겨받을 올해 업무를 지정하세요. 인계자는 자기 업무 인계서만 제출하고, 인계서는 그 업무를 넘겨받는 담당자에게 자동으로 갑니다.
-            업무를 합치려면 한 줄에 올해 업무를 여러 개, 나누려면 같은 올해 업무를 여러 줄에 넣으세요.
+            {t('c.handover.next_year_roster.NextYearDutyRosterEditor.8')}
           </p>
           {savedMeta?.at && (
-            <p className="text-[10px] text-slate-400">마지막 저장: {savedMeta.at.slice(0, 16).replace('T', ' ')} · {savedMeta.by || '-'}</p>
+            <p className="text-[10px] text-slate-400">{t('c.handover.next_year_roster.NextYearDutyRosterEditor.9', { v: savedMeta.at.slice(0, 16).replace('T', ' '), v2: savedMeta.by || '-' })}</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -190,10 +191,10 @@ export function NextYearDutyRosterEditor({
             className="h-9 text-xs font-bold gap-1 border-slate-300"
           >
             <ListPlus className="w-3.5 h-3.5" />
-            올해 업무로 채우기{preview.unmappedDuties.length > 0 ? ` (${preview.unmappedDuties.length})` : ''}
+            {t('c.handover.next_year_roster.NextYearDutyRosterEditor.10')}{preview.unmappedDuties.length > 0 ? ` (${preview.unmappedDuties.length})` : ''}
           </Button>
           <Button type="button" variant="outline" onClick={() => addRoles([newRole()])} disabled={disabled} className="h-9 text-xs font-bold gap-1 border-slate-300">
-            <Plus className="w-3.5 h-3.5" />줄 추가
+            <Plus className="w-3.5 h-3.5" />{t('c.handover.next_year_roster.NextYearDutyRosterEditor.11')}
           </Button>
           <Button
             type="button"
@@ -202,14 +203,14 @@ export function NextYearDutyRosterEditor({
             className="h-9 text-xs font-bold gap-1 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            {saving ? '저장 중…' : '저장 및 인계서 연결'}
+            {saving ? t('c.handover.next_year_roster.NextYearDutyRosterEditor.12') : t('c.handover.next_year_roster.NextYearDutyRosterEditor.13')}
           </Button>
         </div>
       </CardHeader>
       <CardContent className="p-4 space-y-3">
         {isLocked && (
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2">
-            <Info className="w-3.5 h-3.5" />인수인계가 잠겨 있어 분장표를 수정할 수 없습니다.
+            <Info className="w-3.5 h-3.5" />{t('c.handover.next_year_roster.NextYearDutyRosterEditor.14')}
           </div>
         )}
         {(preview.orphanDocs.length > 0 || preview.unmappedDuties.length > 0) && (
@@ -218,29 +219,29 @@ export function NextYearDutyRosterEditor({
               <div className="flex items-start gap-1.5 font-bold">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                 <span className="break-keep">
-                  받을 담당자가 없는 제출 인계서 {preview.orphanDocs.length}건:{' '}
+                  {t('c.handover.next_year_roster.NextYearDutyRosterEditor.15', { length: preview.orphanDocs.length, v: ' ' })}
                   {preview.orphanDocs.map(d => `${d.primaryDuty}(${d.authorName})`).join(', ')}
                 </span>
               </div>
             )}
             {preview.unmappedDuties.length > 0 && (
               <div className="break-keep">
-                분장표에 넣지 않은 올해 업무 {preview.unmappedDuties.length}개: {preview.unmappedDuties.slice(0, 12).map(c => c.duty).join(', ')}
-                {preview.unmappedDuties.length > 12 ? ` 외 ${preview.unmappedDuties.length - 12}개` : ''}
+                {t('c.handover.next_year_roster.NextYearDutyRosterEditor.16', { length: preview.unmappedDuties.length })}{' '} {preview.unmappedDuties.slice(0, 12).map(c => c.duty).join(', ')}
+                {preview.unmappedDuties.length > 12 ? t('c.handover.next_year_roster.NextYearDutyRosterEditor.17', { v: preview.unmappedDuties.length - 12 }) : ''}
               </div>
             )}
           </div>
         )}
-        {dirty && <p className="text-[11px] font-bold text-[#0E6EB8]">저장하지 않은 변경이 있습니다.</p>}
+        {dirty && <p className="text-[11px] font-bold text-[#0E6EB8]">{t('c.handover.next_year_roster.NextYearDutyRosterEditor.18')}</p>}
 
         {roles === null ? (
           <div className="flex items-center justify-center py-10 text-xs text-slate-400 gap-1.5">
-            <Loader2 className="w-4 h-4 animate-spin" />분장표를 불러오는 중…
+            <Loader2 className="w-4 h-4 animate-spin" />{t('c.handover.next_year_roster.NextYearDutyRosterEditor.19')}
           </div>
         ) : roles.length === 0 ? (
           <div className="text-center py-10 text-xs text-slate-500 space-y-1">
-            <p className="font-bold">아직 만든 차년도 업무분장표가 없습니다.</p>
-            <p>[올해 업무로 채우기]로 올해 업무를 불러온 뒤 담당자를 지정하거나, [줄 추가]로 직접 만드세요.</p>
+            <p className="font-bold">{t('c.handover.next_year_roster.NextYearDutyRosterEditor.20')}</p>
+            <p>{t('c.handover.next_year_roster.NextYearDutyRosterEditor.21')}</p>
           </div>
         ) : (
           <div className="space-y-2">

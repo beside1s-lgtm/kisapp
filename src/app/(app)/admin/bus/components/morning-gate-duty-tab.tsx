@@ -19,6 +19,7 @@ import { cn } from '@/lib/kisbus/utils';
 import { Calendar, Download, Printer, RefreshCw, Settings, UserCheck, Plus, Trash2, ArrowUp, ArrowDown, Info, Link as LinkIcon, Sun, School, Edit3, Search, X, Loader2 } from 'lucide-react';
 import { getDocConfig } from '@/lib/services/settingsService';
 import * as xlsx from 'xlsx';
+import { useTranslation } from '@/hooks/use-translation';
 
 // Default initial teacher rotation sequence based on official 2026 1학기 schedule
 const DEFAULT_TEACHER_SEQUENCE = [
@@ -146,6 +147,7 @@ interface MorningGateDutyTabProps {
 }
 
 export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: MorningGateDutyTabProps) {
+  const { t } = useTranslation();
     const { toast } = useToast();
 
     const [config, setConfig] = useState<MultiSemesterMorningGateDutyConfig>({
@@ -562,10 +564,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
         setConfig(newConfig);
         try {
             await setDoc(doc(db(), 'config', 'morningGateDutyMulti'), sanitizeForFirestore(newConfig));
-            toast({ title: '배정표 업데이트 성공', description: '학사일정이 동기화되어 등교 지도 배정표가 최신화되었습니다.' });
+            toast({ title: t('p.admin.bus.components.morning_gate_duty_tab.180'), description: t('p.admin.bus.components.morning_gate_duty_tab.181') });
         } catch (err) {
             console.error('Save Multi Semester Error:', err);
-            toast({ title: '저장 오류', description: '배정표 저장 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('c.afterschool.teacher.SignatureRegisterModal.7'), description: t('p.admin.bus.components.morning_gate_duty_tab.182'), variant: 'destructive' });
         }
     };
 
@@ -593,7 +595,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
     const handleAddTeacherToSequence = (nameToAdd: string) => {
         if (!nameToAdd.trim()) return;
         if (tempSequence.includes(nameToAdd.trim())) {
-            toast({ title: '안내', description: '이미 순환 명단에 포함된 교사입니다.' });
+            toast({ title: t('p.parents.bus.apply.2'), description: t('p.admin.bus.components.morning_gate_duty_tab.183') });
             return;
         }
         setTempSequence([...tempSequence, nameToAdd.trim()]);
@@ -614,7 +616,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
     const handleAddHoliday = () => {
         if (!newHolidayInput) return;
         if (tempHolidays.includes(newHolidayInput)) {
-            toast({ title: '안내', description: '이미 등록된 날짜입니다.' });
+            toast({ title: t('p.parents.bus.apply.2'), description: t('p.admin.bus.components.morning_gate_duty_tab.184') });
             return;
         }
         setTempHolidays([...tempHolidays, newHolidayInput].sort());
@@ -637,12 +639,12 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
         const digits = editAllowanceInput.replace(/[^0-9]/g, '');
         const allowance = digits ? Number(digits) : NaN;
         if (!digits) {
-            setAllowanceError('등교지도 수당(회당 금액)을 입력하세요. 예: 180000');
+            setAllowanceError(t('p.admin.bus.components.morning_gate_duty_tab.185'));
             allowanceInputRef.current?.focus();
             return;
         }
         if (!Number.isFinite(allowance) || allowance < 1000 || allowance > 100000000) {
-            setAllowanceError('1,000 ~ 100,000,000 VND 사이의 숫자로 입력하세요.');
+            setAllowanceError(t('p.admin.bus.components.morning_gate_duty_tab.186'));
             allowanceInputRef.current?.focus();
             return;
         }
@@ -699,10 +701,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
 
         try {
             await setDoc(doc(db(), 'config', 'morningGateDutyMulti'), sanitizeForFirestore(newConfig));
-            toast({ title: '근무자 변경 완료', description: `${selectedSlot.slot.dateStr} (${selectedSlot.dayKey}) 근무 정보가 저장되었습니다.` });
+            toast({ title: t('p.admin.bus.components.morning_gate_duty_tab.187'), description: t('p.admin.bus.components.morning_gate_duty_tab.188', { dateStr: selectedSlot.slot.dateStr, dayKey: selectedSlot.dayKey }) });
         } catch (err) {
             console.error(err);
-            toast({ title: '오류', description: '수정사항 저장 실패', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.morning_gate_duty_tab.189'), variant: 'destructive' });
         }
     };
 
@@ -761,10 +763,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
             xlsx.utils.book_append_sheet(workbook, worksheet, '등교 지도 배정표');
             xlsx.writeFile(workbook, `등교지도교사배정표_${semTitle.replace(/\s+/g, '')}.xlsx`);
 
-            toast({ title: '엑셀 다운로드 완료', description: '등교 지도 교사 배정표가 엑셀 파일로 저장되었습니다.' });
+            toast({ title: t('c.teacher.homeroom.class_management.HomeworkArchiveView.16'), description: t('p.admin.bus.components.morning_gate_duty_tab.202') });
         } catch (err) {
             console.error('Excel Export Error:', err);
-            toast({ title: '다운로드 실패', description: '엑셀 파일 생성 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.afterschool.teacher.TeacherManagementTab.5'), variant: 'destructive' });
         }
     };
 
@@ -828,14 +830,14 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">학기/방학 선택:</span>
+                            <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">{t('p.admin.bus.components.morning_gate_duty_tab.203')}</span>
                             <Badge className={cn(
                                 "font-bold text-xs",
                                 currentSemesterInfo.type === 'vacation' 
                                     ? "bg-amber-500/20 text-amber-300 border-amber-500/40" 
                                     : "bg-indigo-500/20 text-indigo-300 border-indigo-500/40"
                             )}>
-                                {currentSemesterInfo.type === 'vacation' ? '방학 방과후' : '정규 학기'}
+                                {currentSemesterInfo.type === 'vacation' ? t('p.admin.bus.components.morning_gate_duty_tab.204') : t('p.admin.bus.components.morning_gate_duty_tab.205')}
                             </Badge>
                         </div>
                         <h2 className="text-lg font-extrabold text-white mt-0.5">
@@ -858,7 +860,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         }}
                     >
                         <SelectTrigger className="w-[240px] bg-slate-800 border-slate-700 text-white font-bold text-xs h-9">
-                            <SelectValue placeholder="학기/방학 선택..." />
+                            <SelectValue placeholder={t('p.admin.bus.components.morning_gate_duty_tab.206')} />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 text-white border-slate-700">
                             {Object.values(config.semesters).map(sem => (
@@ -876,7 +878,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         className="h-9 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border-slate-700 rounded-xl"
                     >
                         <Edit3 className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
-                        등교지도 설정
+                        {t('p.admin.bus.components.morning_gate_duty_tab.207')}
                     </Button>
                 </div>
             </div>
@@ -887,22 +889,22 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                 <div className="space-y-1.5 border-b border-slate-100 pb-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                         <h3 className="text-base sm:text-lg font-extrabold text-slate-900 whitespace-nowrap tracking-tight">
-                            ≪ {currentSemesterInfo.name} ≫ 등교 지도 관리
+                            {t('p.admin.bus.components.morning_gate_duty_tab.208', { name: currentSemesterInfo.name })}
                         </h3>
                         {prevTeacherInfoForContinuity && (
                             <Badge className="bg-emerald-100 text-emerald-900 border-emerald-300 font-bold text-xs whitespace-nowrap">
                                 <LinkIcon className="w-3 h-3 mr-1 shrink-0" />
-                                1학기({prevTeacherInfoForContinuity.lastTeacher}) ➔ 2학기('{prevTeacherInfoForContinuity.nextTeacher}'부터 연속 순환)
+                                {t('p.admin.bus.components.morning_gate_duty_tab.209', { lastTeacher: prevTeacherInfoForContinuity.lastTeacher, nextTeacher: prevTeacherInfoForContinuity.nextTeacher })}
                             </Badge>
                         )}
                         {currentSemesterInfo.type === 'vacation' && currentSemesterInfo.isVacationFixedMode && (
                             <Badge className="bg-amber-100 text-amber-900 border-amber-300 font-bold text-xs whitespace-nowrap">
-                                방학 1인 고정 근무: {currentSemesterInfo.vacationFixedTeacherName || '강지욱'}
+                                {t('p.admin.bus.components.morning_gate_duty_tab.210')}{' '} {currentSemesterInfo.vacationFixedTeacherName || '강지욱'}
                             </Badge>
                         )}
                     </div>
                     <p className="text-xs text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">
-                        매일 아침 07:40~08:20 정문 등교 지도를 담당하는 교사 배정표를 확인하고 수정합니다.
+                        {t('p.admin.bus.components.morning_gate_duty_tab.211')}
                     </p>
                 </div>
 
@@ -910,7 +912,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
                     <Button variant="outline" size="sm" onClick={handleOpenSequenceDialog} className="h-9 text-xs font-bold bg-white hover:bg-slate-50 border-slate-300 rounded-xl w-full whitespace-nowrap">
                         <Settings className="w-3.5 h-3.5 mr-1.5 text-indigo-600 shrink-0" />
-                        순환 교사 명단 ({config.teacherSequence.length}명)
+                        {t('p.admin.bus.components.morning_gate_duty_tab.212', { length: config.teacherSequence.length })}
                     </Button>
 
                     <Button 
@@ -920,17 +922,17 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         className="h-9 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs w-full whitespace-nowrap"
                     >
                         <RefreshCw className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                        배정표 자동 재생성
+                        {t('p.admin.bus.components.morning_gate_duty_tab.213')}
                     </Button>
 
                     <Button variant="outline" size="sm" onClick={handleExportExcel} className="h-9 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 rounded-xl w-full whitespace-nowrap">
                         <Download className="w-3.5 h-3.5 mr-1.5 text-emerald-700 shrink-0" />
-                        엑셀 다운로드
+                        {t('teacher_afterschool.btn_save_excel')}
                     </Button>
 
                     <Button variant="outline" size="sm" onClick={handlePrint} className="h-9 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300 rounded-xl w-full whitespace-nowrap">
                         <Printer className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                        인쇄 / PDF
+                        {t('p.admin.bus.components.morning_gate_duty_tab.214')}
                     </Button>
                 </div>
             </div>
@@ -940,7 +942,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                 <CardHeader className="bg-slate-50 border-b border-slate-200 py-4 px-6 print:bg-white print:p-2">
                     <div className="text-center space-y-1">
                         <h1 className="text-xl font-extrabold text-slate-900 tracking-tight underline underline-offset-4 decoration-2 print:text-2xl print:no-underline">
-                            ≪ {currentSemesterInfo.name} ≫ 등교 지도 교사 배정표
+                            {t('p.admin.bus.components.morning_gate_duty_tab.215', { name: currentSemesterInfo.name })}
                         </h1>
                     </div>
 
@@ -948,16 +950,16 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     <div className="mt-4 bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1.5 print:border-none print:p-0 print:text-xs">
                         <div className="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
                             <Info className="w-4 h-4 text-indigo-600 print:hidden" />
-                            <span>등교 지도 안내 및 지침사항</span>
+                            <span>{t('p.admin.bus.components.morning_gate_duty_tab.216')}</span>
                         </div>
                         <p>1. 등교 지도는 한국인 교사 1명으로 운영</p>
-                        <p>2. 등교 지도 시간: <strong>{config.startTimeStr} ~ {config.endTimeStr}</strong> (※시간 엄수: 수당 지급 근거)</p>
+                        <p>{t('p.admin.bus.components.morning_gate_duty_tab.217')}{' '} <strong>{config.startTimeStr} ~ {config.endTimeStr}</strong> {' '}{t('p.admin.bus.components.morning_gate_duty_tab.218')}</p>
                         <p>3. 등교 지도 시 할 일: 학교 건물 바깥 중앙 출입문에서 학생 맞이 및 차량 하차 후 안전한 학교 진입 유도</p>
                         <p>4. 개인 사정으로 등교 지도일 변경 시 일대일 교환(개별적으로) 후 반드시 담당 교사에게 사전 연락</p>
                         <div className="pl-4 text-amber-900 font-semibold space-y-0.5">
-                            <p>☆ 등교 지도 시 위급 상황 발생 시</p>
-                            <p>→ 담당교사({config.studentIssueContact}: 학생 관련 문제)에게 우선 연락</p>
-                            <p>→ 보건교사({config.healthIssueContact}: 학생 건강 문제)에게 우선 연락</p>
+                            <p>{t('p.admin.bus.components.morning_gate_duty_tab.219')}</p>
+                            <p>{t('p.admin.bus.components.morning_gate_duty_tab.220', { studentIssueContact: config.studentIssueContact })}</p>
+                            <p>{t('p.admin.bus.components.morning_gate_duty_tab.221', { healthIssueContact: config.healthIssueContact })}</p>
                         </div>
                         <p>5. 순번 배정은 교과(전임강사 포함)/고학년/저학년 순으로 순환 배치함</p>
                         <p>6. 담당 학급의 특성상 유치원, 도움반, 보건교사는 배정하지 않음</p>
@@ -970,14 +972,14 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         <Table className="w-full text-center border-collapse">
                             <TableHeader className="bg-slate-100 print:bg-slate-200">
                                 <TableRow className="border-b border-slate-300 divide-x divide-slate-300 print:divide-black">
-                                    <TableHead className="w-[60px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">주</TableHead>
-                                    <TableHead className="w-[120px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">기간</TableHead>
+                                    <TableHead className="w-[60px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('c.bus.morning_gate_duty_dialog.34')}</TableHead>
+                                    <TableHead className="w-[120px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('p.parents.registry.4')}</TableHead>
                                     <TableHead className="w-[70px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">등교일</TableHead>
-                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">월</TableHead>
-                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">화</TableHead>
-                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">수</TableHead>
-                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">목</TableHead>
-                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">금</TableHead>
+                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.monday')}</TableHead>
+                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.tuesday')}</TableHead>
+                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.wednesday')}</TableHead>
+                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.thursday')}</TableHead>
+                                    <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.friday')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -1020,7 +1022,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                                         >
                                                             {isRoundStart && (
                                                                 <span className="block text-[10px] text-amber-800 font-bold underline mb-0.5">
-                                                                    ({slot.roundNumber}회차)
+                                                                    {t('c.bus.morning_gate_duty_dialog.26', { roundNumber: slot.roundNumber })}
                                                                 </span>
                                                             )}
                                                             <span>{slot.teacherName || '-'}</span>
@@ -1033,7 +1035,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 ) : (
                                     <TableRow>
                                         <TableCell colSpan={8} className="py-12 text-center text-slate-400 text-sm">
-                                            생성된 등교 지도 배정표가 없습니다. 상단의 `[배정표 자동 재생성]` 버튼을 눌러주세요.
+                                            {t('p.admin.bus.components.morning_gate_duty_tab.222')}
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -1049,16 +1051,16 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-base font-bold">
                             <Edit3 className="w-5 h-5 text-indigo-600" />
-                            <span>학기 / 방학 등교 지도 방식 설정</span>
+                            <span>{t('p.admin.bus.components.morning_gate_duty_tab.223')}</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs">
-                            현재 선택된 학기/방학의 운영 일정 및 근무 방식을 변경합니다.
+                            {t('p.admin.bus.components.morning_gate_duty_tab.224')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4 py-2 text-xs">
                         <div className="space-y-1.5">
-                            <Label className="font-bold text-slate-700">학기/방학 명칭</Label>
+                            <Label className="font-bold text-slate-700">{t('p.admin.bus.components.morning_gate_duty_tab.225')}</Label>
                             <Input 
                                 value={editSemesterInfo.name} 
                                 onChange={e => setEditSemesterInfo({ ...editSemesterInfo, name: e.target.value })} 
@@ -1069,28 +1071,28 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                         {/* 시스템 관리자 학사일정 연동 운영 기간 안내 (임의 변경 불가) */}
                         <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <Label className="font-bold text-slate-700 text-xs">운영 기간 (학사일정 기준)</Label>
+                                <Label className="font-bold text-slate-700 text-xs">{t('p.admin.bus.components.morning_gate_duty_tab.226')}</Label>
                                 <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
-                                    시스템 관리자 마스터 연동
+                                    {t('p.admin.bus.components.morning_gate_duty_tab.227')}
                                 </span>
                             </div>
                             <div className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between">
                                 <span>{editSemesterInfo.startDate} ~ {editSemesterInfo.endDate}</span>
                                 <span className="text-[11px] font-sans font-normal text-slate-500">
-                                    {editSemesterInfo.type === 'vacation' ? '방학 운영' : '정규 학기'}
+                                    {editSemesterInfo.type === 'vacation' ? t('p.admin.bus.components.morning_gate_duty_tab.228') : t('p.admin.bus.components.morning_gate_duty_tab.205')}
                                 </span>
                             </div>
                             <p className="text-[10px] text-slate-500">
-                                ※ 학기 및 방학의 시작일/종료일은 시스템 관리자(학사일정) 설정에 따라 일괄 적용됩니다.
+                                {t('p.admin.bus.components.morning_gate_duty_tab.229')}
                             </p>
                         </div>
 
                         {/* 등교지도 수당 단가 (회당, VND) — 기안 근무 내역서·집행계획 금액에 사용 */}
                         <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1.5">
                             <Label htmlFor="gate-duty-allowance" className="font-bold text-emerald-950 text-xs">
-                                등교지도 수당 (회당, VND)
+                                {t('p.admin.bus.components.morning_gate_duty_tab.230')}
                                 <span className="text-destructive ml-0.5" aria-hidden="true">*</span>
-                                <span className="sr-only">(필수)</span>
+                                <span className="sr-only">{t('c.document_view.84')}</span>
                             </Label>
                             <div className="flex items-center gap-2">
                                 <Input
@@ -1114,7 +1116,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 <p id="gate-duty-allowance-error" role="alert" className="text-[11px] font-bold text-destructive">{allowanceError}</p>
                             ) : (
                                 <p id="gate-duty-allowance-help" className="text-[10px] text-emerald-800">
-                                    ※ 등교지도 수당 지급 기안의 집행 계획·일자별 근무 내역서·차량 지도 계획의 수당 금액에 적용됩니다. (전 학기 공통)
+                                    {t('p.admin.bus.components.morning_gate_duty_tab.231')}
                                 </p>
                             )}
                         </div>
@@ -1130,10 +1132,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 />
                                 <div className="space-y-0.5">
                                     <Label htmlFor="ledger-auto-signature" className="font-bold text-slate-800 text-xs cursor-pointer">
-                                        근무 내역서 서명란에 등록 서명 자동 넣기
+                                        {t('p.admin.bus.components.morning_gate_duty_tab.232')}
                                     </Label>
                                     <p className="text-[10px] text-slate-500 leading-relaxed">
-                                        체크 해제 시 서명란을 비워 두어 출력 후 교사가 직접 서명할 수 있습니다. (행정실 직접 서명 근거 자료 요청 시)
+                                        {t('p.admin.bus.components.morning_gate_duty_tab.233')}
                                     </p>
                                 </div>
                             </div>
@@ -1144,8 +1146,8 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 space-y-3">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <Label className="font-bold text-amber-950 text-xs">방학 중 1인 고정 근무 설정</Label>
-                                        <p className="text-[11px] text-amber-800">방학 기간 동안 한 명의 교사가 고정으로 근무하도록 설정합니다.</p>
+                                        <Label className="font-bold text-amber-950 text-xs">{t('p.admin.bus.components.morning_gate_duty_tab.234')}</Label>
+                                        <p className="text-[11px] text-amber-800">{t('p.admin.bus.components.morning_gate_duty_tab.235')}</p>
                                     </div>
                                     <Switch 
                                         checked={editSemesterInfo.isVacationFixedMode ?? true} 
@@ -1155,11 +1157,11 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
 
                                 {editSemesterInfo.isVacationFixedMode && (
                                     <div className="space-y-2 pt-1">
-                                        <Label className="font-bold text-amber-900 text-xs">방학 고정 근무 교사 지정</Label>
+                                        <Label className="font-bold text-amber-900 text-xs">{t('p.admin.bus.components.morning_gate_duty_tab.236')}</Label>
                                         <Input 
                                             value={editSemesterInfo.vacationFixedTeacherName || ''} 
                                             onChange={e => setEditSemesterInfo({ ...editSemesterInfo, vacationFixedTeacherName: e.target.value })} 
-                                            placeholder="교사 성명 입력 (예: 강지욱)..." 
+                                            placeholder={t('p.admin.bus.components.morning_gate_duty_tab.237')} 
                                             className="bg-white text-xs font-bold text-amber-950 border-amber-300"
                                         />
                                         
@@ -1190,8 +1192,8 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <div className="p-3.5 bg-indigo-50 rounded-xl border border-indigo-200 space-y-2">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <Label className="font-bold text-indigo-950 text-xs">🔗 이전 학기(1학기)에 이어 연속 순환 배정</Label>
-                                        <p className="text-[11px] text-indigo-800">1학기 마지막 교사의 다음 순번부터 2학기 첫날을 이어 배정합니다.</p>
+                                        <Label className="font-bold text-indigo-950 text-xs">{t('p.admin.bus.components.morning_gate_duty_tab.238')}</Label>
+                                        <p className="text-[11px] text-indigo-800">{t('p.admin.bus.components.morning_gate_duty_tab.239')}</p>
                                     </div>
                                     <Switch 
                                         checked={editSemesterInfo.startFromLastSemesterContinuity ?? false} 
@@ -1203,10 +1205,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" size="sm" onClick={() => setIsSemesterConfigOpen(false)} disabled={isSavingSemesterConfig}>취소</Button>
+                        <Button variant="outline" size="sm" onClick={() => setIsSemesterConfigOpen(false)} disabled={isSavingSemesterConfig}>{t('cancel')}</Button>
                         <Button size="sm" onClick={handleSaveSemesterConfig} disabled={isSavingSemesterConfig} className="bg-indigo-600 text-white font-bold">
                             {isSavingSemesterConfig && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
-                            {isSavingSemesterConfig ? '저장 중...' : '설정 저장 및 배정표 생성'}
+                            {isSavingSemesterConfig ? t('c.teacher.inspection.InspectionForm.26') : t('p.admin.bus.components.morning_gate_duty_tab.240')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1218,30 +1220,30 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-base font-bold">
                             <Settings className="w-5 h-5 text-indigo-600" />
-                            <span>등교 지도 교사 순환 순서 설정</span>
+                            <span>{t('p.admin.bus.components.morning_gate_duty_tab.241')}</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs">
-                            순환 배치 순서를 조정합니다. 배정표 자동 생성 시 이 명단 순서대로 매일 1명씩 자동 순환 배정됩니다.
+                            {t('p.admin.bus.components.morning_gate_duty_tab.242')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4 py-2 text-xs">
                         <div className="flex gap-2">
                             <Input 
-                                placeholder="추가할 교사 성명 입력..." 
+                                placeholder={t('p.admin.bus.components.morning_gate_duty_tab.243')} 
                                 value={newTeacherInput} 
                                 onChange={e => setNewTeacherInput(e.target.value)}
                                 onKeyDown={e => e.key === 'Enter' && handleAddTeacherToSequence(newTeacherInput)}
                                 className="text-xs"
                             />
                             <Button type="button" onClick={() => handleAddTeacherToSequence(newTeacherInput)} size="sm" className="bg-indigo-600 text-white font-bold whitespace-nowrap">
-                                <Plus className="w-3.5 h-3.5 mr-1" /> 추가
+                                <Plus className="w-3.5 h-3.5 mr-1" /> {' '}{t('add')}
                             </Button>
                         </div>
 
                         {teachers.length > 0 && (
                             <div className="space-y-1.5 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                                <Label className="text-[11px] font-bold text-slate-700">시스템 등록 교사 클릭 시 순환 명단에 추가:</Label>
+                                <Label className="text-[11px] font-bold text-slate-700">{t('p.admin.bus.components.morning_gate_duty_tab.244')}</Label>
                                 <div className="flex flex-wrap gap-1.5 max-h-[100px] overflow-y-auto pt-1">
                                     {teachers.map(t => (
                                         <button
@@ -1266,10 +1268,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <Table className="w-full text-xs">
                                 <TableHeader className="bg-slate-100 sticky top-0">
                                     <TableRow>
-                                        <TableHead className="w-[60px] text-center">순번</TableHead>
-                                        <TableHead>교사 성명</TableHead>
-                                        <TableHead className="w-[120px] text-center">순서 변경</TableHead>
-                                        <TableHead className="w-[50px] text-center">삭제</TableHead>
+                                        <TableHead className="w-[60px] text-center">{t('c.volunteer.ApplyTabContent.8')}</TableHead>
+                                        <TableHead>{t('p.admin.bus.components.morning_gate_duty_tab.245')}</TableHead>
+                                        <TableHead className="w-[120px] text-center">{t('p.admin.bus.components.morning_gate_duty_tab.246')}</TableHead>
+                                        <TableHead className="w-[50px] text-center">{t('delete')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1317,9 +1319,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" size="sm" onClick={() => setIsSequenceDialogOpen(false)}>취소</Button>
+                        <Button variant="outline" size="sm" onClick={() => setIsSequenceDialogOpen(false)}>{t('cancel')}</Button>
                         <Button size="sm" onClick={handleSaveSequence} className="bg-indigo-600 text-white font-bold">
-                            순서 저장 및 배정표 생성
+                            {t('p.admin.bus.components.morning_gate_duty_tab.247')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1331,10 +1333,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-base font-bold">
                             <Calendar className="w-5 h-5 text-amber-600" />
-                            <span>등교 미운영 / 휴업일 및 공휴일 관리</span>
+                            <span>{t('p.admin.bus.components.morning_gate_duty_tab.248')}</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs">
-                            등교 지도를 진행하지 않는 공휴일, 재량휴업일, 방학일 등의 날짜를 등록합니다.
+                            {t('p.admin.bus.components.morning_gate_duty_tab.249')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1347,7 +1349,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 className="text-xs"
                             />
                             <Button type="button" onClick={handleAddHoliday} size="sm" className="bg-amber-600 text-white font-bold whitespace-nowrap">
-                                <Plus className="w-3.5 h-3.5 mr-1" /> 휴업일 추가
+                                <Plus className="w-3.5 h-3.5 mr-1" /> {' '}{t('p.admin.bus.components.morning_gate_duty_tab.250')}
                             </Button>
                         </div>
 
@@ -1355,9 +1357,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <Table className="w-full text-xs">
                                 <TableHeader className="bg-slate-100">
                                     <TableRow>
-                                        <TableHead className="w-[60px] text-center">번호</TableHead>
-                                        <TableHead>휴업 날짜 (YYYY-MM-DD)</TableHead>
-                                        <TableHead className="w-[50px] text-center">삭제</TableHead>
+                                        <TableHead className="w-[60px] text-center">{t('student.number')}</TableHead>
+                                        <TableHead>{t('p.admin.bus.components.morning_gate_duty_tab.251')}</TableHead>
+                                        <TableHead className="w-[50px] text-center">{t('delete')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1383,9 +1385,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" size="sm" onClick={() => setIsHolidayDialogOpen(false)}>취소</Button>
+                        <Button variant="outline" size="sm" onClick={() => setIsHolidayDialogOpen(false)}>{t('cancel')}</Button>
                         <Button size="sm" onClick={handleSaveHolidays} className="bg-amber-600 text-white font-bold">
-                            휴업일 저장 및 배정표 생성
+                            {t('p.admin.bus.components.morning_gate_duty_tab.252')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1397,10 +1399,10 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     <DialogHeader>
                         <DialogTitle className="text-base font-bold flex items-center gap-2">
                             <UserCheck className="w-5 h-5 text-indigo-600" />
-                            <span>특정 날짜 근무 교사 수정</span>
+                            <span>{t('p.admin.bus.components.morning_gate_duty_tab.253')}</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs">
-                            {selectedSlot && `${selectedSlot.slot.dateStr} (${selectedSlot.dayKey}) 등교 지도 근무자 변경` }
+                            {selectedSlot && t('p.admin.bus.components.morning_gate_duty_tab.254', { dateStr: selectedSlot.slot.dateStr, dayKey: selectedSlot.dayKey }) }
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1412,7 +1414,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 onCheckedChange={setEditIsHoliday} 
                             />
                             <Label htmlFor="is-holiday-switch" className="font-bold text-slate-800 cursor-pointer">
-                                이 날짜를 휴업일(미운영)로 설정
+                                {t('p.admin.bus.components.morning_gate_duty_tab.255')}
                             </Label>
                         </div>
 
@@ -1420,26 +1422,26 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <div className="space-y-3">
                                 <div className="space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <Label className="font-bold text-slate-700">근무 교사 성명</Label>
+                                        <Label className="font-bold text-slate-700">{t('p.admin.bus.components.morning_gate_duty_tab.256')}</Label>
                                         {editTeacherName && (
                                             <span className="text-[11px] text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
-                                                선택: {editTeacherName}
+                                                {t('p.admin.bus.components.morning_gate_duty_tab.257', { editTeacherName })}
                                             </span>
                                         )}
                                     </div>
                                     <Input 
                                         value={editTeacherName} 
                                         onChange={e => setEditTeacherName(e.target.value)} 
-                                        placeholder="교사 성명 입력..." 
+                                        placeholder={t('p.admin.bus.components.morning_gate_duty_tab.258')} 
                                         className="text-xs font-bold"
                                     />
                                 </div>
 
                                 <div className="space-y-1.5 pt-2 border-t border-slate-100">
                                     <div className="flex items-center justify-between">
-                                        <Label className="text-[11px] font-bold text-slate-700">아침 근무 대상 교사 검색:</Label>
+                                        <Label className="text-[11px] font-bold text-slate-700">{t('p.admin.bus.components.morning_gate_duty_tab.259')}</Label>
                                         <span className="text-[10px] text-slate-400">
-                                            {editTeacherSearch ? `검색 결과 ${filteredSearchTeachers.length}명` : `전체 등록 ${morningTeacherPool.length}명`}
+                                            {editTeacherSearch ? t('p.admin.bus.components.morning_gate_duty_tab.260', { length: filteredSearchTeachers.length }) : t('p.admin.bus.components.morning_gate_duty_tab.261', { length: morningTeacherPool.length })}
                                         </span>
                                     </div>
 
@@ -1457,7 +1459,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                                     }
                                                 }
                                             }}
-                                            placeholder="교사 이름 검색 (예: 이윤미, 김주연)..."
+                                            placeholder={t('p.admin.bus.components.morning_gate_duty_tab.262')}
                                             className="text-xs pl-8 pr-7 h-8 bg-slate-50 focus:bg-white"
                                         />
                                         {editTeacherSearch && (
@@ -1465,7 +1467,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                                 type="button"
                                                 onClick={() => setEditTeacherSearch('')}
                                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-                                                title="검색어 지우기"
+                                                title={t('ui.search.clear')}
                                             >
                                                 <X className="w-3.5 h-3.5" />
                                             </button>
@@ -1476,8 +1478,8 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                     <div className="flex flex-wrap gap-1 max-h-[140px] overflow-y-auto p-1.5 bg-slate-50/80 rounded-xl border border-slate-200">
                                         {filteredSearchTeachers.length === 0 ? (
                                             <div className="w-full text-center py-3 text-slate-400 text-[11px]">
-                                                &apos;{editTeacherSearch}&apos; 교사를 찾을 수 없습니다.
-                                                <p className="text-[10px] text-slate-400 mt-0.5">상단 입력창에 직접 입력하여 지정할 수 있습니다.</p>
+                                                {t('p.admin.bus.components.morning_gate_duty_tab.263', { editTeacherSearch })}
+                                                <p className="text-[10px] text-slate-400 mt-0.5">{t('p.admin.bus.components.morning_gate_duty_tab.264')}</p>
                                             </div>
                                         ) : (
                                             filteredSearchTeachers.map(t => {
@@ -1507,9 +1509,9 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" size="sm" onClick={() => setIsEditSlotDialogOpen(false)}>취소</Button>
+                        <Button variant="outline" size="sm" onClick={() => setIsEditSlotDialogOpen(false)}>{t('cancel')}</Button>
                         <Button size="sm" onClick={handleSaveSlotEdit} className="bg-indigo-600 text-white font-bold">
-                            저장하기
+                            {t('c.pe.TournamentManagement.50')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -455,7 +455,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         const [prev, ...rest] = seatingHistory;
         await updateRouteSeatingWithVacationSync(currentRoute.id, prev);
         setSeatingHistory(rest);
-        toast({ title: "취소 완료" });
+        toast({ title: t('p.admin.bus.components.student_management_tab.72') });
     }, [currentRoute, seatingHistory, updateRouteSeatingWithVacationSync, toast]);
 
     const handleSeatClick = useCallback(async (num: number, sid: string | null) => {
@@ -485,13 +485,13 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
 
         if (swapSourceSeat === null) {
             setSwapSourceSeat(seatNumber);
-            toast({ title: t('teacher_page.seat_selected'), description: "다른 좌석을 우클릭하면 교체되고, 같은 좌석을 다시 우클릭하면 비워집니다." });
+            toast({ title: t('teacher_page.seat_selected'), description: t('p.admin.bus.components.student_management_tab.73') });
         } else {
             if (swapSourceSeat === seatNumber) {
                 const next = currentRoute.seating.map(s => s.seatNumber === seatNumber ? { ...s, studentId: null } : s);
                 // Also remove if missing:
                 if (!next.some(s => s.seatNumber === seatNumber)) next.push({ seatNumber, studentId: null });
-                setSwapSourceSeat(null); handleSeatUpdate(next).then(() => { toast({ title: "좌석 비우기 완료" }); });
+                setSwapSourceSeat(null); handleSeatUpdate(next).then(() => { toast({ title: t('p.admin.bus.components.student_management_tab.74') }); });
                 return;
             }
             const next = [...currentRoute.seating];
@@ -558,19 +558,19 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             return routeStopIds.has(destId); 
         });
         
-        if (eligibleStudents.length === 0) { toast({ title: t('notice'), description: "배정할 수 있는 대기 학생이 없습니다." }); return; }
+        if (eligibleStudents.length === 0) { toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.75') }); return; }
         
         let targetStudents = eligibleStudents;
         if (selectedStudentIds.size > 0) {
             targetStudents = eligibleStudents.filter(s => selectedStudentIds.has(s.id));
-            if (targetStudents.length === 0) { toast({ title: t('notice'), description: "선택된 학생 중에 이 버스에 배정될 수 있는 학생이 없습니다." }); return; }
+            if (targetStudents.length === 0) { toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.76') }); return; }
             setSelectedStudentIds(new Set());
         }
 
         const { seatMap } = getLayoutInfo(selectedBus.capacity);
         const validSeatNumbers = new Set(seatMap.filter(n => n !== null) as number[]);
         const next = [...currentRoute.seating], emptyIdx = next.reduce((acc, seat, idx) => { if (validSeatNumbers.has(seat.seatNumber) && !seat.studentId && seat.seatNumber !== 0) acc.push(idx); return acc; }, [] as number[]);
-        if (emptyIdx.length === 0) { toast({ title: t('notice'), description: "남은 좌석이 없습니다." }); return; }
+        if (emptyIdx.length === 0) { toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.77') }); return; }
 
         const sortedStudents = targetStudents.sort((a, b) => {
             const gradeDiff = getGradeValue(a.grade) - getGradeValue(b.grade);
@@ -595,7 +595,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         
         const targetRoutes = routes.filter(r => r.dayOfWeek === currentDay && r.type === currentType);
         if (targetRoutes.length === 0) {
-            toast({ title: t('notice'), description: "이 설정에 해당하는 버스 노선이 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.78') });
             return;
         }
         
@@ -731,9 +731,9 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
 
         if (totalAssignedGlobal > 0) {
             await Promise.all(routeUpdates);
-            toast({ title: t('success'), description: `총 ${totalAssignedGlobal}명의 학생이 요일/경로 전체 버스에 분산 배정되었습니다.` });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.79', { totalAssignedGlobal }) });
         } else {
-            toast({ title: t('notice'), description: "배정 확정 상태이거나 여유 좌석이 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.80') });
         }
     }, [routes, selectedRouteType, selectedDay, students, buses, updateRouteSeating, toast, t, semesterMode, afterSchoolClasses]);
 
@@ -751,7 +751,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         const selectedBuses = buses.filter(b => clearBuses[b.id]);
 
         if (selectedDays.length === 0 || selectedTypes.length === 0 || selectedBuses.length === 0) {
-            toast({ title: t('error'), description: "요일, 경로, 버스 중 하나 이상이 선택되지 않았습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.81'), variant: "destructive" });
             return;
         }
 
@@ -764,11 +764,11 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         );
 
         if (ObjectRoutes.length === 0) {
-            toast({ title: t('notice'), description: "선택한 조건에 해당하는 노선이 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.82') });
             return;
         }
 
-        const { dismiss } = toast({ title: t('processing'), description: "선택한 조건의 좌석을 초기화 중..." });
+        const { dismiss } = toast({ title: t('processing'), description: t('p.admin.bus.components.student_management_tab.83') });
         const routeUpdates: Promise<void>[] = [];
 
         for (const route of ObjectRoutes) {
@@ -782,11 +782,11 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         try {
             await Promise.all(routeUpdates);
             dismiss();
-            toast({ title: t('success'), description: "선택하신 노선의 좌석이 모두 초기화되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.84') });
             setIsGlobalClearDialogOpen(false);
         } catch (error) {
             dismiss();
-            toast({ title: t('error'), description: "좌석 초기화 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.85'), variant: "destructive" });
         }
     };
 
@@ -799,7 +799,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         try { 
             if (copyScope === 'all') {
                 await copyAllBusesSeatingPlan(selectedDay, selectedRouteType, semesterMode, selectedDays, selectedTypes);
-                toast({ title: t('success'), description: "선택하신 요일/경로로 모든 버스의 좌석 배치가 일괄 복사되었습니다." });
+                toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.86') });
             } else {
                 await copySeatingPlan(currentRoute.id, currentRoute.busId, selectedDays, selectedTypes); 
                 toast({ title: t('success'), description: t('admin.student_management.seat.copy.success') }); 
@@ -840,7 +840,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             }).slice(0, 30);
             setMasterStudentSearchResults(filtered);
         } catch (err) {
-            toast({ title: t('error'), description: '통합 계정 명단을 불러오는 중 오류가 발생했습니다.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.87'), variant: 'destructive' });
         } finally {
             setMasterStudentSearchLoading(false);
         }
@@ -848,7 +848,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
 
     const handleAddMasterStudentToKisbus = async () => {
         if (!selectedMasterStudent) {
-            toast({ title: t('error'), description: '추가할 학생을 선택해 주세요.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.88'), variant: 'destructive' });
             return;
         }
         try {
@@ -874,7 +874,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             setSelectedMasterStudent(null);
             setMasterGradeFilter('');
             setIsAddStudentDialogOpen(false);
-            toast({ title: t('success'), description: `${selectedMasterStudent.name} 학생이 스쿨버스 명단에 추가되었습니다.` });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.89', { name: selectedMasterStudent.name }) });
             setSelectedGlobalStudent(added);
         } catch (error) {
             toast({ title: t('error'), description: t('admin.student_management.add_student.error'), variant: 'destructive' });
@@ -883,7 +883,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
 
 
     const handleDownloadAllStudents = useCallback(() => {
-        if (students.length === 0) { toast({ title: t('notice'), description: "등록된 학생이 없습니다." }); return; }
+        if (students.length === 0) { toast({ title: t('notice'), description: t('c.teacher.homeroom.tools.PraiseTabContent.19') }); return; }
         const headers = ["한글 이름", "영문 이름", "학년", "반", "번호", "성별", "연락처", "등교 목적지", "하교 목적지", "토요 등교", "토요 하교", "월 방과후", "화 방과후", "수 방과후", "목 방과후", "금 방과후"];
         const csvRows = students.map(s => {
             const morningDest = destinations.find(d => d.id === s.morningDestinationId)?.name || '';
@@ -914,13 +914,13 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             XLSX.writeFile(wb, `KIS_All_Students_${new Date().toISOString().split('T')[0]}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     }, [students, destinations, t]);
 
     const handleDownloadUnassignedStudents = useCallback(() => {
         if (filteredUnassignedStudents.length === 0) { 
-            toast({ title: t('notice'), description: "미배정 학생이 없습니다." }); 
+            toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.100') }); 
             return; 
         }
         const headers = ["한글 이름", "영문 이름", "학년", "반", "번호", "성별", "연락처", "미배정 구분", "목적지"];
@@ -965,12 +965,12 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             XLSX.writeFile(wb, `KIS_Unassigned_Students_${selectedRouteType}_${selectedDay}_${new Date().toISOString().split('T')[0]}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     }, [filteredUnassignedStudents, selectedRouteType, selectedDay, destinations, t]);
 
     const handleDownloadRouteAssignments = useCallback(() => {
-        if (students.length === 0 || routes.length === 0) { toast({ title: t('notice'), description: "출력할 데이터가 없습니다." }); return; }
+        if (students.length === 0 || routes.length === 0) { toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.103') }); return; }
         const headers = ["버스 번호", "요일", "등하교", "경로/목적지", "학생 한글 이름", "학생 영문 이름", "학년", "반", "번호", "성별", "연락처", "정류장(좌석 번호)"];
         const csvRows: any[][] = [];
         const escape = (val: string) => val.toString();
@@ -1016,7 +1016,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
         
         csvRows.sort((a, b) => a[0].localeCompare(b[0]));
         
-        if (csvRows.length === 0) { toast({ title: t('notice'), description: "배정된 학생 데이터가 없습니다." }); return; }
+        if (csvRows.length === 0) { toast({ title: t('notice'), description: t('p.admin.bus.components.student_management_tab.106') }); return; }
         import('xlsx').then(XLSX => {
             const wsData = [headers, ...csvRows];
             const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -1025,7 +1025,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             XLSX.writeFile(wb, `KIS_Bus_Assignments_${new Date().toISOString().split('T')[0]}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     }, [students, routes, buses, destinations, t]);
 
@@ -1042,7 +1042,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             XLSX.writeFile(wb, "student_template.xlsx");
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -1175,7 +1175,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
             XLSX.writeFile(wb, fileName);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -1193,7 +1193,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                 const worksheet = workbook.Sheets[firstSheetName];
                 const results: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
-                const { dismiss } = toast({ title: t('processing'), description: "방과후 명단을 처리 중입니다..." });
+                const { dismiss } = toast({ title: t('processing'), description: t('p.admin.bus.components.student_management_tab.112') });
                 try {
                     let updatedCount = 0;
                     const dayColumns: Record<string, DayOfWeek> = {
@@ -1284,12 +1284,12 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                         }
                     }
                     dismiss();
-                    toast({ title: t('success'), description: `${updatedCount}명의 학생이 방과후 학생으로 등록되었으며, 해당 요일의 하교 좌석에서 제외되었습니다.` });
+                    toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.113', { updatedCount }) });
                     setIsAfterSchoolDialogOpen(false);
                 } catch (error) {
                     dismiss();
                     console.error("After-school batch update failed:", error);
-                    toast({ title: t('error'), description: "처리 중 오류가 발생했습니다.", variant: "destructive" });
+                    toast({ title: t('error'), description: t('admin.new_applications.acknowledge_error'), variant: "destructive" });
                 }
             } catch (err: any) {
                 toast({ title: t('admin.file_parse_error'), description: err.message, variant: "destructive" });
@@ -1300,17 +1300,17 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
     };
 
     const handleFinishAfterSchool = async () => {
-        if (!confirm("모든 학생의 방과후 설정을 종료하고 하교 노선으로 복귀시키겠습니까? 학생들의 방과후 목적지 정보와 방과후 노선 배정 정보가 모두 삭제됩니다.")) return;
+        if (!confirm(t('p.admin.bus.components.student_management_tab.114'))) return;
         
         try {
-            const { dismiss } = toast({ title: t('processing'), description: "방과후 설정을 종료하는 중입니다..." });
+            const { dismiss } = toast({ title: t('processing'), description: t('p.admin.bus.components.student_management_tab.115') });
             const { clearAllAfterSchoolAssignments } = await import('@/lib/kisbus');
             await clearAllAfterSchoolAssignments(semesterMode);
             dismiss();
-            toast({ title: t('success'), description: "모든 학생이 하교 노선 미배정 명단으로 복귀되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.116') });
             setIsAfterSchoolDialogOpen(false);
         } catch (error) {
-            toast({ title: t('error'), description: "초기화 중 오류가 발생했습니다.", variant: "destructive" });
+            toast({ title: t('error'), description: t('admin.teacher_assignment.reset.error'), variant: "destructive" });
         }
     };
 
@@ -1324,7 +1324,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                 <div className="flex items-center gap-2">
                                     <AlertCircle className="h-4 w-4 shrink-0" />
                                     <AlertTitle className="mb-0 text-sm font-bold">
-                                        {t('admin.student_management.unassignable.title')} ({unassignableStudents.length}명)
+                                        {t('p.admin.bus.components.student_management_tab.117', { v: t('admin.student_management.unassignable.title'), length: unassignableStudents.length })}
                                     </AlertTitle>
                                 </div>
                                 <Button
@@ -1334,7 +1334,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     onClick={() => setIsUnassignableFolded(prev => !prev)}
                                     className="h-7 px-2 text-xs font-semibold text-destructive hover:bg-destructive/15 transition flex items-center gap-1 cursor-pointer"
                                 >
-                                    <span>{isUnassignableFolded ? '목록 펼치기' : '접기'}</span>
+                                    <span>{isUnassignableFolded ? t('p.admin.bus.components.student_management_tab.118') : t('c.teacher.homeroom.seating.SeatingPraiseWidget.5')}</span>
                                     {isUnassignableFolded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
                                 </Button>
                             </div>
@@ -1349,7 +1349,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                                 key={s.id} 
                                                 className="text-xs flex justify-between items-center border-b border-destructive/20 py-1.5 px-2 rounded cursor-pointer hover:bg-destructive/15 transition" 
                                                 onClick={() => setSelectedGlobalStudent(s)}
-                                                title="클릭하여 학생 정보 수정"
+                                                title={t('p.admin.bus.components.student_management_tab.119')}
                                             >
                                                 <span className="font-medium">{s.name} ({s.grade} {s.class})</span>
                                                 <span className="text-[10px] bg-destructive/10 px-1.5 py-0.5 rounded font-mono">{s.errorReason}</span>
@@ -1363,10 +1363,10 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                     <Card>
                         <CardHeader className="p-3 sm:p-6 pb-1 sm:pb-2">
                             <CardTitle className="whitespace-nowrap text-base sm:text-lg font-bold text-slate-800">
-                                {t('admin.student_management.seat.title')} {currentRoute && <span className="text-xs sm:text-sm font-normal text-indigo-600 ml-1.5 font-sans">({assignedStudentsCount}명 배정됨)</span>}
+                                {t('admin.student_management.seat.title')} {currentRoute && <span className="text-xs sm:text-sm font-normal text-indigo-600 ml-1.5 font-sans">{t('p.admin.bus.components.student_management_tab.120', { assignedStudentsCount })}</span>}
                             </CardTitle>
                             <CardDescription className="hidden sm:block text-xs sm:text-sm">
-                                버스 좌석표를 확인하고 좌석을 클릭하여 학생 배치 및 변경 작업을 진행하세요.
+                                {t('p.admin.bus.components.student_management_tab.121')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0 space-y-2.5 sm:space-y-4">
@@ -1377,7 +1377,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
                                     <Input
                                         type="search"
-                                        placeholder="이름 검색..."
+                                        placeholder={t('c.afterschool.teacher.StudentManagement.144')}
                                         className="pl-6 pr-1 h-7 text-[11px] w-full bg-white border-slate-200 rounded-lg"
                                         value={globalSearchQuery}
                                         onChange={(e) => setGlobalSearchQuery(e.target.value)}
@@ -1443,7 +1443,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     onClick={handleUndo}
                                     disabled={seatingHistory.length === 0}
                                     className="h-7 w-7 p-0 shrink-0 rounded-lg border-orange-200 text-orange-600 hover:bg-orange-50 disabled:opacity-40"
-                                    title="마지막 좌석 변경 취소"
+                                    title={t('p.admin.bus.components.student_management_tab.122')}
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                 </Button>
@@ -1454,7 +1454,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     size="sm"
                                     className="h-7 w-7 p-0 shrink-0 rounded-lg"
                                     onClick={async () => { if (currentRoute && selectedBus) await handleSeatUpdate(generateInitialSeating(selectedBus.capacity)); }}
-                                    title="좌석 초기화"
+                                    title={t('admin.student_management.seat.reset.button')}
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                 </Button>
@@ -1466,17 +1466,17 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                             variant="outline"
                                             size="sm"
                                             className="h-7 w-7 p-0 shrink-0 rounded-lg bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
-                                            title="일괄 도구"
+                                            title={t('p.admin.bus.components.student_management_tab.123')}
                                         >
                                             <Sparkles className="h-3.5 w-3.5" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="w-56">
                                         <DropdownMenuItem onClick={handleGlobalRandomAssign}>
-                                            <Shuffle className="mr-2 h-4 w-4" /> 미배정 학생 일괄 전체 배정
+                                            <Shuffle className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_management_tab.124')}
                                         </DropdownMenuItem>
                                         <DropdownMenuItem onClick={handleOpenGlobalClearDialog} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                                            <Trash className="mr-2 h-4 w-4" /> 버스/경로/요일 선택 초기화
+                                            <Trash className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_management_tab.125')}
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -1487,7 +1487,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     size="sm"
                                     className="h-7 w-7 p-0 shrink-0 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"
                                     onClick={() => setIsStudentRosterOpen(true)}
-                                    title="학생명단 관리"
+                                    title={t('p.admin.bus.components.student_management_tab.126')}
                                 >
                                     <Users2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -1512,25 +1512,25 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     </DialogTrigger>
                                     <DialogContent className="sm:max-w-[520px]">
                                         <DialogHeader>
-                                            <DialogTitle>통합 계정 명단에서 학생 추가</DialogTitle>
-                                            <DialogDescription>통합 학생 계정 명단에서 검색하여 스쿨버스 신청자로 등록합니다.</DialogDescription>
+                                            <DialogTitle>{t('p.admin.bus.components.student_management_tab.127')}</DialogTitle>
+                                            <DialogDescription>{t('p.admin.bus.components.student_management_tab.128')}</DialogDescription>
                                         </DialogHeader>
                                         <div className="space-y-3 py-2">
                                             {/* 학년 필터 + 이름 검색 */}
                                             <div className="flex gap-2">
                                                 <Select value={masterGradeFilter || '_ALL_'} onValueChange={(v) => setMasterGradeFilter(v === '_ALL_' ? '' : v)}>
                                                     <SelectTrigger className="w-28 shrink-0">
-                                                        <SelectValue placeholder="학년" />
+                                                        <SelectValue placeholder={t('student.grade')} />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="_ALL_">전체 학년</SelectItem>
+                                                        <SelectItem value="_ALL_">{t('p.field_trip_registry.9')}</SelectItem>
                                                         {['1','2','3','4','5','6'].map(g => (
-                                                            <SelectItem key={g} value={g}>{g}학년</SelectItem>
+                                                            <SelectItem key={g} value={g}>{t('p.field_trip_registry.10', { g })}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
                                                 <Input
-                                                    placeholder="이름 또는 이메일 검색..."
+                                                    placeholder={t('p.admin.bus.components.student_management_tab.129')}
                                                     value={masterStudentSearchQuery}
                                                     onChange={e => setMasterStudentSearchQuery(e.target.value)}
                                                     onKeyDown={e => e.key === 'Enter' && handleMasterStudentSearch()}
@@ -1543,7 +1543,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
 
                                             {/* 검색 결과 목록 */}
                                             {masterStudentSearchLoading && (
-                                                <div className="text-center text-sm text-slate-400 py-4">검색 중...</div>
+                                                <div className="text-center text-sm text-slate-400 py-4">{t('p.admin.bus.components.student_management_tab.130')}</div>
                                             )}
                                             {!masterStudentSearchLoading && masterStudentSearchResults.length > 0 && (
                                                 <div className="border rounded-lg max-h-52 overflow-y-auto overscroll-contain divide-y">
@@ -1555,8 +1555,8 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                                         >
                                                             <div>
                                                                 <span className="font-semibold">{ms.name}</span>
-                                                                <span className="ml-2 text-slate-500 text-xs">{ms.grade}학년 {ms.classNum}반 {ms.studentNum ? `${ms.studentNum}번` : ''}</span>
-                                                                {ms.gender === 'Female' ? <span className="ml-1 text-[10px] text-pink-500">여</span> : <span className="ml-1 text-[10px] text-blue-500">남</span>}
+                                                                <span className="ml-2 text-slate-500 text-xs">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: ms.grade, classNum: ms.classNum })}{' '} {ms.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: ms.studentNum }) : ''}</span>
+                                                                {ms.gender === 'Female' ? <span className="ml-1 text-[10px] text-pink-500">{t('ui.gender_short.여')}</span> : <span className="ml-1 text-[10px] text-blue-500">{t('ui.gender_short.남')}</span>}
                                                             </div>
                                                             <span className="text-[10px] text-slate-400 truncate max-w-[140px]">{ms.studentEmail || ''}</span>
                                                         </div>
@@ -1564,14 +1564,14 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                                 </div>
                                             )}
                                             {!masterStudentSearchLoading && masterStudentSearchResults.length === 0 && (masterStudentSearchQuery || masterGradeFilter) && (
-                                                <div className="text-center text-sm text-slate-400 py-4">검색 결과가 없습니다.</div>
+                                                <div className="text-center text-sm text-slate-400 py-4">{t('c.user_search.7')}</div>
                                             )}
 
                                             {/* 선택된 학생 미리보기 */}
                                             {selectedMasterStudent && (
                                                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm space-y-0.5">
-                                                    <div className="font-bold text-blue-800">{selectedMasterStudent.name} 학생 선택됨</div>
-                                                    <div className="text-slate-600">{selectedMasterStudent.grade}학년 {selectedMasterStudent.classNum}반 {selectedMasterStudent.studentNum ? `${selectedMasterStudent.studentNum}번` : ''} · {selectedMasterStudent.gender === 'Female' ? '여학생' : '남학생'}</div>
+                                                    <div className="font-bold text-blue-800">{t('p.admin.bus.components.student_management_tab.131', { name: selectedMasterStudent.name })}</div>
+                                                    <div className="text-slate-600">{t('c.teacher.homeroom.transfer.TransferChecklistDialog.4', { grade: selectedMasterStudent.grade, classNum: selectedMasterStudent.classNum })}{' '} {selectedMasterStudent.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: selectedMasterStudent.studentNum }) : ''} · {selectedMasterStudent.gender === 'Female' ? t('c.teacher.homeroom.seating.StudentDetailModal.46') : t('c.teacher.homeroom.seating.StudentDetailModal.47')}</div>
                                                     {selectedMasterStudent.studentEmail && <div className="text-xs text-slate-400">{selectedMasterStudent.studentEmail}</div>}
                                                 </div>
                                             )}
@@ -1582,7 +1582,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                                 className="w-full"
                                                 disabled={!selectedMasterStudent}
                                             >
-                                                <UserPlus className="mr-2 h-4 w-4" /> 스쿨버스 명단에 추가
+                                                <UserPlus className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_management_tab.132')}
                                             </Button>
                                         </DialogFooter>
                                     </DialogContent>
@@ -1633,27 +1633,27 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     onClick={handleUndo} 
                                     disabled={seatingHistory.length === 0}
                                     className="h-8 px-2 sm:px-3 text-xs border-orange-200 text-orange-600 hover:bg-orange-50"
-                                    title="마지막 좌석 변경 취소"
+                                    title={t('p.admin.bus.components.student_management_tab.122')}
                                 >
                                     <RotateCcw className="h-4 w-4 sm:mr-1"/>
                                     <span className="hidden sm:inline">Undo</span>
                                 </Button>
-                                <Button variant="outline" size="sm" className="h-8 px-2 sm:px-2.5" onClick={async () => { if (currentRoute && selectedBus) await handleSeatUpdate(generateInitialSeating(selectedBus.capacity)); }} title="좌석 초기화">
+                                <Button variant="outline" size="sm" className="h-8 px-2 sm:px-2.5" onClick={async () => { if (currentRoute && selectedBus) await handleSeatUpdate(generateInitialSeating(selectedBus.capacity)); }} title={t('admin.student_management.seat.reset.button')}>
                                     <RotateCcw className="h-4 w-4"/>
                                 </Button>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="outline" size="sm" className="h-8 px-2 sm:px-3 text-xs bg-primary/10 text-primary border-primary/20 hover:bg-primary/20" title="일괄 도구">
+                                        <Button variant="outline" size="sm" className="h-8 px-2 sm:px-3 text-xs bg-primary/10 text-primary border-primary/20 hover:bg-primary/20" title={t('p.admin.bus.components.student_management_tab.123')}>
                                             <Sparkles className="h-4 w-4 sm:mr-1" />
-                                            <span className="hidden sm:inline">일괄 도구</span>
+                                            <span className="hidden sm:inline">{t('p.admin.bus.components.student_management_tab.123')}</span>
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="w-64">
                                         <DropdownMenuItem onClick={handleGlobalRandomAssign}>
-                                            <Shuffle className="mr-2 h-4 w-4" /> 미배정 학생 일괄 전체 배정
+                                            <Shuffle className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_management_tab.124')}
                                         </DropdownMenuItem>
                                         <DropdownMenuItem onClick={handleOpenGlobalClearDialog} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                                            <Trash className="mr-2 h-4 w-4" /> 버스/경로/요일 선택 초기화
+                                            <Trash className="mr-2 h-4 w-4" /> {' '}{t('p.admin.bus.components.student_management_tab.125')}
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -1661,13 +1661,13 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                 <Dialog open={isGlobalClearDialogOpen} onOpenChange={setIsGlobalClearDialogOpen}>
                                     <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                                         <DialogHeader>
-                                            <DialogTitle>일괄 버스 좌석 초기화</DialogTitle>
-                                            <DialogDescription>초기화할 버스, 요일, 경로를 선택하세요. 선택된 조건에 해당하는 모든 노선의 좌석이 비워집니다.</DialogDescription>
+                                            <DialogTitle>{t('p.admin.bus.components.student_management_tab.133')}</DialogTitle>
+                                            <DialogDescription>{t('p.admin.bus.components.student_management_tab.134')}</DialogDescription>
                                         </DialogHeader>
                                         <div className="space-y-6 py-4">
                                             <div className="grid grid-cols-2 gap-6">
                                                 <div>
-                                                    <Label className="text-lg font-semibold block mb-3">요일 선택</Label>
+                                                    <Label className="text-lg font-semibold block mb-3">{t('select_day')}</Label>
                                                     <div className="space-y-2">
                                                         {dayOrder.map(day => (
                                                             <div key={`cday-${day}`} className="flex items-center space-x-2">
@@ -1678,7 +1678,7 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <Label className="text-lg font-semibold block mb-3">경로 선택</Label>
+                                                    <Label className="text-lg font-semibold block mb-3">{t('select_route')}</Label>
                                                     <div className="space-y-2">
                                                         <div className="flex items-center space-x-2">
                                                             <Checkbox id="ctype-morning" checked={!!clearRouteTypes.Morning} onCheckedChange={(checked) => setClearRouteTypes(prev => ({ ...prev, Morning: checked as boolean }))} />
@@ -1697,10 +1697,10 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                             </div>
                                             <div>
                                                 <div className="flex justify-between items-center mb-3">
-                                                    <Label className="text-lg font-semibold">버스 선택</Label>
+                                                    <Label className="text-lg font-semibold">{t('select_bus')}</Label>
                                                     <div className="space-x-2">
-                                                        <Button variant="outline" size="sm" onClick={() => setClearBuses(buses.reduce((acc, b) => ({ ...acc, [b.id]: true }), {}))}>전체 선택</Button>
-                                                        <Button variant="outline" size="sm" onClick={() => setClearBuses({})}>전체 해제</Button>
+                                                        <Button variant="outline" size="sm" onClick={() => setClearBuses(buses.reduce((acc, b) => ({ ...acc, [b.id]: true }), {}))}>{t('select_all')}</Button>
+                                                        <Button variant="outline" size="sm" onClick={() => setClearBuses({})}>{t('deselect_all')}</Button>
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border p-4 rounded-md min-h-[150px] max-h-[300px] overflow-y-auto">
@@ -1714,8 +1714,8 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                             </div>
                                         </div>
                                         <DialogFooter>
-                                            <Button variant="outline" onClick={() => setIsGlobalClearDialogOpen(false)}>취소</Button>
-                                            <Button variant="destructive" onClick={handleExecuteGlobalClearSeats}>초기화 실행</Button>
+                                            <Button variant="outline" onClick={() => setIsGlobalClearDialogOpen(false)}>{t('cancel')}</Button>
+                                            <Button variant="destructive" onClick={handleExecuteGlobalClearSeats}>{t('p.admin.bus.components.student_management_tab.135')}</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -1853,10 +1853,10 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     }
                                     return { ...prev, [fieldKey]: { ...current, [targetClass.dayOfWeek]: targetClass.id } };
                                 });
-                                toast({ title: t('success'), description: "방과후 수업 명단에 등록되었습니다." });
+                                toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.136') });
                             } catch (error) {
                                 console.error('방과후 명단 추가 실패:', error);
-                                toast({ title: t('error'), description: "추가 중 오류가 발생했습니다.", variant: 'destructive' });
+                                toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.137'), variant: 'destructive' });
                             }
                         }}
                         onRemoveStudentFromClass={async (studentId: string, className: string) => {
@@ -2014,10 +2014,10 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                     console.warn('방과후 수강신청 취소 동기화 실패 (버스 DB는 업데이트됨):', syncErr);
                                 }
 
-                                toast({ title: t('success'), description: `'${className}' 수업 및 관련 버스 배정이 해제되었습니다.` });
+                                toast({ title: t('success'), description: t('p.admin.bus.components.student_management_tab.138', { className }) });
                             } catch (error) {
                                 console.error('방과후 명단 제거 실패:', error);
-                                toast({ title: t('error'), description: "제거 중 오류가 발생했습니다.", variant: 'destructive' });
+                                toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.139'), variant: 'destructive' });
                             }
                         }}
                         onRevertToAfternoonRoute={async (studentId: string, day?: DayOfWeek) => {
@@ -2070,12 +2070,12 @@ export const StudentManagementTab: React.FC<StudentManagementTabProps> = ({
                                 });
 
                                 toast({
-                                    title: "하교 노선으로 복귀 완료",
-                                    description: `${getStudentName(targetStudent, i18n.language)} 학생의 방과후 배정이 해제되고 정규 하교 노선으로 복귀되었습니다.`
+                                    title: t('p.admin.bus.components.student_management_tab.140'),
+                                    description: t('p.admin.bus.components.student_management_tab.141', { v: getStudentName(targetStudent, i18n.language) })
                                 });
                             } catch (error) {
                                 console.error('하교 노선 복귀 실패:', error);
-                                toast({ title: t('error'), description: "하교 노선 복귀 처리 중 오류가 발생했습니다.", variant: 'destructive' });
+                                toast({ title: t('error'), description: t('p.admin.bus.components.student_management_tab.142'), variant: 'destructive' });
                             }
                         }}
                         selectedBusId={selectedBusId}

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
 import { Loader2, Send, Users, Search, Calendar, Building, MapPin } from 'lucide-react';
 import type { VolunteerStudentItem } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface GroupPlanForm {
   startDate: string;
@@ -44,6 +45,7 @@ export function ApplyTabContent({
   handleSubmitGroupPlan: (e: React.FormEvent) => void;
   volunteerManagerName: string;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="apply">
       <Card className="border shadow-xs">
@@ -52,14 +54,14 @@ export function ApplyTabContent({
             <div>
               <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2">
                 <Users className="w-5 h-5 text-primary" />
-                봉사활동 계획서 작성 (초등단체)
+                {t('c.volunteer.ApplyTabContent.1')}
               </CardTitle>
               <CardDescription className="text-xs mt-1">
-                담당 교사가 학생 단체를 대표하여 계획서를 상신합니다. (결재선: [업무 담당: {volunteerManagerName || '양유정'}] → [담당 부장: 최선미] → [교감: 신선영 전결])
+                {t('c.volunteer.ApplyTabContent.2')}{' '} {volunteerManagerName || '양유정'}{t('c.volunteer.ApplyTabContent.3')}
               </CardDescription>
             </div>
             <Badge variant="outline" className="text-xs text-blue-700 bg-blue-50 border-blue-200">
-              서식 3
+              {t('c.volunteer.ApplyTabContent.4')}
             </Badge>
           </div>
         </CardHeader>
@@ -72,10 +74,10 @@ export function ApplyTabContent({
                 <div className="flex items-center gap-2">
                   <Label className="text-xs font-bold flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-primary" />
-                    참여 학생 명단 (최대 20명)
+                    {t('c.volunteer.ApplyTabContent.5')}
                   </Label>
                   <Badge variant="secondary" className="text-[11px]">
-                    입력됨: <b>{groupPlanForm.students.filter(s => s.name?.trim()).length}</b>명
+                    {t('c.volunteer.ApplyTabContent.6')}{' '} <b>{groupPlanForm.students.filter(s => s.name?.trim()).length}</b>{t('afterschool.teacher.person_count')}
                   </Badge>
                 </div>
 
@@ -87,7 +89,7 @@ export function ApplyTabContent({
                   onClick={() => setIsStudentSearchOpen(true)}
                 >
                   <Search className="w-3.5 h-3.5 mr-1" />
-                  학생 검색 추가
+                  {t('c.volunteer.ApplyTabContent.7')}
                 </Button>
               </div>
 
@@ -99,11 +101,11 @@ export function ApplyTabContent({
                     <table className="w-full text-xs text-center border-collapse">
                       <thead className="bg-muted/50 text-[11px] font-bold border-b">
                         <tr>
-                          <th className="p-1.5 w-10">순번</th>
-                          <th className="p-1.5 w-14">학년</th>
-                          <th className="p-1.5 w-12">반</th>
-                          <th className="p-1.5 w-14">번호</th>
-                          <th className="p-1.5">이름</th>
+                          <th className="p-1.5 w-10">{t('c.volunteer.ApplyTabContent.8')}</th>
+                          <th className="p-1.5 w-14">{t('student.grade')}</th>
+                          <th className="p-1.5 w-12">{t('student.class')}</th>
+                          <th className="p-1.5 w-14">{t('student.number')}</th>
+                          <th className="p-1.5">{t('student.name')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y text-[11px]">
@@ -114,7 +116,7 @@ export function ApplyTabContent({
                               <Input
                                 value={s.grade}
                                 onChange={e => handleStudentChange(idx, 'grade', e.target.value)}
-                                placeholder="학년"
+                                placeholder={t('student.grade')}
                                 className="h-7 text-xs text-center p-1"
                               />
                             </td>
@@ -122,7 +124,7 @@ export function ApplyTabContent({
                               <Input
                                 value={s.classNum}
                                 onChange={e => handleStudentChange(idx, 'classNum', e.target.value)}
-                                placeholder="반"
+                                placeholder={t('student.class')}
                                 className="h-7 text-xs text-center p-1"
                               />
                             </td>
@@ -130,7 +132,7 @@ export function ApplyTabContent({
                               <Input
                                 value={s.studentNum}
                                 onChange={e => handleStudentChange(idx, 'studentNum', e.target.value)}
-                                placeholder="번호"
+                                placeholder={t('student.number')}
                                 className="h-7 text-xs text-center p-1"
                               />
                             </td>
@@ -138,7 +140,7 @@ export function ApplyTabContent({
                               <Input
                                 value={s.name}
                                 onChange={e => handleStudentChange(idx, 'name', e.target.value)}
-                                placeholder="학생 이름"
+                                placeholder={t('p.parents.setup.23')}
                                 className="h-7 text-xs font-bold p-1"
                               />
                             </td>
@@ -153,11 +155,11 @@ export function ApplyTabContent({
                     <table className="w-full text-xs text-center border-collapse">
                       <thead className="bg-muted/50 text-[11px] font-bold border-b">
                         <tr>
-                          <th className="p-1.5 w-10">순번</th>
-                          <th className="p-1.5 w-14">학년</th>
-                          <th className="p-1.5 w-12">반</th>
-                          <th className="p-1.5 w-14">번호</th>
-                          <th className="p-1.5">이름</th>
+                          <th className="p-1.5 w-10">{t('c.volunteer.ApplyTabContent.8')}</th>
+                          <th className="p-1.5 w-14">{t('student.grade')}</th>
+                          <th className="p-1.5 w-12">{t('student.class')}</th>
+                          <th className="p-1.5 w-14">{t('student.number')}</th>
+                          <th className="p-1.5">{t('student.name')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y text-[11px]">
@@ -170,7 +172,7 @@ export function ApplyTabContent({
                                 <Input
                                   value={s.grade}
                                   onChange={e => handleStudentChange(realIdx, 'grade', e.target.value)}
-                                  placeholder="학년"
+                                  placeholder={t('student.grade')}
                                   className="h-7 text-xs text-center p-1"
                                 />
                               </td>
@@ -178,7 +180,7 @@ export function ApplyTabContent({
                                 <Input
                                   value={s.classNum}
                                   onChange={e => handleStudentChange(realIdx, 'classNum', e.target.value)}
-                                  placeholder="반"
+                                  placeholder={t('student.class')}
                                   className="h-7 text-xs text-center p-1"
                                 />
                               </td>
@@ -186,7 +188,7 @@ export function ApplyTabContent({
                                 <Input
                                   value={s.studentNum}
                                   onChange={e => handleStudentChange(realIdx, 'studentNum', e.target.value)}
-                                  placeholder="번호"
+                                  placeholder={t('student.number')}
                                   className="h-7 text-xs text-center p-1"
                                 />
                               </td>
@@ -194,7 +196,7 @@ export function ApplyTabContent({
                                 <Input
                                   value={s.name}
                                   onChange={e => handleStudentChange(realIdx, 'name', e.target.value)}
-                                  placeholder="학생 이름"
+                                  placeholder={t('p.parents.setup.23')}
                                   className="h-7 text-xs font-bold p-1"
                                 />
                               </td>
@@ -213,16 +215,16 @@ export function ApplyTabContent({
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-bold flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-primary" />
-                  활동 기간 및 계획 시간
+                  {t('c.volunteer.ApplyTabContent.9')}
                 </Label>
                 <span className="text-[11px] text-red-600 font-bold">
-                  ※ 무조건 7일 전 제출 ({minSelectableDate}부터 신청 가능)
+                  {t('c.volunteer.ApplyTabContent.10', { minSelectableDate })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">시작일</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('teacher_page.group_leader_management.start_date')}</Label>
                   <Input
                     type="date"
                     min={minSelectableDate}
@@ -233,7 +235,7 @@ export function ApplyTabContent({
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">종료일</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('teacher_page.group_leader_management.end_date')}</Label>
                   <Input
                     type="date"
                     min={groupPlanForm.startDate || minSelectableDate}
@@ -244,7 +246,7 @@ export function ApplyTabContent({
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">봉사활동 계획 시간 (총 시간)</Label>
+                  <Label className="text-[11px] text-muted-foreground">{t('c.volunteer.ApplyTabContent.11')}</Label>
                   <Input
                     type="number"
                     min={1}
@@ -257,9 +259,9 @@ export function ApplyTabContent({
               </div>
 
               <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg text-[11px] text-amber-800 leading-relaxed">
-                선택 기간: <b>{groupPlanForm.startDate || 'YYYY-MM-DD'} ({groupPlanForm.startDayOfWeek}요일) ~ {groupPlanForm.endDate || 'YYYY-MM-DD'} ({groupPlanForm.endDayOfWeek}요일)</b> / 총 <b>{groupPlanForm.totalDays}</b>일간 (계획: <b>{groupPlanForm.totalHours}</b>시간)
+                {t('p.parents.volunteer.30')}{' '} <b>{t('p.parents.volunteer.34', { v: groupPlanForm.startDate || 'YYYY-MM-DD', startDayOfWeek: groupPlanForm.startDayOfWeek, v2: groupPlanForm.endDate || 'YYYY-MM-DD', endDayOfWeek: groupPlanForm.endDayOfWeek })}</b> {' '}{t('p.parents.volunteer.31')}{' '} <b>{groupPlanForm.totalDays}</b>{t('p.parents.volunteer.32')}{' '} <b>{groupPlanForm.totalHours}</b>{t('p.parents.volunteer.33')}
                 <br />
-                <span className="text-red-600 font-semibold">※ 휴일, 공휴일 8시간 이내 인정 (학기 중 등교 시간은 미인정)</span>
+                <span className="text-red-600 font-semibold">{t('p.parents.volunteer.35')}</span>
               </div>
             </div>
 
@@ -268,12 +270,12 @@ export function ApplyTabContent({
               <div>
                 <Label className="text-xs font-bold flex items-center gap-1.5">
                   <Building className="w-3.5 h-3.5 text-primary" />
-                  대상 기관명
+                  {t('p.parents.volunteer.36')}
                 </Label>
                 <Input
                   value={groupPlanForm.institution}
                   onChange={e => setGroupPlanForm({ ...groupPlanForm, institution: e.target.value })}
-                  placeholder="예: 호치민 적십자사, 교내 도서관 등"
+                  placeholder={t('c.volunteer.ApplyTabContent.12')}
                   required
                   className="h-8 text-xs mt-1"
                 />
@@ -281,12 +283,12 @@ export function ApplyTabContent({
               <div>
                 <Label className="text-xs font-bold flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
-                  활동 장소
+                  {t('p.parents.volunteer.38')}
                 </Label>
                 <Input
                   value={groupPlanForm.location}
                   onChange={e => setGroupPlanForm({ ...groupPlanForm, location: e.target.value })}
-                  placeholder="예: 7군 센터 회관, 학교 도서관 등"
+                  placeholder={t('c.volunteer.ApplyTabContent.13')}
                   required
                   className="h-8 text-xs mt-1"
                 />
@@ -295,11 +297,11 @@ export function ApplyTabContent({
 
             {/* 4. 활동 내용 */}
             <div>
-              <Label className="text-xs font-bold">활동 내용</Label>
+              <Label className="text-xs font-bold">{t('p.parents.volunteer.40')}</Label>
               <Textarea
                 value={groupPlanForm.content}
                 onChange={e => setGroupPlanForm({ ...groupPlanForm, content: e.target.value })}
-                placeholder="단체 봉사활동의 구체적인 계획 및 활동 내용을 상세히 기재해 주세요."
+                placeholder={t('c.volunteer.ApplyTabContent.14')}
                 rows={4}
                 required
                 className="text-xs mt-1 leading-relaxed"
@@ -308,7 +310,7 @@ export function ApplyTabContent({
 
             {/* 안내 문구 */}
             <div className="text-[11px] text-red-600 bg-red-50/50 p-2.5 rounded-lg border border-red-100 leading-normal">
-              ※ 봉사활동 계획서는 무조건 <b>실시 7일 전까지</b> 제출해야 하며(신청일로부터 6일 이내 날짜는 신청 불가), 봉사활동 실시 이후 7일 내 확인서 제출 시 학교생활기록부에 등재됩니다.
+              {t('c.volunteer.ApplyTabContent.15')}{' '} <b>{t('c.volunteer.ApplyTabContent.17')}</b> {' '}{t('c.volunteer.ApplyTabContent.16')}
             </div>
           </CardContent>
 
@@ -319,7 +321,7 @@ export function ApplyTabContent({
               className="h-9 px-4 font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}
-              단체 계획서 결재 상신
+              {t('c.volunteer.ApplyTabContent.18')}
             </Button>
           </CardFooter>
         </form>

@@ -17,6 +17,7 @@ import { UserProfile } from '@/lib/types';
 import { FixtureHandoverDocument } from '@/lib/types/fixtureHandover';
 import { markFixtureSuccessorChecked } from '@/lib/services/fixtureHandoverService';
 import { CheckCircle2, ExternalLink, KeyRound, Loader2 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface FixtureSuccessorPopupModalProps {
   open: boolean;
@@ -43,6 +44,7 @@ export function FixtureSuccessorPopupModal({
   currentUserProfile,
   onAllChecked,
 }: FixtureSuccessorPopupModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
   const [activeDocs, setActiveDocs] = useState<FixtureHandoverDocument[]>(documents);
@@ -69,8 +71,8 @@ export function FixtureSuccessorPopupModal({
         currentUserProfile.email || ''
       );
       toast({
-        title: '비품 인수 확인·서명 완료',
-        description: `"${roomLabel}" 비품 인계서에 인수자 서명이 완료되어 교무부장 확인 대기로 전달되었습니다.`,
+        title: t('c.handover.fixture.FixtureSuccessorPopupModal.1'),
+        description: t('c.handover.fixture.FixtureSuccessorPopupModal.2', { roomLabel }),
       });
       const remaining = activeDocs.filter((d) => d.id !== currentDoc.id);
       setActiveDocs(remaining);
@@ -83,8 +85,8 @@ export function FixtureSuccessorPopupModal({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: '확인 처리 실패',
-        description: err?.message || '처리 중 오류가 발생했습니다.',
+        title: t('c.handover.fixture.FixtureHandoverMainTab.9'),
+        description: err?.message || t('admin.new_applications.acknowledge_error'),
       });
     } finally {
       setSubmitting(false);
@@ -102,21 +104,19 @@ export function FixtureSuccessorPopupModal({
         <DialogHeader className="bg-[#0E6EB8] text-white p-5 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <Badge className="bg-[#CEA320] text-white hover:bg-[#CEA320] border-0 text-xs px-2.5 py-0.5">
-              비품 인계서 도착
+              {t('c.handover.fixture.FixtureSuccessorPopupModal.3')}
             </Badge>
             {activeDocs.length > 1 && (
               <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                {currentIndex + 1} / {activeDocs.length}건
+                {t('c.handover.fixture.FixtureSuccessorPopupModal.4', { v: currentIndex + 1, length: activeDocs.length })}
               </span>
             )}
           </div>
           <DialogTitle className="text-lg font-bold text-white mt-1.5">
-            {roomLabel} 비품 인수인계서
+            {t('c.handover.fixture.FixtureSuccessorPopupModal.5', { roomLabel })}
           </DialogTitle>
           <DialogDescription className="text-xs text-white/90">
-            {currentDoc.authorName} 선생님이 선생님을 {currentDoc.targetNextYear || currentDoc.year + 1}학년도
-            인수자로 지정하여 비품 인계서를 보냈습니다. 비품 목록과 윈도우 비밀번호를 확인하시면 인수자 서명이
-            등록되어 교무부장 확인 단계로 전달됩니다.
+            {t('c.handover.fixture.FixtureSuccessorPopupModal.6', { authorName: currentDoc.authorName, v: currentDoc.targetNextYear || currentDoc.year + 1 })}
           </DialogDescription>
           {activeDocs.length > 1 && (
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/20 overflow-x-auto">
@@ -139,24 +139,24 @@ export function FixtureSuccessorPopupModal({
         <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
           <div className="flex items-center gap-2 text-xs bg-white border border-slate-200 rounded-lg p-2.5">
             <KeyRound className="w-4 h-4 text-[#CEA320] shrink-0" />
-            <span className="text-slate-600">윈도우 로그인 비밀번호:</span>
-            <b className="text-slate-900">{currentDoc.windowsPassword || '없음'}</b>
+            <span className="text-slate-600">{t('c.handover.fixture.FixtureSuccessorPopupModal.7')}</span>
+            <b className="text-slate-900">{currentDoc.windowsPassword || t('none')}</b>
           </div>
           <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
             <table className="w-full text-xs">
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
-                  <th className="p-2 w-10 text-center">번호</th>
-                  <th className="p-2 text-left">비품명</th>
-                  <th className="p-2 w-14 text-center">수량</th>
-                  <th className="p-2 text-left">비고</th>
+                  <th className="p-2 w-10 text-center">{t('student.number')}</th>
+                  <th className="p-2 text-left">{t('c.handover.fixture.FixtureItemTable.3')}</th>
+                  <th className="p-2 w-14 text-center">{t('c.afterschool.teacher.CourseManagement.98')}</th>
+                  <th className="p-2 text-left">{t('teacher_afterschool.th_remarks')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filledItems.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="p-3 text-center text-slate-400">
-                      등록된 비품 품목이 없습니다.
+                      {t('c.handover.fixture.FixtureSuccessorPopupModal.8')}
                     </td>
                   </tr>
                 ) : (
@@ -177,7 +177,7 @@ export function FixtureSuccessorPopupModal({
         <DialogFooter className="p-4 border-t bg-white flex-row justify-end gap-2 shrink-0">
           <Button type="button" variant="outline" size="sm" onClick={handleGoToList} className="gap-1 text-xs">
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>비품 인수인계 화면에서 보기</span>
+            <span>{t('c.handover.fixture.FixtureSuccessorPopupModal.9')}</span>
           </Button>
           <Button
             type="button"
@@ -187,7 +187,7 @@ export function FixtureSuccessorPopupModal({
             className="gap-1 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
           >
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-            <span>확인 및 서명</span>
+            <span>{t('c.handover.fixture.FixtureSuccessorPopupModal.10')}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

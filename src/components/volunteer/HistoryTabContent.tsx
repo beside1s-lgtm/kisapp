@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
 import { Loader2, History, Building, Calendar, FileText, Printer, FileCheck } from 'lucide-react';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface GroupReportForm {
   startTime: string;
@@ -37,6 +38,7 @@ export function HistoryTabContent({
   setGroupReportForm: React.Dispatch<React.SetStateAction<GroupReportForm>>;
   setActiveTab: (tab: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="history">
       {loadingDocs ? (
@@ -46,12 +48,12 @@ export function HistoryTabContent({
       ) : allDocs.filter(d => d.requesterEmail?.toLowerCase() === user?.email?.toLowerCase()).length === 0 ? (
         <Card className="p-8 text-center border shadow-xs">
           <History className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
-          <p className="font-bold text-sm mb-1">교사 계정으로 제출한 신청 내역이 없습니다.</p>
+          <p className="font-bold text-sm mb-1">{t('c.volunteer.HistoryTabContent.1')}</p>
           <p className="text-xs text-muted-foreground mb-4">
-            학생 단체를 대표하여 새 단체 봉사활동 계획서를 작성해 보세요.
+            {t('c.volunteer.HistoryTabContent.2')}
           </p>
           <Button size="sm" onClick={() => setActiveTab('apply')}>
-            단체 계획서 작성하기
+            {t('c.volunteer.HistoryTabContent.3')}
           </Button>
         </Card>
       ) : (
@@ -73,7 +75,7 @@ export function HistoryTabContent({
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className={isGroup ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-blue-50 text-blue-700 border-blue-200'}>
-                        {isGroup ? '단체 봉사' : '개인 봉사'}
+                        {isGroup ? t('p.parents.volunteer.72') : t('p.parents.volunteer.73')}
                       </Badge>
                       <span className="text-xs font-bold text-foreground">
                         {doc.title}
@@ -83,33 +85,33 @@ export function HistoryTabContent({
                     <div className="flex items-center gap-1.5">
                       {doc.status === 'submitted' && (
                         <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 text-xs font-bold">
-                          접수 완료 (수합 대기)
+                          {t('p.parents.volunteer.74')}
                         </Badge>
                       )}
                       {doc.status === 'pending' && (
                         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-bold">
-                          결재 진행 중
+                          {t('p.parents.volunteer.75')}
                         </Badge>
                       )}
                       {doc.status === 'approved' && (
                         <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs font-bold">
-                          승인 완료
+                          {t('parents.history.badge_approved')}
                         </Badge>
                       )}
                       {doc.status === 'rejected' && (
                         <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-bold">
-                          반려됨
+                          {t('ui.docstatus.rejected')}
                         </Badge>
                       )}
 
                       {needsReport && (
                         <Badge className="bg-amber-500 text-white text-[10px] font-bold">
-                          확인서 미제출
+                          {t('p.parents.volunteer.76')}
                         </Badge>
                       )}
                       {hasReport && (
                         <Badge className="bg-teal-600 text-white text-[10px] font-bold">
-                          확인서 완료
+                          {t('p.parents.volunteer.77')}
                         </Badge>
                       )}
                     </div>
@@ -119,17 +121,17 @@ export function HistoryTabContent({
                   <div className="bg-muted/30 p-2.5 rounded-lg text-xs space-y-1">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <Building className="w-3.5 h-3.5 shrink-0" />
-                      <span>기관: <b>{v.institution || '미입력'}</b> ({v.location || ''})</span>
+                      <span>{t('p.parents.volunteer.78')}{' '} <b>{v.institution || t('p.parents.volunteer.79')}</b> ({v.location || ''})</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        기간: {v.period?.startDate} ~ {v.period?.endDate} (총 {v.period?.totalDays || 1}일간, {v.period?.totalHours || 0}시간)
+                        {t('p.parents.volunteer.80', { startDate: v.period?.startDate, endDate: v.period?.endDate, v: v.period?.totalDays || 1, v2: v.period?.totalHours || 0 })}
                       </span>
                     </div>
                     {isGroup && (
                       <div className="text-[11px] text-slate-500">
-                        참여 학생: {(v.groupStudents || []).map((s: any) => s.name).filter(Boolean).join(', ')} (총 {v.groupStudents?.length || 0}명)
+                        {t('c.volunteer.HistoryTabContent.4')}{' '} {(v.groupStudents || []).map((s: any) => s.name).filter(Boolean).join(', ')} {' '}{t('c.volunteer.HistoryTabContent.5', { v: v.groupStudents?.length || 0 })}
                       </div>
                     )}
                   </div>
@@ -143,7 +145,7 @@ export function HistoryTabContent({
                       onClick={() => router.push(`/documents/${doc.id}`)}
                     >
                       <FileText className="w-3.5 h-3.5 mr-1" />
-                      문서 보기
+                      {t('p.parents.volunteer.81')}
                     </Button>
 
                     <Button
@@ -153,7 +155,7 @@ export function HistoryTabContent({
                       onClick={() => setPreviewDoc(doc)}
                     >
                       <Printer className="w-3.5 h-3.5 mr-1" />
-                      A4 인쇄
+                      {t('p.parents.volunteer.82')}
                     </Button>
 
                     {needsReport && (
@@ -172,7 +174,7 @@ export function HistoryTabContent({
                         }}
                       >
                         <FileCheck className="w-3.5 h-3.5 mr-1" />
-                        확인서 제출하기
+                        {t('p.parents.volunteer.83')}
                       </Button>
                     )}
                   </div>

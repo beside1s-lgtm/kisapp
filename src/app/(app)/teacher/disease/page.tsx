@@ -6,8 +6,10 @@ import { Activity, ShieldCheck, HeartPulse } from 'lucide-react';
 import { StaffDiseaseForm } from '@/components/teacher/disease/StaffDiseaseForm';
 import { StaffDiseaseHistory } from '@/components/teacher/disease/StaffDiseaseHistory';
 import { getMyStaffDiseaseReports, DiseaseRecord } from '@/lib/services/healthService';
+import { useTranslation } from '@/hooks/use-translation';
 
 function TeacherDiseaseContent() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const [historyRecords, setHistoryRecords] = useState<DiseaseRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -55,10 +57,10 @@ function TeacherDiseaseContent() {
               </div>
               <div>
                 <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                  교직원 건강/질병 신고
+                  {t('p.teacher.disease.4')}
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  교원 및 행정 교직원의 법정 감염병 및 질병 발생을 신고하여 보건실과 공유하고 출근중지·병가를 지원합니다.
+                  {t('p.teacher.disease.5')}
                 </p>
               </div>
             </div>
@@ -67,7 +69,7 @@ function TeacherDiseaseContent() {
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <div className="text-xs bg-white px-3 py-1.5 rounded-lg border border-purple-200 shadow-2xs flex items-center gap-1.5 text-purple-900 font-semibold">
               <ShieldCheck className="w-4 h-4 text-purple-600" />
-              보건실 연동 시스템
+              {t('p.teacher.disease.6')}
             </div>
           </div>
         </div>
@@ -93,8 +95,9 @@ function TeacherDiseaseContent() {
 }
 
 export default function TeacherDiseasePage() {
+  const { t } = useTranslation();
   return (
-    <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">로딩 중...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-xs text-muted-foreground">{t('p.teacher.disease.7')}</div>}>
       <TeacherDiseaseContent />
     </Suspense>
   );

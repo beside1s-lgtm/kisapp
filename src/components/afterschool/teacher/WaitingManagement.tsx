@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Course, Enrollment, Student } from '@/lib/afterschool/types';
 import { UserPlus, ArrowRightLeft } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface WaitingManagementProps {
   courses: Course[];
@@ -15,6 +16,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
   setEnrollments,
   studentsList,
 }) => {
+  const { t } = useTranslation();
   const [selectedCourseId, setSelectedCourseId] = useState<string>(courses[1]?.id || courses[0]?.id);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -36,7 +38,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
 
   // Convert waiting student to enrolled (매뉴얼 3.2 대기자 신청자 전환)
   const handleConvertToEnrolled = (enrollmentId: string) => {
-    if (confirm('해당 대기자를 정식 수강 신청자로 전환(등록)하시겠습니까?')) {
+    if (confirm(t('c.afterschool.teacher.WaitingManagement.1'))) {
       setEnrollments((prev) =>
         prev.map((e) => (e.id === enrollmentId ? { ...e, status: 'ENROLLED' } : e))
       );
@@ -82,12 +84,12 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-md font-bold">
-              대기자 관리
+              {t('c.afterschool.teacher.WaitingManagement.2')}
             </span>
-            <h2 className="text-xl font-bold text-slate-800">강좌별 수강 대기자 현황</h2>
+            <h2 className="text-xl font-bold text-slate-800">{t('c.afterschool.teacher.WaitingManagement.3')}</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            매뉴얼 3.1~3.3: 정원 초과 시 대기자 신청 등록 및 정식 수강 신청자로 전환 기능
+            {t('c.afterschool.teacher.WaitingManagement.4')}
           </p>
         </div>
 
@@ -99,7 +101,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
           >
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.title} (대기 {c.waitingStudents}/{c.maxWaiting})
+                {t('c.afterschool.teacher.WaitingManagement.5', { title: c.title, waitingStudents: c.waitingStudents, maxWaiting: c.maxWaiting })}
               </option>
             ))}
           </select>
@@ -109,7 +111,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
             className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap"
           >
             <UserPlus className="w-4 h-4" />
-            대기자 직접 등록
+            {t('c.afterschool.teacher.WaitingManagement.6')}
           </button>
         </div>
       </div>
@@ -118,8 +120,8 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 bg-slate-50 border-b flex justify-between items-center text-xs">
           <span className="font-bold text-slate-700">
-            강좌명: <b className="text-amber-700">{currentCourse.title}</b> | 총 대기자 인원:{' '}
-            <b className="text-amber-700">{waitingList.length}</b>명
+            {t('c.afterschool.teacher.WaitingManagement.7')}{' '} <b className="text-amber-700">{currentCourse.title}</b> {' '}{t('c.afterschool.teacher.WaitingManagement.8', { v: ' ' })}
+            <b className="text-amber-700">{waitingList.length}</b>{t('afterschool.teacher.person_count')}
           </span>
         </div>
 
@@ -127,22 +129,22 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
           <table className="w-full text-xs text-left text-slate-600">
             <thead className="text-slate-700 uppercase bg-slate-100 font-bold border-b">
               <tr>
-                <th className="py-3 px-4 text-center">대기 순번</th>
-                <th className="py-3 px-4 text-center">전환 신청</th>
-                <th className="py-3 px-4 text-center">학년</th>
-                <th className="py-3 px-4 text-center">반</th>
-                <th className="py-3 px-4 text-center">번호</th>
-                <th className="py-3 px-4">이름</th>
-                <th className="py-3 px-4">연락처</th>
-                <th className="py-3 px-4">대기 등록일자</th>
-                <th className="py-3 px-4 text-center">상태</th>
+                <th className="py-3 px-4 text-center">{t('c.afterschool.teacher.WaitingManagement.9')}</th>
+                <th className="py-3 px-4 text-center">{t('c.afterschool.teacher.WaitingManagement.10')}</th>
+                <th className="py-3 px-4 text-center">{t('student.grade')}</th>
+                <th className="py-3 px-4 text-center">{t('student.class')}</th>
+                <th className="py-3 px-4 text-center">{t('student.number')}</th>
+                <th className="py-3 px-4">{t('student.name')}</th>
+                <th className="py-3 px-4">{t('p.parents.volunteer.61')}</th>
+                <th className="py-3 px-4">{t('c.afterschool.teacher.WaitingManagement.11')}</th>
+                <th className="py-3 px-4 text-center">{t('teacher_page.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {waitingList.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-slate-400">
-                    현재 강좌에 대기 등록된 학생이 없습니다.
+                    {t('c.afterschool.teacher.WaitingManagement.12')}
                   </td>
                 </tr>
               ) : (
@@ -155,10 +157,10 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                       <button
                         onClick={() => handleConvertToEnrolled(item.id)}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1 rounded text-xs transition flex items-center gap-1 mx-auto shadow-sm"
-                        title="대기자에서 정식 수강 신청자로 전환"
+                        title={t('c.afterschool.teacher.WaitingManagement.14')}
                       >
                         <ArrowRightLeft className="w-3.5 h-3.5" />
-                        [신청] 전환
+                        {t('c.afterschool.teacher.WaitingManagement.13')}
                       </button>
                     </td>
                     <td className="py-3 px-4 text-center font-bold">{item.grade}</td>
@@ -171,7 +173,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                     </td>
                     <td className="py-3 px-4 text-center">
                       <span className="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-bold">
-                        대기중
+                        {t('teacher_afterschool.status_waiting')}
                       </span>
                     </td>
                   </tr>
@@ -189,7 +191,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
             <div className="bg-amber-600 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <UserPlus className="w-4 h-4" />
-                대기자 직접 등록 (매뉴얼 3.3)
+                {t('c.afterschool.teacher.WaitingManagement.15')}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-white font-bold">
                 &times;
@@ -197,17 +199,17 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
             </div>
             <div className="p-6 space-y-4">
               <div className="bg-amber-50 p-3 rounded-lg text-xs text-amber-800 border border-amber-200">
-                대상 강좌: <b>{currentCourse.title}</b>
+                {t('c.afterschool.teacher.WaitingManagement.16')}{' '} <b>{currentCourse.title}</b>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  대기 등록할 학생 이름 검색
+                  {t('c.afterschool.teacher.WaitingManagement.17')}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="학생 이름..."
+                    placeholder={t('c.afterschool.teacher.RefundManagement.23')}
                     value={searchName}
                     onChange={(e) => setSearchName(e.target.value)}
                     className="flex-1 border p-2 rounded-lg text-sm"
@@ -216,7 +218,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                     onClick={handleSearchStudent}
                     className="bg-amber-600 text-white px-4 py-2 rounded-lg text-xs font-bold"
                   >
-                    검색
+                    {t('p.parents.bus.student.student_page_content.1')}
                   </button>
                 </div>
               </div>
@@ -226,16 +228,16 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                   <table className="w-full text-xs text-left">
                     <thead className="bg-slate-100">
                       <tr>
-                        <th className="p-2">학년/반/번호</th>
-                        <th className="p-2">이름</th>
-                        <th className="p-2 text-center">선택</th>
+                        <th className="p-2">{t('c.afterschool.teacher.WaitingManagement.18')}</th>
+                        <th className="p-2">{t('student.name')}</th>
+                        <th className="p-2 text-center">{t('c.document_form.159')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {foundStudents.map((st) => (
                         <tr key={st.id} className="border-t">
                           <td className="p-2">
-                            {st.grade}학년 {st.classNum}반 {st.studentNum}번
+                            {t('c.afterschool.teacher.WaitingManagement.19', { grade: st.grade, classNum: st.classNum, studentNum: st.studentNum })}
                           </td>
                           <td className="p-2 font-bold">{st.name}</td>
                           <td className="p-2 text-center">
@@ -247,7 +249,7 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                                   : 'bg-slate-200 text-slate-700'
                               }`}
                             >
-                              {selectedStudent?.id === st.id ? '선택됨 ✓' : '선택'}
+                              {selectedStudent?.id === st.id ? t('c.afterschool.teacher.RefundManagement.26') : t('c.document_form.159')}
                             </button>
                           </td>
                         </tr>
@@ -262,14 +264,14 @@ export const WaitingManagement: React.FC<WaitingManagementProps> = ({
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 border rounded-lg text-xs font-medium text-slate-700"
                 >
-                  취소
+                  {t('cancel')}
                 </button>
                 <button
                   disabled={!selectedStudent}
                   onClick={handleCompleteRegisterWaiting}
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow"
                 >
-                  대기자로 등록
+                  {t('c.afterschool.teacher.WaitingManagement.20')}
                 </button>
               </div>
             </div>

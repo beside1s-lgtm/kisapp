@@ -72,6 +72,7 @@ import { format } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface TheoryExamManagementProps {
     allStudents?: Student[];
@@ -79,6 +80,7 @@ interface TheoryExamManagementProps {
 }
 
 export default function TheoryExamManagement({ allStudents = [], sportsClubs = [] }: TheoryExamManagementProps) {
+  const { t } = useTranslation();
     const { user } = useAuth();
     const school = 'KISH';
     const { toast } = useToast();
@@ -158,7 +160,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
         const file = e.target.files?.[0];
         if (file) {
             if (file.type !== 'text/plain') {
-                toast({ variant: 'destructive', title: '파일 형식 오류', description: '.txt 형식의 텍스트 파일만 지원합니다.' });
+                toast({ variant: 'destructive', title: t('c.afterschool.teacher.SignatureRegisterModal.1'), description: t('c.pe.TheoryExamManagement.1') });
                 return;
             }
             const reader = new FileReader();
@@ -166,7 +168,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                 const text = event.target?.result as string;
                 setContent(text);
                 setFileName(file.name);
-                toast({ title: '파일 로드 완료', description: `'${file.name}' 내용이 입력창에 복사되었습니다.` });
+                toast({ title: t('c.pe.TheoryExamManagement.2'), description: t('c.pe.TheoryExamManagement.3', { name: file.name }) });
             };
             reader.readAsText(file);
         }
@@ -174,7 +176,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
 
     const handleGenerate = async () => {
         if (!content.trim()) {
-            toast({ variant: 'destructive', title: '입력 부족', description: '문제를 생성할 기반 텍스트를 입력해주세요.' });
+            toast({ variant: 'destructive', title: t('c.pe.TournamentManagement.1'), description: t('c.pe.TheoryExamManagement.4') });
             return;
         }
 
@@ -189,10 +191,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
             setGeneratedQuiz(result);
             // 모바일에서 생성 완료 시 자동으로 문제지 확인 탭으로 전환
             setMobileTab('quiz');
-            toast({ title: '퀴즈 생성 완료', description: `${result.questions.length}개의 문제가 생성되었습니다.` });
+            toast({ title: t('c.pe.TheoryExamManagement.5'), description: t('c.pe.TheoryExamManagement.6', { length: result.questions.length }) });
         } catch (error) {
             console.error("Quiz generation failed:", error);
-            toast({ variant: 'destructive', title: '생성 실패', description: 'AI 문제 생성 중 오류가 발생했습니다. 나중에 다시 시도해주세요.' });
+            toast({ variant: 'destructive', title: t('c.document_form.92'), description: t('c.pe.TheoryExamManagement.7') });
         } finally {
             setIsGenerating(false);
         }
@@ -221,13 +223,13 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                 videoUrl: videoUrl.trim()
             });
             if (!silent) {
-                toast({ title: '저장 완료', description: '문제지가 라이브러리에 저장되었습니다.' });
+                toast({ title: t('c.teacher.homeroom.EditHomeroomStudentDialog.13'), description: t('c.pe.TheoryExamManagement.8') });
             }
             fetchSavedQuizzes();
             return saved;
         } catch (error) {
             console.error("Failed to save quiz:", error);
-            if (!silent) toast({ variant: 'destructive', title: '저장 실패' });
+            if (!silent) toast({ variant: 'destructive', title: t('c.document_form.10') });
         } finally {
             setIsSaving(false);
         }
@@ -246,11 +248,11 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
         if (!school) return;
         try {
             await deleteQuiz(school, id);
-            toast({ title: '삭제 완료' });
+            toast({ title: t('p.recalled.2') });
             fetchSavedQuizzes();
         } catch (error) {
             console.error("Failed to delete quiz:", error);
-            toast({ variant: 'destructive', title: '삭제 실패' });
+            toast({ variant: 'destructive', title: t('p.inbox.29') });
         }
     };
 
@@ -258,11 +260,11 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
         if (!school) return;
         try {
             await deleteQuizAssignment(school, id);
-            toast({ title: '배포 취소 완료', description: '해당 배포 내역이 삭제되었습니다.' });
+            toast({ title: t('c.pe.TheoryExamManagement.9'), description: t('c.pe.TheoryExamManagement.10') });
             fetchAssignments();
         } catch (error) {
             console.error("Failed to cancel assignment:", error);
-            toast({ variant: 'destructive', title: '배포 취소 실패' });
+            toast({ variant: 'destructive', title: t('c.pe.TheoryExamManagement.11') });
         }
     };
 
@@ -277,7 +279,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
         setShowAnswers(false);
         // 불러온 즉시 문제지 확인 탭으로 전환
         setMobileTab('quiz');
-        toast({ title: '불러오기 완료', description: `'${quiz.title}' 문제지를 불러왔습니다.` });
+        toast({ title: t('c.pe.TheoryExamManagement.12'), description: t('c.pe.TheoryExamManagement.13', { title: quiz.title }) });
     };
 
     const handleCopy = () => {
@@ -291,15 +293,15 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
         }).join('\n');
         
         navigator.clipboard.writeText(text);
-        toast({ title: '복사 완료', description: '문제 내용이 클립보드에 복사되었습니다.' });
+        toast({ title: t('c.pe.TheoryExamManagement.14'), description: t('c.pe.TheoryExamManagement.15') });
     };
 
     const getTypeBadge = (type: string) => {
         switch (type) {
-            case 'multiple-choice': return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5 py-0 h-5">4지선다</Badge>;
-            case 'short-answer': return <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5">단답형</Badge>;
+            case 'multiple-choice': return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5 py-0 h-5">{t('c.pe.TheoryExamManagement.16')}</Badge>;
+            case 'short-answer': return <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5">{t('c.pe.TheoryExamManagement.17')}</Badge>;
             case 'ox': return <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5 py-0 h-5">OX</Badge>;
-            case 'fill-in-the-blanks': return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-[10px] px-1.5 py-0 h-5">빈칸</Badge>;
+            case 'fill-in-the-blanks': return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-[10px] px-1.5 py-0 h-5">{t('c.pe.TheoryExamManagement.18')}</Badge>;
             default: return null;
         }
     };
@@ -340,7 +342,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
             <div className="flex items-center justify-between gap-2 shrink-0">
                 <Label htmlFor="content-input" className="text-xs font-bold text-slate-700 flex items-center gap-1">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    출제 학습 자료 내용
+                    {t('c.pe.TheoryExamManagement.19')}
                 </Label>
                 
                 {/* 텍스트 파일 불러오기 버튼 */}
@@ -360,14 +362,14 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                     className="h-6 px-2 text-[11px] font-bold text-slate-600 border-slate-200 hover:bg-slate-50 shrink-0 flex items-center gap-1"
                 >
                     <Upload className="w-3 h-3 text-slate-500" />
-                    <span>{fileName ? '파일 변경' : '.txt 파일'}</span>
+                    <span>{fileName ? t('p.parents.history.24') : t('c.pe.TheoryExamManagement.20')}</span>
                 </Button>
             </div>
 
             {/* 파일 선택 시 컴팩트 알림 배지 */}
             {fileName && (
                 <div className="shrink-0 flex items-center justify-between text-[11px] bg-indigo-50/80 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
-                    <span className="truncate font-medium">선택된 파일: {fileName}</span>
+                    <span className="truncate font-medium">{t('c.pe.TheoryExamManagement.21', { fileName })}</span>
                     <button 
                         onClick={() => { setFileName(null); setContent(''); }}
                         className="text-indigo-500 hover:text-indigo-800 font-bold ml-1 text-xs"
@@ -381,7 +383,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
             <div className="flex-1 min-h-[120px] sm:min-h-[140px] flex flex-col">
                 <Textarea 
                     id="content-input"
-                    placeholder="종목의 규칙, 역사, 기술 설명 등 문제를 만들 텍스트를 입력하거나 붙여넣으세요..."
+                    placeholder={t('c.pe.TheoryExamManagement.22')}
                     className="flex-1 w-full min-h-0 text-xs sm:text-sm resize-none rounded-lg border-slate-200 focus-visible:ring-1 p-2.5 leading-relaxed bg-slate-50/40"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
@@ -393,7 +395,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                 <Youtube className="w-4 h-4 text-red-600 shrink-0 ml-0.5" />
                 <Input 
                     id="video-url"
-                    placeholder="참고 유튜브 영상 링크 (선택 사항)"
+                    placeholder={t('c.pe.TheoryExamManagement.23')}
                     value={videoUrl}
                     onChange={(e) => setVideoUrl(e.target.value)}
                     className="h-7 text-[11px] sm:text-xs bg-white border-slate-200 flex-1 min-w-0"
@@ -408,10 +410,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="5" className="text-xs font-bold">5문항</SelectItem>
-                            <SelectItem value="10" className="text-xs font-bold">10문항</SelectItem>
-                            <SelectItem value="15" className="text-xs font-bold">15문항</SelectItem>
-                            <SelectItem value="20" className="text-xs font-bold">20문항</SelectItem>
+                            <SelectItem value="5" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.24')}</SelectItem>
+                            <SelectItem value="10" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.25')}</SelectItem>
+                            <SelectItem value="15" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.26')}</SelectItem>
+                            <SelectItem value="20" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.27')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -424,12 +426,12 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                     {isGenerating ? (
                         <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>AI 문제 생성 중...</span>
+                            <span>{t('c.pe.TheoryExamManagement.28')}</span>
                         </>
                     ) : (
                         <>
                             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                            <span>AI 문제 생성하기</span>
+                            <span>{t('c.pe.TheoryExamManagement.29')}</span>
                         </>
                     )}
                 </Button>
@@ -446,9 +448,9 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         <FileText className="w-6 h-6" />
                     </div>
                     <div className="space-y-1">
-                        <h4 className="text-sm font-bold text-slate-800">출제된 문제지가 없습니다</h4>
+                        <h4 className="text-sm font-bold text-slate-800">{t('c.pe.TheoryExamManagement.30')}</h4>
                         <p className="text-xs text-slate-500 max-w-xs">
-                            [문제 출제] 탭에서 AI로 새 문제를 생성하거나 [보관함]에서 기존 문제지를 불러오세요.
+                            {t('c.pe.TheoryExamManagement.31')}
                         </p>
                     </div>
                     <Button 
@@ -458,7 +460,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         className="h-8 text-xs font-bold text-indigo-700 border-indigo-200 hover:bg-indigo-50"
                     >
                         <Sparkles className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-                        새 문제 출제하기
+                        {t('c.pe.TheoryExamManagement.32')}
                     </Button>
                 </div>
             );
@@ -470,7 +472,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                 <div className="p-2 sm:p-3 border-b border-slate-200 bg-slate-50/60 flex items-center justify-between gap-1.5 shrink-0">
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                         <Badge className="bg-indigo-600 text-white hover:bg-indigo-600 text-[10px] font-bold px-1.5 h-5 shrink-0">
-                            {generatedQuiz.questions.length}문항
+                            {t('c.pe.TheoryExamManagement.33', { length: generatedQuiz.questions.length })}
                         </Badge>
                         <h3 className="font-bold text-xs sm:text-sm text-slate-800 truncate" title={generatedQuiz.quizTitle}>
                             {generatedQuiz.quizTitle}
@@ -495,10 +497,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             onClick={() => handleSaveQuiz(false)} 
                             disabled={isSaving}
                             className="h-7 px-2 text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-100 shrink-0"
-                            title="문제지 보관함에 저장"
+                            title={t('c.pe.TheoryExamManagement.34')}
                         >
                             {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5 sm:mr-1" />}
-                            <span className="hidden sm:inline">저장</span>
+                            <span className="hidden sm:inline">{t('save')}</span>
                         </Button>
 
                         <Button 
@@ -509,10 +511,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                 "h-7 px-2 text-xs font-bold shrink-0",
                                 showAnswers ? "bg-amber-600 hover:bg-amber-700 text-white" : "text-slate-700 border-slate-200 hover:bg-slate-100"
                             )}
-                            title={showAnswers ? "정답 및 해설 숨기기" : "정답 및 해설 확인"}
+                            title={showAnswers ? t('c.pe.TheoryExamManagement.35') : t('c.pe.TheoryExamManagement.36')}
                         >
                             {showAnswers ? <EyeOff className="h-3.5 w-3.5 sm:mr-1" /> : <Eye className="h-3.5 w-3.5 sm:mr-1" />}
-                            <span className="hidden sm:inline">{showAnswers ? '정답숨김' : '정답확인'}</span>
+                            <span className="hidden sm:inline">{showAnswers ? t('c.pe.TheoryExamManagement.37') : t('c.pe.TheoryExamManagement.38')}</span>
                         </Button>
 
                         <Button 
@@ -520,7 +522,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             size="sm" 
                             onClick={handleCopy}
                             className="h-7 px-2 text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-100 shrink-0"
-                            title="텍스트 클립보드 복사"
+                            title={t('c.pe.TheoryExamManagement.39')}
                         >
                             <Copy className="h-3.5 w-3.5" />
                         </Button>
@@ -530,7 +532,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             size="sm" 
                             onClick={() => window.print()}
                             className="h-7 px-2 text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-100 shrink-0"
-                            title="문제지 인쇄"
+                            title={t('c.pe.TheoryExamManagement.40')}
                         >
                             <Printer className="h-3.5 w-3.5" />
                         </Button>
@@ -575,7 +577,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             {/* 빈칸 채우기 보기 */}
                             {q.type === 'fill-in-the-blanks' && q.options && (
                                 <div className="flex flex-wrap gap-1.5 pl-6 sm:pl-7 items-center text-xs">
-                                    <span className="text-slate-500 font-bold text-[11px]">[ 보기 ] :</span>
+                                    <span className="text-slate-500 font-bold text-[11px]">{t('c.pe.TheoryExamManagement.41')}</span>
                                     {q.options.map((opt, oi) => (
                                         <Badge key={oi} variant="secondary" className="text-[11px] py-0 font-medium bg-slate-100 text-slate-800 border-slate-200">
                                             {opt}
@@ -597,7 +599,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                 <div className="mt-2 p-2 bg-indigo-50/80 border border-indigo-200 rounded-md text-xs space-y-1">
                                     <div className="flex items-center gap-1.5 text-indigo-900 font-bold">
                                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                        <span>정답: {q.answer}</span>
+                                        <span>{t('c.pe.TheoryExamManagement.42', { answer: q.answer })}</span>
                                     </div>
                                     {q.explanation && (
                                         <p className="text-slate-600 text-[11px] leading-relaxed pl-5">
@@ -629,7 +631,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                     )}
                 >
                     <Library className="w-3.5 h-3.5" />
-                    <span>저장된 문제지 ({savedQuizzes.length})</span>
+                    <span>{t('c.pe.TheoryExamManagement.43', { length: savedQuizzes.length })}</span>
                 </button>
                 <button
                     type="button"
@@ -642,7 +644,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                     )}
                 >
                     <History className="w-3.5 h-3.5" />
-                    <span>배포 현황 ({assignments.length})</span>
+                    <span>{t('c.pe.TheoryExamManagement.44', { length: assignments.length })}</span>
                 </button>
             </div>
 
@@ -666,7 +668,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                     <div className="min-w-0 flex-1">
                                         <div className="text-xs font-bold text-slate-800 truncate">{quiz.title}</div>
                                         <div className="text-[10px] text-slate-400">
-                                            {quiz.questions?.length || 0}문항 • {quiz.createdAt?.toDate ? format(quiz.createdAt.toDate(), 'yy.MM.dd') : '저장됨'}
+                                            {t('c.pe.TheoryExamManagement.45', { v: quiz.questions?.length || 0 })}{' '} {quiz.createdAt?.toDate ? format(quiz.createdAt.toDate(), 'yy.MM.dd') : t('c.pe.TheoryExamManagement.46')}
                                         </div>
                                     </div>
                                 </button>
@@ -678,7 +680,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                         onClick={() => loadSavedQuiz(quiz)}
                                         className="h-6 px-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
                                     >
-                                        불러오기
+                                        {t('c.teacher.homeroom.DailyMemoFullscreenModal.7')}
                                     </Button>
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
@@ -688,15 +690,15 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                         </AlertDialogTrigger>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
-                                                <AlertDialogTitle className="text-base">문제지 삭제</AlertDialogTitle>
+                                                <AlertDialogTitle className="text-base">{t('c.pe.TheoryExamManagement.47')}</AlertDialogTitle>
                                                 <AlertDialogDescription className="text-xs">
-                                                    '{quiz.title}' 문제지를 영구 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.
+                                                    {t('c.pe.TheoryExamManagement.48', { title: quiz.title })}
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
-                                                <AlertDialogCancel className="h-8 text-xs">취소</AlertDialogCancel>
+                                                <AlertDialogCancel className="h-8 text-xs">{t('cancel')}</AlertDialogCancel>
                                                 <AlertDialogAction onClick={() => handleDeleteQuiz(quiz.id)} className="h-8 text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                                                    삭제
+                                                    {t('delete')}
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
@@ -705,7 +707,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             </div>
                         ))
                     ) : (
-                        <div className="text-center text-xs text-slate-400 py-10">저장된 문제지가 없습니다.</div>
+                        <div className="text-center text-xs text-slate-400 py-10">{t('c.pe.TheoryExamManagement.49')}</div>
                     )
                 ) : (
                     isLoadingAssignments ? (
@@ -714,9 +716,9 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         assignments.map((assignment) => {
                             const { passCount, totalCount } = getAssignmentStats(assignment);
                             const targetLabel = assignment.targetType === 'class' ? 
-                                `${assignment.targetGrade}학년 ${assignment.targetClassNum}반` : 
-                                assignment.targetType === 'grade' ? `${assignment.targetGrade}학년 전체` :
-                                assignment.targetType === 'school' ? '학교 전체' :
+                                t('c.pe.TheoryExamManagement.50', { targetGrade: assignment.targetGrade, targetClassNum: assignment.targetClassNum }) : 
+                                assignment.targetType === 'grade' ? t('c.pe.TheoryExamManagement.51', { targetGrade: assignment.targetGrade }) :
+                                assignment.targetType === 'school' ? t('c.pe.AiIntelligenceCenterDialog.8') :
                                 `${assignment.targetClubName}`;
 
                             return (
@@ -746,15 +748,15 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                             </AlertDialogTrigger>
                                             <AlertDialogContent onClick={(e) => e.stopPropagation()}>
                                                 <AlertDialogHeader>
-                                                    <AlertDialogTitle className="text-base">배포 취소</AlertDialogTitle>
+                                                    <AlertDialogTitle className="text-base">{t('c.pe.TheoryExamManagement.52')}</AlertDialogTitle>
                                                     <AlertDialogDescription className="text-xs">
-                                                        이 퀴즈의 배포를 취소하시겠습니까? 학생들의 화면에서 즉시 사라집니다.
+                                                        {t('c.pe.TheoryExamManagement.53')}
                                                     </AlertDialogDescription>
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
-                                                    <AlertDialogCancel className="h-8 text-xs">취소</AlertDialogCancel>
+                                                    <AlertDialogCancel className="h-8 text-xs">{t('cancel')}</AlertDialogCancel>
                                                     <AlertDialogAction onClick={() => handleCancelAssignment(assignment.id)} className="h-8 text-xs bg-destructive text-destructive-foreground">
-                                                        배포 취소
+                                                        {t('c.pe.TheoryExamManagement.52')}
                                                     </AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
@@ -763,23 +765,23 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                     
                                     <div className="space-y-1 pt-1">
                                         <div className="flex justify-between text-[10px] font-medium text-slate-500">
-                                            <span>통과 현황</span>
-                                            <span className="font-bold text-emerald-600">{passCount} / {totalCount}명 ({totalCount > 0 ? Math.round((passCount / totalCount) * 100) : 0}%)</span>
+                                            <span>{t('c.pe.TheoryExamManagement.54')}</span>
+                                            <span className="font-bold text-emerald-600">{t('c.pe.TheoryExamManagement.55', { passCount, totalCount })}{totalCount > 0 ? Math.round((passCount / totalCount) * 100) : 0}%)</span>
                                         </div>
                                         <Progress value={totalCount > 0 ? (passCount / totalCount) * 100 : 0} className="h-1 bg-slate-100" />
                                     </div>
 
                                     <div className="text-[10px] text-slate-400 pt-1 flex justify-between items-center">
-                                        <span>배포: {assignment.createdAt?.toDate ? format(assignment.createdAt.toDate(), 'yy.MM.dd HH:mm') : '-'}</span>
+                                        <span>{t('c.pe.TheoryExamManagement.56')}{' '} {assignment.createdAt?.toDate ? format(assignment.createdAt.toDate(), 'yy.MM.dd HH:mm') : '-'}</span>
                                         <span className="text-indigo-600 font-bold flex items-center text-[10px]">
-                                            상세보기 <ChevronRight className="h-3 w-3 inline" />
+                                            {t('c.teacher.homeroom.seating.SeatingPraiseWidget.6')}{' '} <ChevronRight className="h-3 w-3 inline" />
                                         </span>
                                     </div>
                                 </div>
                             );
                         })
                     ) : (
-                        <div className="text-center text-xs text-slate-400 py-10">현재 배포된 퀴즈가 없습니다.</div>
+                        <div className="text-center text-xs text-slate-400 py-10">{t('c.pe.TheoryExamManagement.57')}</div>
                     )
                 )}
             </div>
@@ -797,10 +799,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             <BrainCircuit className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </div>
                         <span className="font-black text-xs sm:text-sm text-slate-900 whitespace-nowrap">
-                            AI 이론 평가 문제 생성기
+                            {t('c.pe.TheoryExamManagement.58')}
                         </span>
                         <span className="hidden md:inline text-[11px] text-slate-500 font-normal">
-                            (체육 학습 자료를 입력하면 AI가 맞춤형 퀴즈를 자동 출제합니다)
+                            {t('c.pe.TheoryExamManagement.59')}
                         </span>
                     </div>
 
@@ -811,7 +813,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         className="h-6 sm:h-7 px-2 text-xs font-bold text-indigo-700 border-indigo-200 bg-indigo-50/50 hover:bg-indigo-100 shrink-0"
                     >
                         <PlusCircle className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5 text-indigo-600" /> 
-                        <span>새 퀴즈</span>
+                        <span>{t('c.pe.TheoryExamManagement.60')}</span>
                     </Button>
                 </div>
 
@@ -826,7 +828,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         )}
                     >
                         <Sparkles className="w-3 h-3" />
-                        <span>문제 출제</span>
+                        <span>{t('c.pe.TheoryExamManagement.61')}</span>
                     </button>
                     <button
                         type="button"
@@ -837,7 +839,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         )}
                     >
                         <FileText className="w-3 h-3" />
-                        <span>문제지 확인</span>
+                        <span>{t('c.pe.TheoryExamManagement.62')}</span>
                         {generatedQuiz && (
                             <span className="w-3.5 h-3.5 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center ml-0.5 font-bold">
                                 {generatedQuiz.questions.length}
@@ -853,7 +855,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                         )}
                     >
                         <Library className="w-3 h-3" />
-                        <span>보관함/현황</span>
+                        <span>{t('c.pe.TheoryExamManagement.63')}</span>
                     </button>
                 </div>
             </div>
@@ -881,7 +883,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             )}
                         >
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>문제 출제</span>
+                            <span>{t('c.pe.TheoryExamManagement.61')}</span>
                         </button>
                         <button
                             type="button"
@@ -892,7 +894,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                             )}
                         >
                             <Library className="w-3.5 h-3.5" />
-                            <span>보관함 및 배포 ({savedQuizzes.length + assignments.length})</span>
+                            <span>{t('c.pe.TheoryExamManagement.64', { v: savedQuizzes.length + assignments.length })}</span>
                         </button>
                     </div>
 
@@ -912,15 +914,15 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                 <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-4 sm:p-6">
                     <DialogHeader className="shrink-0 pb-2">
                         <DialogTitle className="text-base sm:text-lg">
-                            {selectedDetailAssignment?.quizTitle} - 상세 현황
+                            {t('c.pe.TheoryExamManagement.65', { quizTitle: selectedDetailAssignment?.quizTitle })}
                         </DialogTitle>
                         <DialogDescription className="text-xs">
                             {selectedDetailAssignment?.targetType === 'class' ? 
-                                `${selectedDetailAssignment.targetGrade}학년 ${selectedDetailAssignment.targetClassNum}반` : 
-                                selectedDetailAssignment?.targetType === 'grade' ? `${selectedDetailAssignment.targetGrade}학년 전체` :
-                                selectedDetailAssignment?.targetType === 'school' ? '학교 전체' :
+                                t('c.pe.TheoryExamManagement.50', { targetGrade: selectedDetailAssignment.targetGrade, targetClassNum: selectedDetailAssignment.targetClassNum }) : 
+                                selectedDetailAssignment?.targetType === 'grade' ? t('c.pe.TheoryExamManagement.51', { targetGrade: selectedDetailAssignment.targetGrade }) :
+                                selectedDetailAssignment?.targetType === 'school' ? t('c.pe.AiIntelligenceCenterDialog.8') :
                                 `${selectedDetailAssignment?.targetClubName}`}
-                            의 평가 응시 및 통과 현황입니다.
+                            {t('c.pe.TheoryExamManagement.66')}
                         </DialogDescription>
                     </DialogHeader>
                     
@@ -930,21 +932,21 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                                     <Card className="bg-slate-50 border-slate-200">
                                         <CardContent className="p-3 text-center space-y-0.5">
-                                            <p className="text-[10px] text-slate-500 uppercase font-bold">전체 인원</p>
-                                            <p className="text-xl sm:text-2xl font-bold text-slate-800">{getAssignmentStats(selectedDetailAssignment).totalCount}명</p>
+                                            <p className="text-[10px] text-slate-500 uppercase font-bold">{t('c.pe.TheoryExamManagement.67')}</p>
+                                            <p className="text-xl sm:text-2xl font-bold text-slate-800">{t('c.pe.TheoryExamManagement.68', { totalCount: getAssignmentStats(selectedDetailAssignment).totalCount })}</p>
                                         </CardContent>
                                     </Card>
                                     <Card className="bg-emerald-50 border-emerald-200">
                                         <CardContent className="p-3 text-center space-y-0.5">
-                                            <p className="text-[10px] text-emerald-600 uppercase font-bold">통과 인원</p>
-                                            <p className="text-xl sm:text-2xl font-bold text-emerald-700">{getAssignmentStats(selectedDetailAssignment).passCount}명</p>
+                                            <p className="text-[10px] text-emerald-600 uppercase font-bold">{t('c.pe.TheoryExamManagement.69')}</p>
+                                            <p className="text-xl sm:text-2xl font-bold text-emerald-700">{t('c.pe.TheoryExamManagement.70', { passCount: getAssignmentStats(selectedDetailAssignment).passCount })}</p>
                                         </CardContent>
                                     </Card>
                                     <Card className="bg-amber-50 border-amber-200">
                                         <CardContent className="p-3 text-center space-y-0.5">
-                                            <p className="text-[10px] text-amber-600 uppercase font-bold">미응시/미통과</p>
+                                            <p className="text-[10px] text-amber-600 uppercase font-bold">{t('c.pe.TheoryExamManagement.71')}</p>
                                             <p className="text-xl sm:text-2xl font-bold text-amber-700">
-                                                {getAssignmentStats(selectedDetailAssignment).totalCount - getAssignmentStats(selectedDetailAssignment).passCount}명
+                                                {t('c.teacher.homeroom.seating.TeamListModal.4', { v: getAssignmentStats(selectedDetailAssignment).totalCount - getAssignmentStats(selectedDetailAssignment).passCount })}
                                             </p>
                                         </CardContent>
                                     </Card>
@@ -954,12 +956,12 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                     <Table>
                                         <TableHeader className="bg-slate-50">
                                             <TableRow>
-                                                <TableHead className="text-xs h-8">학년-반</TableHead>
-                                                <TableHead className="text-xs h-8">번호</TableHead>
-                                                <TableHead className="text-xs h-8">이름</TableHead>
-                                                <TableHead className="text-xs h-8">상태</TableHead>
-                                                <TableHead className="text-xs h-8">점수</TableHead>
-                                                <TableHead className="text-xs h-8">응시일</TableHead>
+                                                <TableHead className="text-xs h-8">{t('c.pe.TheoryExamManagement.72')}</TableHead>
+                                                <TableHead className="text-xs h-8">{t('student.number')}</TableHead>
+                                                <TableHead className="text-xs h-8">{t('student.name')}</TableHead>
+                                                <TableHead className="text-xs h-8">{t('teacher_page.status')}</TableHead>
+                                                <TableHead className="text-xs h-8">{t('c.pe.TheoryExamManagement.73')}</TableHead>
+                                                <TableHead className="text-xs h-8">{t('c.pe.RecordBrowser.63')}</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -990,10 +992,10 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                                                             <TableCell className="py-2">
                                                                 {result ? (
                                                                     result.passed ? 
-                                                                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200 text-[10px] py-0">통과</Badge> : 
-                                                                        <Badge variant="destructive" className="text-[10px] py-0">미통과</Badge>
+                                                                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200 text-[10px] py-0">{t('c.pe.TheoryExamManagement.74')}</Badge> : 
+                                                                        <Badge variant="destructive" className="text-[10px] py-0">{t('c.pe.TheoryExamManagement.75')}</Badge>
                                                                 ) : (
-                                                                    <Badge variant="outline" className="text-slate-400 text-[10px] py-0">미응시</Badge>
+                                                                    <Badge variant="outline" className="text-slate-400 text-[10px] py-0">{t('c.pe.TheoryExamManagement.76')}</Badge>
                                                                 )}
                                                             </TableCell>
                                                             <TableCell className="py-2">
@@ -1015,7 +1017,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
                     
                     <DialogFooter className="shrink-0 pt-2">
                         <Button variant="outline" size="sm" onClick={() => setIsDetailDialogOpen(false)} className="h-8 text-xs font-bold">
-                            닫기
+                            {t('close')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1033,6 +1035,7 @@ export default function TheoryExamManagement({ allStudents = [], sportsClubs = [
 }
 
 function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSave: (updated: QuizQuestion) => void }) {
+  const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [edited, setEdited] = useState<QuizQuestion>({ ...question });
 
@@ -1054,12 +1057,12 @@ function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSa
             </DialogTrigger>
             <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-4 sm:p-6">
                 <DialogHeader className="shrink-0 pb-2">
-                    <DialogTitle className="text-base">문제 수정</DialogTitle>
-                    <DialogDescription className="text-xs">문제 내용과 선택지, 정답을 수정합니다.</DialogDescription>
+                    <DialogTitle className="text-base">{t('c.pe.TheoryExamManagement.77')}</DialogTitle>
+                    <DialogDescription className="text-xs">{t('c.pe.TheoryExamManagement.78')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3 py-2 text-xs overscroll-contain">
                     <div className="space-y-1">
-                        <Label className="text-xs font-bold">질문</Label>
+                        <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.79')}</Label>
                         <Textarea 
                             value={edited.question} 
                             onChange={e => setEdited({...edited, question: e.target.value})}
@@ -1069,7 +1072,7 @@ function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSa
                     
                     {edited.options && (
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">선택지 / 보기</Label>
+                            <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.80')}</Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                 {edited.options.map((opt, i) => (
                                     <div key={i} className="flex items-center gap-1.5">
@@ -1091,7 +1094,7 @@ function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSa
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">정답</Label>
+                            <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.81')}</Label>
                             {edited.type === 'ox' ? (
                                 <Select value={edited.answer} onValueChange={v => setEdited({...edited, answer: v})}>
                                     <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
@@ -1109,17 +1112,17 @@ function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSa
                             )}
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">유형</Label>
+                            <Label className="text-xs font-bold">{t('c.teacher.homeroom.seating.TransferRequestDialog.6')}</Label>
                             <Badge variant="secondary" className="h-7 w-full justify-center text-xs font-bold">
-                                {edited.type === 'multiple-choice' ? '4지선다' : 
-                                 edited.type === 'short-answer' ? '단답형' :
-                                 edited.type === 'ox' ? 'OX' : '빈칸채우기'}
+                                {edited.type === 'multiple-choice' ? t('c.pe.TheoryExamManagement.16') : 
+                                 edited.type === 'short-answer' ? t('c.pe.TheoryExamManagement.17') :
+                                 edited.type === 'ox' ? 'OX' : t('c.pe.TheoryExamManagement.82')}
                             </Badge>
                         </div>
                     </div>
 
                     <div className="space-y-1">
-                        <Label className="text-xs font-bold">해설</Label>
+                        <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.83')}</Label>
                         <Textarea 
                             value={edited.explanation} 
                             onChange={e => setEdited({...edited, explanation: e.target.value})}
@@ -1128,8 +1131,8 @@ function EditQuestionDialog({ question, onSave }: { question: QuizQuestion, onSa
                     </div>
                 </div>
                 <DialogFooter className="shrink-0 pt-2 flex justify-end gap-2">
-                    <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold">취소</Button></DialogClose>
-                    <Button onClick={handleSave} size="sm" className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">적용하기</Button>
+                    <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold">{t('cancel')}</Button></DialogClose>
+                    <Button onClick={handleSave} size="sm" className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">{t('c.pe.TheoryExamManagement.84')}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -1153,6 +1156,7 @@ function DistributeQuizDialog({
     onSaveBeforeDistribute: () => Promise<any>,
     savedQuizzes: Quiz[]
 }) {
+  const { t } = useTranslation();
     const { user } = useAuth();
     const school = 'KISH';
     const { toast } = useToast();
@@ -1199,14 +1203,14 @@ function DistributeQuizDialog({
 
             if (targetType === 'class') {
                 if (!selectedGrade || !selectedClassNum) {
-                    toast({ variant: 'destructive', title: '대상 미선택', description: '배포할 학년과 반을 선택해주세요.' });
+                    toast({ variant: 'destructive', title: t('c.pe.TheoryExamManagement.85'), description: t('c.pe.TheoryExamManagement.86') });
                     setIsSubmitting(false);
                     return;
                 }
                 await distributeQuiz(school, { ...baseAssignment, targetGrade: selectedGrade, targetClassNum: selectedClassNum });
             } else if (targetType === 'grade') {
                 if (selectedGrades.length === 0) {
-                    toast({ variant: 'destructive', title: '대상 미선택', description: '배포할 학년을 선택해주세요.' });
+                    toast({ variant: 'destructive', title: t('c.pe.TheoryExamManagement.85'), description: t('c.pe.TheoryExamManagement.87') });
                     setIsSubmitting(false);
                     return;
                 }
@@ -1217,7 +1221,7 @@ function DistributeQuizDialog({
                 await distributeQuiz(school, baseAssignment);
             } else if (targetType === 'club') {
                 if (!selectedClubId) {
-                    toast({ variant: 'destructive', title: '대상 미선택', description: '배포할 스포츠 클럽을 선택해주세요.' });
+                    toast({ variant: 'destructive', title: t('c.pe.TheoryExamManagement.85'), description: t('c.pe.TheoryExamManagement.88') });
                     setIsSubmitting(false);
                     return;
                 }
@@ -1225,12 +1229,12 @@ function DistributeQuizDialog({
                 await distributeQuiz(school, { ...baseAssignment, targetClubId: selectedClubId, targetClubName: club?.name || '알 수 없는 클럽' });
             }
 
-            toast({ title: '배포 및 저장 완료', description: '학생들에게 퀴즈가 전달되었으며, 라이브러리에 자동 저장되었습니다.' });
+            toast({ title: t('c.pe.TheoryExamManagement.90'), description: t('c.pe.TheoryExamManagement.91') });
             onDistributed();
             setIsOpen(false);
         } catch (error) {
             console.error("Failed to distribute quiz:", error);
-            toast({ variant: 'destructive', title: '배포 실패' });
+            toast({ variant: 'destructive', title: t('c.pe.TheoryExamManagement.92') });
         } finally {
             setIsSubmitting(false);
         }
@@ -1241,24 +1245,24 @@ function DistributeQuizDialog({
             <DialogTrigger asChild>
                 <Button variant="default" size="sm" className="h-7 px-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
                     <Send className="h-3.5 w-3.5 sm:mr-1" />
-                    <span>배포</span>
+                    <span>{t('c.pe.TheoryExamManagement.93')}</span>
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-4 sm:p-6">
                 <DialogHeader className="shrink-0 pb-2">
-                    <DialogTitle className="text-base">퀴즈 배포 설정</DialogTitle>
-                    <DialogDescription className="text-xs">문제를 풀 대상을 선택해주세요. 배포 시 라이브러리에 자동 저장됩니다.</DialogDescription>
+                    <DialogTitle className="text-base">{t('c.pe.TheoryExamManagement.94')}</DialogTitle>
+                    <DialogDescription className="text-xs">{t('c.pe.TheoryExamManagement.95')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex-1 min-h-0 overflow-y-auto space-y-3 py-2 text-xs overscroll-contain">
                     <div className="space-y-1">
-                        <Label className="text-xs font-bold">배포 대상 유형</Label>
+                        <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.96')}</Label>
                         <Select value={targetType} onValueChange={(v) => setTargetType(v as any)}>
                             <SelectTrigger className="h-8 text-xs font-bold"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="class" className="text-xs font-bold">특정 학급 (학년/반)</SelectItem>
-                                <SelectItem value="grade" className="text-xs font-bold">학년 전체 (다중 선택)</SelectItem>
-                                <SelectItem value="school" className="text-xs font-bold">학교 전체</SelectItem>
-                                <SelectItem value="club" className="text-xs font-bold">스포츠 클럽</SelectItem>
+                                <SelectItem value="class" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.97')}</SelectItem>
+                                <SelectItem value="grade" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.98')}</SelectItem>
+                                <SelectItem value="school" className="text-xs font-bold">{t('c.pe.AiIntelligenceCenterDialog.8')}</SelectItem>
+                                <SelectItem value="club" className="text-xs font-bold">{t('c.pe.TheoryExamManagement.99')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -1266,20 +1270,20 @@ function DistributeQuizDialog({
                     {targetType === 'class' && (
                         <div className="grid grid-cols-2 gap-2">
                             <div className="space-y-1">
-                                <Label className="text-xs font-bold">학년</Label>
+                                <Label className="text-xs font-bold">{t('student.grade')}</Label>
                                 <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-                                    <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder="학년 선택" /></SelectTrigger>
+                                    <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder={t('p.field_trip_registry.8')} /></SelectTrigger>
                                     <SelectContent>
-                                        {grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{g}학년</SelectItem>)}
+                                        {grades.map(g => <SelectItem key={g} value={g} className="text-xs font-bold">{t('p.field_trip_registry.10', { g })}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs font-bold">반</Label>
+                                <Label className="text-xs font-bold">{t('student.class')}</Label>
                                 <Select value={selectedClassNum} onValueChange={setSelectedClassNum} disabled={!selectedGrade}>
-                                    <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder="반 선택" /></SelectTrigger>
+                                    <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder={t('c.pe.TheoryExamManagement.100')} /></SelectTrigger>
                                     <SelectContent>
-                                        {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{c}반</SelectItem>)}
+                                        {classNumsByGrade[selectedGrade]?.map(c => <SelectItem key={c} value={c} className="text-xs font-bold">{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -1288,7 +1292,7 @@ function DistributeQuizDialog({
 
                     {targetType === 'grade' && (
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">배포 학년 선택 (다중 선택)</Label>
+                            <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.101')}</Label>
                             <div className="grid grid-cols-3 gap-2 p-2 border border-slate-200 rounded-lg bg-slate-50/50">
                                 {grades.map(g => (
                                     <div key={g} className="flex items-center gap-1.5">
@@ -1300,7 +1304,7 @@ function DistributeQuizDialog({
                                                 else setSelectedGrades(selectedGrades.filter(sg => sg !== g));
                                             }}
                                         />
-                                        <Label htmlFor={`grade-${g}`} className="text-xs cursor-pointer font-bold">{g}학년</Label>
+                                        <Label htmlFor={`grade-${g}`} className="text-xs cursor-pointer font-bold">{t('p.field_trip_registry.10', { g })}</Label>
                                     </div>
                                 ))}
                             </div>
@@ -1309,9 +1313,9 @@ function DistributeQuizDialog({
 
                     {targetType === 'club' && (
                         <div className="space-y-1">
-                            <Label className="text-xs font-bold">스포츠 클럽 선택</Label>
+                            <Label className="text-xs font-bold">{t('c.pe.TheoryExamManagement.102')}</Label>
                             <Select value={selectedClubId} onValueChange={setSelectedClubId}>
-                                <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder="클럽 선택" /></SelectTrigger>
+                                <SelectTrigger className="h-8 text-xs font-bold"><SelectValue placeholder={t('c.pe.Ranking.10')} /></SelectTrigger>
                                 <SelectContent>
                                     {sportsClubs.map(club => <SelectItem key={club.id} value={club.id} className="text-xs font-bold">{club.name}</SelectItem>)}
                                 </SelectContent>
@@ -1321,15 +1325,15 @@ function DistributeQuizDialog({
 
                     {targetType === 'school' && (
                         <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg text-xs text-indigo-900 font-bold text-center">
-                            우리 학교 전체 학생에게 퀴즈가 배포됩니다.
+                            {t('c.pe.TheoryExamManagement.103')}
                         </div>
                     )}
                 </div>
                 <DialogFooter className="shrink-0 pt-2 flex justify-end gap-2">
-                    <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold">취소</Button></DialogClose>
+                    <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs font-bold">{t('cancel')}</Button></DialogClose>
                     <Button onClick={handleDistribute} disabled={isSubmitting || !quiz} size="sm" className="h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
                         {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Send className="h-3.5 w-3.5 mr-1" />}
-                        지금 배포하기
+                        {t('c.pe.TheoryExamManagement.104')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

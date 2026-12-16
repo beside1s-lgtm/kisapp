@@ -5,6 +5,7 @@ import { ClipboardList, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface ParentNoticeTabProps {
   classKey: string;
@@ -17,6 +18,7 @@ export const ParentNoticeTab: React.FC<ParentNoticeTabProps> = ({
   classLabel,
   students,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-5 rounded-2xl border border-slate-200 shadow-xs gap-3">
@@ -25,14 +27,14 @@ export const ParentNoticeTab: React.FC<ParentNoticeTabProps> = ({
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 font-bold text-xs">
               {classLabel}
             </Badge>
-            <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight">알림장</h2>
+            <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight">{t('c.teacher.homeroom.parent_communication.ParentNoticeTab.1')}</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            학부모님께 전달할 우리 반 알림장 및 가정 안내 사항을 작성하고 공유합니다.
+            {t('c.teacher.homeroom.parent_communication.ParentNoticeTab.2')}
           </p>
         </div>
         <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-slate-200 text-xs font-bold shrink-0">
-          재적 {students.length}명
+          {t('c.teacher.homeroom.ClassManagementTab.49', { length: students.length })}
         </Badge>
       </div>
 
@@ -44,11 +46,11 @@ export const ParentNoticeTab: React.FC<ParentNoticeTabProps> = ({
           <div className="space-y-1 max-w-md">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>기능 구축 예정</span>
+              <span>{t('c.teacher.homeroom.parent_communication.ParentNoticeTab.3')}</span>
             </div>
-            <h3 className="text-base font-black text-slate-800 pt-1">학급 알림장 기능 준비 중</h3>
+            <h3 className="text-base font-black text-slate-800 pt-1">{t('c.teacher.homeroom.parent_communication.ParentNoticeTab.4')}</h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              일일·주간 알림장 작성, 준비물 및 전달 사항 안내, 학부모 포털 실시간 연동 기능이 순차적으로 추가될 예정입니다.
+              {t('c.teacher.homeroom.parent_communication.ParentNoticeTab.5')}
             </p>
           </div>
         </CardContent>

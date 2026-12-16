@@ -65,7 +65,8 @@ export function PwaInstallPrompt() {
         // 1. Check if already installed / standalone
         const isStandaloneMode = 
             window.matchMedia('(display-mode: standalone)').matches || 
-            (window.navigator as any).standalone === true;
+            (window.navigator as any).standalone === true ||
+          /Electron\//.test(window.navigator.userAgent); // KIS 메신저(PC)에서 연 웹앱 창도 앱처럼 쓰므로 설치 안내 숨김
         
         setIsStandalone(isStandaloneMode);
         if (isStandaloneMode) return;

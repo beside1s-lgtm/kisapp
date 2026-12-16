@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { DeskSlot } from '@/lib/types/seating';
 import { getPraiseTier } from '@/lib/types/seating';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface PickerResultModalProps {
   isOpen: boolean;
@@ -43,6 +44,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
   onGrantPraise,
   onRePick,
 }) => {
+  const { t } = useTranslation();
   const [praisedIds, setPraisedIds] = useState<Set<string>>(new Set());
 
   if (!winners || winners.length === 0) return null;
@@ -65,11 +67,11 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center justify-center gap-1.5">
             <Sparkles className="w-5 h-5 text-amber-500 animate-spin-slow" />
-            <span>오늘의 당첨자 발표!</span>
+            <span>{t('c.teacher.homeroom.seating.PickerResultModal.1')}</span>
             <Sparkles className="w-5 h-5 text-amber-500 animate-spin-slow" />
           </DialogTitle>
           <DialogDescription className="text-xs font-bold text-amber-800">
-            총 {winners.length}명의 학생이 멋지게 선정되었습니다! 축하합니다! 🎉
+            {t('c.teacher.homeroom.seating.PickerResultModal.2', { length: winners.length })}
           </DialogDescription>
           <button
             type="button"
@@ -112,10 +114,10 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
                   {/* 상단: 번호 및 칭찬 등급 아이콘 */}
                   <div className="w-full flex items-center justify-between text-xs mb-1">
                     <span className="font-mono font-bold text-slate-500">
-                      {slot.studentNum ? `${slot.studentNum}번` : ''}
+                      {slot.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: slot.studentNum }) : ''}
                     </span>
                     <span
-                      title={`칭찬 등급: ${tier.name}`}
+                      title={t('c.teacher.homeroom.seating.PickerResultModal.3', { name: tier.name })}
                       className={`inline-flex items-center justify-center w-6 h-6 rounded-full border text-xs shadow-2xs ${tier.badgeClass}`}
                     >
                       {tier.icon}
@@ -136,7 +138,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
                           isFemale ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'
                         }`}
                       >
-                        {slot.studentName ? slot.studentName.slice(-2) : '학생'}
+                        {slot.studentName ? slot.studentName.slice(-2) : t('c.teacher.homeroom.tools.EditTeamModal.8')}
                       </div>
                     )}
                   </div>
@@ -154,7 +156,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
                             : 'bg-blue-100 text-blue-700 border border-blue-200'
                         }`}
                       >
-                        {isFemale ? '여' : '남'}
+                        {isFemale ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                       </Badge>
                     )}
                   </div>
@@ -175,12 +177,12 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
                     {isPraised ? (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>칭찬 완료 (+1)</span>
+                        <span>{t('c.teacher.homeroom.seating.PickerResultModal.4')}</span>
                       </>
                     ) : (
                       <>
                         <Star className="w-3.5 h-3.5 fill-amber-700 text-amber-700" />
-                        <span>칭찬 도장 +1</span>
+                        <span>{t('c.teacher.homeroom.tools.PraiseTabContent.21')}</span>
                       </>
                     )}
                   </motion.button>
@@ -200,7 +202,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
             className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border-slate-300"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>다시 뽑기</span>
+            <span>{t('c.teacher.homeroom.seating.PickerResultModal.5')}</span>
           </Button>
 
           <Button
@@ -209,7 +211,7 @@ export const PickerResultModal: React.FC<PickerResultModalProps> = ({
             onClick={() => onOpenChange(false)}
             className="px-5 text-xs font-black bg-[#0E6EB8] hover:bg-[#1E629D] text-white shadow-sm"
           >
-            확인
+            {t('confirm')}
           </Button>
         </div>
       </DialogContent>

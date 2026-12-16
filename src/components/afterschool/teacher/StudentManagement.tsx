@@ -46,6 +46,7 @@ import {
   purgeAllAfterschoolEnrollments,
   syncCourseStudentCounts,
 } from '@/lib/services/settingsService';
+import i18n from '@/lib/i18n';
 
 const BUS_OPTIONS = Array.from({ length: 50 }, (_, i) => `${i + 1}호차`);
 
@@ -342,21 +343,21 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   const handleSendBusDataToBusAdmin = async () => {
     const busStudents = enrollments.filter((e) => e.kisbusNo && e.kisbusNo !== '-');
     if (busStudents.length === 0) {
-      alert('현재 스쿨버스가 신청된 방과후학교 수강생이 없습니다.');
+      alert(t('c.afterschool.teacher.StudentManagement.7'));
       return;
     }
 
     try {
       const isVacation = (teacherApplySettings as any)?.semester?.includes('방학') || false;
-      const modeLabel = isVacation ? '방학 중' : '학기 중';
+      const modeLabel = isVacation ? t('c.afterschool.teacher.StudentManagement.8') : t('p.parents.bus.student.student_page_content.3');
 
       await saveAfterschoolEnrollmentsBatch(enrollments);
 
       alert(
-        `🎉 [스쿨버스 실시간 연동 완료]\n\n- 학기 구분: [${modeLabel} 방과후학교]\n- 전송 대상: 총 ${busStudents.length}명 (스쿨버스 신청 완료)\n\n스쿨버스 관리 모듈의 '${modeLabel} 방과후 버스 명단'에 실시간 동기화되었습니다!`
+        t('c.afterschool.teacher.StudentManagement.189', { modeLabel, length: busStudents.length, modeLabel2: modeLabel })
       );
     } catch (err: any) {
-      alert(`스쿨버스 연동 전송 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.10', { message: err.message }));
     }
   };
 
@@ -396,12 +397,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     );
 
     if (busStudents.length === 0) {
-      alert('스쿨버스를 신청한 방과후 수강 확정생이 없습니다.\n(스쿨버스 호차가 지정되어 있는지 확인하세요)');
+      alert(t('c.afterschool.teacher.StudentManagement.11'));
       return;
     }
 
     const isVacation = (teacherApplySettings as any)?.semester?.includes('방학') || false;
-    const confirmMsg = `🚌 [스쿨버스 방과후 노선 일괄 이동]\n\n총 ${busStudents.length}명의 버스 탑승 학생을 방과후 버스 노선(미배정 목록)으로 일괄 이동하시겠습니까?\n\n• 정규 하교 버스에서 안전하게 제외(숨김)됩니다.\n• 스쿨버스 관리자의 [방과후 버스 배차표]에 미배정 학생으로 등록되어 노선표에 맞게 배정하실 수 있습니다.\n• 방과후 운영 종료 시 원래 하교 버스 좌석으로 자동 복귀됩니다.`;
+    const confirmMsg = t('c.afterschool.teacher.StudentManagement.190', { length: busStudents.length });
 
     if (!confirm(confirmMsg)) return;
 
@@ -422,7 +423,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
       alert(res.message);
     } catch (err: any) {
-      alert(`방과후 노선 일괄 이동 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.13', { message: err.message }));
     } finally {
       setIsBatchTransferring(false);
     }
@@ -434,7 +435,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     try {
       const parsedData = await parseEnrollmentEditExcel(file);
       if (parsedData.length === 0) {
-        alert('수정할 데이터가 존재하지 않거나 양식이 올바르지 않습니다.');
+        alert(t('c.afterschool.teacher.StudentManagement.14'));
         return;
       }
       
@@ -457,12 +458,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
           }
           return item;
         });
-        alert(`🎉 총 ${updatedCount}명의 수강생 정보(학적/요금/스쿨버스)가 엑셀 데이터를 통해 성공적으로 일괄 수정되었습니다.`);
+        alert(t('c.afterschool.teacher.StudentManagement.191', { updatedCount }));
         return next;
       });
     } catch (err) {
       console.error(err);
-      alert('엑셀 파일을 가져오고 처리하는 동안 오류가 발생했습니다.');
+      alert(t('c.afterschool.teacher.StudentManagement.16'));
     } finally {
       e.target.value = '';
     }
@@ -517,13 +518,13 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   const handlePromoteWaitingStudent = async (enrollmentId: string) => {
     const target = enrollments.find((e) => e.id === enrollmentId);
     if (!target) return;
-    if (confirm(`대기 순위 학생 [${target.name}] 님을 수강 확정(ENROLLED) 상태로 승격하시겠습니까?`)) {
+    if (confirm(t('c.afterschool.teacher.StudentManagement.17', { name: target.name }))) {
       const updatedTarget: Enrollment = { ...target, status: 'ENROLLED' };
       const nextEnrollments = enrollments.map((e) => (e.id === enrollmentId ? updatedTarget : e));
       setEnrollments(nextEnrollments);
       await saveAfterschoolEnrollment(updatedTarget);
       await syncCourseStudentCounts(target.courseId, nextEnrollments);
-      alert(`🎉 [${target.name}] 학생이 수강 확정 상태로 성공적으로 승격되었습니다!`);
+      alert(t('c.afterschool.teacher.StudentManagement.18', { name: target.name }));
     }
   };
 
@@ -552,7 +553,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
     const firstWaiting = sortedWaitingList[0];
 
-    if (confirm(`[${target.name}] 학생의 수강을 취소하시겠습니까?`)) {
+    if (confirm(t('c.afterschool.teacher.StudentManagement.19', { name: target.name }))) {
       const updatedTarget: Enrollment = { ...target, status: 'CANCELLED' };
       let nextEnrollments = enrollments.map((e) => (e.id === enrollmentId ? updatedTarget : e));
       setEnrollments(nextEnrollments);
@@ -575,17 +576,17 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
       if (firstWaiting) {
         setTimeout(async () => {
-          if (confirm(`수강 취소 처리 완료!\n현재 1순위 대기자인 [${firstWaiting.name}] 학생을 자동으로 수강 확정 승격하시겠습니까?`)) {
+          if (confirm(t('c.afterschool.teacher.StudentManagement.20', { name: firstWaiting.name }))) {
             const updatedFirstWaiting: Enrollment = { ...firstWaiting, status: 'ENROLLED' };
             nextEnrollments = nextEnrollments.map((e) => (e.id === firstWaiting.id ? updatedFirstWaiting : e));
             setEnrollments(nextEnrollments);
             await saveAfterschoolEnrollment(updatedFirstWaiting);
             await syncCourseStudentCounts(target.courseId, nextEnrollments);
-            alert(`🎉 1순위 대기자 [${firstWaiting.name}] 학생이 수강 확정되었습니다!`);
+            alert(t('c.afterschool.teacher.StudentManagement.21', { name: firstWaiting.name }));
           }
         }, 100);
       } else {
-        alert(`[${target.name}] 학생이 수강 취소 처리되었습니다.`);
+        alert(t('c.afterschool.teacher.StudentManagement.22', { name: target.name }));
       }
     }
   };
@@ -639,11 +640,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) {
-      alert('삭제할 학생을 먼저 선택해주세요.');
+      alert(t('c.afterschool.teacher.StudentManagement.23'));
       return;
     }
-    const label = studentViewTab === 'enrolled' ? '수강 확정생' : '신청 대기자';
-    if (confirm(`선택한 ${selectedIds.length}명의 ${label}를 일괄 삭제하시겠습니까?`)) {
+    const label = studentViewTab === 'enrolled' ? t('afterschool.teacher.tab_enrolled') : t('c.afterschool.teacher.StudentManagement.24');
+    if (confirm(t('c.afterschool.teacher.StudentManagement.25', { length: selectedIds.length, label }))) {
       const affectedTargets = enrollments.filter((e) => selectedIds.includes(e.id));
       const affectedCourseIds = Array.from(new Set(affectedTargets.map((e) => e.courseId)));
       const nextEnrollments = enrollments.filter((e) => !selectedIds.includes(e.id));
@@ -670,7 +671,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         console.warn('일괄 삭제 학생 스쿨버스 복귀 처리 실패:', busErr);
       }
       setSelectedIds([]);
-      alert(`선택한 ${selectedIds.length}명의 수강생 정보가 영구 삭제되었습니다.`);
+      alert(t('c.afterschool.teacher.StudentManagement.26', { length: selectedIds.length }));
     }
   };
 
@@ -685,7 +686,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   // 단, 토요일 강좌(토요방과후) 학생은 토요일 노선을 그대로 사용하므로 하교 버스 숨김 안 함.
   const handleAssignAfterSchoolBus = async (enrollmentId: string, afterSchoolBusNo: string) => {
     if (!afterSchoolBusNo || afterSchoolBusNo === '-') {
-      alert('방과후 버스 번호를 선택해주세요.');
+      alert(t('c.afterschool.teacher.StudentManagement.27'));
       return;
     }
     const target = enrollments.find((e) => e.id === enrollmentId);
@@ -721,12 +722,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       setBusTransferModalEnrollmentId(null);
       setAfterSchoolBusInputNo('-');
       if (isSaturdayCourse) {
-        alert(`[${target.name}] 학생의 토요 방과후 버스(${afterSchoolBusNo})를 저장했습니다.\n토요일 노선은 유지됩니다.`);
+        alert(t('c.afterschool.teacher.StudentManagement.28', { name: target.name, afterSchoolBusNo }));
       } else {
-        alert(`[${target.name}] 학생이 방과후 버스(${afterSchoolBusNo})로 배정되었습니다.\n하교 버스는 숨김 처리되었습니다.`);
+        alert(t('c.afterschool.teacher.StudentManagement.29', { name: target.name, afterSchoolBusNo }));
       }
     } catch (err: any) {
-      alert(`방과후 버스 배정 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.30', { message: err.message }));
     } finally {
       setIsBusTransferLoading(false);
     }
@@ -736,7 +737,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   const handleRestoreAfternoonBus = async (enrollmentId: string) => {
     const target = enrollments.find((e) => e.id === enrollmentId);
     if (!target) return;
-    if (!confirm(`[${target.name}] 학생의 방과후 버스 배정을 해제하고 하교 버스를 복원하시겠습니까?`)) return;
+    if (!confirm(t('c.afterschool.teacher.StudentManagement.31', { name: target.name }))) return;
 
     setIsBusTransferLoading(true);
     try {
@@ -759,9 +760,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         });
       }
 
-      alert(`✅ [${target.name}] 학생의 하교 버스가 복원되었습니다.`);
+      alert(t('c.afterschool.teacher.StudentManagement.32', { name: target.name }));
     } catch (err: any) {
-      alert(`하교 버스 복원 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.33', { message: err.message }));
     } finally {
       setIsBusTransferLoading(false);
     }
@@ -779,11 +780,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   const handleCompleteRegisterStudent = async () => {
     const targetCourse = courses.find((c) => c.id === regModalCourseId) || courses[0];
     if (!targetCourse) {
-      alert('강좌를 선택해주세요.');
+      alert(t('c.afterschool.teacher.StudentManagement.34'));
       return;
     }
     if (!regName.trim()) {
-      alert('학생 이름을 입력해주세요.');
+      alert(t('p.parents.setup.4'));
       return;
     }
 
@@ -876,7 +877,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
     setIsRegisterModalOpen(false);
     setSelectedStudentToRegister(null);
-    alert(`[${newEnrollment.name}] 학생이 '${targetCourse.title}' 강좌에 ${registerStatusTarget === 'ENROLLED' ? '수강 확정생' : '신청 대기자'}로 성공적으로 등록되었습니다.`);
+    alert(`[${newEnrollment.name}] 학생이 '${targetCourse.title}' 강좌에 ${registerStatusTarget === 'ENROLLED' ? t('afterschool.teacher.tab_enrolled') : t('c.afterschool.teacher.StudentManagement.24')}로 성공적으로 등록되었습니다.`);
   };
 
   const DAY_KO_TO_EN_MAP: Record<string, string> = {
@@ -1082,11 +1083,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
   const handleSyncBusAndPhoneInfo = async () => {
     if (enrollments.length === 0) {
-      alert('동기화할 수강생 데이터가 없습니다.');
+      alert(t('c.afterschool.teacher.StudentManagement.35'));
       return;
     }
     if (!studentsList || studentsList.length === 0) {
-      alert('스쿨버스 학생 명단을 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+      alert(t('c.afterschool.teacher.StudentManagement.36'));
       return;
     }
 
@@ -1143,12 +1144,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       if (updatedCount > 0) {
         setEnrollments(updatedEnrollments);
         await saveAfterschoolEnrollmentsBatch(updatedEnrollments);
-        alert(`🎉 총 ${updatedCount}명의 수강생 정보(스쿨버스 번호/학부모 연락처)가 스쿨버스 명단과 100% 일치하도록 성공적으로 자동 동기화되었습니다!`);
+        alert(t('c.afterschool.teacher.StudentManagement.192', { updatedCount }));
       } else {
-        alert('모든 수강생의 스쿨버스 정보 및 연락처가 이미 최신 상태로 일치합니다.');
+        alert(t('c.afterschool.teacher.StudentManagement.38'));
       }
     } catch (err: any) {
-      alert(`스쿨버스 정보 동기화 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.39', { message: err.message }));
     } finally {
       setIsSyncingBusInfo(false);
     }
@@ -1157,10 +1158,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   // ─── 수강생 전체 비우기 (초기화) 핸들러 ───
   const handlePurgeAllEnrollments = async () => {
     if (enrollments.length === 0) {
-      alert('비울 수강생 데이터가 없습니다.');
+      alert(t('c.afterschool.teacher.StudentManagement.40'));
       return;
     }
-    const confirmMsg = `⚠️ [수강생 전체 비우기 경고]\n\n현재 등록된 총 ${enrollments.length}명의 수강생 데이터를 데이터베이스에서 완전히 삭제하시겠습니까?\n\n※ 모든 강좌의 수강생 수가 0명으로 초기화되며, 삭제 후 복구할 수 없습니다.`;
+    const confirmMsg = t('c.afterschool.teacher.StudentManagement.193', { length: enrollments.length });
     if (!confirm(confirmMsg)) return;
 
     setIsPurging(true);
@@ -1168,9 +1169,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       const res = await purgeAllAfterschoolEnrollments();
       setEnrollments([]);
       setSelectedIds([]);
-      alert(`🎉 총 ${res.count}명의 수강생 데이터가 성공적으로 전체 삭제되었습니다. 모든 강좌 인원수가 초기화되었습니다.`);
+      alert(t('c.afterschool.teacher.StudentManagement.194', { count: res.count }));
     } catch (err: any) {
-      alert(`수강생 전체 비우기 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.43', { message: err.message }));
     } finally {
       setIsPurging(false);
     }
@@ -1184,7 +1185,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     try {
       const parsedStudents = await parseEnrollmentExcel(file);
       if (parsedStudents.length === 0) {
-        alert('엑셀 파일에 유효한 수강생 데이터가 없습니다.\n(필수 컬럼: 학년, 반, 번호, 이름, 강좌명)');
+        alert(t('c.afterschool.teacher.StudentManagement.44'));
         return;
       }
 
@@ -1266,23 +1267,23 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       
       const courseSummaryText = Array.from(courseCountMap.entries())
         .slice(0, 4)
-        .map(([t, count]) => `'${t.split(' (')[0]}': ${count}명`)
+        .map(([t, count]) => i18n.t('c.afterschool.teacher.StudentManagement.47', { v: t.split(' (')[0], count }))
         .join(', ');
-      const moreText = courseCountMap.size > 4 ? ` 외 ${courseCountMap.size - 4}개 강좌` : '';
+      const moreText = courseCountMap.size > 4 ? t('c.afterschool.teacher.StudentManagement.48', { v: courseCountMap.size - 4 }) : '';
 
-      const modeText = bulkUploadMode === 'replace' ? '전체 새로 덮어쓰기' : '기존 명단에 추가';
+      const modeText = bulkUploadMode === 'replace' ? t('c.afterschool.teacher.StudentManagement.49') : t('c.afterschool.teacher.StudentManagement.50');
 
       alert(
-        `🎉 [강좌별 수강생 엑셀 일괄 등록 완료]\n\n` +
-        `• 등록 방식: ${modeText}\n` +
-        `• 총 등록 수강 건수: ${addedCount}건\n` +
-        `• 강좌 정상 매칭: ${courseMatchedCount}건 / 미확인: ${courseUnmatchedCount}건\n` +
-        `• 스쿨버스 명단 자동 매칭: ${busMatchedCount}명 배정\n` +
-        `• 강좌별 배정 현황: ${courseSummaryText}${moreText}`
+        t('c.afterschool.teacher.StudentManagement.51') +
+        t('c.afterschool.teacher.StudentManagement.52', { modeText }) +
+        t('c.afterschool.teacher.StudentManagement.53', { addedCount }) +
+        t('c.afterschool.teacher.StudentManagement.54', { courseMatchedCount, courseUnmatchedCount }) +
+        t('c.afterschool.teacher.StudentManagement.55', { busMatchedCount }) +
+        t('c.afterschool.teacher.StudentManagement.56', { courseSummaryText, moreText })
       );
       setIsBulkImportModalOpen(false);
     } catch (err: any) {
-      alert(`엑셀 파싱 및 일괄 등록 중 오류가 발생했습니다: ${err.message}`);
+      alert(t('c.afterschool.teacher.StudentManagement.57', { message: err.message }));
     } finally {
       e.target.value = '';
     }
@@ -1323,7 +1324,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     setEnrollments(nextEnrollments);
     await saveAfterschoolEnrollmentsBatch(editableEnrollments);
     setIsFeeEditMode(false);
-    alert('강의료/교재비/재료비 저장이 완료되었습니다.');
+    alert(t('c.afterschool.teacher.StudentManagement.58'));
   };
 
   // 수강생 명단 엑셀 다운로드
@@ -1333,7 +1334,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       : enrollments.filter((e) => e.courseId === selectedCourseId);
 
     if (listToExport.length === 0) {
-      alert('다운로드할 수강생 데이터가 없습니다.');
+      alert(t('c.afterschool.teacher.StudentManagement.59'));
       return;
     }
 
@@ -1364,14 +1365,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
           <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0 hidden md:block" />
             <label className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight shrink-0 whitespace-nowrap hidden md:block">
-              강좌 선택
+              {t('teacher_afterschool.select_course')}
             </label>
             <select
               value={selectedCourseId}
               onChange={(e) => setSelectedCourseId(e.target.value)}
               className="w-[105px] sm:w-[130px] md:w-auto md:flex-1 min-w-0 text-xs sm:text-sm font-bold text-slate-800 border-2 border-blue-500 rounded-lg sm:rounded-xl px-1.5 py-1 sm:px-2.5 sm:py-1.5 bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer transition truncate shrink-0 md:shrink"
             >
-              <option value="">{t('afterschool.teacher.select_course_placeholder') || '-- 선택 --'}</option>
+              <option value="">{t('afterschool.teacher.select_course_placeholder')}</option>
               <option value="all">{t('afterschool.teacher.all_courses_select')}</option>
               {sortedCourses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -1389,9 +1390,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               onClick={() => setIsAfterschoolBillingModalOpen(true)}
               disabled={enrollments.length === 0}
               className="hidden md:inline-flex bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition items-center justify-center shadow-sm whitespace-nowrap disabled:opacity-50 cursor-pointer"
-              title="수강 확정생들의 수강료/버스비를 확인하고 학부모 서비스로 수강 확정 알림을 발송합니다."
+              title={t('c.afterschool.teacher.StudentManagement.61')}
             >
-              <span>수강료 알림</span>
+              <span>{t('c.afterschool.teacher.StudentManagement.62')}</span>
             </button>
 
             {/* 개체 2: 버스 연동 버튼 (모바일 노출) */}
@@ -1400,11 +1401,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               onClick={handleSyncBusAndPhoneInfo}
               disabled={isSyncingBusInfo || enrollments.length === 0}
               className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 px-2 py-1 sm:px-2 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 shadow-2xs whitespace-nowrap disabled:opacity-50"
-              title="스쿨버스 명단과 대조하여 비어있는 스쿨버스 번호와 학부모 연락처를 일괄 자동 동기화합니다."
+              title={t('c.afterschool.teacher.StudentManagement.63')}
             >
               <RefreshCw className={`w-3 h-3 text-blue-600 shrink-0 ${isSyncingBusInfo ? 'animate-spin' : ''}`} />
-              <span className="md:hidden whitespace-nowrap">{isSyncingBusInfo ? '연동중' : '버스 연동'}</span>
-              <span className="hidden md:inline whitespace-nowrap">{isSyncingBusInfo ? '동기화 중...' : '스쿨버스 연동'}</span>
+              <span className="md:hidden whitespace-nowrap">{isSyncingBusInfo ? t('c.afterschool.teacher.StudentManagement.64') : t('c.afterschool.teacher.StudentManagement.65')}</span>
+              <span className="hidden md:inline whitespace-nowrap">{isSyncingBusInfo ? t('c.afterschool.teacher.StudentManagement.66') : t('c.afterschool.teacher.StudentManagement.67')}</span>
             </button>
 
             {/* 수강생 명단 엑셀 다운로드 버튼 (모바일 숨김) */}
@@ -1413,10 +1414,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               onClick={handleDownloadStudentRoster}
               disabled={enrollments.length === 0}
               className="hidden md:inline-flex bg-teal-600 hover:bg-teal-700 text-white px-2 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition items-center justify-center gap-1 shadow-xs whitespace-nowrap disabled:opacity-50"
-              title="현재 선택된 강좌(또는 전체)의 수강생 명단을 엑셀 파일로 다운로드합니다."
+              title={t('c.afterschool.teacher.StudentManagement.68')}
             >
               <Download className="w-3 h-3 shrink-0" />
-              <span className="whitespace-nowrap">명단 다운</span>
+              <span className="whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.69')}</span>
             </button>
 
             {/* 일괄등록 양식 다운로드 (모바일 숨김) */}
@@ -1424,10 +1425,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               type="button"
               onClick={downloadSampleExcel}
               className="hidden md:inline-flex bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition items-center justify-center gap-1 shadow-2xs whitespace-nowrap"
-              title="일괄등록 양식 다운로드 (필수 항목: 학년, 반, 번호, 이름, 강좌명)"
+              title={t('c.afterschool.teacher.StudentManagement.70')}
             >
               <Download className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span className="whitespace-nowrap">양식 다운</span>
+              <span className="whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.71')}</span>
             </button>
 
             {/* 일괄 등록 (모바일 숨김) */}
@@ -1437,7 +1438,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               className="hidden md:inline-flex bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition items-center justify-center gap-1 shadow-xs whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3 h-3 shrink-0" />
-              <span className="whitespace-nowrap">일괄 등록</span>
+              <span className="whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.72')}</span>
             </button>
 
             {/* 개체 3: 개별 등록 버튼 (모바일 노출) */}
@@ -1457,10 +1458,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 setIsRegisterModalOpen(true);
               }}
               className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2 py-1 sm:px-2 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap"
-              title="개별 등록"
+              title={t('c.afterschool.teacher.StudentManagement.73')}
             >
               <UserPlus className="w-3 h-3 text-slate-600 shrink-0" />
-              <span className="whitespace-nowrap">개별 등록</span>
+              <span className="whitespace-nowrap">{t('c.afterschool.teacher.StudentManagement.73')}</span>
             </button>
           </div>
         </div>
@@ -1500,13 +1501,13 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       <div className="bg-slate-100 p-2 sm:p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs min-w-0 w-full overflow-hidden">
         <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 min-w-0 w-full sm:w-auto">
           <div className="flex items-center gap-1 bg-white px-1.5 sm:px-2 py-1 rounded-lg border border-slate-300 min-w-0">
-            <span className="font-semibold text-slate-600 text-[10px] sm:text-xs shrink-0">학년:</span>
+            <span className="font-semibold text-slate-600 text-[10px] sm:text-xs shrink-0">{t('c.afterschool.teacher.StudentManagement.74')}</span>
             <select
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
               className="bg-transparent font-bold focus:outline-none text-[10px] sm:text-xs w-full cursor-pointer"
             >
-              <option value="all">전체</option>
+              <option value="all">{t('teacher_page.all_buses')}</option>
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3">3</option>
@@ -1517,23 +1518,23 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
           </div>
 
           <div className="flex items-center gap-1 bg-white px-1.5 sm:px-2 py-1 rounded-lg border border-slate-300 min-w-0">
-            <span className="font-semibold text-slate-600 text-[10px] sm:text-xs shrink-0">반:</span>
+            <span className="font-semibold text-slate-600 text-[10px] sm:text-xs shrink-0">{t('c.afterschool.teacher.StudentManagement.75')}</span>
             <select
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
               className="bg-transparent font-bold focus:outline-none text-[10px] sm:text-xs w-full cursor-pointer"
             >
-              <option value="all">전체</option>
-              <option value="1">1반</option>
-              <option value="2">2반</option>
-              <option value="3">3반</option>
+              <option value="all">{t('teacher_page.all_buses')}</option>
+              <option value="1">{t('c.afterschool.teacher.StudentManagement.76')}</option>
+              <option value="2">{t('c.afterschool.teacher.StudentManagement.77')}</option>
+              <option value="3">{t('c.afterschool.teacher.StudentManagement.78')}</option>
             </select>
           </div>
 
           <div className="relative min-w-0 flex items-center">
             <input
               type="text"
-              placeholder="이름 검색 (엔터)"
+              placeholder={t('c.afterschool.teacher.StudentManagement.79')}
               value={nameSearchInput}
               onChange={(e) => {
                 setNameSearchInput(e.target.value);
@@ -1556,7 +1557,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     setActiveSearchKeyword('');
                   }}
                   className="p-0.5 text-slate-400 hover:text-slate-600 rounded focus:outline-none"
-                  title="검색어 지우기"
+                  title={t('ui.search.clear')}
                 >
                   <X className="w-2.5 h-2.5" />
                 </button>
@@ -1565,9 +1566,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 type="button"
                 onClick={() => setActiveSearchKeyword(nameSearchInput)}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded transition shadow-2xs"
-                title="엔터 또는 검색 버튼 클릭"
+                title={t('c.afterschool.teacher.StudentManagement.80')}
               >
-                검색
+                {t('p.parents.bus.student.student_page_content.1')}
               </button>
             </div>
           </div>
@@ -1576,7 +1577,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         {/* Bulk delete / purge actions */}
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-200">
           <span className="text-slate-500 font-medium text-[11px]">
-            선택: <b className="text-blue-600">{selectedIds.length}</b>명
+            {t('c.afterschool.teacher.StudentManagement.81')}{' '} <b className="text-blue-600">{selectedIds.length}</b>{t('afterschool.teacher.person_count')}
           </span>
           <button
             type="button"
@@ -1584,17 +1585,17 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             className="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2.5 py-1 rounded-lg transition flex items-center gap-1 text-[11px]"
           >
             <Trash2 className="w-3 h-3" />
-            선택삭제
+            {t('c.afterschool.teacher.StudentManagement.82')}
           </button>
           <button
             type="button"
             onClick={handlePurgeAllEnrollments}
             disabled={isPurging || enrollments.length === 0}
             className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2 py-1 rounded-lg transition flex items-center gap-1 text-[11px] disabled:opacity-40"
-            title="기존 등록된 모든 수강생 데이터 전체 삭제"
+            title={t('c.afterschool.teacher.StudentManagement.83')}
           >
             <RotateCcw className="w-3 h-3 text-red-500" />
-            {isPurging ? '비우는 중...' : '전체 비우기'}
+            {isPurging ? t('c.afterschool.teacher.StudentManagement.84') : t('c.afterschool.teacher.StudentManagement.85')}
           </button>
         </div>
       </div>
@@ -1616,22 +1617,22 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       )}
                     </button>
                   </th>
-                  <th className="py-2.5 px-2 text-center w-10">연번</th>
-                  <th className="py-2.5 px-2 text-center w-10">학년</th>
-                  <th className="py-2.5 px-2 text-center w-10">반</th>
-                  <th className="py-2.5 px-2 text-center w-10">번호</th>
-                  <th className="py-2.5 px-2 font-bold text-slate-900 w-24">이름</th>
-                  {selectedCourseId === 'all' && <th className="py-2.5 px-2 w-32">강좌명</th>}
-                  <th className="py-2.5 px-2 w-28">학부모연락처</th>
-                  <th className="py-2.5 px-2 text-center w-24">스쿨버스 신청</th>
-                  <th className="py-2.5 px-2 text-center w-24">강좌 이동</th>
-                  <th className="py-2.5 px-2 text-center w-28">스쿨버스 목적지</th>
-                  <th className="py-2.5 px-2 text-center w-28 bg-emerald-50 text-emerald-800">방과후버스 배정</th>
-                  <th className="py-2.5 px-2 text-right w-24">스쿨버스비</th>
-                  <th className="py-2.5 px-2 text-right w-24">강의료</th>
-                  <th className="py-2.5 px-2 text-center w-36">수강 요일</th>
-                  <th className="py-2.5 px-2 text-center w-24">등록일자</th>
-                  <th className="py-2.5 px-2 text-center w-20">관리</th>
+                  <th className="py-2.5 px-2 text-center w-10">{t('c.afterschool.teacher.RefundManagement.9')}</th>
+                  <th className="py-2.5 px-2 text-center w-10">{t('student.grade')}</th>
+                  <th className="py-2.5 px-2 text-center w-10">{t('student.class')}</th>
+                  <th className="py-2.5 px-2 text-center w-10">{t('student.number')}</th>
+                  <th className="py-2.5 px-2 font-bold text-slate-900 w-24">{t('student.name')}</th>
+                  {selectedCourseId === 'all' && <th className="py-2.5 px-2 w-32">{t('afterschool.th_course_name')}</th>}
+                  <th className="py-2.5 px-2 w-28">{t('c.afterschool.teacher.StudentManagement.86')}</th>
+                  <th className="py-2.5 px-2 text-center w-24">{t('p.parents.bus.apply.11')}</th>
+                  <th className="py-2.5 px-2 text-center w-24">{t('c.afterschool.teacher.StudentManagement.87')}</th>
+                  <th className="py-2.5 px-2 text-center w-28">{t('c.afterschool.teacher.StudentManagement.88')}</th>
+                  <th className="py-2.5 px-2 text-center w-28 bg-emerald-50 text-emerald-800">{t('c.afterschool.teacher.StudentManagement.89')}</th>
+                  <th className="py-2.5 px-2 text-right w-24">{t('c.afterschool.teacher.StudentManagement.90')}</th>
+                  <th className="py-2.5 px-2 text-right w-24">{t('c.afterschool.teacher.StudentManagement.91')}</th>
+                  <th className="py-2.5 px-2 text-center w-36">{t('c.afterschool.teacher.StudentManagement.92')}</th>
+                  <th className="py-2.5 px-2 text-center w-24">{t('c.afterschool.teacher.StudentManagement.93')}</th>
+                  <th className="py-2.5 px-2 text-center w-20">{t('c.document_form.155')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1640,16 +1641,16 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     <td colSpan={selectedCourseId === 'all' ? 17 : 16} className="py-12 text-center text-slate-400">
                       {!isCourseSelected ? (
                         <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500">
-                          <p className="font-semibold text-sm">상단에서 강좌를 선택하거나 [전체 강좌 수강생 통합 조회]를 선택해 주세요.</p>
-                          <p className="text-xs text-slate-400">강좌를 선택하면 해당 강좌의 수강 확정생 명단이 조회됩니다.</p>
+                          <p className="font-semibold text-sm">{t('c.afterschool.teacher.StudentManagement.94')}</p>
+                          <p className="text-xs text-slate-400">{t('c.afterschool.teacher.StudentManagement.95')}</p>
                         </div>
                       ) : selectedCourseId === 'all' && !activeSearchKeyword ? (
                         <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500">
-                          <p className="font-semibold text-sm text-indigo-700">학생 이름을 입력하고 엔터(Enter)를 누르면 수강생 목록이 검색됩니다.</p>
-                          <p className="text-xs text-slate-400">전체 강좌 수강생 일괄 조회의 과도한 로딩을 방지하기 위해 검색어를 통해 즉시 조회됩니다.</p>
+                          <p className="font-semibold text-sm text-indigo-700">{t('c.afterschool.teacher.StudentManagement.96')}</p>
+                          <p className="text-xs text-slate-400">{t('c.afterschool.teacher.StudentManagement.97')}</p>
                         </div>
                       ) : (
-                        '수강 확정된 학생이 없습니다.'
+                        t('c.afterschool.teacher.StudentManagement.98')
                       )}
                     </td>
                   </tr>
@@ -1728,8 +1729,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                       : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100'
                                   }`}
                                 >
-                                  <option value="신청">신청</option>
-                                  <option value="미신청">미신청</option>
+                                  <option value="신청">{t('parents.apply.applied_label')}</option>
+                                  <option value="미신청">{t('p.parents.2')}</option>
                                 </select>
                               </td>
                               <td className="py-2 px-2 text-center">
@@ -1742,7 +1743,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                     if (!nextCourse) return;
                                     if (
                                       confirm(
-                                        `'${item.name}' 학생을 '${nextCourse.title}' 강좌로 이동시키겠습니까?`
+                                        t('c.afterschool.teacher.StudentManagement.99', { name: item.name, title: nextCourse.title })
                                       )
                                     ) {
                                       const updated = {
@@ -1756,7 +1757,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                         prev.map((en) => (en.id === item.id ? updated : en))
                                       );
                                       saveAfterschoolEnrollment(updated).catch(console.error);
-                                      alert('강좌 이동이 완료되었습니다.');
+                                      alert(t('c.afterschool.teacher.StudentManagement.100'));
                                     }
                                   }}
                                   className={`border p-0.5 rounded text-[11px] cursor-pointer max-w-[110px] focus:outline-none ${
@@ -1766,7 +1767,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                   }`}
                                 >
                                   {!matchedCourse && (
-                                    <option value="">— 강좌 선택 —</option>
+                                    <option value="">{t('c.afterschool.teacher.StudentManagement.101')}</option>
                                   )}
                                   {courses.map((c) => (
                                     <option key={c.id} value={c.id}>
@@ -1799,7 +1800,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                         <td className="py-2 px-2 text-center bg-emerald-50/40">
                           {(() => {
                             if (!fareDetails.isBusApplied) {
-                              return <span className="text-slate-400 text-[11px] font-medium">미신청</span>;
+                              return <span className="text-slate-400 text-[11px] font-medium">{t('p.parents.2')}</span>;
                             }
 
                             const busInfo = resolveStudentBusInfo(item, item.grade, item.classNum, item.studentNum);
@@ -1834,8 +1835,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                             }
 
                             return (
-                              <span className="bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap inline-flex items-center border border-amber-200" title="스쿨버스 관리자가 아직 방과후 좌석을 배정하지 않았습니다.">
-                                미배정
+                              <span className="bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap inline-flex items-center border border-amber-200" title={t('c.afterschool.teacher.StudentManagement.102')}>
+                                {t('unassigned')}
                               </span>
                             );
                           })()}
@@ -1871,12 +1872,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                       ? 'bg-amber-50 text-amber-800 border-amber-300 font-black'
                                       : 'bg-white text-slate-700 border-slate-300'
                                   } focus:outline-none cursor-pointer`}
-                                  title="주 2회 강좌 중 특정 요일만 수강(주 1회) 선택 시 강의료가 50%로 자동 감액됩니다."
+                                  title={t('c.afterschool.teacher.StudentManagement.103')}
                                 >
-                                  <option value="all">전체 (주{days.length}회)</option>
+                                  <option value="all">{t('c.afterschool.teacher.StudentManagement.104', { length: days.length })}</option>
                                   {days.map((d) => (
                                     <option key={d} value={d}>
-                                      {d}요일만 (주1회, 50%)
+                                      {t('c.afterschool.teacher.StudentManagement.105', { d })}
                                     </option>
                                   ))}
                                 </select>
@@ -1886,7 +1887,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                             const singleDay = days[0] || (matchedCourse?.period ? matchedCourse.period.slice(0, 1) : '');
                             return (
                               <span className="text-[11px] text-slate-400 font-medium">
-                                {singleDay ? `주1회 (${singleDay})` : '주1회'}
+                                {singleDay ? t('c.afterschool.teacher.StudentManagement.106', { singleDay }) : t('c.afterschool.teacher.StudentManagement.107')}
                               </span>
                             );
                           })()}
@@ -1898,9 +1899,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                           <button
                             onClick={() => handleCancelEnrollmentWithPromotion(item.id)}
                             className="bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold px-2 py-0.5 rounded text-[11px] transition shrink-0"
-                            title="수강 취소 처리 및 1순위 대기자 자동 승격"
+                            title={t('c.afterschool.teacher.StudentManagement.108')}
                           >
-                            취소
+                            {t('cancel')}
                           </button>
                         </td>
                       </tr>
@@ -1917,11 +1918,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
           <div className="flex justify-between items-center bg-emerald-50 p-4 rounded-lg border border-emerald-200">
             <div>
               <h3 className="font-bold text-emerald-900 text-base">
-                강의료 / 교재비 / 재료비 일괄 수정 모드
+                {t('c.afterschool.teacher.StudentManagement.109')}
               </h3>
               <p className="text-xs text-emerald-700 mt-0.5">
-                체크박스로 학생을 선택 후 하단 입력란에 금액을 작성하여 [적용 ▲]을 누르면 편리하게 일괄
-                입력됩니다.
+                {t('c.afterschool.teacher.StudentManagement.110')}
               </p>
             </div>
             <div className="flex gap-2">
@@ -1929,14 +1929,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 onClick={() => setIsFeeEditMode(false)}
                 className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-md text-xs font-bold"
               >
-                취소
+                {t('cancel')}
               </button>
               <button
                 onClick={handleSaveFeeEdits}
                 className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold shadow flex items-center gap-1"
               >
                 <Save className="w-4 h-4" />
-                전체수정 저장
+                {t('c.afterschool.teacher.StudentManagement.111')}
               </button>
             </div>
           </div>
@@ -1945,14 +1945,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             <table className="w-full text-xs text-left text-slate-600">
               <thead className="text-slate-700 uppercase bg-slate-100 font-bold border-b">
                 <tr>
-                  <th className="py-3 px-3 text-center">선택</th>
-                  <th className="py-3 px-3 text-center">학년</th>
-                  <th className="py-3 px-3 text-center">반</th>
-                  <th className="py-3 px-3 text-center">번호</th>
-                  <th className="py-3 px-3">이름</th>
-                  <th className="py-3 px-3 text-center">강의료 (VND)</th>
-                  <th className="py-3 px-3 text-center">교재비 (VND)</th>
-                  <th className="py-3 px-3 text-center">재료비 (VND)</th>
+                  <th className="py-3 px-3 text-center">{t('c.document_form.159')}</th>
+                  <th className="py-3 px-3 text-center">{t('student.grade')}</th>
+                  <th className="py-3 px-3 text-center">{t('student.class')}</th>
+                  <th className="py-3 px-3 text-center">{t('student.number')}</th>
+                  <th className="py-3 px-3">{t('student.name')}</th>
+                  <th className="py-3 px-3 text-center">{t('c.afterschool.teacher.StudentManagement.112')}</th>
+                  <th className="py-3 px-3 text-center">{t('c.afterschool.teacher.StudentManagement.113')}</th>
+                  <th className="py-3 px-3 text-center">{t('c.afterschool.teacher.StudentManagement.114')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -2023,19 +2023,19 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 onClick={handleSelectAll}
                 className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded text-xs font-bold text-slate-700"
               >
-                {selectedIds.length === editableEnrollments.length ? '전체 해제' : '전체 선택/취소'}
+                {selectedIds.length === editableEnrollments.length ? t('deselect_all') : t('c.afterschool.teacher.StudentManagement.115')}
               </button>
               <span className="text-slate-500 font-medium">
-                (체크된 학생에게 일괄 적용됩니다)
+                {t('c.afterschool.teacher.StudentManagement.116')}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-1">
-                <span className="font-bold text-slate-700">강의료:</span>
+                <span className="font-bold text-slate-700">{t('c.afterschool.teacher.StudentManagement.117')}</span>
                 <input
                   type="number"
-                  placeholder="예: 28000"
+                  placeholder={t('c.afterschool.teacher.StudentManagement.118')}
                   value={bulkTuition}
                   onChange={(e) => setBulkTuition(e.target.value ? Number(e.target.value) : '')}
                   className="w-24 p-1 text-right border rounded font-mono text-xs"
@@ -2044,15 +2044,15 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => handleApplyFeeBulkToAll('tuition')}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2 py-1 rounded"
                 >
-                  [ 적용 ▲ ]
+                  {t('c.afterschool.teacher.StudentManagement.119')}
                 </button>
               </div>
 
               <div className="flex items-center gap-1">
-                <span className="font-bold text-slate-700">교재비:</span>
+                <span className="font-bold text-slate-700">{t('c.afterschool.teacher.StudentManagement.120')}</span>
                 <input
                   type="number"
-                  placeholder="예: 10000"
+                  placeholder={t('c.afterschool.teacher.StudentManagement.121')}
                   value={bulkTextbook}
                   onChange={(e) => setBulkTextbook(e.target.value ? Number(e.target.value) : '')}
                   className="w-24 p-1 text-right border rounded font-mono text-xs"
@@ -2061,15 +2061,15 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => handleApplyFeeBulkToAll('textbook')}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2 py-1 rounded"
                 >
-                  [ 적용 ▲ ]
+                  {t('c.afterschool.teacher.StudentManagement.119')}
                 </button>
               </div>
 
               <div className="flex items-center gap-1">
-                <span className="font-bold text-slate-700">재료비:</span>
+                <span className="font-bold text-slate-700">{t('c.afterschool.teacher.StudentManagement.122')}</span>
                 <input
                   type="number"
-                  placeholder="예: 0"
+                  placeholder={t('c.afterschool.teacher.StudentManagement.123')}
                   value={bulkMaterial}
                   onChange={(e) => setBulkMaterial(e.target.value ? Number(e.target.value) : '')}
                   className="w-24 p-1 text-right border rounded font-mono text-xs"
@@ -2078,7 +2078,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => handleApplyFeeBulkToAll('material')}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2 py-1 rounded"
                 >
-                  [ 적용 ▲ ]
+                  {t('c.afterschool.teacher.StudentManagement.119')}
                 </button>
               </div>
             </div>
@@ -2091,7 +2091,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
           <div className="p-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
             <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-              <span>신청 대기자 명단 (접수 순서대로 선착순 정렬됨)</span>
+              <span>{t('c.afterschool.teacher.StudentManagement.124')}</span>
             </div>
             {sortedWaitingList.length > 0 && (
               <button
@@ -2099,7 +2099,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                1순위 대기자 [{sortedWaitingList[0].name}] 확정 승격
+                {t('c.afterschool.teacher.StudentManagement.125', { name: sortedWaitingList[0].name })}
               </button>
             )}
           </div>
@@ -2118,14 +2118,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       )}
                     </button>
                   </th>
-                  <th className="py-3 px-3 text-center w-16">대기 순위</th>
-                  <th className="py-3 px-3">신청 일시</th>
-                  <th className="py-3 px-3">학적(학년-반-번호)</th>
-                  {selectedCourseId === 'all' && <th className="py-3 px-3">신청 강좌명</th>}
-                  <th className="py-3 px-3 font-bold text-slate-900">대기 학생 이름</th>
-                  <th className="py-3 px-3">학부모 연락처</th>
-                  <th className="py-3 px-3">신청 상태</th>
-                  <th className="py-3 px-3 text-center">관리 (확정 승격 / 대기 취소)</th>
+                  <th className="py-3 px-3 text-center w-16">{t('c.afterschool.teacher.StudentManagement.126')}</th>
+                  <th className="py-3 px-3">{t('c.afterschool.teacher.StudentManagement.127')}</th>
+                  <th className="py-3 px-3">{t('c.afterschool.teacher.StudentManagement.128')}</th>
+                  {selectedCourseId === 'all' && <th className="py-3 px-3">{t('c.afterschool.teacher.StudentManagement.129')}</th>}
+                  <th className="py-3 px-3 font-bold text-slate-900">{t('c.afterschool.teacher.StudentManagement.130')}</th>
+                  <th className="py-3 px-3">{t('teacher_afterschool.th_parent_contact')}</th>
+                  <th className="py-3 px-3">{t('afterschool.th_status')}</th>
+                  <th className="py-3 px-3 text-center">{t('c.afterschool.teacher.StudentManagement.131')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2134,16 +2134,16 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     <td colSpan={selectedCourseId === 'all' ? 9 : 8} className="py-12 text-center text-slate-400">
                       {!isCourseSelected ? (
                         <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500">
-                          <p className="font-semibold text-sm">상단에서 강좌를 선택하거나 [전체 강좌 수강생 통합 조회]를 선택해 주세요.</p>
-                          <p className="text-xs text-slate-400">강좌를 선택하면 해당 강좌의 신청 대기자 명단이 조회됩니다.</p>
+                          <p className="font-semibold text-sm">{t('c.afterschool.teacher.StudentManagement.94')}</p>
+                          <p className="text-xs text-slate-400">{t('c.afterschool.teacher.StudentManagement.132')}</p>
                         </div>
                       ) : selectedCourseId === 'all' && !activeSearchKeyword ? (
                         <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500">
-                          <p className="font-semibold text-sm text-amber-800">학생 이름을 입력하고 엔터(Enter)를 누르면 대기자 목록이 검색됩니다.</p>
-                          <p className="text-xs text-slate-400">전체 강좌 대기자 일괄 조회의 과도한 로딩을 방지하기 위해 검색어를 통해 즉시 조회됩니다.</p>
+                          <p className="font-semibold text-sm text-amber-800">{t('c.afterschool.teacher.StudentManagement.133')}</p>
+                          <p className="text-xs text-slate-400">{t('c.afterschool.teacher.StudentManagement.134')}</p>
                         </div>
                       ) : (
-                        '현재 대기 중인 신청자가 없습니다.'
+                        t('c.afterschool.teacher.StudentManagement.135')
                       )}
                     </td>
                   </tr>
@@ -2168,14 +2168,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                           <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
                             isFirstRank ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-200 text-slate-700'
                           }`}>
-                            {idx + 1}순위
+                            {t('c.afterschool.teacher.StudentManagement.136', { v: idx + 1 })}
                           </span>
                         </td>
                         <td className="py-3 px-3 font-mono text-slate-500">
                           {item.registrationDate || '-'}
                         </td>
                         <td className="py-3 px-3 font-medium">
-                          {item.grade}학년 {item.classNum}반 {item.studentNum}번
+                          {t('c.afterschool.teacher.WaitingManagement.19', { grade: item.grade, classNum: item.classNum, studentNum: item.studentNum })}
                         </td>
                         {selectedCourseId === 'all' && (() => {
                           const matchedCourse = getMatchedCourse(item);
@@ -2198,7 +2198,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                         <td className="py-3 px-3 font-mono">{item.parentPhone}</td>
                         <td className="py-3 px-3">
                           <span className="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[11px]">
-                            대기 신청
+                            {t('c.afterschool.teacher.StudentManagement.137')}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-center flex items-center justify-center gap-2">
@@ -2206,13 +2206,13 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                             onClick={() => handlePromoteWaitingStudent(item.id)}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded text-[11px] shadow-sm transition"
                           >
-                            확정 승격
+                            {t('c.afterschool.teacher.StudentManagement.138')}
                           </button>
                           <button
                             onClick={() => handleDeleteSingle(item.id)}
                             className="bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold px-2.5 py-1 rounded text-[11px] transition"
                           >
-                            대기 취소
+                            {t('c.afterschool.teacher.StudentManagement.139')}
                           </button>
                         </td>
                       </tr>
@@ -2232,7 +2232,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             <div className="bg-blue-600 text-white px-5 py-3.5 flex justify-between items-center">
               <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                 <UserPlus className="w-4 h-4" />
-                수강생 개별 직접 등록
+                {t('c.afterschool.teacher.StudentManagement.140')}
               </h3>
               <button onClick={() => setIsRegisterModalOpen(false)} className="text-white hover:text-slate-200 font-bold text-lg">
                 &times;
@@ -2242,7 +2242,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               {/* 등록 대상 강좌 선택 */}
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700">
-                  배정 강좌 선택 <span className="text-rose-500">*</span>
+                  {t('c.afterschool.teacher.StudentManagement.141')}{' '} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={regModalCourseId}
@@ -2251,7 +2251,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.title} ({c.period}) - {c.instructorName || '강사'}
+                      {c.title} ({c.period}) - {c.instructorName || t('ui.role.강사')}
                     </option>
                   ))}
                 </select>
@@ -2260,7 +2260,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               {/* 등록 구분 (수강 확정 vs 대기자) */}
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700">
-                  등록 상태 구분 <span className="text-rose-500">*</span>
+                  {t('c.afterschool.teacher.StudentManagement.142')}{' '} <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
                   <label className="flex items-center gap-2 cursor-pointer text-blue-700 p-1 rounded hover:bg-blue-50">
@@ -2270,7 +2270,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       checked={registerStatusTarget === 'ENROLLED'}
                       onChange={() => setRegisterStatusTarget('ENROLLED')}
                     />
-                    <span>수강 확정생</span>
+                    <span>{t('afterschool.teacher.tab_enrolled')}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-amber-700 p-1 rounded hover:bg-amber-50">
                     <input
@@ -2279,7 +2279,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       checked={registerStatusTarget === 'WAITING'}
                       onChange={() => setRegisterStatusTarget('WAITING')}
                     />
-                    <span>신청 대기자</span>
+                    <span>{t('c.afterschool.teacher.StudentManagement.24')}</span>
                   </label>
                 </div>
               </div>
@@ -2287,12 +2287,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               {/* 학생 마스터 검색으로 자동 채우기 */}
               <div className="border-t pt-3">
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  기존 학생 검색으로 정보 불러오기 (선택)
+                  {t('c.afterschool.teacher.StudentManagement.143')}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="이름 검색..."
+                    placeholder={t('c.afterschool.teacher.StudentManagement.144')}
                     value={searchStudentName}
                     onChange={(e) => setSearchStudentName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleSearchStudent(); }}
@@ -2303,7 +2303,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     onClick={handleSearchStudent}
                     className="bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"
                   >
-                    검색
+                    {t('p.parents.bus.student.student_page_content.1')}
                   </button>
                 </div>
 
@@ -2312,15 +2312,15 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     <table className="w-full text-left">
                       <thead className="bg-slate-100 text-[11px]">
                         <tr>
-                          <th className="p-1.5">학년/반/번호</th>
-                          <th className="p-1.5">이름</th>
-                          <th className="p-1.5 text-center">선택</th>
+                          <th className="p-1.5">{t('c.afterschool.teacher.WaitingManagement.18')}</th>
+                          <th className="p-1.5">{t('student.name')}</th>
+                          <th className="p-1.5 text-center">{t('c.document_form.159')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {foundStudents.map((st) => (
                           <tr key={st.id} className="hover:bg-blue-50/50">
-                            <td className="p-1.5">{st.grade}학년 {st.classNum}반 {st.studentNum}번</td>
+                            <td className="p-1.5">{t('c.afterschool.teacher.WaitingManagement.19', { grade: st.grade, classNum: st.classNum, studentNum: st.studentNum })}</td>
                             <td className="p-1.5 font-bold">{st.name}</td>
                             <td className="p-1.5 text-center">
                               <button
@@ -2335,7 +2335,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                                 }}
                                 className="bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded font-bold text-[11px]"
                               >
-                                채우기
+                                {t('c.afterschool.teacher.StudentManagement.145')}
                               </button>
                             </td>
                           </tr>
@@ -2349,25 +2349,25 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               {/* 학생 정보 직접 입력 폼 */}
               <div className="border-t pt-3 space-y-2.5">
                 <div className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                  <span>학생 인적사항 입력</span>
-                  <span className="text-slate-400 font-normal">(직접 수정 가능)</span>
+                  <span>{t('c.afterschool.teacher.StudentManagement.146')}</span>
+                  <span className="text-slate-400 font-normal">{t('c.afterschool.teacher.StudentManagement.147')}</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">학년 <span className="text-rose-500">*</span></label>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{t('student.grade')}{' '} <span className="text-rose-500">*</span></label>
                     <select
                       value={regGrade}
                       onChange={(e) => setRegGrade(e.target.value)}
                       className="w-full border p-1.5 rounded-lg text-xs font-bold"
                     >
                       {[1, 2, 3, 4, 5, 6].map(g => (
-                        <option key={g} value={g}>{g}학년</option>
+                        <option key={g} value={g}>{t('p.field_trip_registry.10', { g })}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">반 <span className="text-rose-500">*</span></label>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{t('student.class')}{' '} <span className="text-rose-500">*</span></label>
                     <input
                       type="number"
                       min={1}
@@ -2378,12 +2378,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">번호</label>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{t('student.number')}</label>
                     <input
                       type="number"
                       min={1}
                       max={50}
-                      placeholder="번호"
+                      placeholder={t('student.number')}
                       value={regStudentNum}
                       onChange={(e) => setRegStudentNum(e.target.value)}
                       className="w-full border p-1.5 rounded-lg text-xs"
@@ -2393,17 +2393,17 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">이름 <span className="text-rose-500">*</span></label>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{t('student.name')}{' '} <span className="text-rose-500">*</span></label>
                     <input
                       type="text"
-                      placeholder="학생 이름"
+                      placeholder={t('p.parents.setup.23')}
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
                       className="w-full border p-1.5 rounded-lg text-xs font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">학부모 연락처</label>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{t('teacher_afterschool.th_parent_contact')}</label>
                     <input
                       type="text"
                       placeholder="010-0000-0000"
@@ -2415,14 +2415,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 </div>
 
                 <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">스쿨버스 신청 여부</span>
+                  <span className="font-bold text-slate-700">{t('c.afterschool.teacher.StudentManagement.148')}</span>
                   <select
                     value={regNeedsBus ? '신청' : '미신청'}
                     onChange={(e) => setRegNeedsBus(e.target.value === '신청')}
                     className="border px-2 py-1 rounded text-xs font-bold bg-white"
                   >
-                    <option value="신청">신청</option>
-                    <option value="미신청">미신청</option>
+                    <option value="신청">{t('parents.apply.applied_label')}</option>
+                    <option value="미신청">{t('p.parents.2')}</option>
                   </select>
                 </div>
               </div>
@@ -2433,7 +2433,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => setIsRegisterModalOpen(false)}
                   className="px-4 py-2 border rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                  취소
+                  {t('cancel')}
                 </button>
                 <button
                   type="button"
@@ -2441,7 +2441,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={handleCompleteRegisterStudent}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow transition"
                 >
-                  등록 완료
+                  {t('p.parents.setup.9')}
                 </button>
               </div>
             </div>
@@ -2456,7 +2456,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-5 py-4 flex justify-between items-center">
               <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-indigo-200" />
-                <span>강좌별 수강생 일괄 등록 (엑셀)</span>
+                <span>{t('c.afterschool.teacher.StudentManagement.149')}</span>
               </h3>
               <button 
                 onClick={() => setIsBulkImportModalOpen(false)} 
@@ -2470,29 +2470,29 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-indigo-900 flex items-center gap-1.5">
                     <Download className="w-4 h-4 text-indigo-600" />
-                    <span>표준 엑셀 양식 다운로드</span>
+                    <span>{t('c.afterschool.teacher.StudentManagement.150')}</span>
                   </span>
                   <button
                     onClick={downloadSampleExcel}
                     className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    양식 다운로드 (.xlsx)
+                    {t('c.afterschool.teacher.CourseManagement.61')}
                   </button>
                 </div>
                 
                 <div className="space-y-1.5 pt-1 text-[11px] text-slate-700 border-t border-indigo-200/60">
                   <p className="font-bold text-indigo-900 flex items-center gap-1">
-                    <span>📌 필수 입력 컬럼:</span>
+                    <span>{t('c.afterschool.teacher.StudentManagement.151')}</span>
                     <span className="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-mono text-[11px]">
-                      학년, 반, 번호, 이름, 강좌명
+                      {t('c.afterschool.teacher.StudentManagement.152')}
                     </span>
                   </p>
                   <p className="text-slate-600 leading-relaxed">
-                    • <b>다중 강좌 수강 지원</b>: 1명의 학생이 여러 강좌를 수강할 경우 행을 추가하여 여러 번 입력(중복 입력) 가능합니다.
+                    • <b>{t('c.afterschool.teacher.StudentManagement.154')}</b>{t('c.afterschool.teacher.StudentManagement.153')}
                   </p>
                   <p className="text-slate-600 leading-relaxed">
-                    • <b>스쿨버스 번호 자동 참조</b>: 기존 스쿨버스 명단에 등록된 학생은 스쿨버스 번호가 자동으로 대조·배정됩니다.
+                    • <b>{t('c.afterschool.teacher.StudentManagement.156')}</b>{t('c.afterschool.teacher.StudentManagement.155')}
                   </p>
                 </div>
               </div>
@@ -2500,7 +2500,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               {/* ─── 업로드 등록 모드 선택 ─── */}
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <span>⚙️ 등록 방식 선택</span>
+                  <span>{t('c.afterschool.teacher.StudentManagement.157')}</span>
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <label className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition ${
@@ -2517,9 +2517,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       className="mt-0.5"
                     />
                     <div>
-                      <div className="text-xs font-bold text-indigo-700">전체 새로 덮어쓰기 (권장)</div>
+                      <div className="text-xs font-bold text-indigo-700">{t('c.afterschool.teacher.StudentManagement.158')}</div>
                       <div className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        기존의 구 수강생 명단을 비우고 이 파일 데이터로 완전히 교체합니다.
+                        {t('c.afterschool.teacher.StudentManagement.159')}
                       </div>
                     </div>
                   </label>
@@ -2538,9 +2538,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       className="mt-0.5"
                     />
                     <div>
-                      <div className="text-xs font-bold text-blue-700">기존 명단에 추가</div>
+                      <div className="text-xs font-bold text-blue-700">{t('c.afterschool.teacher.StudentManagement.50')}</div>
                       <div className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        기존 등록된 수강생들을 유지하고 새 학생들을 뒤에 누적합니다.
+                        {t('c.afterschool.teacher.StudentManagement.160')}
                       </div>
                     </div>
                   </label>
@@ -2550,10 +2550,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               <div className="border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/30 p-6 rounded-2xl text-center transition cursor-pointer">
                 <Upload className="w-8 h-8 text-indigo-500 mx-auto mb-2" />
                 <p className="text-xs text-slate-700 font-bold mb-1">
-                  작성 완료한 엑셀 파일(.xlsx, .xls)을 선택하세요
+                  {t('c.afterschool.teacher.StudentManagement.161')}
                 </p>
                 <p className="text-[11px] text-slate-400 mb-3">
-                  {bulkUploadMode === 'replace' ? '기존 명단 비운 후 새로 등록됩니다.' : '기존 명단에 누적 등록됩니다.'}
+                  {bulkUploadMode === 'replace' ? t('c.afterschool.teacher.StudentManagement.162') : t('c.afterschool.teacher.StudentManagement.163')}
                 </p>
                 <input
                   type="file"
@@ -2569,7 +2569,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => setIsBulkImportModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
                 >
-                  닫기
+                  {t('close')}
                 </button>
               </div>
             </div>
@@ -2582,15 +2582,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden">
             <div className="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center">
-              <h3 className="font-bold text-base">추가 / 취소자 조회 (매뉴얼 2.5)</h3>
+              <h3 className="font-bold text-base">{t('c.afterschool.teacher.StudentManagement.164')}</h3>
               <button onClick={() => setIsAddCancelModalOpen(false)} className="text-white font-bold">
                 &times;
               </button>
             </div>
             <div className="p-6 space-y-4">
               <p className="text-xs text-slate-600">
-                현재 강좌(<b>{currentCourse.title}</b>)의 신규 추가 수강생과 수강 취소 내역을 별도로
-                조회 및 엑셀로 다운로드받습니다.
+                {t('c.afterschool.teacher.StudentManagement.165')}<b>{currentCourse.title}</b>{t('c.afterschool.teacher.StudentManagement.166')}
               </p>
               <div className="flex justify-end">
                 <button
@@ -2610,7 +2609,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow"
                 >
                   <Download className="w-4 h-4" />
-                  조회결과출력 (엑셀 다운로드)
+                  {t('c.afterschool.teacher.StudentManagement.167')}
                 </button>
               </div>
             </div>
@@ -2623,7 +2622,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
             <div className="bg-purple-600 text-white px-6 py-4 flex justify-between items-center">
-              <h3 className="font-bold text-base">행정실용 에듀파일 스쿨뱅킹 엑셀 출력</h3>
+              <h3 className="font-bold text-base">{t('c.afterschool.teacher.StudentManagement.168')}</h3>
               <button
                 onClick={() => setIsSchoolBankingModalOpen(false)}
                 className="text-white font-bold"
@@ -2633,7 +2632,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             </div>
             <div className="p-6 space-y-4">
               <p className="text-xs text-slate-600">
-                스쿨뱅킹 처리를 위해 징수 대상 항목을 체크하세요:
+                {t('c.afterschool.teacher.StudentManagement.169')}
               </p>
               <div className="space-y-2 border p-3 rounded-lg">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
@@ -2644,7 +2643,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       setBankingOptions({ ...bankingOptions, tuition: e.target.checked })
                     }
                   />
-                  강의료 포함
+                  {t('c.afterschool.teacher.StudentManagement.170')}
                 </label>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
                   <input
@@ -2654,7 +2653,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       setBankingOptions({ ...bankingOptions, textbook: e.target.checked })
                     }
                   />
-                  교재비 포함
+                  {t('c.afterschool.teacher.StudentManagement.171')}
                 </label>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
                   <input
@@ -2664,7 +2663,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                       setBankingOptions({ ...bankingOptions, material: e.target.checked })
                     }
                   />
-                  재료비 포함
+                  {t('c.afterschool.teacher.StudentManagement.172')}
                 </label>
               </div>
 
@@ -2673,7 +2672,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => setIsSchoolBankingModalOpen(false)}
                   className="px-4 py-2 border rounded text-xs"
                 >
-                  취소
+                  {t('cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -2696,7 +2695,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   }}
                   className="px-4 py-2 bg-purple-600 text-white font-bold rounded text-xs shadow"
                 >
-                  확인 (엑셀 출력 다운로드)
+                  {t('c.afterschool.teacher.StudentManagement.173')}
                 </button>
               </div>
             </div>
@@ -2716,10 +2715,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <Bus className="w-5 h-5 text-emerald-600" />
-                    방과후 버스 배정
+                    {t('c.afterschool.teacher.StudentManagement.174')}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    하교 버스가 숨김 처리되고 방과후 버스로 이동합니다.
+                    {t('c.afterschool.teacher.StudentManagement.175')}
                   </p>
                 </div>
                 <button
@@ -2732,34 +2731,34 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
               {/* 학생 정보 */}
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
-                <div className="text-xs text-slate-500">대상 학생</div>
+                <div className="text-xs text-slate-500">{t('c.afterschool.teacher.StudentManagement.176')}</div>
                 <div className="font-bold text-slate-900 mt-0.5">
-                  {targetEnrollment.grade}학년 {targetEnrollment.classNum}반 {targetEnrollment.studentNum}번 {targetEnrollment.name}
+                  {t('c.afterschool.teacher.RefundManagement.25', { grade: targetEnrollment.grade, classNum: targetEnrollment.classNum, studentNum: targetEnrollment.studentNum, name: targetEnrollment.name })}
                 </div>
                 <div className="flex items-center gap-2 mt-1.5 text-xs">
-                  <span className="text-slate-500">기존 등/하교 버스:</span>
-                  <span className="font-bold text-slate-700">{targetEnrollment.kisbusNo || '미신청'}</span>
-                  <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">→ 하교 숨김</span>
+                  <span className="text-slate-500">{t('c.afterschool.teacher.StudentManagement.177')}</span>
+                  <span className="font-bold text-slate-700">{targetEnrollment.kisbusNo || t('p.parents.2')}</span>
+                  <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">{t('c.afterschool.teacher.StudentManagement.178')}</span>
                 </div>
               </div>
 
               {/* 방과후 버스 번호 선택 */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-700">
-                  방과후 버스 번호 <span className="text-rose-500">*</span>
+                  {t('c.afterschool.teacher.StudentManagement.179')}{' '} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={afterSchoolBusInputNo}
                   onChange={(e) => setAfterSchoolBusInputNo(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 >
-                  <option value="-">— 버스 번호 선택 —</option>
+                  <option value="-">{t('c.afterschool.teacher.StudentManagement.180')}</option>
                   {BUS_OPTIONS.map((busNo) => (
                     <option key={busNo} value={busNo}>{busNo}</option>
                   ))}
                 </select>
                 <p className="text-[11px] text-slate-400">
-                  ※ 방과후 버스는 등/하교 버스와 별개로 운행됩니다.
+                  {t('c.afterschool.teacher.StudentManagement.181')}
                 </p>
               </div>
 
@@ -2769,7 +2768,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   onClick={() => setBusTransferModalEnrollmentId(null)}
                   className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition"
                 >
-                  취소
+                  {t('cancel')}
                 </button>
                 <button
                   onClick={() => handleAssignAfterSchoolBus(busTransferModalEnrollmentId, afterSchoolBusInputNo)}
@@ -2777,7 +2776,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
                   className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Bus className="w-4 h-4" />
-                  {isBusTransferLoading ? '처리 중...' : '방과후 노선으로 이동'}
+                  {isBusTransferLoading ? t('processing') : t('c.afterschool.teacher.StudentManagement.182')}
                 </button>
               </div>
             </div>

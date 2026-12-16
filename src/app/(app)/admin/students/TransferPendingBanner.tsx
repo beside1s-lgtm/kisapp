@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { cancelStudentTransfer, isTransferPending } from '@/lib/services/studentTransferService';
+import { useTranslation } from '@/hooks/use-translation';
+import i18n from '@/lib/i18n';
 
 /** 전출 요청 정보 (master_students 문서의 전출 표시 필드) */
 type TransferFields = {
@@ -31,6 +33,7 @@ type TransferFields = {
  * 되돌리면 이전 재학 상태로 돌아가 학급 명단에 다시 나타난다.
  */
 export function TransferPendingBanner({ student }: { student: MasterStudent }) {
+  useTranslation();
   const { toast } = useToast();
   const { user } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -50,10 +53,10 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
     try {
       const res = await cancelStudentTransfer(masterDocId, user?.email || undefined);
       if (res.success) {
-        toast({ title: '전출 되돌리기 완료', description: `${student.name} 학생이 학급 명단에 다시 나타납니다.` });
+        toast({ title: i18n.t('p.admin.students.TransferPendingBanner.1'), description: i18n.t('p.admin.students.TransferPendingBanner.2', { name: student.name }) });
         setConfirmOpen(false);
       } else {
-        toast({ variant: 'destructive', title: '전출 되돌리기 실패', description: res.error });
+        toast({ variant: 'destructive', title: i18n.t('p.admin.students.TransferPendingBanner.3'), description: res.error });
       }
     } finally {
       setWorking(false);
@@ -66,11 +69,11 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
         <p className="font-bold text-sm">
           {student.transferPending === true
             ? `전출 신청됨 · 예정일 ${student.transferPlannedDate || '-'}${student.transferConfirmedDate ? ` · 확정일 ${student.transferConfirmedDate}` : ''}`
-            : '전출 요청됨 · 학급 명단에서 빠진 상태'}
+            : i18n.t('p.admin.students.TransferPendingBanner.4')}
         </p>
         <p className="mt-0.5">
-          {who} 선생님 신청{t.transferGradeClass ? ` (${t.transferGradeClass}반)` : ''}
-          {requestedAt ? ` · ${requestedAt.toLocaleString('ko-KR')}` : ''}. 전학이 맞으면 [전학 처리], 잘못 표시됐으면 [전출 되돌리기]를 누르세요.
+          {i18n.t('p.admin.students.TransferPendingBanner.5', { who })}{t.transferGradeClass ? i18n.t('p.admin.students.TransferPendingBanner.7', { transferGradeClass: t.transferGradeClass }) : ''}
+          {requestedAt ? ` · ${requestedAt.toLocaleString('ko-KR')}` : ''}{i18n.t('p.admin.students.TransferPendingBanner.6')}
         </p>
       </div>
       <Button
@@ -79,22 +82,22 @@ export function TransferPendingBanner({ student }: { student: MasterStudent }) {
         onClick={() => setConfirmOpen(true)}
         className="h-9 shrink-0 text-xs font-bold border-rose-300 text-rose-700 hover:bg-rose-100"
       >
-        <Undo2 className="mr-1 h-3.5 w-3.5" /> 전출 되돌리기
+        <Undo2 className="mr-1 h-3.5 w-3.5" /> {' '}{i18n.t('p.admin.students.TransferPendingBanner.8')}
       </Button>
 
       <AlertDialog open={confirmOpen} onOpenChange={(o) => !working && setConfirmOpen(o)}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base">{student.name} 학생의 전출을 되돌릴까요?</AlertDialogTitle>
+            <AlertDialogTitle className="text-base">{i18n.t('p.admin.students.TransferPendingBanner.9', { name: student.name })}</AlertDialogTitle>
             <AlertDialogDescription className="break-keep">
-              전출 신청을 지우고 학급 명단에 남게 합니다. 신청한 담임과 학적 담당자에게 알림이 갑니다. 이미 명단에서 빠졌던 경우 자리배치도 좌석은 담임이 다시 지정해야 합니다.
+              {i18n.t('p.admin.students.TransferPendingBanner.10')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={working} className="min-h-11 sm:min-h-10">아니요</AlertDialogCancel>
+            <AlertDialogCancel disabled={working} className="min-h-11 sm:min-h-10">{i18n.t('c.teacher.homeroom.transfer.TransferCancelButton.3')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancel} disabled={working} className="min-h-11 sm:min-h-10">
               {working && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {working ? '처리 중…' : '예, 되돌리기'}
+              {working ? i18n.t('p.admin.students.TransferPendingBanner.11') : i18n.t('p.admin.students.TransferPendingBanner.12')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

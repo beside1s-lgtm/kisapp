@@ -31,6 +31,7 @@ import { getTeacherStampSignature } from '@/lib/safety/stampHelper';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface MonthlyInspectionPopupModalProps {
   open: boolean;
@@ -47,6 +48,7 @@ export function MonthlyInspectionPopupModal({
   yearMonth,
   onSubmitted,
 }: MonthlyInspectionPopupModalProps) {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const { toast } = useToast();
 
@@ -104,7 +106,7 @@ export function MonthlyInspectionPopupModal({
       updated[item.id] = 'O';
     });
     setScores(updated);
-    toast({ title: '전체 양호(O) 설정', description: '모든 점검 항목이 양호(O)로 설정되었습니다.' });
+    toast({ title: t('c.safety.inspection.MonthlyInspectionPopupModal.1'), description: t('c.safety.inspection.MonthlyInspectionPopupModal.2') });
   };
 
   // 점검 완료 제출
@@ -116,8 +118,8 @@ export function MonthlyInspectionPopupModal({
     if (unselected.length > 0) {
       toast({
         variant: 'destructive',
-        title: '점검 미완료 항목 존재',
-        description: `${unselected[0].name} 등 ${unselected.length}개 항목을 체크해주세요.`,
+        title: t('c.safety.inspection.MonthlyInspectionPopupModal.3'),
+        description: t('c.safety.inspection.MonthlyInspectionPopupModal.4', { name: unselected[0].name, length: unselected.length }),
       });
       return;
     }
@@ -145,8 +147,8 @@ export function MonthlyInspectionPopupModal({
       });
 
       toast({
-        title: '안전점검표 제출 완료',
-        description: `${activeFacility.fullName || activeFacility.name}의 ${monthDisplay}월 안전점검이 완료되었습니다.`,
+        title: t('c.safety.inspection.MonthlyInspectionPopupModal.5'),
+        description: t('c.safety.inspection.MonthlyInspectionPopupModal.6', { v: activeFacility.fullName || activeFacility.name, monthDisplay }),
       });
 
       // 남은 미점검 시설이 있는지 확인
@@ -154,15 +156,15 @@ export function MonthlyInspectionPopupModal({
       if (remaining.length > 0) {
         setSelectedFacilityId(remaining[0].id);
         toast({
-          title: '다음 점검 장소 안내',
-          description: `남은 미점검 장소(${remaining[0].fullName || remaining[0].name})의 점검표로 이동합니다.`,
+          title: t('c.safety.inspection.MonthlyInspectionPopupModal.7'),
+          description: t('c.safety.inspection.MonthlyInspectionPopupModal.8', { v: remaining[0].fullName || remaining[0].name }),
         });
       } else {
         onOpenChange(false);
         onSubmitted?.();
       }
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '제출 실패', description: e.message });
+      toast({ variant: 'destructive', title: t('p.parents.apply.53'), description: e.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -180,13 +182,13 @@ export function MonthlyInspectionPopupModal({
             </div>
             <div>
               <DialogTitle className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <span>{currentYM.split('-')[0]} 학교생활 안전점검표 ({monthDisplay}월)</span>
+                <span>{t('c.safety.inspection.MonthlyInspectionPopupModal.9', { v: currentYM.split('-')[0], monthDisplay })}</span>
                 <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 text-[10px] font-bold">
-                  매월 4일 정기 점검
+                  {t('c.safety.inspection.MonthlyInspectionPopupModal.10')}
                 </Badge>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                안전지도 관리 규정에 따라 시설 담당 교사는 매월 점검을 완료해야 합니다.
+                {t('c.safety.inspection.MonthlyInspectionPopupModal.11')}
               </DialogDescription>
             </div>
           </div>
@@ -194,7 +196,7 @@ export function MonthlyInspectionPopupModal({
           {/* 여러 시설 담당 시 탭 선택기 */}
           {pendingFacilities.length > 1 && (
             <div className="pt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="text-[11px] font-bold text-slate-500 shrink-0">담당 장소:</span>
+              <span className="text-[11px] font-bold text-slate-500 shrink-0">{t('c.safety.inspection.InspectionOverviewTab.39')}</span>
               {pendingFacilities.map(fac => (
                 <button
                   key={fac.id}
@@ -215,11 +217,11 @@ export function MonthlyInspectionPopupModal({
           <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 text-xs text-amber-900 space-y-0.5">
             <p className="font-semibold flex items-center gap-1 text-[11px]">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-              * 매월 4일(해당일 휴일인 경우 그 전후)에 점검을 실시합니다.
+              {t('c.safety.inspection.InspectionGridTable.8')}
             </p>
             <p className="font-semibold flex items-center gap-1 text-[11px] text-rose-800">
               <PhoneCall className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-              * 각 항목 점검 후 이상이 있을 시, 시설관리팀(내선 520)에 연락합니다.
+              {t('c.safety.inspection.MonthlyInspectionPopupModal.12')}
             </p>
           </div>
         </DialogHeader>
@@ -230,7 +232,7 @@ export function MonthlyInspectionPopupModal({
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1.5">
                 <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
-                <span className="text-xs font-bold text-slate-700">점검 장소:</span>
+                <span className="text-xs font-bold text-slate-700">{t('c.safety.inspection.MonthlyInspectionPopupModal.13')}</span>
                 <span className="text-xs font-black text-slate-900">
                   {activeFacility.fullName || activeFacility.name} ({activeFacility.location})
                 </span>
@@ -242,11 +244,11 @@ export function MonthlyInspectionPopupModal({
                 className="h-7 text-xs font-bold text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 px-2.5 shadow-2xs shrink-0"
               >
                 <Check className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-                전체 양호(O) 일괄 선택
+                {t('c.safety.inspection.MonthlyInspectionPopupModal.14')}
               </Button>
             </div>
             <div className="flex items-center gap-1.5 text-xs shrink-0">
-              <span className="text-slate-500">담당자:</span>
+              <span className="text-slate-500">{t('c.safety.inspection.MonthlyInspectionPopupModal.15')}</span>
               <span className="font-bold text-slate-900">{inspectorName}</span>
             </div>
           </div>
@@ -254,8 +256,8 @@ export function MonthlyInspectionPopupModal({
           {/* 1. 실내 점검 항목 (8개) */}
           <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
             <div className="bg-slate-100/90 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-black text-slate-800">실내 점검 항목</span>
-              <span className="text-[10px] text-slate-500">1~8번 항목</span>
+              <span className="text-xs font-black text-slate-800">{t('c.safety.inspection.MonthlyInspectionPopupModal.16')}</span>
+              <span className="text-[10px] text-slate-500">{t('c.safety.inspection.MonthlyInspectionPopupModal.17')}</span>
             </div>
             <div className="divide-y divide-slate-100">
               {SAFETY_INSPECTION_ITEMS.filter(i => i.section === '실내').map(item => (
@@ -291,8 +293,8 @@ export function MonthlyInspectionPopupModal({
           {/* 2. 복도 및 계단 점검 항목 (6개) */}
           <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
             <div className="bg-slate-100/90 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-black text-slate-800">복도 및 계단 점검 항목</span>
-              <span className="text-[10px] text-slate-500">1~6번 항목</span>
+              <span className="text-xs font-black text-slate-800">{t('c.safety.inspection.MonthlyInspectionPopupModal.18')}</span>
+              <span className="text-[10px] text-slate-500">{t('c.safety.inspection.MonthlyInspectionPopupModal.19')}</span>
             </div>
             <div className="divide-y divide-slate-100">
               {SAFETY_INSPECTION_ITEMS.filter(i => i.section === '복도 및 계단').map(item => (
@@ -335,13 +337,13 @@ export function MonthlyInspectionPopupModal({
               />
               <Label htmlFor="fix-needed" className="font-bold text-rose-700 cursor-pointer flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                이상이 있어 시설관리팀(내선 520)에 연락 및 보수가 필요합니다.
+                {t('c.safety.inspection.MonthlyInspectionPopupModal.20')}
               </Label>
             </div>
             <div>
-              <Label className="text-[11px] font-bold text-slate-700">특이사항 및 비고 (이상 발견 시 상세 기재)</Label>
+              <Label className="text-[11px] font-bold text-slate-700">{t('c.safety.inspection.MonthlyInspectionPopupModal.21')}</Label>
               <Textarea
-                placeholder="예: 2번 창틀 잠금장치 헐거움, 복도 소화기 압력 정상 확인 등"
+                placeholder={t('c.safety.inspection.MonthlyInspectionPopupModal.22')}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 className="mt-1 h-14 text-xs bg-white"
@@ -351,18 +353,18 @@ export function MonthlyInspectionPopupModal({
 
           {/* 범례 표시 */}
           <div className="flex items-center justify-end gap-3 text-[11px] font-bold text-slate-500 pr-1">
-            <span className="text-emerald-700">좋음 : O</span>
-            <span className="text-amber-700">보통 : △</span>
-            <span className="text-rose-700">나쁨 : ×</span>
+            <span className="text-emerald-700">{t('c.safety.inspection.MonthlyInspectionPopupModal.23')}</span>
+            <span className="text-amber-700">{t('c.safety.inspection.MonthlyInspectionPopupModal.24')}</span>
+            <span className="text-rose-700">{t('c.safety.inspection.MonthlyInspectionPopupModal.25')}</span>
           </div>
         </div>
 
         <DialogFooter className="shrink-0 pt-3 border-t border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-slate-700 font-bold">
             <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>점검자: {inspectorName}</span>
+            <span>{t('c.safety.inspection.MonthlyInspectionPopupModal.26', { inspectorName })}</span>
             <div className="relative inline-flex items-center justify-center w-12 h-7 bg-white border border-slate-200 rounded px-1 shadow-2xs">
-              <span className="text-[10px] text-slate-300 font-bold select-none">(인)</span>
+              <span className="text-[10px] text-slate-300 font-bold select-none">{t('c.profile_modal.24')}</span>
               {stampSignatureUrl && (
                 <img
                   src={stampSignatureUrl}
@@ -385,7 +387,7 @@ export function MonthlyInspectionPopupModal({
               onClick={() => onOpenChange(false)}
               className="text-xs font-semibold"
             >
-              다음에 점검
+              {t('c.safety.inspection.MonthlyInspectionPopupModal.27')}
             </Button>
             <Button
               size="sm"
@@ -394,7 +396,7 @@ export function MonthlyInspectionPopupModal({
               className="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
             >
               <FileCheck2 className="w-3.5 h-3.5 mr-1" />
-              {isSubmitting ? '제출 중...' : '점검 완료 제출'}
+              {isSubmitting ? t('c.afterschool.teacher.CourseManagement.152') : t('c.safety.inspection.MonthlyInspectionPopupModal.28')}
             </Button>
           </div>
         </DialogFooter>

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { TabsContent } from '@/components/ui/tabs';
 import { Loader2, Search, Download } from 'lucide-react';
 import type { ApprovalDoc } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function RegistryTabContent({
   allDocs,
@@ -36,30 +37,31 @@ export function RegistryTabContent({
   router: any;
   setPreviewDoc: (doc: ApprovalDoc | null) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TabsContent value="registry" className="space-y-3">
       {/* 통계 요약 카드 */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <Card className="p-3 shadow-2xs">
-          <div className="text-[11px] text-muted-foreground font-bold">전체 제출</div>
-          <div className="text-xl font-bold text-foreground mt-0.5">{allDocs.length}건</div>
+          <div className="text-[11px] text-muted-foreground font-bold">{t('c.volunteer.RegistryTabContent.1')}</div>
+          <div className="text-xl font-bold text-foreground mt-0.5">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: allDocs.length })}</div>
         </Card>
         <Card className="p-3 shadow-2xs">
-          <div className="text-[11px] text-muted-foreground font-bold">승인 완료</div>
+          <div className="text-[11px] text-muted-foreground font-bold">{t('parents.history.badge_approved')}</div>
           <div className="text-xl font-bold text-green-700 mt-0.5">
-            {allDocs.filter(d => d.status === 'approved').length}건
+            {allDocs.filter(d => d.status === 'approved').length}{t('p.registry.31')}
           </div>
         </Card>
         <Card className="p-3 shadow-2xs">
-          <div className="text-[11px] text-muted-foreground font-bold">확인서 완료</div>
+          <div className="text-[11px] text-muted-foreground font-bold">{t('p.parents.volunteer.77')}</div>
           <div className="text-xl font-bold text-teal-700 mt-0.5">
-            {allDocs.filter(d => d.volunteerFormData?.reportSubmitted || d.reportSubmitted).length}건
+            {allDocs.filter(d => d.volunteerFormData?.reportSubmitted || d.reportSubmitted).length}{t('p.registry.31')}
           </div>
         </Card>
         <Card className="p-3 shadow-2xs">
-          <div className="text-[11px] text-muted-foreground font-bold">결재 대기</div>
+          <div className="text-[11px] text-muted-foreground font-bold">{t('teacher_afterschool.docs_status_pending')}</div>
           <div className="text-xl font-bold text-amber-700 mt-0.5">
-            {allDocs.filter(d => d.status === 'pending').length}건
+            {allDocs.filter(d => d.status === 'pending').length}{t('p.registry.31')}
           </div>
         </Card>
       </div>
@@ -70,12 +72,12 @@ export function RegistryTabContent({
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Select value={filterCategory} onValueChange={setFilterCategory}>
               <SelectTrigger className="h-8 text-xs w-24">
-                <SelectValue placeholder="구분" />
+                <SelectValue placeholder={t('p.teacher.registry.1')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="전체">전체 구분</SelectItem>
-                <SelectItem value="개인">개인 봉사</SelectItem>
-                <SelectItem value="단체">단체 봉사</SelectItem>
+                <SelectItem value="전체">{t('c.volunteer.RegistryTabContent.2')}</SelectItem>
+                <SelectItem value="개인">{t('p.parents.volunteer.73')}</SelectItem>
+                <SelectItem value="단체">{t('p.parents.volunteer.72')}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -84,11 +86,11 @@ export function RegistryTabContent({
                 <SelectValue placeholder="결재상태" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="전체">전체 상태</SelectItem>
-                <SelectItem value="submitted">접수 (수합대기)</SelectItem>
-                <SelectItem value="pending">결재 진행 중</SelectItem>
-                <SelectItem value="approved">승인 완료</SelectItem>
-                <SelectItem value="rejected">반려됨</SelectItem>
+                <SelectItem value="전체">{t('c.volunteer.RegistryTabContent.3')}</SelectItem>
+                <SelectItem value="submitted">{t('c.volunteer.RegistryTabContent.4')}</SelectItem>
+                <SelectItem value="pending">{t('p.parents.volunteer.75')}</SelectItem>
+                <SelectItem value="approved">{t('parents.history.badge_approved')}</SelectItem>
+                <SelectItem value="rejected">{t('ui.docstatus.rejected')}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -97,7 +99,7 @@ export function RegistryTabContent({
               <Input
                 value={filterSearch}
                 onChange={e => setFilterSearch(e.target.value)}
-                placeholder="학생명, 기관명 검색"
+                placeholder={t('c.volunteer.RegistryTabContent.5')}
                 className="h-8 text-xs pl-8"
               />
             </div>
@@ -111,7 +113,7 @@ export function RegistryTabContent({
               onClick={handleExportCsv}
             >
               <Download className="w-3.5 h-3.5 mr-1" />
-              엑셀(CSV) 다운로드
+              {t('c.volunteer.RegistryTabContent.6')}
             </Button>
           </div>
         </div>
@@ -123,15 +125,15 @@ export function RegistryTabContent({
           <table className="w-full text-xs text-left border-collapse">
             <thead className="bg-muted/50 text-[11px] font-bold border-b text-slate-700">
               <tr>
-                <th className="p-2.5 text-center w-12">구분</th>
+                <th className="p-2.5 text-center w-12">{t('p.teacher.registry.1')}</th>
                 <th className="p-2.5 w-32">학생명/인원</th>
-                <th className="p-2.5 w-20 text-center">학년/반</th>
-                <th className="p-2.5">기관명 및 장소</th>
-                <th className="p-2.5 w-36">활동 기간</th>
-                <th className="p-2.5 text-center w-16">시간</th>
+                <th className="p-2.5 w-20 text-center">{t('student.grade_class')}</th>
+                <th className="p-2.5">{t('c.volunteer.RegistryTabContent.7')}</th>
+                <th className="p-2.5 w-36">{t('c.volunteer.RegistryTabContent.8')}</th>
+                <th className="p-2.5 text-center w-16">{t('c.pe.PeSubmissionsViewDialog.11')}</th>
                 <th className="p-2.5 text-center w-20">결재상태</th>
-                <th className="p-2.5 text-center w-20">확인서</th>
-                <th className="p-2.5 text-center w-24">작업</th>
+                <th className="p-2.5 text-center w-20">{t('c.volunteer.RegistryTabContent.9')}</th>
+                <th className="p-2.5 text-center w-24">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y text-xs">
@@ -139,13 +141,13 @@ export function RegistryTabContent({
                 <tr>
                   <td colSpan={9} className="p-8 text-center text-muted-foreground">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-                    데이터를 불러오는 중입니다...
+                    {t('loading.data')}
                   </td>
                 </tr>
               ) : filteredDocs.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                    조건에 일치하는 봉사활동 신청 내역이 없습니다.
+                    {t('c.volunteer.RegistryTabContent.10')}
                   </td>
                 </tr>
               ) : (
@@ -158,19 +160,19 @@ export function RegistryTabContent({
                     <tr key={d.id} className="hover:bg-muted/30">
                       <td className="p-2.5 text-center">
                         <Badge variant="outline" className={`text-[10px] ${isGroup ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'}`}>
-                          {isGroup ? '단체' : '개인'}
+                          {isGroup ? t('ui.group_activity') : t('c.afterschool.teacher.AdminControlRoom.155')}
                         </Badge>
                       </td>
                       <td className="p-2.5 font-bold">
                         {isGroup
-                          ? `${v.groupStudents?.[0]?.name || ''} 외 ${(v.groupStudents?.length || 1) - 1}명`
+                          ? t('ui.name_and_n_more', { name: v.groupStudents?.[0]?.name || '', n: (v.groupStudents?.length || 1) - 1 })
                           : (v.studentName || d.title)}
                       </td>
                       <td className="p-2.5 text-center text-muted-foreground">
-                        {isGroup ? '단체' : (v.gradeClassNumber || `${v.grade || ''}-${v.classNum || ''}`)}
+                        {isGroup ? t('ui.group_activity') : (v.gradeClassNumber || `${v.grade || ''}-${v.classNum || ''}`)}
                       </td>
                       <td className="p-2.5">
-                        <div className="font-semibold truncate max-w-[200px]">{v.institution || '미입력'}</div>
+                        <div className="font-semibold truncate max-w-[200px]">{v.institution || t('p.parents.volunteer.79')}</div>
                         <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">{v.location || ''}</div>
                       </td>
                       <td className="p-2.5 text-[11px] text-muted-foreground whitespace-nowrap">
@@ -180,14 +182,14 @@ export function RegistryTabContent({
                         {v.period?.totalHours || 0}h
                       </td>
                       <td className="p-2.5 text-center">
-                        {d.status === 'submitted' && <Badge variant="outline" className="bg-sky-50 text-sky-700 text-[10px]">접수</Badge>}
-                        {d.status === 'pending' && <Badge variant="outline" className="bg-amber-50 text-amber-700 text-[10px]">대기</Badge>}
-                        {d.status === 'approved' && <Badge variant="outline" className="bg-green-50 text-green-700 text-[10px]">승인</Badge>}
-                        {d.status === 'rejected' && <Badge variant="outline" className="bg-red-50 text-red-700 text-[10px]">반려</Badge>}
+                        {d.status === 'submitted' && <Badge variant="outline" className="bg-sky-50 text-sky-700 text-[10px]">{t('c.afterschool.teacher.RefundManagement.16')}</Badge>}
+                        {d.status === 'pending' && <Badge variant="outline" className="bg-amber-50 text-amber-700 text-[10px]">{t('c.afterschool.teacher.AdminControlRoom.138')}</Badge>}
+                        {d.status === 'approved' && <Badge variant="outline" className="bg-green-50 text-green-700 text-[10px]">{t('c.afterschool.teacher.AdminControlRoom.139')}</Badge>}
+                        {d.status === 'rejected' && <Badge variant="outline" className="bg-red-50 text-red-700 text-[10px]">{t('teacher_afterschool.docs_status_rejected')}</Badge>}
                       </td>
                       <td className="p-2.5 text-center">
                         {hasReport ? (
-                          <Badge className="bg-teal-600 text-white text-[10px]">완료</Badge>
+                          <Badge className="bg-teal-600 text-white text-[10px]">{t('teacher_page.bus_status_completed')}</Badge>
                         ) : (
                           <span className="text-muted-foreground text-[10px]">-</span>
                         )}
@@ -199,18 +201,18 @@ export function RegistryTabContent({
                             variant="ghost"
                             className="h-7 px-2 text-xs font-bold"
                             onClick={() => router.push(`/documents/${d.id}`)}
-                            title="문서 보기"
+                            title={t('p.parents.volunteer.81')}
                           >
-                            보기
+                            {t('c.teacher.inspection.InspectionHistory.13')}
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
                             className="h-7 px-2 text-xs text-muted-foreground"
                             onClick={() => setPreviewDoc(d)}
-                            title="A4 인쇄"
+                            title={t('p.parents.volunteer.82')}
                           >
-                            인쇄
+                            {t('teacher_afterschool.print_sheet_short')}
                           </Button>
                         </div>
                       </td>

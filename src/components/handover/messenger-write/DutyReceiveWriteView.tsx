@@ -7,6 +7,7 @@ import { SuccessorHandoverPopupModal } from '@/components/handover/SuccessorHand
 import { getUncheckedHandoversForSuccessor, CURRENT_SCHOOL_YEAR } from '@/lib/services/handoverService';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { WriteWindowStatus } from './WriteWindowStatus';
+import { useTranslation } from '@/hooks/use-translation';
 
 /**
  * 메신저 작성 전용 창 — 업무 인수인계서 인수 확인·서명 (/handover-write?type=receive)
@@ -18,6 +19,7 @@ type ViewState =
   | { kind: 'edit'; docs: HandoverDocument[] };
 
 export function DutyReceiveWriteView({ profile }: { profile: UserProfile }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const allCheckedRef = useRef(false);
   const email = profile.email;
@@ -47,12 +49,12 @@ export function DutyReceiveWriteView({ profile }: { profile: UserProfile }) {
     return (
       <WriteWindowStatus
         kind="done"
-        doneTitle="확인할 인수인계서가 없습니다."
-        doneDesc="받은 인수인계서를 모두 확인·서명했습니다. 웹앱 [학년 말 인수인계 > 수신 인수인계 목록]에서 언제든 다시 볼 수 있습니다."
+        doneTitle={t('c.handover.messenger_write.DutyReceiveWriteView.1')}
+        doneDesc={t('c.handover.messenger_write.DutyReceiveWriteView.2')}
       />
     );
   }
-  if (view.kind !== 'edit') return <WriteWindowStatus kind={view.kind} onReopen={resolve} reopenLabel="다시 열기" />;
+  if (view.kind !== 'edit') return <WriteWindowStatus kind={view.kind} onReopen={resolve} reopenLabel={t('c.handover.messenger_write.DutyReceiveWriteView.3')} />;
 
   return (
     <div className="min-h-screen w-full bg-slate-50">

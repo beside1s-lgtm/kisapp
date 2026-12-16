@@ -94,7 +94,7 @@ import {
 } from "@/components/ui/table"
 import { useAuth } from '@/hooks/use-auth';
 
-const ROLES = ['교사', '교감', '교장', '행정실장', '주무관', '담당', '강사'];
+const ROLES = ['교사', '교감', '교장', '행정실장', '주무관', '담당', '강사', '한글학교강사'];
 
 function getUserDepartmentOrClass(email: string, orgStructure: OrgStructure): string {
   if (!email) return '미배정';
@@ -4087,6 +4087,7 @@ export function SettingsModal() {
                                              <SelectItem value="/admin/bus">스쿨버스 관리자</SelectItem>
                                              <SelectItem value="/teacher/pe">학교체육</SelectItem>
                                              <SelectItem value="/teacher/safety">학생 안전지도 관리</SelectItem>
+                                             <SelectItem value="/teacher/korean-school">한글학교</SelectItem>
                                              <SelectItem value="/inbox">전자결재 대시보드</SelectItem>
                                            </>
                                          )}
@@ -4294,6 +4295,7 @@ export function SettingsModal() {
                                       <SelectItem value="/admin/bus">스쿨버스 관리자</SelectItem>
                                       <SelectItem value="/teacher/pe">학교체육</SelectItem>
                                       <SelectItem value="/teacher/safety">학생 안전지도 관리</SelectItem>
+                                      <SelectItem value="/teacher/korean-school">한글학교</SelectItem>
                                       <SelectItem value="/inbox">전자결재 대시보드</SelectItem>
                                     </>
                                   )}

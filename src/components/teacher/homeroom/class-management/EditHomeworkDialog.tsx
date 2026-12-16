@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import type { HomeroomHomework } from '@/lib/types/homeroomClass';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function EditHomeworkDialog({
   editingHw,
@@ -18,11 +19,12 @@ export function EditHomeworkDialog({
   setEditHwTitle: (val: string) => void;
   handleSaveEditHw: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={!!editingHw} onOpenChange={(open) => !open && setEditingHw(null)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-base font-bold">숙제 내용 수정</DialogTitle>
+          <DialogTitle className="text-base font-bold">{t('c.teacher.homeroom.class_management.EditHomeworkDialog.1')}</DialogTitle>
         </DialogHeader>
         <div className="py-2">
           <Input
@@ -37,10 +39,10 @@ export function EditHomeworkDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={() => setEditingHw(null)}>
-            취소
+            {t('cancel')}
           </Button>
           <Button size="sm" onClick={handleSaveEditHw} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-            수정 완료
+            {t('c.document_form.110')}
           </Button>
         </DialogFooter>
       </DialogContent>

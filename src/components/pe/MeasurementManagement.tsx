@@ -72,6 +72,7 @@ import { Popover, PopoverContent } from '@/components/ui/popover';
 import { PopoverAnchor } from '@radix-ui/react-popover';
 import { Calendar } from '@/components/ui/calendar';
 import { parse, isValid } from 'date-fns';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface MeasurementManagementProps {
   items: MeasurementItem[];
@@ -88,6 +89,7 @@ const recordTypeDisplay: Record<RecordType, string> = {
 };
 
 export default function MeasurementManagement({ items, onItemsUpdate }: MeasurementManagementProps) {
+  const { t } = useTranslation();
   const { user } = useAuth(); const school = 'KISH';
   const { toast } = useToast();
   
@@ -143,7 +145,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
         // Sync with DB
         Promise.all(itemsToDisable.map(i => updateItem(school, i.id, { isMeasurementWeek: false })))
           .then(() => {
-            toast({ title: '측정 종료', description: '측정 기간이 종료되어 모든 종목의 측정 주간 설정이 자동 해제되었습니다.' });
+            toast({ title: t('c.pe.MeasurementManagement.7'), description: t('c.pe.MeasurementManagement.8') });
           });
       }
     }
@@ -153,16 +155,16 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
     if (newItem.name.trim() === '' || !school) {
       toast({
         variant: 'destructive',
-        title: '입력 오류',
-        description: '종목 이름을 입력해주세요.',
+        title: t('c.document_view.9'),
+        description: t('c.pe.MeasurementManagement.9'),
       });
       return;
     }
     await addItemToDb(school, newItem);
     await refreshItems();
     toast({
-      title: '추가/활성화 완료',
-      description: `"${newItem.name}" 종목이 활성 목록에 추가되었습니다.`,
+      title: t('c.pe.MeasurementManagement.10'),
+      description: t('c.pe.MeasurementManagement.11', { name: newItem.name }),
     });
   };
 
@@ -172,9 +174,9 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
     try {
       await updateSchoolPeriods(schoolId, periods);
       await refreshItems();
-      toast({ title: '학교 측정 주간 저장 완료' });
+      toast({ title: t('c.pe.MeasurementManagement.12') });
     } catch (e) {
-      toast({ variant: 'destructive', title: '저장 실패' });
+      toast({ variant: 'destructive', title: t('c.document_form.10') });
     }
   };
   
@@ -183,9 +185,9 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
     try {
         await updateItem(school, itemId, data);
         await refreshItems();
-        toast({ title: '수정 완료', description: '종목 정보가 업데이트되었습니다.'});
+        toast({ title: t('c.document_form.110'), description: t('c.pe.MeasurementManagement.13')});
     } catch (e) {
-        toast({ variant: 'destructive', title: '수정 실패', description: '종목 정보 업데이트 중 오류가 발생했습니다.'});
+        toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.24'), description: t('c.pe.MeasurementManagement.14')});
     }
   }
 
@@ -200,7 +202,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
     } catch(error) {
        toast({
         variant: 'destructive',
-        title: '업데이트 실패',
+        title: t('c.pe.MeasurementManagement.15'),
       });
       // Rollback
       const rolledBack = items.map(i => i.id === item.id ? { ...i, isMeasurementWeek: !checked } : i);
@@ -234,7 +236,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
     const selectedCategories = Object.keys(selection).filter(key => !items.some(item => item.id === key) && selection[key]);
     
     if (selectedItems.length === 0 && selectedCategories.length === 0) {
-      toast({ variant: 'destructive', title: '선택 오류', description: '처리할 항목을 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.16'), description: t('c.pe.MeasurementManagement.17') });
       return;
     }
 
@@ -243,7 +245,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
         if (editMode === 'delete') {
             const papsIncluded = selectedItems.some(i => i.isPaps);
             if (papsIncluded) {
-                toast({ variant: 'destructive', title: '삭제 불가', description: 'PAPS 종목은 영구 삭제할 수 없습니다. 대신 비활성화를 이용해주세요.' });
+                toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.18'), description: t('c.pe.MeasurementManagement.19') });
                 setIsProcessing(false);
                 return;
             }
@@ -253,7 +255,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
             for (const item of selectedItems) {
                 await deleteItemAndAssociatedRecords(school, item);
             }
-            toast({ title: '영구 삭제 완료', description: '선택한 항목과 관련 기록이 모두 삭제되었습니다.' });
+            toast({ title: t('c.pe.MeasurementManagement.20'), description: t('c.pe.MeasurementManagement.21') });
         } else {
             // Archive / Deactivate mode
             for (const item of selectedItems) {
@@ -262,14 +264,14 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
             for (const category of selectedCategories) {
                 await archiveCategory(school, category, items, true);
             }
-            toast({ title: '비활성화 완료', description: '선택한 항목들이 목록에서 숨겨졌습니다.' });
+            toast({ title: t('c.pe.MeasurementManagement.22'), description: t('c.pe.MeasurementManagement.23') });
         }
         
         await refreshItems();
         cancelEditMode();
     } catch (error) {
         console.error("Failed to perform bulk action", error);
-        toast({ variant: 'destructive', title: '작업 실패' });
+        toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.24') });
     } finally {
         setIsProcessing(false);
     }
@@ -344,8 +346,8 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
   return (
     <Card className="bg-transparent shadow-none border-none">
       <CardHeader>
-        <CardTitle>종목 관리</CardTitle>
-        <CardDescription>측정할 종목을 추가하고 관리합니다. 비활성화된 종목은 '+스포츠' 또는 '+PAPS' 메뉴에서 다시 꺼낼 수 있습니다.</CardDescription>
+        <CardTitle>{t('p.teacher.pe.33')}</CardTitle>
+        <CardDescription>{t('c.pe.MeasurementManagement.25')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex w-full flex-wrap items-center gap-2">
@@ -372,14 +374,14 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
                     />
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="outline"><Trash2 className="mr-2 h-4 w-4" /> 종목 편집/삭제</Button>
+                        <Button variant="outline"><Trash2 className="mr-2 h-4 w-4" /> {' '}{t('c.pe.MeasurementManagement.26')}</Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem onSelect={() => { setEditMode('measurementWeek'); setSelection({}); }}>
-                          비활성화 (항목 숨기기)
+                          {t('c.pe.MeasurementManagement.27')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => { setEditMode('delete'); setSelection({}); }} className="text-destructive font-semibold">
-                          선택 항목 영구 삭제 (데이터 소멸)
+                          {t('c.pe.MeasurementManagement.28')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -389,7 +391,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
 
         <div className="border rounded-md p-4 space-y-2">
             <div className="flex items-center justify-between mb-2">
-                <h3 className="font-semibold">활성 종목 목록</h3>
+                <h3 className="font-semibold">{t('c.pe.MeasurementManagement.29')}</h3>
             </div>
             
             {Object.values(groupedItems).some(arr => arr.length > 0) ? (
@@ -438,17 +440,17 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
                     ))}
                 </Accordion>
             ) : (
-                <p className="text-sm text-muted-foreground text-center py-4">활성화된 종목이 없습니다.</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('c.pe.MeasurementManagement.30')}</p>
             )}
         </div>
 
         {editMode !== 'none' && (
             <div className="flex justify-between items-center p-4 border rounded-md bg-primary/5 animate-in fade-in slide-in-from-bottom-2">
                 <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium">{Object.values(selection).filter(Boolean).length}개 항목 선택됨</p>
+                    <p className="text-sm font-medium">{t('c.pe.MeasurementManagement.31', { length: Object.values(selection).filter(Boolean).length })}</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" onClick={cancelEditMode}>취소</Button>
+                    <Button variant="ghost" size="sm" onClick={cancelEditMode}>{t('cancel')}</Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button
@@ -457,24 +459,24 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
                                 disabled={isProcessing || Object.values(selection).filter(Boolean).length === 0}
                             >
                                 {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                {editMode === 'delete' ? '선택 항목 영구 삭제' : '선택 항목 비활성화'}
+                                {editMode === 'delete' ? t('c.pe.MeasurementManagement.32') : t('c.pe.MeasurementManagement.33')}
                             </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
                                 <AlertDialogTitle>
-                                    {editMode === 'delete' ? '정말로 영구 삭제하시겠습니까?' : '선택한 항목을 비활성화하시겠습니까?'}
+                                    {editMode === 'delete' ? t('c.pe.MeasurementManagement.34') : t('c.pe.MeasurementManagement.35')}
                                 </AlertDialogTitle>
                                 <AlertDialogDescription>
                                     {editMode === 'delete' 
-                                        ? '이 작업은 되돌릴 수 없습니다. 모든 기록이 영구적으로 삭제됩니다. (PAPS는 삭제 불가)'
-                                        : '비활성화된 종목은 목록에서 숨겨지며, 언제든지 상위 [+스포츠] 또는 [+PAPS] 버튼을 통해 다시 복원할 수 있습니다.'}
+                                        ? t('c.pe.MeasurementManagement.36')
+                                        : t('c.pe.MeasurementManagement.37')}
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>취소</AlertDialogCancel>
+                                <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleBulkAction} className={editMode === 'delete' ? "bg-destructive" : ""}>
-                                    확인
+                                    {t('confirm')}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -488,6 +490,7 @@ export default function MeasurementManagement({ items, onItemsUpdate }: Measurem
 }
 
 function EditItemDialog({ item, onUpdate }: { item: MeasurementItem, onUpdate: (itemId: string, data: Partial<Omit<MeasurementItem, 'id'>>) => Promise<void> }) {
+  const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [name, setName] = useState(item.name || '');
@@ -511,7 +514,7 @@ function EditItemDialog({ item, onUpdate }: { item: MeasurementItem, onUpdate: (
 
     const handleSubmit = async () => {
         if (!name.trim() || !unit.trim()) {
-            toast({ variant: 'destructive', title: '입력 오류', description: '이름과 단위는 필수입니다.' });
+            toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.pe.MeasurementManagement.38') });
             return;
         }
 
@@ -552,26 +555,26 @@ function EditItemDialog({ item, onUpdate }: { item: MeasurementItem, onUpdate: (
             </DialogTrigger>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>종목 정보 수정</DialogTitle>
+                    <DialogTitle>{t('c.pe.MeasurementManagement.39')}</DialogTitle>
                     <DialogDescription>
-                        {item.isPaps ? 'PAPS 종목은 이름과 측정 방식을 수정할 수 없습니다.' : '종목의 상세 설정을 수정합니다.'}
+                        {item.isPaps ? t('c.pe.MeasurementManagement.40') : t('c.pe.MeasurementManagement.41')}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-name" className="text-right">종목명</Label>
+                        <Label htmlFor="edit-name" className="text-right">{t('c.pe.ClassAnalytics.32')}</Label>
                         <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} disabled={item.isPaps} className="col-span-3" />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-category" className="text-right">카테고리</Label>
-                        <Input id="edit-category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder="예: 구기, 육상" />
+                        <Label htmlFor="edit-category" className="text-right">{t('c.teacher.homeroom.seating.reward.RewardItemSettingSubTab.24')}</Label>
+                        <Input id="edit-category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.42')} />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-unit" className="text-right">단위</Label>
-                        <Input id="edit-unit" value={unit} onChange={(e) => setUnit(e.target.value)} className="col-span-3" placeholder="예: 회, 초, m" />
+                        <Label htmlFor="edit-unit" className="text-right">{t('c.teacher.inspection.InspectionItemsSection.3')}</Label>
+                        <Input id="edit-unit" value={unit} onChange={(e) => setUnit(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.43')} />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-type" className="text-right">기록 유형</Label>
+                        <Label htmlFor="edit-type" className="text-right">{t('c.pe.MeasurementManagement.44')}</Label>
                         <Select value={recordType} onValueChange={(v) => setRecordType(v as RecordType)} disabled={item.isPaps}>
                             <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -583,20 +586,20 @@ function EditItemDialog({ item, onUpdate }: { item: MeasurementItem, onUpdate: (
                     </div>
                     {(recordType !== 'time' && recordType !== 'level' && recordType !== 'compound') && (
                         <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="edit-goal" className="text-right">목표값</Label>
-                            <Input id="edit-goal" type="number" value={goal} onChange={(e) => setGoal(e.target.value)} className="col-span-3" placeholder="달성률 계산 기준 (예: 10)" />
+                            <Label htmlFor="edit-goal" className="text-right">{t('c.pe.MeasurementManagement.45')}</Label>
+                            <Input id="edit-goal" type="number" value={goal} onChange={(e) => setGoal(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.46')} />
                         </div>
                     )}
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-video" className="text-right flex items-center justify-end gap-1"><Youtube className="h-4 w-4 text-red-600" /> 영상 주소</Label>
-                        <Input id="edit-video" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} className="col-span-3" placeholder="유튜브 링크 (선택 사항)" />
+                        <Label htmlFor="edit-video" className="text-right flex items-center justify-end gap-1"><Youtube className="h-4 w-4 text-red-600" /> {' '}{t('c.pe.MeasurementManagement.47')}</Label>
+                        <Input id="edit-video" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.48')} />
                     </div>
                 </div>
                 <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">취소</Button></DialogClose>
+                    <DialogClose asChild><Button variant="outline">{t('cancel')}</Button></DialogClose>
                     <Button onClick={handleSubmit} disabled={isSubmitting}>
                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        저장하기
+                        {t('c.pe.TournamentManagement.50')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -605,6 +608,7 @@ function EditItemDialog({ item, onUpdate }: { item: MeasurementItem, onUpdate: (
 }
 
 function AddPapsItemDialog({ onAddItem, currentItems, onRefresh }: { onAddItem: (item: Omit<MeasurementItem, 'id'>) => Promise<void>, currentItems: MeasurementItem[], onRefresh: () => Promise<void> }) {
+  const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [checkedNames, setCheckedNames] = useState<Set<string>>(new Set());
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -658,11 +662,11 @@ function AddPapsItemDialog({ onAddItem, currentItems, onRefresh }: { onAddItem: 
                     });
                 }
             }
-            toast({ title: `${checkedNames.size}개 PAPS 종목 활성화 완료` });
+            toast({ title: t('c.pe.MeasurementManagement.49', { size: checkedNames.size }) });
             await onRefresh();
             setOpen(false);
         } catch (e) {
-            toast({ variant: 'destructive', title: '활성화 실패', description: String(e) });
+            toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.50'), description: String(e) });
         } finally {
             setIsSubmitting(false);
         }
@@ -673,8 +677,8 @@ function AddPapsItemDialog({ onAddItem, currentItems, onRefresh }: { onAddItem: 
             <DialogTrigger asChild><Button variant="outline"><Plus className="mr-2 h-4 w-4" /> PAPS</Button></DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>PAPS 종목 추가/활성화</DialogTitle>
-                    <DialogDescription>비활성화된 PAPS 종목을 다시 활성 목록으로 가져옵니다.</DialogDescription>
+                    <DialogTitle>{t('c.pe.MeasurementManagement.51')}</DialogTitle>
+                    <DialogDescription>{t('c.pe.MeasurementManagement.52')}</DialogDescription>
                 </DialogHeader>
                 <div className="max-h-72 overflow-y-auto space-y-2 py-2 pr-1">
                     {allPapsNames.map(name => {
@@ -693,17 +697,17 @@ function AddPapsItemDialog({ onAddItem, currentItems, onRefresh }: { onAddItem: 
                                     <span className="text-sm font-medium">{name}</span>
                                 </div>
                                 <Badge variant={isActive ? 'default' : 'outline'} className={`text-xs ${isActive ? 'bg-green-100 text-green-700 border-green-300' : 'bg-rose-50 text-rose-600 border-rose-300'}`}>
-                                    {isActive ? '활성' : '비활성'}
+                                    {isActive ? t('admin.notifications.status_active') : t('admin.notifications.status_inactive')}
                                 </Badge>
                             </div>
                         );
                     })}
                 </div>
                 <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">취소</Button></DialogClose>
+                    <DialogClose asChild><Button variant="outline">{t('cancel')}</Button></DialogClose>
                     <Button onClick={handleSubmit} disabled={checkedNames.size === 0 || isSubmitting}>
                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        활성화 적용 ({checkedNames.size})
+                        {t('c.pe.MeasurementManagement.53', { size: checkedNames.size })}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -713,6 +717,7 @@ function AddPapsItemDialog({ onAddItem, currentItems, onRefresh }: { onAddItem: 
 
 
 function AddSportDialog({ onAddItem, allItems, onRefresh }: { onAddItem: (item: Omit<MeasurementItem, 'id'>) => Promise<void>, allItems: MeasurementItem[], onRefresh: () => Promise<void> }) {
+  const { t } = useTranslation();
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const { toast } = useToast();
 
@@ -730,24 +735,24 @@ function AddSportDialog({ onAddItem, allItems, onRefresh }: { onAddItem: (item: 
     const handleReactivate = async (item: MeasurementItem) => {
         try {
             await reactivateItem('KISH', item.id);
-            toast({ title: `${item.name} 종목 복원 완료` });
+            toast({ title: t('c.pe.MeasurementManagement.54', { name: item.name }) });
             await onRefresh();
         } catch (e) {
-            toast({ variant: 'destructive', title: '복원 실패', description: String(e) });
+            toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.55'), description: String(e) });
         }
     };
 
     return (
         <Dialog onOpenChange={(open) => !open && setSelectedCategory(null)}>
-            <DialogTrigger asChild><Button className="bg-primary text-white"><Swords className="mr-2 h-4 w-4" /> +스포츠</Button></DialogTrigger>
+            <DialogTrigger asChild><Button className="bg-primary text-white"><Swords className="mr-2 h-4 w-4" /> {' '}{t('c.pe.MeasurementManagement.56')}</Button></DialogTrigger>
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>스포츠 종목 관리</DialogTitle>
-                    <DialogDescription>스포츠를 선택하여 비활성화된 종목을 복원하거나 새 지표를 추가하세요.</DialogDescription>
+                    <DialogTitle>{t('c.pe.MeasurementManagement.57')}</DialogTitle>
+                    <DialogDescription>{t('c.pe.MeasurementManagement.58')}</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
                     <div className="space-y-2">
-                        <Label>카테고리 선택</Label>
+                        <Label>{t('c.pe.MeasurementManagement.59')}</Label>
                         <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-2">
                             {categories.map((cat, index) => (
                                 <Button key={`sport-cat-${cat}-${index}`} variant={selectedCategory === cat ? "default" : "outline"} onClick={() => setSelectedCategory(cat)} className="justify-between">
@@ -761,11 +766,11 @@ function AddSportDialog({ onAddItem, allItems, onRefresh }: { onAddItem: (item: 
                         {selectedCategory ? (
                             <>
                                 <div className="flex items-center justify-between">
-                                    <h4 className="font-bold text-lg text-primary">{selectedCategory} 지표</h4>
+                                    <h4 className="font-bold text-lg text-primary">{t('c.pe.MeasurementManagement.60', { selectedCategory })}</h4>
                                     <AddMetricInCategoryDialog category={selectedCategory} onAddItem={onAddItem} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-muted-foreground text-xs">비활성화된 종목</Label>
+                                    <Label className="text-muted-foreground text-xs">{t('c.pe.MeasurementManagement.61')}</Label>
                                     <div className="space-y-1">
                                         {deactivatedInCategory.length > 0 ? (
                                             deactivatedInCategory.map(item => (
@@ -773,13 +778,13 @@ function AddSportDialog({ onAddItem, allItems, onRefresh }: { onAddItem: (item: 
                                                     <Plus className="h-3 w-3 mr-2" /> {item.name} ({item.unit})
                                                 </Button>
                                             ))
-                                        ) : <p className="text-xs text-muted-foreground text-center py-4 border border-dashed rounded-md">관리할 수 있는 종목이 없습니다.</p>}
+                                        ) : <p className="text-xs text-muted-foreground text-center py-4 border border-dashed rounded-md">{t('c.pe.MeasurementManagement.62')}</p>}
                                     </div>
                                 </div>
                             </>
                         ) : (
                             <div className="flex flex-col items-center justify-center h-full text-muted-foreground opacity-50">
-                                <Swords className="h-12 w-12 mb-2" /><p className="text-sm">스포츠를 선택해주세요.</p>
+                                <Swords className="h-12 w-12 mb-2" /><p className="text-sm">{t('c.pe.MeasurementManagement.63')}</p>
                             </div>
                         )}
                     </div>
@@ -791,24 +796,26 @@ function AddSportDialog({ onAddItem, allItems, onRefresh }: { onAddItem: (item: 
 
 
 function AddCategoryDialog({ onAdd }: { onAdd: (name: string) => void }) {
+  const { t } = useTranslation();
     const [name, setName] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild><Button variant="ghost" className="w-full border-dashed border-2 mt-2"><Plus className="h-4 w-4 mr-2" /> 새로운 스포츠 추가</Button></DialogTrigger>
+            <DialogTrigger asChild><Button variant="ghost" className="w-full border-dashed border-2 mt-2"><Plus className="h-4 w-4 mr-2" /> {' '}{t('c.pe.MeasurementManagement.64')}</Button></DialogTrigger>
             <DialogContent>
-                <DialogHeader><DialogTitle>새 스포츠 카테고리</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t('c.pe.MeasurementManagement.65')}</DialogTitle></DialogHeader>
                 <div className="py-4">
-                    <Label htmlFor="new-cat-name">스포츠 이름</Label>
-                    <Input id="new-cat-name" value={name} onChange={e => setName(e.target.value)} placeholder="예: 배드민턴, 핸드볼" />
+                    <Label htmlFor="new-cat-name">{t('c.pe.MeasurementManagement.66')}</Label>
+                    <Input id="new-cat-name" value={name} onChange={e => setName(e.target.value)} placeholder={t('c.pe.MeasurementManagement.67')} />
                 </div>
-                <DialogFooter><Button onClick={() => { if(name.trim()) { onAdd(name.trim()); setIsOpen(false); setName(''); } }}>추가</Button></DialogFooter>
+                <DialogFooter><Button onClick={() => { if(name.trim()) { onAdd(name.trim()); setIsOpen(false); setName(''); } }}>{t('add')}</Button></DialogFooter>
             </DialogContent>
         </Dialog>
     )
 }
 
 function AddMetricInCategoryDialog({ category, onAddItem }: { category: string, onAddItem: (item: Omit<MeasurementItem, 'id'>) => Promise<void> }) {
+  const { t } = useTranslation();
     const [name, setName] = useState('');
     const [unit, setUnit] = useState('');
     const [recordType, setRecordType] = useState<RecordType>('count');
@@ -838,31 +845,32 @@ function AddMetricInCategoryDialog({ category, onAddItem }: { category: string, 
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild><Button size="sm" variant="outline"><Plus className="h-3 w-3 mr-1" /> 추가</Button></DialogTrigger>
+            <DialogTrigger asChild><Button size="sm" variant="outline"><Plus className="h-3 w-3 mr-1" /> {' '}{t('add')}</Button></DialogTrigger>
             <DialogContent>
-                <DialogHeader><DialogTitle>{category} 지표 추가</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t('c.pe.MeasurementManagement.68', { category })}</DialogTitle></DialogHeader>
                 <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">지표명</Label><Input value={name} onChange={e => setName(e.target.value)} className="col-span-3" placeholder="예: 스파이트 성공" /></div>
-                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">단위</Label><Input value={unit} onChange={e => setUnit(e.target.value)} className="col-span-3" placeholder="예: 회, 초" /></div>
+                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.pe.MeasurementManagement.69')}</Label><Input value={name} onChange={e => setName(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.70')} /></div>
+                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.teacher.inspection.InspectionItemsSection.3')}</Label><Input value={unit} onChange={e => setUnit(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.71')} /></div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label className="text-right">유형</Label>
+                        <Label className="text-right">{t('c.teacher.homeroom.seating.TransferRequestDialog.6')}</Label>
                         <Select value={recordType} onValueChange={v => setRecordType(v as RecordType)}>
                             <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
                             <SelectContent>{Object.entries(recordTypeDisplay).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     {recordType !== 'time' && recordType !== 'level' && (
-                        <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">목표치</Label><Input type="number" value={goal} onChange={e => setGoal(e.target.value)} className="col-span-3" /></div>
+                        <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.pe.MeasurementManagement.72')}</Label><Input type="number" value={goal} onChange={e => setGoal(e.target.value)} className="col-span-3" /></div>
                     )}
-                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right font-bold"><Youtube className="h-4 w-4 text-red-600 inline mr-1" /> 영상</Label><Input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="col-span-3" placeholder="링크" /></div>
+                    <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right font-bold"><Youtube className="h-4 w-4 text-red-600 inline mr-1" /> {' '}{t('c.pe.MeasurementManagement.73')}</Label><Input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="col-span-3" placeholder={t('c.pe.MeasurementManagement.74')} /></div>
                 </div>
-                <DialogFooter><Button onClick={handleSubmit} disabled={isSubmitting}>{isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : '추가하기'}</Button></DialogFooter>
+                <DialogFooter><Button onClick={handleSubmit} disabled={isSubmitting}>{isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : t('c.pe.MeasurementManagement.75')}</Button></DialogFooter>
             </DialogContent>
         </Dialog>
     )
 }
 
 function AddCustomItemDialog({ onAddItem }: { onAddItem: (item: Omit<MeasurementItem, 'id'>) => Promise<void> }) {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [recordType, setRecordType] = useState<RecordType | ''>('');
@@ -883,30 +891,30 @@ function AddCustomItemDialog({ onAddItem }: { onAddItem: (item: Omit<Measurement
 
   return (
     <Dialog>
-      <DialogTrigger asChild><Button variant="outline"><Target className="mr-2 h-4 w-4" /> +기타</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="outline"><Target className="mr-2 h-4 w-4" /> {' '}{t('c.pe.MeasurementManagement.76')}</Button></DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>기타 종목 추가</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('c.pe.MeasurementManagement.77')}</DialogTitle></DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">종목명</Label><Input value={name} onChange={e => setName(e.target.value)} className="col-span-3" /></div>
-          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">단위</Label><Input value={unit} onChange={e => setUnit(e.target.value)} className="col-span-3" /></div>
+          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.pe.ClassAnalytics.32')}</Label><Input value={name} onChange={e => setName(e.target.value)} className="col-span-3" /></div>
+          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.teacher.inspection.InspectionItemsSection.3')}</Label><Input value={unit} onChange={e => setUnit(e.target.value)} className="col-span-3" /></div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label className="text-right">유형</Label>
+            <Label className="text-right">{t('c.teacher.homeroom.seating.TransferRequestDialog.6')}</Label>
             <Select onValueChange={(v) => setRecordType(v as RecordType)} value={recordType}>
                 <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="time">시간</SelectItem>
-                    <SelectItem value="count">횟수</SelectItem>
-                    <SelectItem value="distance">거리</SelectItem>
-                    <SelectItem value="weight">무게</SelectItem>
-                    <SelectItem value="level">상중하</SelectItem>
+                    <SelectItem value="time">{t('c.pe.PeSubmissionsViewDialog.11')}</SelectItem>
+                    <SelectItem value="count">{t('c.pe.student_record_lookup.StudentRecordLookup.24')}</SelectItem>
+                    <SelectItem value="distance">{t('c.pe.MeasurementManagement.78')}</SelectItem>
+                    <SelectItem value="weight">{t('c.pe.MeasurementManagement.79')}</SelectItem>
+                    <SelectItem value="level">{t('c.pe.MeasurementManagement.80')}</SelectItem>
                 </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">영상</Label><Input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="col-span-3" /></div>
+          <div className="grid grid-cols-4 items-center gap-4"><Label className="text-right">{t('c.pe.MeasurementManagement.73')}</Label><Input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} className="col-span-3" /></div>
         </div>
         <DialogFooter>
-          <DialogClose asChild><Button id="add-custom-item-dialog-close" variant="outline">취소</Button></DialogClose>
-          <Button onClick={handleSubmit} disabled={isSubmitting}>추가</Button>
+          <DialogClose asChild><Button id="add-custom-item-dialog-close" variant="outline">{t('cancel')}</Button></DialogClose>
+          <Button onClick={handleSubmit} disabled={isSubmitting}>{t('add')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -922,6 +930,7 @@ function PeriodDateInput({
   onChange: (nextVal: string) => void;
   placeholder?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   const parsedDate = useMemo(() => {
@@ -961,7 +970,7 @@ function PeriodDateInput({
                 setOpen((prev) => !prev);
               }}
               className="absolute right-1.5 text-slate-400 hover:text-indigo-600 cursor-pointer"
-              title="달력에서 날짜 선택"
+              title={t('c.pe.MeasurementManagement.81')}
             >
               <CalendarIcon className="h-3.5 w-3.5" />
             </button>
@@ -1013,6 +1022,7 @@ function PeriodDateInput({
 }
 
 function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school: any, onUpdate: (periods: MeasurementPeriod[]) => Promise<void>, items: MeasurementItem[], onToggleItem?: (item: MeasurementItem, checked: boolean) => Promise<void> }) {
+  const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [periods, setPeriods] = useState<MeasurementPeriod[]>([]);
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
@@ -1198,14 +1208,14 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 <Button variant="outline" className="border-primary text-primary hover:bg-primary/5">
-                    <CalendarRange className="mr-2 h-4 w-4" /> 측정 주간 & 종목 설정
+                    <CalendarRange className="mr-2 h-4 w-4" /> {' '}{t('c.pe.MeasurementManagement.85')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-6">
                 <DialogHeader>
-                    <DialogTitle className="text-lg font-bold flex items-center gap-2">학교 공통 측정 설정</DialogTitle>
+                    <DialogTitle className="text-lg font-bold flex items-center gap-2">{t('c.pe.MeasurementManagement.86')}</DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
-                        측정 기간과 해당 주간에 측정할 종목 및 종합 평가 기준을 설정하세요.
+                        {t('c.pe.MeasurementManagement.87')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1214,7 +1224,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                     <div className="md:col-span-5 flex flex-col min-h-0 border-r pr-4 space-y-3">
                         <div className="flex items-center justify-between shrink-0">
                             <h4 className="font-bold flex items-center gap-1.5 text-sm">
-                                <CalendarIcon className="h-4 w-4 text-blue-600" /> 기간 목록
+                                <CalendarIcon className="h-4 w-4 text-blue-600" /> {' '}{t('c.pe.MeasurementManagement.88')}
                             </h4>
                             <Button 
                                 size="sm" 
@@ -1222,7 +1232,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                 className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1" 
                                 onClick={addPeriod}
                             >
-                                + 주간 추가
+                                {t('c.pe.MeasurementManagement.89')}
                             </Button>
                         </div>
 
@@ -1249,14 +1259,14 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                     setPeriods(prev => prev.map(pr => pr.id === p.id ? { ...pr, name: val } : pr));
                                                 }}
                                                 className="h-8 font-bold text-sm bg-white"
-                                                placeholder="주간명 (예: 피클볼 평가)"
+                                                placeholder={t('c.pe.MeasurementManagement.90')}
                                             />
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-7 w-7 text-slate-400 hover:text-destructive hover:bg-red-50 shrink-0"
                                                 onClick={(e) => removePeriod(p.id, e)}
-                                                title="주간 삭제"
+                                                title={t('c.pe.MeasurementManagement.91')}
                                             >
                                                 <X className="h-4 w-4" />
                                             </Button>
@@ -1282,7 +1292,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
 
                             {periods.length === 0 && (
                                 <div className="p-8 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
-                                    등록된 측정 주간이 없습니다.<br />우측 상단의 '+ 주간 추가' 버튼을 눌러 추가하세요.
+                                    {t('c.pe.MeasurementManagement.92')}<br />{t('c.pe.MeasurementManagement.93')}
                                 </div>
                             )}
                         </div>
@@ -1297,9 +1307,9 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                     <div className="flex items-center justify-between shrink-0">
                                         <h4 className="font-bold flex items-center gap-1.5 text-sm text-slate-800">
                                             <Target className="h-4 w-4 text-emerald-600" />
-                                            <span>[{selectedPeriod.name}] 종목 선택</span>
+                                            <span>{t('c.pe.MeasurementManagement.94', { name: selectedPeriod.name })}</span>
                                             <span className="text-xs font-normal text-muted-foreground">
-                                                ({selectedItemNames.length}개 선택됨)
+                                                {t('c.pe.MeasurementManagement.95', { length: selectedItemNames.length })}
                                             </span>
                                         </h4>
                                     </div>
@@ -1308,7 +1318,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                             <div key={category} className="space-y-1">
                                                 <div className="px-2 py-0.5 text-[11px] font-bold text-slate-600 bg-slate-200/70 rounded flex items-center justify-between">
                                                     <span>{category}</span>
-                                                    <span className="text-[10px] font-semibold text-slate-500">{categoryItems.length}개</span>
+                                                    <span className="text-[10px] font-semibold text-slate-500">{t('c.teacher.homeroom.class_management.RecurringHomeworkDialog.23', { length: categoryItems.length })}</span>
                                                 </div>
                                                 {categoryItems.map(item => {
                                                     const isChecked = selectedItemNames.includes(item.name);
@@ -1334,7 +1344,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                                 {item.name}
                                                             </label>
                                                             <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-white shrink-0">
-                                                                {item.isPaps ? 'PAPS' : (item.category || '기타')}
+                                                                {item.isPaps ? 'PAPS' : (item.category || t('ui.abroad_cat.기타'))}
                                                             </Badge>
                                                         </div>
                                                     );
@@ -1343,7 +1353,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                         ))}
                                         {activeItems.length === 0 && (
                                             <div className="p-4 text-center text-xs text-muted-foreground">
-                                                활성화된 종목이 없습니다.
+                                                {t('c.pe.MeasurementManagement.30')}
                                             </div>
                                         )}
                                     </div>
@@ -1355,10 +1365,10 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div>
                                                 <span className="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
-                                                    📊 종합 평가 산출 기준 (점수 합산)
+                                                    {t('c.pe.MeasurementManagement.96')}
                                                 </span>
                                                 <span className="text-[11px] text-muted-foreground block mt-0.5">
-                                                    합산 대상: 선택된 스포츠·평가 {nonPapsSelectedItems.length}종목 기록의 총합
+                                                    {t('c.pe.MeasurementManagement.97', { length: nonPapsSelectedItems.length })}
                                                 </span>
                                             </div>
                                             <Button
@@ -1369,7 +1379,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                 className="h-7 px-2.5 text-xs font-bold bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-200 cursor-pointer"
                                             >
                                                 <Plus className="h-3.5 w-3.5 mr-1" />
-                                                단계 추가
+                                                {t('c.pe.MeasurementManagement.98')}
                                             </Button>
                                         </div>
 
@@ -1392,7 +1402,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                                 );
                                                                 updateCriteriaLevels(next);
                                                             }}
-                                                            placeholder="등급명"
+                                                            placeholder={t('c.pe.MeasurementManagement.99')}
                                                             className="h-7 flex-1 min-w-0 text-xs font-bold px-1.5"
                                                         />
                                                         {!isLowest ? (
@@ -1410,11 +1420,11 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                                     }}
                                                                     className="h-7 w-12 shrink-0 text-center font-bold text-xs px-1 text-emerald-700"
                                                                 />
-                                                                <span className="text-[11px] text-slate-600 whitespace-nowrap shrink-0">점 이상</span>
+                                                                <span className="text-[11px] text-slate-600 whitespace-nowrap shrink-0">{t('c.teacher.homeroom.seating.PraiseGrowthSettingModal.24')}</span>
                                                             </>
                                                         ) : (
                                                             <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 whitespace-nowrap shrink-0">
-                                                                {prevMin !== null ? `${Math.max(0, prevMin - 1)}점 이하` : '나머지'}
+                                                                {prevMin !== null ? t('c.pe.MeasurementManagement.100', { Math: Math.max(0, prevMin - 1) }) : t('c.pe.MeasurementManagement.101')}
                                                             </span>
                                                         )}
                                                         {currentLevels.length > 2 && (
@@ -1422,7 +1432,7 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
                                                                 type="button"
                                                                 onClick={() => handleRemoveCriteriaLevel(idx)}
                                                                 className="ml-0.5 p-0.5 shrink-0 text-slate-400 hover:text-destructive cursor-pointer"
-                                                                title="단계 삭제"
+                                                                title={t('c.pe.MeasurementManagement.102')}
                                                             >
                                                                 <X className="h-3.5 w-3.5" />
                                                             </button>
@@ -1434,35 +1444,35 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
 
                                         <div className="text-[11px] bg-blue-50/80 border border-blue-200 text-blue-900 rounded p-2.5 space-y-1">
                                             <div className="font-semibold leading-relaxed">
-                                                💡 설정된 기준 안내:{' '}
+                                                {t('c.pe.MeasurementManagement.103', { v: ' ' })}
                                                 {currentLevels
                                                     .map((lvl, idx) => {
                                                         const isLowest = idx === currentLevels.length - 1;
-                                                        if (idx === 0) return `${lvl.label}: ${lvl.minScore ?? 0}점 이상`;
+                                                        if (idx === 0) return t('c.pe.MeasurementManagement.104', { label: lvl.label, v: lvl.minScore ?? 0 });
                                                         const prevMin = currentLevels[idx - 1]?.minScore ?? 0;
-                                                        if (isLowest) return `${lvl.label}: ${Math.max(0, prevMin - 1)}점 이하`;
-                                                        return `${lvl.label}: ${lvl.minScore ?? 0}점 ~ ${Math.max(0, prevMin - 1)}점`;
+                                                        if (isLowest) return t('c.pe.MeasurementManagement.105', { label: lvl.label, Math: Math.max(0, prevMin - 1) });
+                                                        return t('c.pe.MeasurementManagement.106', { label: lvl.label, v: lvl.minScore ?? 0, Math: Math.max(0, prevMin - 1) });
                                                     })
                                                     .join(' | ')}
                                             </div>
                                             <div className="text-[10px] text-blue-700">
-                                                (선택된 종목들의 측정 기록이 합산되어 설정한 {currentLevels.length}단계 기준에 따라 자동 판정됩니다)
+                                                {t('c.pe.MeasurementManagement.107', { length: currentLevels.length })}
                                             </div>
                                         </div>
                                     </div>
                                 ) : hasOnlyPapsItems ? (
                                     <div className="shrink-0 p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg text-xs text-indigo-900 font-medium">
-                                        PAPS 종목은 국가 표준 산출 기준(1~5등급)이 고정 적용되므로 별도의 점수 합산 기준을 설정하지 않습니다.
+                                        {t('c.pe.MeasurementManagement.108')}
                                     </div>
                                 ) : (
                                     <div className="shrink-0 p-3 bg-slate-50 border border-dashed rounded-lg text-xs text-muted-foreground text-center">
-                                        평가할 스포츠 종목을 선택하면 종합 평가 산출 기준 설정이 표시됩니다.
+                                        {t('c.pe.MeasurementManagement.109')}
                                     </div>
                                 )}
                             </>
                         ) : (
                             <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground border rounded-lg">
-                                좌측에서 기간을 선택하거나 신규 주간을 추가하세요.
+                                {t('c.pe.MeasurementManagement.110')}
                             </div>
                         )}
                     </div>
@@ -1470,11 +1480,11 @@ function SchoolPeriodDialog({ school, onUpdate, items, onToggleItem }: { school:
 
                 <DialogFooter className="mt-2 shrink-0">
                     <DialogClose asChild>
-                        <Button variant="outline">취소</Button>
+                        <Button variant="outline">{t('cancel')}</Button>
                     </DialogClose>
                     <Button onClick={handleSave} disabled={isSaving}>
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-                        설정 저장
+                        {t('c.dashboard.major_tasks_modal.30')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

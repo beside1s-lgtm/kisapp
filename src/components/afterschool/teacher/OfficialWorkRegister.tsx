@@ -4,6 +4,7 @@ import React from 'react';
 import { Printer, X, Trash2 } from 'lucide-react';
 import { OfficialSeal } from './OfficialAttendanceSheet';
 import { isActualSignature } from '@/lib/safety/stampHelper';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface WorkRegisterScheduleDay {
   dayIndex: number;
@@ -70,17 +71,18 @@ const WorkRegisterSeal: React.FC<{
   /** 도장 지름(mm) — 강사가 많으면 한 줄에 들어가도록 줄임 */
   sizeMm?: number;
 }> = ({ name, signatureUrl, courseId, onRequestSignature, sizeMm = 11 }) => {
+  const { t } = useTranslation();
   if (isActualSignature(signatureUrl)) {
     return (
       <img
         src={signatureUrl}
-        alt="서명"
+        alt={t('teacher_afterschool.work_register_sign')}
         className="object-contain inline-block shrink-0 w-auto h-auto"
         style={{
           maxWidth: `${sizeMm + 1}mm`,
           maxHeight: `${sizeMm}mm`,
         }}
-        title={`${name} 서명`}
+        title={t('c.afterschool.teacher.AttendanceManagement.1', { name })}
       />
     );
   }
@@ -99,8 +101,8 @@ const WorkRegisterSeal: React.FC<{
         minHeight: `${sizeMm}mm`,
         border: '1px dashed #94a3b8',
       }}
-      title={`${name} 서명란 (서명 파일 미등록 — 출력 후 직접 서명, 클릭하면 서명/도장 등록)`}
-      aria-label={`${name} 서명란`}
+      title={t('c.afterschool.teacher.OfficialWorkRegister.1', { name })}
+      aria-label={t('c.afterschool.teacher.AttendanceManagement.3', { name })}
     >
     </button>
   );
@@ -120,11 +122,13 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
   onManageSubstitute,
   onClose,
   onDeleteApprovalDoc,
-  deleteDocLabel = '제출 서류 반려 및 삭제',
+  deleteDocLabel: deleteDocLabelProp,
   isModal = true,
   yearSemesterText = '2026학년도 2학기 방과후학교',
   variant = 'modal',
 }) => {
+  const { t } = useTranslation();
+  const deleteDocLabel = deleteDocLabelProp ?? t('c.afterschool.teacher.OfficialWorkRegister.2');
   const mainInstructor = course.instructorName || '강사';
   const assistantInstructors = [
     course.instructor2,
@@ -180,7 +184,7 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
     if (!getInstructorSeal(mainInstructor) && onRequestSignature) {
       if (
         confirm(
-          `주강사 [${mainInstructor}] 선생님의 도장(서명)이 등록되지 않았습니다. 서명을 먼저 등록하시겠습니까?\n(취소 시 기본 원형 직인으로 인쇄됩니다)`
+          t('c.afterschool.teacher.OfficialWorkRegister.6', { mainInstructor })
         )
       ) {
         onRequestSignature(mainInstructor, course.id);
@@ -262,7 +266,7 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
               type="button"
               onClick={() => onManageSubstitute(day)}
               className="no-print opacity-0 group-hover:opacity-100 transition-opacity absolute right-1 top-1/2 -translate-y-1/2 text-[9px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-1 py-0.5 rounded cursor-pointer"
-              title="보결/결근 관리"
+              title={t('c.afterschool.teacher.OfficialWorkRegister.11')}
             >
               보결
             </button>
@@ -357,13 +361,13 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
                   className="bg-slate-50 font-bold py-1 text-[15px] text-center"
                   style={{ border: '1px solid #000000', width: '60px', minWidth: '60px' }}
                 >
-                  부장
+                  {t('ui.role.부장')}
                 </td>
                 <td
                   className="bg-slate-50 font-bold py-1 text-[15px] text-center"
                   style={{ border: '1px solid #000000', width: '60px', minWidth: '60px' }}
                 >
-                  교감
+                  {t('ui.role.교감')}
                 </td>
               </tr>
               <tr style={{ height: '50px' }}>
@@ -429,7 +433,7 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
               className="bg-slate-50 font-bold text-[15px] text-center leading-tight py-1 px-2"
               style={{ border: '1px solid #000000', width: '15%' }}
             >
-              강사<br />
+              {t('ui.role.강사')}<br />
               <span className="text-[13px] font-normal text-slate-600">Teacher</span>
             </th>
             <td
@@ -552,8 +556,8 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
       <div className="w-full overflow-hidden">
         {/* 모바일 횡스크롤 안내 칩 */}
         <div className="md:hidden flex items-center justify-between bg-indigo-50/70 border border-indigo-100 rounded-lg px-2.5 py-1.5 mb-2 text-[11px] text-indigo-900 font-medium no-print">
-          <span>좌우로 밀어서(횡스크롤) 전체 출근부를 확인하세요</span>
-          <span className="text-[10px] text-indigo-600 font-bold shrink-0">가로 스크롤 ↔</span>
+          <span>{t('c.afterschool.teacher.OfficialWorkRegister.15')}</span>
+          <span className="text-[10px] text-indigo-600 font-bold shrink-0">{t('c.afterschool.teacher.OfficialWorkRegister.16')}</span>
         </div>
         <div className="w-full overflow-x-auto overscroll-x-contain print:overflow-visible pb-2">
           <div className="min-w-[660px] md:min-w-0 print:min-w-0">
@@ -631,10 +635,10 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
           <div className="min-w-0">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
               <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 shrink-0" />
-              <span>공식 강사출근부 (A4 세로 1장 표준 양식)</span>
+              <span>{t('c.afterschool.teacher.OfficialWorkRegister.17')}</span>
             </h3>
             <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-0.5 truncate">
-              주 2회 20회차(40차시) 전 회차가 A4 세로 1장에 깔끔하게 수납되어 인쇄됩니다.
+              {t('c.afterschool.teacher.OfficialWorkRegister.18')}
             </p>
           </div>
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
@@ -644,7 +648,7 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl flex items-center gap-1.5 cursor-pointer transition shadow"
             >
               <Printer className="w-3.5 h-3.5" />
-              출근부 인쇄
+              {t('teacher_afterschool.work_register_print')}
             </button>
             {onClose && (
               <button
@@ -660,8 +664,8 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
 
         {/* 모바일 횡스크롤 안내 칩 */}
         <div className="md:hidden flex items-center justify-between bg-indigo-50/70 border border-indigo-100 rounded-lg px-2.5 py-1.5 text-[11px] text-indigo-900 font-medium no-print">
-          <span>좌우로 밀어서(횡스크롤) 전체 출근부를 확인하세요</span>
-          <span className="text-[10px] text-indigo-600 font-bold shrink-0">가로 스크롤 ↔</span>
+          <span>{t('c.afterschool.teacher.OfficialWorkRegister.15')}</span>
+          <span className="text-[10px] text-indigo-600 font-bold shrink-0">{t('c.afterschool.teacher.OfficialWorkRegister.16')}</span>
         </div>
 
         {/* 인쇄 대상 본문 (모바일 횡스크롤 컨테이너) */}
@@ -693,7 +697,7 @@ export const OfficialWorkRegister: React.FC<OfficialWorkRegisterProps> = ({
                   onClick={onClose}
                   className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow cursor-pointer"
                 >
-                  확인 (닫기)
+                  {t('c.afterschool.teacher.OfficialWorkRegister.19')}
                 </button>
               )}
             </div>

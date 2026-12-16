@@ -31,6 +31,7 @@ import type { MasterStudent } from '@/lib/types/masterStudent';
 import { HomeworkArchiveView } from './HomeworkArchiveView';
 import { SeatingDisplayToggles, useSeatingDisplayPrefs } from '../seating/SeatingDisplayToggles';
 import { motion } from 'framer-motion';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface HwDayStats {
   hwCount: number;
@@ -119,6 +120,7 @@ export function HomeworkTabContent({
   /** 있으면 [배치도에서 확인: 현황 바 / 책상] 체크 표시 (자리 배치도의 과제 현황 바·책상 카드 제출 표시) */
   seatingClassKey?: string;
 }) {
+  const { t } = useTranslation();
   const [seatingPrefs, setSeatingPrefs] = useSeatingDisplayPrefs(seatingClassKey || '');
   // 1. 서브 뷰 모드: 'active' (미확인 숙제 피드) | 'archive' (확인된 숙제 보관함)
   const [subViewMode, setSubViewMode] = useState<'active' | 'archive'>('active');
@@ -170,7 +172,7 @@ export function HomeworkTabContent({
             }`}
           >
             <Inbox className="w-3.5 h-3.5 text-emerald-600" />
-            <span>미확인 숙제 목록</span>
+            <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.1')}</span>
             <Badge className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-1.5 py-0 h-4 border-0">
               {activeHomeworks.length}
             </Badge>
@@ -188,7 +190,7 @@ export function HomeworkTabContent({
             }`}
           >
             <Archive className="w-3.5 h-3.5 text-indigo-600" />
-            <span>확인된 숙제 (아카이브)</span>
+            <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.2')}</span>
             <Badge className="bg-indigo-100 text-indigo-800 text-[10px] font-black px-1.5 py-0 h-4 border-0">
               {archivedHomeworks.length}
             </Badge>
@@ -203,7 +205,7 @@ export function HomeworkTabContent({
                 cards={seatingPrefs.hwCards}
                 onBarChange={(v) => setSeatingPrefs({ hwBar: v })}
                 onCardsChange={(v) => setSeatingPrefs({ hwCards: v })}
-                cardsTitle="전체화면 자리 배치도의 책상마다 과제 제출 여부를 표시합니다"
+                cardsTitle={t('c.teacher.homeroom.class_management.HomeworkTabContent.3')}
               />
             )}
             <Button
@@ -216,10 +218,10 @@ export function HomeworkTabContent({
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
-              title="특정 일자별로 좁혀서 조회하기"
+              title={t('c.teacher.homeroom.class_management.HomeworkTabContent.4')}
             >
               <Filter className="w-3 h-3" />
-              <span>{dateFilterEnabled ? `날짜 필터: ${selectedHwDate}` : '날짜별 필터 켜기'}</span>
+              <span>{dateFilterEnabled ? t('c.teacher.homeroom.class_management.HomeworkTabContent.5', { selectedHwDate }) : t('c.teacher.homeroom.class_management.HomeworkTabContent.6')}</span>
             </Button>
           </div>
         )}
@@ -260,7 +262,7 @@ export function HomeworkTabContent({
                           }`}
                         >
                           <ListFilter className="w-3 h-3" />
-                          <span>일자 목록</span>
+                          <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.7')}</span>
                         </Button>
                         <Button
                           type="button"
@@ -274,7 +276,7 @@ export function HomeworkTabContent({
                           }`}
                         >
                           <CalendarDays className="w-3 h-3" />
-                          <span>달력 열기</span>
+                          <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.8')}</span>
                         </Button>
                       </div>
 
@@ -292,7 +294,7 @@ export function HomeworkTabContent({
                             : 'text-slate-600'
                         }`}
                       >
-                        오늘
+                        {t('teacher_afterschool.today')}
                       </Button>
                     </div>
 
@@ -307,7 +309,7 @@ export function HomeworkTabContent({
                               }}
                             >
                               <SelectTrigger className="h-8 text-xs font-bold bg-white border-slate-200">
-                                <SelectValue placeholder="등록 일자 선택..." />
+                                <SelectValue placeholder={t('c.teacher.homeroom.class_management.HomeworkTabContent.9')} />
                               </SelectTrigger>
                               <SelectContent className="max-h-72">
                                 {registeredDates.map((d) => {
@@ -364,7 +366,7 @@ export function HomeworkTabContent({
                           </span>
                           {selectedHwDate && (
                             <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5">
-                              선택: {selectedHwDate}
+                              {t('c.teacher.homeroom.class_management.HomeworkTabContent.11', { selectedHwDate })}
                             </span>
                           )}
                         </div>
@@ -385,13 +387,13 @@ export function HomeworkTabContent({
                       </div>
 
                       <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 mb-1">
-                        <div className="text-rose-500">일</div>
-                        <div>월</div>
-                        <div>화</div>
-                        <div>수</div>
-                        <div>목</div>
-                        <div>금</div>
-                        <div className="text-blue-500">토</div>
+                        <div className="text-rose-500">{t('day_short.sunday')}</div>
+                        <div>{t('day_short.monday')}</div>
+                        <div>{t('day_short.tuesday')}</div>
+                        <div>{t('day_short.wednesday')}</div>
+                        <div>{t('day_short.thursday')}</div>
+                        <div>{t('day_short.friday')}</div>
+                        <div className="text-blue-500">{t('day_short.saturday')}</div>
                       </div>
 
                       <div className="grid grid-cols-7 gap-1">
@@ -456,7 +458,7 @@ export function HomeworkTabContent({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleAddHomework();
                     }}
-                    placeholder={`[${selectedHwDate}] 숙제 추가`}
+                    placeholder={t('c.teacher.homeroom.class_management.HomeworkTabContent.12', { selectedHwDate })}
                     className="h-9 sm:h-10 text-xs sm:text-sm bg-white flex-1 min-w-0"
                   />
                   <Button
@@ -464,7 +466,7 @@ export function HomeworkTabContent({
                     className="h-9 sm:h-10 text-xs font-bold px-2.5 sm:px-4 shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4 sm:mr-1 shrink-0" />
-                    <span className="hidden sm:inline">추가</span>
+                    <span className="hidden sm:inline">{t('add')}</span>
                   </Button>
                 </div>
 
@@ -476,11 +478,11 @@ export function HomeworkTabContent({
                       setIsPresModalOpen(true);
                     }}
                     className="h-9 sm:h-10 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 shrink-0 gap-1 px-2.5 sm:px-3 cursor-pointer whitespace-nowrap"
-                    title="전체 미제출 칠판"
+                    title={t('c.teacher.homeroom.class_management.HomeworkTabContent.13')}
                   >
                     <Monitor className="w-4 h-4 shrink-0" />
-                    <span className="hidden sm:inline">전체 미제출 칠판</span>
-                    <span className="sm:hidden text-[11px]">칠판</span>
+                    <span className="hidden sm:inline">{t('c.teacher.homeroom.class_management.HomeworkTabContent.13')}</span>
+                    <span className="sm:hidden text-[11px]">{t('c.teacher.homeroom.class_management.HomeworkTabContent.14')}</span>
                   </Button>
                 )}
 
@@ -489,11 +491,11 @@ export function HomeworkTabContent({
                   variant="outline"
                   onClick={() => setRecurringOpen(true)}
                   className="h-9 sm:h-10 text-xs font-bold border-violet-200 text-violet-700 hover:bg-violet-50 shrink-0 gap-1.5 px-2.5 sm:px-3 cursor-pointer whitespace-nowrap"
-                  title="정기 과제 설정"
+                  title={t('c.teacher.homeroom.class_management.HomeworkTabContent.15')}
                 >
                   <CalendarClock className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">정기 과제 설정</span>
-                  <span className="sm:hidden text-[11px]">정기</span>
+                  <span className="hidden sm:inline">{t('c.teacher.homeroom.class_management.HomeworkTabContent.15')}</span>
+                  <span className="sm:hidden text-[11px]">{t('c.teacher.homeroom.class_management.HomeworkTabContent.16')}</span>
                 </Button>
               </div>
             </CardContent>
@@ -504,14 +506,14 @@ export function HomeworkTabContent({
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-black text-slate-800">
-                  {dateFilterEnabled ? `${selectedHwDate} 미확인 숙제` : '미확인 숙제 통합 피드 (시간순)'}
+                  {dateFilterEnabled ? t('c.teacher.homeroom.class_management.HomeworkTabContent.17', { selectedHwDate }) : t('c.teacher.homeroom.class_management.HomeworkTabContent.18')}
                 </h3>
                 <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-300 text-xs font-bold">
-                  총 {displayedHomeworks.length}개
+                  {t('c.teacher.homeroom.class_management.HomeworkArchiveView.23', { length: displayedHomeworks.length })}
                 </Badge>
               </div>
               <span className="text-xs text-slate-400 hidden sm:inline">
-                💡 숙제 카드를 클릭하면 학생 체크표가 열리며, [확인] 클릭 시 아카이브 보관함으로 이동합니다.
+                {t('c.teacher.homeroom.class_management.HomeworkTabContent.19')}
               </span>
             </div>
 
@@ -522,13 +524,13 @@ export function HomeworkTabContent({
                 </div>
                 <h4 className="text-sm font-bold text-slate-700">
                   {dateFilterEnabled
-                    ? '선택된 날짜에 미확인 숙제가 없습니다'
-                    : '담임교사 확인이 필요한 미확인 숙제가 없습니다'}
+                    ? t('c.teacher.homeroom.class_management.HomeworkTabContent.20')
+                    : t('c.teacher.homeroom.class_management.HomeworkTabContent.21')}
                 </h4>
                 <p className="text-xs text-slate-400 mt-1">
                   {dateFilterEnabled
-                    ? '날짜 필터를 해제하여 전체 목록을 보거나 새 숙제를 등록하세요.'
-                    : '새 숙제를 등록하거나 상단의 [확인된 숙제 (아카이브)] 보관함에서 과거 내역을 확인하세요.'}
+                    ? t('c.teacher.homeroom.class_management.HomeworkTabContent.22')
+                    : t('c.teacher.homeroom.class_management.HomeworkTabContent.23')}
                 </p>
               </Card>
             ) : (
@@ -558,12 +560,12 @@ export function HomeworkTabContent({
                               </span>
                               {isAllDone && (
                                 <Badge className="bg-emerald-600 text-white text-[9px] font-black px-1.5 py-0 h-4 gap-0.5 border-0 shadow-2xs">
-                                  <Check className="w-2.5 h-2.5" /> 완료
+                                  <Check className="w-2.5 h-2.5" /> {' '}{t('teacher_page.bus_status_completed')}
                                 </Badge>
                               )}
                               {isSelected && (
                                 <Badge className="bg-emerald-700 text-white text-[9px] font-bold px-1.5 py-0 h-4">
-                                  선택됨
+                                  {t('p.teacher.homeroom.67')}
                                 </Badge>
                               )}
                             </div>
@@ -573,7 +575,7 @@ export function HomeworkTabContent({
                               </span>
                               <span>·</span>
                               <span className="font-bold text-emerald-700">
-                                제출 {doneCount}/{totalCount}명 ({pct}%)
+                                {t('c.teacher.homeroom.class_management.HomeworkArchiveView.27', { doneCount, totalCount, pct })}
                               </span>
                             </div>
                           </div>
@@ -589,10 +591,10 @@ export function HomeworkTabContent({
                               variant="outline"
                               onClick={() => onToggleConfirm?.(hw.id, true)}
                               className="h-7 px-2 text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-300 rounded-lg gap-1 cursor-pointer transition-all active:scale-95"
-                              title="담임 확인 완료 처리 (보관함으로 이동)"
+                              title={t('c.teacher.homeroom.class_management.HomeworkTabContent.24')}
                             >
                               <CheckCheck className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
-                              <span>확인</span>
+                              <span>{t('confirm')}</span>
                             </Button>
 
                             <Button
@@ -604,7 +606,7 @@ export function HomeworkTabContent({
                                 setIsPresModalOpen(true);
                               }}
                               className="h-7 w-7 p-0 text-indigo-600 hover:bg-indigo-50 rounded-lg cursor-pointer"
-                              title="전자칠판 뷰"
+                              title={t('c.teacher.homeroom.class_management.HomeworkTabContent.25')}
                             >
                               <Monitor className="w-3.5 h-3.5" />
                             </Button>
@@ -616,7 +618,7 @@ export function HomeworkTabContent({
                                 setEditHwTitle(hw.title);
                               }}
                               className="h-7 w-7 p-0 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-                              title="수정"
+                              title={t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
@@ -625,7 +627,7 @@ export function HomeworkTabContent({
                               variant="ghost"
                               onClick={() => handleDeleteHomework(hw.id)}
                               className="h-7 w-7 p-0 text-rose-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
-                              title="삭제"
+                              title={t('delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -672,11 +674,11 @@ export function HomeworkTabContent({
                             {selectedHw.title}
                           </span>
                           <span className="text-xs font-semibold text-slate-500">
-                            - 학생 제출 체크표
+                            {t('c.teacher.homeroom.class_management.HomeworkTabContent.27')}
                           </span>
                           {isAllDone && (
                             <Badge className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5">
-                              ✓ 전원 완료
+                              {t('c.teacher.homeroom.class_management.HomeworkTabContent.28')}
                             </Badge>
                           )}
                         </div>
@@ -684,7 +686,7 @@ export function HomeworkTabContent({
                           <span>{selectedHw.dateWithDay || selectedHw.date}</span>
                           <span>·</span>
                           <span className="font-bold text-emerald-700">
-                            제출 완료 {doneCount}/{totalCount}명 ({pct}%)
+                            {t('c.teacher.homeroom.class_management.HomeworkTabContent.29', { doneCount, totalCount, pct })}
                           </span>
                         </div>
                       </div>
@@ -695,10 +697,10 @@ export function HomeworkTabContent({
                           size="sm"
                           onClick={() => onToggleConfirm?.(selectedHw.id, true)}
                           className="h-8 text-xs px-2.5 font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1 cursor-pointer shadow-2xs"
-                          title="이 숙제를 담임 확인 완료 처리하고 보관함으로 이동합니다"
+                          title={t('c.teacher.homeroom.class_management.HomeworkTabContent.30')}
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
-                          <span>담임 확인(보관)</span>
+                          <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.31')}</span>
                         </Button>
 
                         <Button
@@ -710,20 +712,20 @@ export function HomeworkTabContent({
                             setIsPresModalOpen(true);
                           }}
                           className="h-8 text-xs px-2.5 font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1 cursor-pointer"
-                          title="미제출자 전자칠판 띄우기"
+                          title={t('c.teacher.homeroom.class_management.HomeworkTabContent.32')}
                         >
                           <Monitor className="w-3.5 h-3.5" />
-                          <span>칠판 뷰</span>
+                          <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.33')}</span>
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleBatchToggleHw(selectedHw.id)}
                           className="h-8 text-xs px-2.5 font-bold text-slate-700 hover:bg-slate-100 gap-1 border-slate-200 cursor-pointer"
-                          title="전체 완료 / 전체 해제"
+                          title={t('c.teacher.homeroom.class_management.HomeworkTabContent.34')}
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>{isAllDone ? '전체 해제' : '전체 완료'}</span>
+                          <span>{isAllDone ? t('deselect_all') : t('c.teacher.homeroom.class_management.HomeworkTabContent.35')}</span>
                         </Button>
                       </div>
                     </div>
@@ -731,7 +733,7 @@ export function HomeworkTabContent({
                     {/* 미제출자 명단 띠 배너 */}
                     {incompleteStudents.length > 0 ? (
                       <div className="text-[11px] font-semibold text-rose-700 bg-rose-50/80 border border-rose-100 rounded-lg px-2.5 py-1.5 mt-2.5 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-rose-800">⚠ 미제출 ({incompleteStudents.length}명):</span>
+                        <span className="font-bold text-rose-800">{t('c.teacher.homeroom.class_management.HomeworkTabContent.36', { length: incompleteStudents.length })}</span>
                         <span>
                           {incompleteStudents
                             .map((s) => `${s.studentNum ? `${s.studentNum}.` : ''}${s.name}`)
@@ -741,7 +743,7 @@ export function HomeworkTabContent({
                     ) : (
                       <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50/80 border border-emerald-100 rounded-lg px-2.5 py-1.5 mt-2.5 flex items-center gap-1.5">
                         <Check className="w-3.5 h-3.5" />
-                        <span>모든 학생이 숙제를 정상 제출하였습니다.</span>
+                        <span>{t('c.teacher.homeroom.class_management.HomeworkTabContent.37')}</span>
                       </div>
                     )}
                   </CardHeader>
@@ -786,7 +788,7 @@ export function HomeworkTabContent({
                                 isFullscreen ? 'text-xs text-slate-400' : 'text-[10px] text-slate-400'
                               }`}
                             >
-                              {s.studentNum ? `${s.studentNum}번` : ''}
+                              {s.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: s.studentNum }) : ''}
                             </span>
                             <span
                               className={`tracking-tight ${

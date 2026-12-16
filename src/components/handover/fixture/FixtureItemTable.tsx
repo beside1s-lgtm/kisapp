@@ -5,6 +5,7 @@ import { FixtureItem } from '@/lib/types/fixtureHandover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Plus, Trash2, ArrowUp, ArrowDown, Key } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface FixtureItemTableProps {
   items: FixtureItem[];
@@ -21,6 +22,7 @@ export function FixtureItemTable({
   onWindowsPasswordChange,
   readOnly = false
 }: FixtureItemTableProps) {
+  const { t } = useTranslation();
   const handleItemChange = (idx: number, field: keyof FixtureItem, value: any) => {
     const updated = [...items];
     updated[idx] = {
@@ -65,8 +67,8 @@ export function FixtureItemTable({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs font-bold text-slate-800">비품 품목 목록 ({items.length}개)</span>
-          <span className="text-[11px] text-slate-500 ml-2">※ 수정한 품목 및 수량은 향후 해당 학급/특별실의 기본 서식에 자동 보존됩니다.</span>
+          <span className="text-xs font-bold text-slate-800">{t('c.handover.fixture.FixtureItemTable.1', { length: items.length })}</span>
+          <span className="text-[11px] text-slate-500 ml-2">{t('c.handover.fixture.FixtureItemTable.2')}</span>
         </div>
         {!readOnly && (
           <Button
@@ -77,7 +79,7 @@ export function FixtureItemTable({
             className="h-7 text-xs font-bold text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>품목 추가</span>
+            <span>{t('c.teacher.inspection.InspectionItemsSection.14')}</span>
           </Button>
         )}
       </div>
@@ -87,11 +89,11 @@ export function FixtureItemTable({
           <table className="w-full text-xs">
             <thead className="bg-slate-100/80 border-b border-slate-200 text-slate-700 font-bold">
               <tr>
-                <th className="py-2.5 px-3 w-14 text-center">번호</th>
-                <th className="py-2.5 px-3 text-left">비품명</th>
-                <th className="py-2.5 px-3 w-28 text-center">수량</th>
-                <th className="py-2.5 px-3 text-left min-w-[160px]">비고 (이상 상태, 규격 등)</th>
-                {!readOnly && <th className="py-2.5 px-2 w-24 text-center">관리</th>}
+                <th className="py-2.5 px-3 w-14 text-center">{t('student.number')}</th>
+                <th className="py-2.5 px-3 text-left">{t('c.handover.fixture.FixtureItemTable.3')}</th>
+                <th className="py-2.5 px-3 w-28 text-center">{t('c.afterschool.teacher.CourseManagement.98')}</th>
+                <th className="py-2.5 px-3 text-left min-w-[160px]">{t('c.handover.fixture.FixtureItemTable.4')}</th>
+                {!readOnly && <th className="py-2.5 px-2 w-24 text-center">{t('c.document_form.155')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -107,7 +109,7 @@ export function FixtureItemTable({
                       <Input
                         value={item.name}
                         onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
-                        placeholder="비품명 입력 (예: TV, 실물화상기)"
+                        placeholder={t('c.handover.fixture.FixtureItemTable.5')}
                         className="h-8 text-xs font-medium"
                       />
                     )}
@@ -131,7 +133,7 @@ export function FixtureItemTable({
                       <Input
                         value={item.note || ''}
                         onChange={(e) => handleItemChange(idx, 'note', e.target.value)}
-                        placeholder="이상이 있는 경우 기재"
+                        placeholder={t('c.handover.fixture.FixtureItemTable.6')}
                         className="h-8 text-xs text-slate-600"
                       />
                     )}
@@ -144,7 +146,7 @@ export function FixtureItemTable({
                           onClick={() => handleMove(idx, 'up')}
                           disabled={idx === 0}
                           className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 disabled:hover:text-slate-400"
-                          title="위로 이동"
+                          title={t('c.handover.fixture.FixtureItemTable.7')}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -153,7 +155,7 @@ export function FixtureItemTable({
                           onClick={() => handleMove(idx, 'down')}
                           disabled={idx === items.length - 1}
                           className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 disabled:hover:text-slate-400"
-                          title="아래로 이동"
+                          title={t('c.handover.fixture.FixtureItemTable.8')}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -161,7 +163,7 @@ export function FixtureItemTable({
                           type="button"
                           onClick={() => handleDeleteItem(idx)}
                           className="p-1 text-rose-500 hover:text-rose-700"
-                          title="삭제"
+                          title={t('delete')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -178,24 +180,24 @@ export function FixtureItemTable({
         <div className="mt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs">
           <div className="flex items-center gap-2 font-bold text-emerald-900 shrink-0 whitespace-nowrap">
             <Key className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="text-xs sm:text-sm">★ 윈도우 로그인 비번:</span>
+            <span className="text-xs sm:text-sm">{t('c.handover.fixture.FixtureItemTable.9')}</span>
           </div>
           <div className="flex-1 w-full sm:max-w-md">
             {readOnly ? (
               <span className="font-bold text-emerald-800 text-xs sm:text-sm px-3 py-1 bg-white/90 rounded-md border border-emerald-200 inline-block">
-                {windowsPassword || '없음'}
+                {windowsPassword || t('none')}
               </span>
             ) : (
               <Input
                 value={windowsPassword}
                 onChange={(e) => onWindowsPasswordChange(e.target.value)}
-                placeholder="없음 또는 비밀번호 입력"
+                placeholder={t('c.handover.fixture.FixtureItemTable.10')}
                 className="h-8 text-xs bg-white border-emerald-300 text-emerald-900 font-bold w-full"
               />
             )}
           </div>
           <span className="text-[11px] text-emerald-700/90 whitespace-nowrap hidden md:inline">
-            ※ PC 부팅 후 윈도우 로그인 암호가 없을 경우 '없음'으로 기재
+            {t('c.handover.fixture.FixtureItemTable.11')}
           </span>
         </div>
       </div>

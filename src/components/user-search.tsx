@@ -19,6 +19,7 @@ import { UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useState, useCallback } from 'react';
+import { useTranslation } from '@/hooks/use-translation';
 
 type UserSearchProps = {
   users: UserProfile[];
@@ -37,6 +38,7 @@ export default function UserSearch({
   placeholder,
   allowCustomInput = true,
 }: UserSearchProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [isDirectInputMode, setIsDirectInputMode] = useState(false);
@@ -87,7 +89,7 @@ export default function UserSearch({
           {value ? (
             <span className="font-semibold text-slate-800">{value}</span>
           ) : (
-            <span className="text-muted-foreground">{placeholder || '사용자 선택...'}</span>
+            <span className="text-muted-foreground">{placeholder || t('c.user_search.2')}</span>
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -98,11 +100,11 @@ export default function UserSearch({
           <div className="p-3 space-y-3">
             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <Pencil className="w-3.5 h-3.5 text-primary" />
-              직접 성명 입력 (미가입자/교장/외부인)
+              {t('c.user_search.3')}
             </div>
             <Input
               autoFocus
-              placeholder="예: 홍길동 (교장)"
+              placeholder={t('c.user_search.4')}
               value={customNameInput}
               onChange={(e) => setCustomNameInput(e.target.value)}
               onKeyDown={(e) => {
@@ -121,7 +123,7 @@ export default function UserSearch({
                 className="h-7 text-xs px-2"
                 onClick={() => setIsDirectInputMode(false)}
               >
-                검색으로 돌아가기
+                {t('c.user_search.5')}
               </Button>
               <Button
                 type="button"
@@ -130,21 +132,21 @@ export default function UserSearch({
                 onClick={() => handleCustomSelect(customNameInput)}
                 disabled={!customNameInput.trim()}
               >
-                확인
+                {t('confirm')}
               </Button>
             </div>
           </div>
         ) : (
           <Command shouldFilter={true}>
             <CommandInput 
-              placeholder="이름, 이메일, 직책 검색..." 
+              placeholder={t('c.user_search.6')} 
               value={searchValue}
               onValueChange={setSearchValue}
             />
             <CommandList className="max-h-[300px] overflow-y-auto">
               <CommandEmpty>
                 <div className="p-2 space-y-2 text-center">
-                  <p className="text-xs text-muted-foreground">검색 결과가 없습니다.</p>
+                  <p className="text-xs text-muted-foreground">{t('c.user_search.7')}</p>
                   {allowCustomInput && searchValue.trim() && (
                     <Button
                       type="button"
@@ -154,12 +156,12 @@ export default function UserSearch({
                       onClick={() => handleCustomSelect(searchValue)}
                     >
                       <UserPlus className="w-3.5 h-3.5" />
-                      "{searchValue}"(으)로 직접 등록
+                      {t('c.user_search.8', { searchValue })}
                     </Button>
                   )}
                 </div>
               </CommandEmpty>
-              <CommandGroup heading="사용자 목록">
+              <CommandGroup heading={t('c.user_search.9')}>
                 {users.map((user) => (
                   <CommandItem
                     key={user.email || user.uid}
@@ -180,7 +182,7 @@ export default function UserSearch({
                     />
                     <div className="flex flex-col text-left">
                         <span className="font-medium text-xs">
-                          {user.name} <span className="text-[11px] font-normal text-muted-foreground">({user.role})</span>
+                          {user.name} <span className="text-[11px] font-normal text-muted-foreground">({t(`ui.role.${user.role}`, { defaultValue: user.role })})</span>
                         </span>
                         <span className="text-[10px] text-muted-foreground">{user.email}</span>
                     </div>
@@ -190,7 +192,7 @@ export default function UserSearch({
             </CommandList>
             {allowCustomInput && (
               <div className="p-2 border-t bg-slate-50 flex items-center justify-between">
-                <span className="text-[11px] text-slate-500">목록에 없나요?</span>
+                <span className="text-[11px] text-slate-500">{t('c.user_search.10')}</span>
                 <Button
                   type="button"
                   variant="outline"
@@ -202,7 +204,7 @@ export default function UserSearch({
                   }}
                 >
                   <Pencil className="w-3 h-3" />
-                  직접 성명 입력
+                  {t('c.user_search.11')}
                 </Button>
               </div>
             )}

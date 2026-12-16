@@ -25,8 +25,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { useTranslation } from '@/hooks/use-translation';
 
 function VolunteerPortalContent() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -164,8 +166,8 @@ function VolunteerPortalContent() {
       startDayOfWeek = days[sDate.getDay()];
       if (start.length === 10 && start < minSelectableDate) {
         toast({
-          title: '신청 불가 날짜 안내',
-          description: `봉사활동 신청서는 무조건 실시 7일 전 제출해야 합니다. (${minSelectableDate}부터 신청 가능)`,
+          title: t('p.parents.volunteer.1'),
+          description: t('p.parents.volunteer.2', { minSelectableDate }),
           variant: 'destructive',
         });
       }
@@ -213,31 +215,31 @@ function VolunteerPortalContent() {
   const handleSubmitPlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !profile) {
-      toast({ title: '오류', description: '로그인이 필요합니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('c.document_form.109'), variant: 'destructive' });
       return;
     }
     if (!planForm.startDate || !planForm.endDate) {
-      toast({ title: '오류', description: '활동 기간을 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.3'), variant: 'destructive' });
       return;
     }
     if (planForm.startDate < minSelectableDate) {
       toast({
-        title: '신청 기간 오류',
-        description: `봉사활동 계획서는 무조건 7일 전 제출해야 합니다. (${minSelectableDate}부터 신청 가능하며 신청일로부터 6일 이내는 신청 불가)`,
+        title: t('p.parents.volunteer.4'),
+        description: t('p.parents.volunteer.5', { minSelectableDate }),
         variant: 'destructive',
       });
       return;
     }
     if (planForm.endDate < planForm.startDate) {
       toast({
-        title: '신청 기간 오류',
-        description: '종료일은 시작일 이후여야 합니다.',
+        title: t('p.parents.volunteer.4'),
+        description: t('p.parents.volunteer.6'),
         variant: 'destructive',
       });
       return;
     }
     if (!planForm.institution || !planForm.location || !planForm.content) {
-      toast({ title: '오류', description: '대상 기관, 장소, 활동 내용을 모두 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.7'), variant: 'destructive' });
       return;
     }
 
@@ -283,8 +285,8 @@ function VolunteerPortalContent() {
       }, user.uid, profile as any);
 
       toast({
-        title: '신청 완료',
-        description: '봉사활동 계획서가 학교 결재선에 상신되었습니다.',
+        title: t('p.parents.volunteer.9'),
+        description: t('p.parents.volunteer.10'),
       });
 
       await loadMyDocs();
@@ -292,8 +294,8 @@ function VolunteerPortalContent() {
     } catch (error: any) {
       console.error(error);
       toast({
-        title: '신청 실패',
-        description: error.message || '계획서 제출 중 오류가 발생했습니다.',
+        title: t('p.parents.volunteer.11'),
+        description: error.message || t('p.parents.volunteer.12'),
         variant: 'destructive',
       });
     } finally {
@@ -305,15 +307,15 @@ function VolunteerPortalContent() {
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !originalPlanDoc) {
-      toast({ title: '오류', description: '원본 계획서 정보가 없습니다.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.13'), variant: 'destructive' });
       return;
     }
     if (!reportForm.impression) {
-      toast({ title: '오류', description: '활동 소감을 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.14'), variant: 'destructive' });
       return;
     }
     if (!reportForm.institutionName || !reportForm.personInCharge) {
-      toast({ title: '오류', description: '확인 기관 정보(기관명, 담당자 성명)를 입력해 주세요.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('p.parents.volunteer.15'), variant: 'destructive' });
       return;
     }
 
@@ -352,8 +354,8 @@ function VolunteerPortalContent() {
       }
 
       toast({
-        title: '제출 완료',
-        description: '봉사활동 확인서가 성공적으로 등록되었습니다.',
+        title: t('p.parents.apply.51'),
+        description: t('p.parents.volunteer.18'),
       });
 
       await loadMyDocs();
@@ -363,8 +365,8 @@ function VolunteerPortalContent() {
     } catch (error: any) {
       console.error(error);
       toast({
-        title: '제출 실패',
-        description: error.message || '확인서 제출 중 오류가 발생했습니다.',
+        title: t('p.parents.apply.53'),
+        description: error.message || t('p.parents.volunteer.19'),
         variant: 'destructive',
       });
     } finally {
@@ -382,17 +384,17 @@ function VolunteerPortalContent() {
             size="sm"
             className="h-8 w-8 p-0 shrink-0"
             onClick={() => router.push('/parents')}
-            title="학부모 홈으로 이동"
+            title={t('p.parents.volunteer.20')}
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex items-center gap-1.5 font-bold text-base sm:text-lg text-foreground">
             <HeartHandshake className="w-5 h-5 text-primary shrink-0" />
-            <span>학생 봉사활동</span>
+            <span>{t('ui.feature.volunteer')}</span>
           </div>
         </div>
         <div className="text-xs sm:text-sm text-muted-foreground">
-          제출 내역 <b className="text-primary">{myDocs.length}</b>건
+          {t('nav.history')}{' '} <b className="text-primary">{myDocs.length}</b>{t('p.registry.31')}
         </div>
       </div>
 
@@ -401,15 +403,15 @@ function VolunteerPortalContent() {
         <TabsList className="grid grid-cols-3 h-10 mb-3 bg-muted/60 p-1">
           <TabsTrigger value="apply" className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            계획서 신청
+            {t('p.parents.volunteer.21')}
           </TabsTrigger>
           <TabsTrigger value="report" className="text-xs sm:text-sm font-bold flex items-center gap-1.5" disabled={!originalPlanDoc}>
             <FileCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            확인서 제출 {originalPlanDoc && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
+            {t('p.parents.volunteer.22')}{' '} {originalPlanDoc && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
           </TabsTrigger>
           <TabsTrigger value="history" className="text-xs font-bold flex items-center gap-1.5">
             <History className="w-3.5 h-3.5" />
-            나의 제출 내역
+            {t('p.parents.volunteer.23')}
           </TabsTrigger>
         </TabsList>
 
@@ -420,9 +422,9 @@ function VolunteerPortalContent() {
               <div>
                 <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-1.5 flex-wrap">
                   <HeartHandshake className="w-4 h-4 text-primary shrink-0" />
-                  <span>봉사활동 계획서 작성 (개인)</span>
+                  <span>{t('p.parents.volunteer.24')}</span>
                   <Badge variant="outline" className="text-[10px] text-blue-700 bg-blue-50 border-blue-200 px-1.5 py-0 h-4 shrink-0 whitespace-nowrap">
-                    서식 1
+                    {t('p.parents.volunteer.25')}
                   </Badge>
                 </CardTitle>
               </div>
@@ -432,45 +434,45 @@ function VolunteerPortalContent() {
               <CardContent className="p-3 sm:p-5 space-y-3.5">
                 {/* 1. 학생 인적사항 (라벨 인라인 1줄 배치) */}
                 <div className="bg-muted/40 p-2.5 sm:p-3 rounded-xl border space-y-2">
-                  <div className="text-xs font-bold text-slate-700">학생 인적사항 (호치민시한국국제학교)</div>
+                  <div className="text-xs font-bold text-slate-700">{t('p.parents.volunteer.26')}</div>
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-1 flex-[1.4] min-w-0">
-                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">성명</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">{t('c.profile_modal.17')}</Label>
                       <Input
                         value={planForm.studentName}
                         onChange={e => setPlanForm({ ...planForm, studentName: e.target.value })}
                         required
                         className="h-8 text-xs font-bold text-center px-1"
-                        placeholder="성명"
+                        placeholder={t('c.profile_modal.17')}
                       />
                     </div>
                     <div className="flex items-center gap-1 flex-1 min-w-0">
-                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">학년</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">{t('student.grade')}</Label>
                       <Input
                         value={planForm.grade}
                         onChange={e => setPlanForm({ ...planForm, grade: e.target.value })}
                         required
                         className="h-8 text-xs text-center px-1"
-                        placeholder="학년"
+                        placeholder={t('student.grade')}
                       />
                     </div>
                     <div className="flex items-center gap-1 flex-1 min-w-0">
-                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">반</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">{t('student.class')}</Label>
                       <Input
                         value={planForm.classNum}
                         onChange={e => setPlanForm({ ...planForm, classNum: e.target.value })}
                         required
                         className="h-8 text-xs text-center px-1"
-                        placeholder="반"
+                        placeholder={t('student.class')}
                       />
                     </div>
                     <div className="flex items-center gap-1 flex-1 min-w-0">
-                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">번호</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground shrink-0 whitespace-nowrap">{t('student.number')}</Label>
                       <Input
                         value={planForm.studentNum}
                         onChange={e => setPlanForm({ ...planForm, studentNum: e.target.value })}
                         className="h-8 text-xs text-center px-1"
-                        placeholder="번호"
+                        placeholder={t('student.number')}
                       />
                     </div>
                   </div>
@@ -481,16 +483,16 @@ function VolunteerPortalContent() {
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
                       <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-                      활동 기간 및 시간
+                      {t('p.parents.volunteer.27')}
                     </Label>
                     <span className="text-[10px] sm:text-[11px] text-red-600 font-bold whitespace-nowrap">
-                      ※ 7일 전 제출
+                      {t('p.parents.volunteer.28')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-[1fr_1fr_68px] sm:grid-cols-3 gap-1.5 sm:gap-2.5">
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">시작일</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('teacher_page.group_leader_management.start_date')}</Label>
                       <Input
                         type="date"
                         min={minSelectableDate}
@@ -501,7 +503,7 @@ function VolunteerPortalContent() {
                       />
                     </div>
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">종료일</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('teacher_page.group_leader_management.end_date')}</Label>
                       <Input
                         type="date"
                         min={planForm.startDate || minSelectableDate}
@@ -512,7 +514,7 @@ function VolunteerPortalContent() {
                       />
                     </div>
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block text-center">총 시간(h)</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block text-center">{t('p.parents.volunteer.29')}</Label>
                       <Input
                         type="number"
                         min={1}
@@ -526,9 +528,9 @@ function VolunteerPortalContent() {
                   </div>
 
                   <div className="p-2 sm:p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg text-[10px] sm:text-[11px] text-amber-800 leading-snug">
-                    선택 기간: <b>{planForm.startDate || 'YYYY-MM-DD'} ({planForm.startDayOfWeek}요일) ~ {planForm.endDate || 'YYYY-MM-DD'} ({planForm.endDayOfWeek}요일)</b> / 총 <b>{planForm.totalDays}</b>일간 (계획: <b>{planForm.totalHours}</b>시간)
+                    {t('p.parents.volunteer.30')}{' '} <b>{t('p.parents.volunteer.34', { v: planForm.startDate || 'YYYY-MM-DD', startDayOfWeek: planForm.startDayOfWeek, v2: planForm.endDate || 'YYYY-MM-DD', endDayOfWeek: planForm.endDayOfWeek })}</b> {' '}{t('p.parents.volunteer.31')}{' '} <b>{planForm.totalDays}</b>{t('p.parents.volunteer.32')}{' '} <b>{planForm.totalHours}</b>{t('p.parents.volunteer.33')}
                     <br />
-                    <span className="text-red-600 font-semibold">※ 휴일, 공휴일 8시간 이내 인정 (학기 중 등교 시간은 미인정)</span>
+                    <span className="text-red-600 font-semibold">{t('p.parents.volunteer.35')}</span>
                   </div>
                 </div>
 
@@ -537,12 +539,12 @@ function VolunteerPortalContent() {
                   <div>
                     <Label className="text-xs font-bold flex items-center gap-1 whitespace-nowrap">
                       <Building className="w-3.5 h-3.5 text-primary shrink-0" />
-                      대상 기관명
+                      {t('p.parents.volunteer.36')}
                     </Label>
                     <Input
                       value={planForm.institution}
                       onChange={e => setPlanForm({ ...planForm, institution: e.target.value })}
-                      placeholder="예: 호치민 적십자사"
+                      placeholder={t('p.parents.volunteer.37')}
                       required
                       className="h-8 text-xs mt-1"
                     />
@@ -550,12 +552,12 @@ function VolunteerPortalContent() {
                   <div>
                     <Label className="text-xs font-bold flex items-center gap-1 whitespace-nowrap">
                       <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-                      활동 장소
+                      {t('p.parents.volunteer.38')}
                     </Label>
                     <Input
                       value={planForm.location}
                       onChange={e => setPlanForm({ ...planForm, location: e.target.value })}
-                      placeholder="예: 7군 센터 회관"
+                      placeholder={t('p.parents.volunteer.39')}
                       required
                       className="h-8 text-xs mt-1"
                     />
@@ -564,11 +566,11 @@ function VolunteerPortalContent() {
 
                 {/* 4. 활동 내용 */}
                 <div>
-                  <Label className="text-xs font-bold">활동 내용</Label>
+                  <Label className="text-xs font-bold">{t('p.parents.volunteer.40')}</Label>
                   <Textarea
                     value={planForm.content}
                     onChange={e => setPlanForm({ ...planForm, content: e.target.value })}
-                    placeholder="봉사활동의 구체적인 계획 및 활동 내용을 자세히 기재해 주세요."
+                    placeholder={t('p.parents.volunteer.41')}
                     rows={3}
                     required
                     className="text-xs mt-1 leading-relaxed resize-none"
@@ -583,7 +585,7 @@ function VolunteerPortalContent() {
                   className="h-10 px-5 font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs text-xs sm:text-sm"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-                  계획서 제출 및 결재 상신
+                  {t('p.parents.volunteer.42')}
                 </Button>
               </CardFooter>
             </form>
@@ -598,13 +600,13 @@ function VolunteerPortalContent() {
                 <div>
                   <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-1.5 flex-wrap">
                     <FileCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                    <span>봉사활동 확인서 작성 (Certificate of Volunteer Work)</span>
+                    <span>{t('p.parents.volunteer.43')}</span>
                     <Badge variant="outline" className="text-[10px] text-teal-700 bg-teal-50 border-teal-200 px-1.5 py-0 h-4 shrink-0 whitespace-nowrap">
-                      서식 2
+                      {t('p.parents.volunteer.44')}
                     </Badge>
                   </CardTitle>
                   <CardDescription className="text-xs mt-1">
-                    승인된 계획서를 바탕으로 실제 실시한 봉사활동 실적, 사진 및 확인 기관 정보를 등록합니다.
+                    {t('p.parents.volunteer.45')}
                   </CardDescription>
                 </div>
               </CardHeader>
@@ -615,18 +617,16 @@ function VolunteerPortalContent() {
                   <div className="bg-teal-50/60 border border-teal-200 p-3.5 rounded-xl space-y-1.5 text-xs">
                     <div className="font-bold text-teal-900 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                      연동된 승인 계획서: {originalPlanDoc.title}
+                      {t('p.parents.volunteer.46', { title: originalPlanDoc.title })}
                     </div>
                     <div className="text-slate-600 text-[11px]">
-                      학생: <b>{originalPlanDoc.volunteerFormData?.studentName || originalPlanDoc.parentFormData?.studentName}</b> &nbsp;|&nbsp;
-                      기관: <b>{originalPlanDoc.volunteerFormData?.institution || originalPlanDoc.parentFormData?.destination}</b> &nbsp;|&nbsp;
-                      기간: <b>{originalPlanDoc.volunteerFormData?.period?.startDate} ~ {originalPlanDoc.volunteerFormData?.period?.endDate}</b>
+                      {t('p.parents.volunteer.47')}{' '} <b>{originalPlanDoc.volunteerFormData?.studentName || originalPlanDoc.parentFormData?.studentName}</b> {' '}{t('p.parents.volunteer.48')}{' '} <b>{originalPlanDoc.volunteerFormData?.institution || originalPlanDoc.parentFormData?.destination}</b> {' '}{t('p.parents.volunteer.49')}{' '} <b>{originalPlanDoc.volunteerFormData?.period?.startDate} ~ {originalPlanDoc.volunteerFormData?.period?.endDate}</b>
                     </div>
                   </div>
 
                   {/* 영문 성명 */}
                   <div>
-                    <Label className="text-xs font-bold">학생 영문 성명 (Name in English)</Label>
+                    <Label className="text-xs font-bold">{t('p.parents.volunteer.50')}</Label>
                     <Input
                       value={reportForm.nameEn}
                       onChange={e => setReportForm({ ...reportForm, nameEn: e.target.value })}
@@ -638,7 +638,7 @@ function VolunteerPortalContent() {
                   {/* 실제 활동 시간대 (1줄 배치) */}
                   <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">시작 시각</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('p.parents.volunteer.52')}</Label>
                       <Input
                         type="time"
                         value={reportForm.startTime}
@@ -648,7 +648,7 @@ function VolunteerPortalContent() {
                       />
                     </div>
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">종료 시각</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('p.parents.volunteer.53')}</Label>
                       <Input
                         type="time"
                         value={reportForm.endTime}
@@ -658,7 +658,7 @@ function VolunteerPortalContent() {
                       />
                     </div>
                     <div>
-                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block text-center">인정 시간(h)</Label>
+                      <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block text-center">{t('p.parents.volunteer.54')}</Label>
                       <Input
                         type="number"
                         min={1}
@@ -671,12 +671,12 @@ function VolunteerPortalContent() {
                   </div>
 
                   <div className="text-[11px] text-red-600 font-medium">
-                    ※ 봉사활동 실적은 시간 단위로 기록 권장 &nbsp;|&nbsp; ※ 2026년 12월 31일 봉사활동 확인서 제출 마감
+                    {t('p.parents.volunteer.55')}
                   </div>
 
                   {/* 활동 사진 업로드 (최대 2장) */}
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold">활동 사진 첨부 (최대 2장)</Label>
+                    <Label className="text-xs font-bold">{t('p.parents.volunteer.56')}</Label>
                     <Input
                       type="file"
                       accept="image/*"
@@ -688,7 +688,7 @@ function VolunteerPortalContent() {
                       <div className="flex gap-2.5 mt-2">
                         {reportForm.activityPhotos.map((src, i) => (
                           <div key={i} className="relative group border rounded-lg overflow-hidden">
-                            <img src={src} alt="사진" className="h-20 w-32 object-cover" />
+                            <img src={src} alt={t('lost_and_found.photo')} className="h-20 w-32 object-cover" />
                             <button
                               type="button"
                               onClick={() => setReportForm(prev => ({ ...prev, activityPhotos: prev.activityPhotos.filter((_, idx) => idx !== i) }))}
@@ -704,11 +704,11 @@ function VolunteerPortalContent() {
 
                   {/* 활동 소감 */}
                   <div>
-                    <Label className="text-xs font-bold">활동소감 (Impression of activities)</Label>
+                    <Label className="text-xs font-bold">{t('p.parents.volunteer.57')}</Label>
                     <Textarea
                       value={reportForm.impression}
                       onChange={e => setReportForm({ ...reportForm, impression: e.target.value })}
-                      placeholder="봉사활동을 통해 느끼고 배운 점을 솔직하게 작성해 주세요."
+                      placeholder={t('p.parents.volunteer.58')}
                       rows={4}
                       required
                       className="text-xs mt-1 leading-relaxed"
@@ -717,33 +717,33 @@ function VolunteerPortalContent() {
 
                   {/* 확인 기관 정보 (1줄 배치) */}
                   <div className="bg-muted/40 p-2.5 sm:p-3.5 rounded-xl border space-y-2">
-                    <div className="text-xs font-bold text-slate-700">확인 기관 정보 (Confirmation of Institution)</div>
+                    <div className="text-xs font-bold text-slate-700">{t('p.parents.volunteer.59')}</div>
                     <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                       <div>
-                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">기관명</Label>
+                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('p.parents.volunteer.60')}</Label>
                         <Input
                           value={reportForm.institutionName}
                           onChange={e => setReportForm({ ...reportForm, institutionName: e.target.value })}
-                          placeholder="기관명"
+                          placeholder={t('p.parents.volunteer.60')}
                           required
                           className="h-8 text-[11px] sm:text-xs px-1 sm:px-2 mt-0.5"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">연락처</Label>
+                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('p.parents.volunteer.61')}</Label>
                         <Input
                           value={reportForm.phone}
                           onChange={e => setReportForm({ ...reportForm, phone: e.target.value })}
-                          placeholder="전화번호"
+                          placeholder={t('p.parents.volunteer.62')}
                           className="h-8 text-[11px] sm:text-xs px-1 sm:px-2 mt-0.5"
                         />
                       </div>
                       <div>
-                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">확인자 성명</Label>
+                        <Label className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap block">{t('p.parents.volunteer.63')}</Label>
                         <Input
                           value={reportForm.personInCharge}
                           onChange={e => setReportForm({ ...reportForm, personInCharge: e.target.value })}
-                          placeholder="담당자"
+                          placeholder={t('p.parents.volunteer.64')}
                           required
                           className="h-8 text-[11px] sm:text-xs px-1 sm:px-2 mt-0.5"
                         />
@@ -760,7 +760,7 @@ function VolunteerPortalContent() {
                     className="h-9 text-xs"
                     onClick={() => setActiveTab('history')}
                   >
-                    취소
+                    {t('cancel')}
                   </Button>
                   <Button
                     type="submit"
@@ -768,7 +768,7 @@ function VolunteerPortalContent() {
                     className="h-9 px-4 font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
                   >
                     {isSubmitting ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
-                    확인서 최종 제출
+                    {t('p.parents.volunteer.65')}
                   </Button>
                 </CardFooter>
               </form>
@@ -776,12 +776,12 @@ function VolunteerPortalContent() {
           ) : (
             <Card className="p-8 text-center border shadow-xs">
               <FileCheck className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
-              <p className="font-bold text-sm mb-1">연동된 승인 계획서가 없습니다.</p>
+              <p className="font-bold text-sm mb-1">{t('p.parents.volunteer.66')}</p>
               <p className="text-xs text-muted-foreground mb-4">
-                '나의 제출 내역' 탭에서 승인 완료된 계획서의 [확인서 제출] 버튼을 눌러주세요.
+                {t('p.parents.volunteer.67')}
               </p>
               <Button size="sm" onClick={() => setActiveTab('history')}>
-                나의 제출 내역으로 이동
+                {t('p.parents.volunteer.68')}
               </Button>
             </Card>
           )}
@@ -796,12 +796,12 @@ function VolunteerPortalContent() {
           ) : myDocs.length === 0 ? (
             <Card className="p-8 text-center border shadow-xs">
               <History className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
-              <p className="font-bold text-sm mb-1">제출된 봉사활동 계획서가 없습니다.</p>
+              <p className="font-bold text-sm mb-1">{t('p.parents.volunteer.69')}</p>
               <p className="text-xs text-muted-foreground mb-4">
-                새 봉사활동 계획서를 작성해 보세요.
+                {t('p.parents.volunteer.70')}
               </p>
               <Button size="sm" onClick={() => setActiveTab('apply')}>
-                계획서 작성하기
+                {t('p.parents.volunteer.71')}
               </Button>
             </Card>
           ) : (
@@ -820,7 +820,7 @@ function VolunteerPortalContent() {
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-bold">
-                          {vData.category === 'group' ? '단체 봉사' : '개인 봉사'}
+                          {vData.category === 'group' ? t('p.parents.volunteer.72') : t('p.parents.volunteer.73')}
                         </Badge>
                         <span className="text-xs font-bold text-foreground">
                           {vData.studentName ? `${vData.studentName} (${vData.gradeClassNumber || ''})` : doc.title}
@@ -830,33 +830,33 @@ function VolunteerPortalContent() {
                       <div className="flex items-center gap-1.5">
                         {doc.status === 'submitted' && (
                           <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 text-xs font-bold">
-                            접수 완료 (수합 대기)
+                            {t('p.parents.volunteer.74')}
                           </Badge>
                         )}
                         {doc.status === 'pending' && (
                           <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-bold">
-                            결재 진행 중
+                            {t('p.parents.volunteer.75')}
                           </Badge>
                         )}
                         {doc.status === 'approved' && (
                           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs font-bold">
-                            승인 완료
+                            {t('parents.history.badge_approved')}
                           </Badge>
                         )}
                         {doc.status === 'rejected' && (
                           <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-bold">
-                            반려됨
+                            {t('ui.docstatus.rejected')}
                           </Badge>
                         )}
 
                         {needsReport && (
                           <Badge className="bg-amber-500 text-white text-[10px] font-bold">
-                            확인서 미제출
+                            {t('p.parents.volunteer.76')}
                           </Badge>
                         )}
                         {hasReport && (
                           <Badge className="bg-teal-600 text-white text-[10px] font-bold">
-                            확인서 완료
+                            {t('p.parents.volunteer.77')}
                           </Badge>
                         )}
                       </div>
@@ -866,12 +866,12 @@ function VolunteerPortalContent() {
                     <div className="bg-muted/30 p-2.5 rounded-lg text-xs space-y-1">
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         <Building className="w-3.5 h-3.5 shrink-0" />
-                        <span>기관: <b>{vData.institution || '미입력'}</b> ({vData.location || ''})</span>
+                        <span>{t('p.parents.volunteer.78')}{' '} <b>{vData.institution || t('p.parents.volunteer.79')}</b> ({vData.location || ''})</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          기간: {vData.period?.startDate} ~ {vData.period?.endDate} (총 {vData.period?.totalDays || 1}일간, {vData.period?.totalHours || 0}시간)
+                          {t('p.parents.volunteer.80', { startDate: vData.period?.startDate, endDate: vData.period?.endDate, v: vData.period?.totalDays || 1, v2: vData.period?.totalHours || 0 })}
                         </span>
                       </div>
                     </div>
@@ -885,7 +885,7 @@ function VolunteerPortalContent() {
                         onClick={() => router.push(`/parents/documents/${doc.id}`)}
                       >
                         <FileText className="w-3.5 h-3.5 mr-1" />
-                        문서 보기
+                        {t('p.parents.volunteer.81')}
                       </Button>
 
                       <Button
@@ -895,7 +895,7 @@ function VolunteerPortalContent() {
                         onClick={() => setPreviewDoc(doc)}
                       >
                         <Printer className="w-3.5 h-3.5 mr-1" />
-                        A4 인쇄
+                        {t('p.parents.volunteer.82')}
                       </Button>
 
                       {needsReport && (
@@ -915,7 +915,7 @@ function VolunteerPortalContent() {
                           }}
                         >
                           <FileCheck className="w-3.5 h-3.5 mr-1" />
-                          확인서 제출하기
+                          {t('p.parents.volunteer.83')}
                         </Button>
                       )}
                     </div>
@@ -932,14 +932,14 @@ function VolunteerPortalContent() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center justify-between">
-              <span>봉사활동 서식 인쇄 미리보기</span>
+              <span>{t('p.parents.volunteer.84')}</span>
               <Button size="sm" onClick={() => window.print()} className="h-8 text-xs font-bold">
                 <Printer className="w-3.5 h-3.5 mr-1" />
-                인쇄하기
+                {t('p.parents.volunteer.85')}
               </Button>
             </DialogTitle>
             <DialogDescription className="sr-only">
-              봉사활동 서식 인쇄 미리보기 화면입니다.
+              {t('p.parents.volunteer.86')}
             </DialogDescription>
           </DialogHeader>
           {previewDoc && (

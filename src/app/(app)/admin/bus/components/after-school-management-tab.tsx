@@ -460,9 +460,9 @@ export const AfterSchoolManagementTab = ({
             }
             setIsEditClassDialogOpen(false);
             setEditingClass(null);
-            toast({ title: t('success'), description: "방과후 수업 정보가 수정되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.82') });
         } catch (error) {
-            toast({ title: t('error'), description: "수정 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('c.parents_apply.AbsenceEditDialog.25'), variant: 'destructive' });
         }
     };
 
@@ -481,18 +481,18 @@ export const AfterSchoolManagementTab = ({
                 await deleteAfterSchoolClass(classId);
             }
             
-            toast({ title: t('success'), description: "방과후 수업이 삭제되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.83') });
             if (selectedClassId === classId) {
                 setSelectedClassId(null);
             }
         } catch (error) {
-            toast({ title: t('error'), description: "삭제 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('admin.bus_config.suggestions.delete_all.error'), variant: 'destructive' });
         }
     };
 
     const handleAddClass = async () => {
         if (!newClass.name || (currentViewMode !== 'vacation' && !newClass.dayOfWeek)) {
-            toast({ title: t('error'), description: "수업명과 요일을 입력해주세요.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.84'), variant: 'destructive' });
             return;
         }
 
@@ -526,9 +526,9 @@ export const AfterSchoolManagementTab = ({
             }
             setIsAddClassDialogOpen(false);
             setNewClass({ name: '', dayOfWeek: 'Monday', teacherId: '', teacherName: '', teacherId2: '', teacherName2: '' });
-            toast({ title: t('success'), description: "방과후 수업이 등록되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.85') });
         } catch (error) {
-            toast({ title: t('error'), description: "등록 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.86'), variant: 'destructive' });
         }
     };
 
@@ -575,13 +575,13 @@ export const AfterSchoolManagementTab = ({
                 });
             }
 
-            toast({ title: t('success'), description: "학생이 수업에 배정되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.87') });
             setIsAddStudentDialogOpen(false);
             setAddStudentSearchQuery('');
             setSelectedStudentToAddId(null);
         } catch (error) {
             console.error(error);
-            toast({ title: t('error'), description: "학생 배정 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.88'), variant: 'destructive' });
         }
     };
 
@@ -590,7 +590,7 @@ export const AfterSchoolManagementTab = ({
         const targetClass = afterSchoolClasses.find(c => c.id === selectedClassId);
         if (!targetClass) return;
         
-        if (!confirm("이 학생을 이 수업에서 제외하시겠습니까?")) return;
+        if (!confirm(t('p.admin.bus.components.after_school_management_tab.89'))) return;
         
         try {
             const student = students.find(s => s.id === studentId);
@@ -669,10 +669,10 @@ export const AfterSchoolManagementTab = ({
                 }
             }
             
-            toast({ title: t('success'), description: "학생이 수업 및 버스 배정에서 제외되었습니다." });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.90') });
         } catch (error) {
             console.error(error);
-            toast({ title: t('error'), description: "학생 제외 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.91'), variant: 'destructive' });
         }
     };
 
@@ -721,7 +721,7 @@ export const AfterSchoolManagementTab = ({
             XLSX.writeFile(wb, fileName);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -861,12 +861,12 @@ export const AfterSchoolManagementTab = ({
 
                 if (classesToAdd.length > 0) {
                     await addAfterSchoolClassesInBatch(classesToAdd);
-                    toast({ title: t('success'), description: `${classesToAdd.length}개의 수업이 등록되었습니다.` });
+                    toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.106', { length: classesToAdd.length }) });
                 } else {
-                    toast({ title: t('error'), description: "등록할 수업 데이터가 없습니다.", variant: 'destructive' });
+                    toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.107'), variant: 'destructive' });
                 }
             } catch (error) {
-                toast({ title: t('error'), description: "파일 처리 중 오류가 발생했습니다.", variant: 'destructive' });
+                toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.108'), variant: 'destructive' });
             }
         };
         reader.readAsArrayBuffer(file);
@@ -897,19 +897,19 @@ export const AfterSchoolManagementTab = ({
             XLSX.writeFile(wb, "after_school_classes.xlsx");
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
     const handleClearAll = async () => {
         const classesToClear = afterSchoolClasses.filter(c => (c.semesterMode || 'regular') === currentViewMode);
         if (classesToClear.length === 0) {
-            toast({ title: t('notice'), description: "삭제할 수업이 없습니다." });
+            toast({ title: t('notice'), description: t('p.admin.bus.components.after_school_management_tab.114') });
             return;
         }
 
         const modeText = currentViewMode === 'vacation' ? '방학 중' : '학기 중';
-        const confirmed = window.confirm(`정말 모든 ${modeText} 방과후 수업을 삭제하시겠습니까? 학생들의 수업 배정도 해제됩니다.`);
+        const confirmed = window.confirm(t('p.admin.bus.components.after_school_management_tab.115', { modeText }));
         if (!confirmed) return;
 
         try {
@@ -918,9 +918,9 @@ export const AfterSchoolManagementTab = ({
                 batch.delete(doc(db(), 'afterSchoolClasses', c.id));
             });
             await batch.commit();
-            toast({ title: t('success'), description: `모든 ${modeText} 방과후 수업이 성공적으로 삭제되었습니다.` });
+            toast({ title: t('success'), description: t('p.admin.bus.components.after_school_management_tab.116', { modeText }) });
         } catch (error) {
-            toast({ title: t('error'), description: "수업 삭제 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.117'), variant: 'destructive' });
         }
     };
 
@@ -980,14 +980,14 @@ export const AfterSchoolManagementTab = ({
             }
             
             if (wb.SheetNames.length === 0) {
-                toast({ title: t('notice'), description: "출력할 방과후 버스 명단 데이터가 없습니다." });
+                toast({ title: t('notice'), description: t('p.admin.bus.components.after_school_management_tab.119') });
                 return;
             }
             
             XLSX.writeFile(wb, `방과후_버스별_탑승명단_${new Date().toISOString().split('T')[0]}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -1014,7 +1014,7 @@ export const AfterSchoolManagementTab = ({
             XLSX.writeFile(wb, `${targetClass.name}_명단${filterSuffix}.xlsx`);
         }).catch(err => {
             console.error(err);
-            toast({ title: t('error'), description: "Excel 다운로드 중 오류가 발생했습니다.", variant: 'destructive' });
+            toast({ title: t('error'), description: t('p.admin.bus.components.after_school_management_tab.105'), variant: 'destructive' });
         });
     };
 
@@ -1028,20 +1028,20 @@ export const AfterSchoolManagementTab = ({
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
-                            방과후 시스템(admin/afterschool) 실시간 수신 연동 중
-                            <Badge variant="outline" className="bg-indigo-100 text-indigo-700 border-indigo-300 text-[10px] whitespace-nowrap font-bold">자동 동기화</Badge>
+                            {t('p.admin.bus.components.after_school_management_tab.125')}
+                            <Badge variant="outline" className="bg-indigo-100 text-indigo-700 border-indigo-300 text-[10px] whitespace-nowrap font-bold">{t('p.admin.bus.components.after_school_management_tab.126')}</Badge>
                         </h4>
                         <p className="text-xs text-slate-600 mt-0.5">
-                            방과후 강좌 및 수강 신청 명단은 방과후 관리자/교사가 등록한 최신 정보가 자동으로 반영됩니다. 버스 관리자는 방과후 수강생의 하교 버스 노선 지정 및 하교 탑승 명단을 관리합니다.
+                            {t('p.admin.bus.components.after_school_management_tab.127')}
                         </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <Button variant="outline" size="sm" onClick={handleDownloadAllClasses} className="h-8 text-xs px-2.5 font-bold whitespace-nowrap bg-white hover:bg-slate-50">
-                        <FileText className="mr-1.5 h-3.5 w-3.5" /> 강좌 목록 (엑셀)
+                        <FileText className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.bus.components.after_school_management_tab.128')}
                     </Button>
                     <Button variant="default" size="sm" onClick={handleDownloadBusByDayRosters} className="h-8 text-xs px-2.5 font-bold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">
-                        <Download className="mr-1.5 h-3.5 w-3.5" /> 버스별 하교 명단 (엑셀)
+                        <Download className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.bus.components.after_school_management_tab.129')}
                     </Button>
                 </div>
             </div>
@@ -1057,7 +1057,7 @@ export const AfterSchoolManagementTab = ({
                             setSelectedClassId(null);
                         }}
                     >
-                        학기 중 방과후 수업
+                        {t('p.admin.bus.components.after_school_management_tab.130')}
                     </button>
                     <button 
                         className={cn("px-4 py-2 text-sm font-bold border-b-2 transition-colors whitespace-nowrap", currentViewMode === 'vacation' ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-800")}
@@ -1067,7 +1067,7 @@ export const AfterSchoolManagementTab = ({
                             setSelectedClassId(null);
                         }}
                     >
-                        방학 중 방과후 수업
+                        {t('p.admin.bus.components.after_school_management_tab.131')}
                     </button>
                 </div>
             </div>
@@ -1075,20 +1075,20 @@ export const AfterSchoolManagementTab = ({
                 <Card className="rounded-2xl shadow-xs">
                     <CardHeader className="pb-3 border-b border-slate-100">
                         <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-800 whitespace-nowrap">
-                            <Search className="h-5 w-5 text-indigo-600" /> 방과후 하교 버스 명단 조회
+                            <Search className="h-5 w-5 text-indigo-600" /> {' '}{t('p.admin.bus.components.after_school_management_tab.132')}
                         </CardTitle>
                         <CardDescription className="text-xs text-slate-500">
-                            방과후 강좌별 수강생 목록과 하교 버스 탑승 지정을 조회합니다.
+                            {t('p.admin.bus.components.after_school_management_tab.133')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                     {currentViewMode !== 'vacation' && (
                         <div className="space-y-1">
-                            <Label className="text-xs">요일 선택</Label>
+                            <Label className="text-xs">{t('select_day')}</Label>
                             <Select value={selectedDay} onValueChange={(v: any) => { setSelectedDay(v); setSelectedClassId(null); }}>
                                 <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">전체</SelectItem>
+                                    <SelectItem value="all">{t('teacher_page.all_buses')}</SelectItem>
                                     {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => (
                                         <SelectItem key={d} value={d}>{t(`day.${d.toLowerCase()}`)}</SelectItem>
                                     ))}
@@ -1097,12 +1097,12 @@ export const AfterSchoolManagementTab = ({
                         </div>
                     )}
                     <div className="space-y-1">
-                        <Label className="text-xs">수업명 또는 교사명 검색</Label>
+                        <Label className="text-xs">{t('c.bus.after_school_inquiry_dialog.13')}</Label>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
                             <Input
                                 className="h-8 pl-8 text-sm"
-                                placeholder="수업명 또는 교사명으로 검색..."
+                                placeholder={t('c.bus.after_school_inquiry_dialog.14')}
                                 value={classSearchQuery}
                                 onChange={e => { setClassSearchQuery(e.target.value); setStudentNameQuery(''); setSelectedClassId(null); }}
                             />
@@ -1110,7 +1110,7 @@ export const AfterSchoolManagementTab = ({
                     </div>
                     <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs">학생 이름으로 수업 검색</Label>
+                            <Label className="text-xs">{t('p.admin.bus.components.after_school_management_tab.134')}</Label>
                             <label className="flex items-center gap-1 cursor-pointer text-xs text-muted-foreground select-none hover:text-slate-900">
                                 <input
                                     type="checkbox"
@@ -1118,14 +1118,14 @@ export const AfterSchoolManagementTab = ({
                                     onChange={e => { setSearchBusRidersOnly(e.target.checked); setSelectedClassId(null); }}
                                     className="rounded border-slate-300 text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer"
                                 />
-                                <span className="font-medium text-[11px] text-slate-700">버스 탑승자만</span>
+                                <span className="font-medium text-[11px] text-slate-700">{t('c.bus.after_school_inquiry_dialog.22')}</span>
                             </label>
                         </div>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
                             <Input
                                 className="h-8 pl-8 text-sm"
-                                placeholder="학생 이름으로 수강 수업 검색..."
+                                placeholder={t('p.admin.bus.components.after_school_management_tab.135')}
                                 value={studentNameQuery}
                                 onChange={e => { setStudentNameQuery(e.target.value); setClassSearchQuery(''); setSelectedClassId(null); }}
                             />
@@ -1133,19 +1133,19 @@ export const AfterSchoolManagementTab = ({
                         {(studentNameQuery.trim() || searchBusRidersOnly) && classIdsForStudentSearch !== null && (
                             <p className="text-xs text-muted-foreground">
                                 {classIdsForStudentSearch.size === 0
-                                    ? '해당 조건의 수강 이력이 없습니다.'
-                                    : `${classIdsForStudentSearch.size}개 수업에 등록됨${searchBusRidersOnly ? ' (버스 탑승자 대상)' : ''}`}
+                                    ? t('p.admin.bus.components.after_school_management_tab.136')
+                                    : `${classIdsForStudentSearch.size}개 수업에 등록됨${searchBusRidersOnly ? t('p.admin.bus.components.after_school_management_tab.137') : ''}`}
                             </p>
                         )}
                     </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">수업 선택</Label>
+                            <Label className="text-xs">{t('c.bus.after_school_inquiry_dialog.15')}</Label>
                             <Select value={selectedClassId || 'none'} onValueChange={(v) => setSelectedClassId(v === 'none' ? null : v)}>
                                 <SelectTrigger className="h-10">
-                                    <SelectValue placeholder="수업을 선택하세요" />
+                                    <SelectValue placeholder={t('c.bus.after_school_inquiry_dialog.16')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="none">수업 선택 안 함</SelectItem>
+                                    <SelectItem value="none">{t('c.bus.after_school_inquiry_dialog.17')}</SelectItem>
                                     {displayClasses.map(c => {
                                         const teachersLabel = getAllTeachersString(c);
                                         return (
@@ -1165,8 +1165,8 @@ export const AfterSchoolManagementTab = ({
                 <CardHeader className="cursor-pointer select-none pb-3 border-b border-slate-100" onClick={() => setIsClassListExpanded(!isClassListExpanded)}>
                     <div className="flex items-center justify-between">
                         <div>
-                            <CardTitle className="text-lg font-bold text-slate-800 whitespace-nowrap">방과후 강좌 연동 목록 ({displayClasses.length}개)</CardTitle>
-                            <CardDescription className="text-xs text-slate-500">방과후 시스템에서 동기화된 강좌 명단입니다. 클릭하여 펼치거나 접을 수 있습니다.</CardDescription>
+                            <CardTitle className="text-lg font-bold text-slate-800 whitespace-nowrap">{t('p.admin.bus.components.after_school_management_tab.138', { length: displayClasses.length })}</CardTitle>
+                            <CardDescription className="text-xs text-slate-500">{t('p.admin.bus.components.after_school_management_tab.139')}</CardDescription>
                         </div>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); setIsClassListExpanded(!isClassListExpanded); }}>
                             {isClassListExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -1179,10 +1179,10 @@ export const AfterSchoolManagementTab = ({
                             <Table>
                                 <TableHeader className="bg-slate-50">
                                     <TableRow>
-                                        {currentViewMode !== 'vacation' && <TableHead className="w-[120px] whitespace-nowrap font-bold text-slate-700">요일</TableHead>}
+                                        {currentViewMode !== 'vacation' && <TableHead className="w-[120px] whitespace-nowrap font-bold text-slate-700">{t('day')}</TableHead>}
                                         <TableHead className="whitespace-nowrap font-bold text-slate-700">수업명</TableHead>
-                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">담당 강사(보조/추가 포함)</TableHead>
-                                        <TableHead className="text-right w-[150px]">작업</TableHead>
+                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.admin.bus.components.after_school_management_tab.140')}</TableHead>
+                                        <TableHead className="text-right w-[150px]">{t('actions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1204,7 +1204,7 @@ export const AfterSchoolManagementTab = ({
                                                                 setIsEditClassDialogOpen(true);
                                                             }}
                                                         >
-                                                            수정
+                                                            {t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                                                         </Button>
                                                         <Button 
                                                             size="sm" 
@@ -1212,12 +1212,12 @@ export const AfterSchoolManagementTab = ({
                                                             className="h-8 px-2 py-1 text-xs"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                if (confirm("이 수업을 삭제하시겠습니까?")) {
+                                                                if (confirm(t('p.admin.bus.components.after_school_management_tab.141'))) {
                                                                     handleDeleteClass(c.id);
                                                                 }
                                                             }}
                                                         >
-                                                            삭제
+                                                            {t('delete')}
                                                         </Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -1226,7 +1226,7 @@ export const AfterSchoolManagementTab = ({
                                     ) : (
                                         <TableRow>
                                             <TableCell colSpan={currentViewMode === 'vacation' ? 3 : 4} className="h-24 text-center text-muted-foreground">
-                                                등록된 수업이 없습니다.
+                                                {t('p.admin.bus.components.after_school_management_tab.142')}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -1243,7 +1243,7 @@ export const AfterSchoolManagementTab = ({
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
                                 <CardTitle className="text-lg font-bold">
-                                    {afterSchoolClasses.find(c => c.id === selectedClassId)?.name} 학생 명단
+                                    {afterSchoolClasses.find(c => c.id === selectedClassId)?.name} {' '}{t('p.admin.bus.components.after_school_management_tab.143')}
                                 </CardTitle>
                                 {(() => {
                                     const cls = afterSchoolClasses.find(c => c.id === selectedClassId);
@@ -1252,28 +1252,28 @@ export const AfterSchoolManagementTab = ({
                                     return (
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                             <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-                                                주강사: {summary.mainInstructor}
+                                                {t('c.bus.after_school_inquiry_dialog.24', { mainInstructor: summary.mainInstructor })}
                                             </span>
                                             {summary.assistantInstructors.length > 0 && (
                                                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold border border-purple-200">
-                                                    보조/추가강사: {summary.assistantInstructors.join(', ')}
+                                                    {t('c.bus.after_school_inquiry_dialog.25', { v: summary.assistantInstructors.join(', ') })}
                                                 </span>
                                             )}
                                             <span className="text-[11px] text-slate-500 font-medium">
-                                                (전체 강사진: {summary.fullListString})
+                                                {t('c.bus.after_school_inquiry_dialog.26', { fullListString: summary.fullListString })}
                                             </span>
                                         </div>
                                     );
                                 })()}
                             </div>
                             <CardDescription className="text-xs mt-1">
-                                총 {classStudents.length}명
+                                {t('c.document_form.MobileCirculationDialog.2', { length: classStudents.length })}
                                 {classStudents.length > 0 && (
-                                    <> (버스 탑승자: <strong className="text-primary font-bold">{classStudents.filter(s => s.busName && s.busName !== t('unassigned') && s.busName !== '-').length}</strong>명)</>
+                                    <> {' '}{t('p.admin.bus.components.after_school_management_tab.144')}{' '} <strong className="text-primary font-bold">{classStudents.filter(s => s.busName && s.busName !== t('unassigned') && s.busName !== '-').length}</strong>{t('c.bus.after_school_inquiry_dialog.19')}</>
                                 )}
                                 {showBusRidersOnly && (
                                     <span className="ml-1 text-primary font-semibold">
-                                        [버스 탑승자만 필터링: {displayedClassStudents.length}명]
+                                        {t('p.admin.bus.components.after_school_management_tab.145', { length: displayedClassStudents.length })}
                                     </span>
                                 )}
                             </CardDescription>
@@ -1286,7 +1286,7 @@ export const AfterSchoolManagementTab = ({
                                 onClick={() => setShowBusRidersOnly(prev => !prev)}
                             >
                                 <BusIcon className="h-3.5 w-3.5" />
-                                {showBusRidersOnly ? '전체 학생 보기' : '버스 탑승자만 보기'}
+                                {showBusRidersOnly ? t('c.afterschool.teacher.AfterschoolBillingModal.46') : t('p.admin.bus.components.after_school_management_tab.146')}
                             </Button>
                             <Dialog open={isAddStudentDialogOpen} onOpenChange={(open) => {
                                 setIsAddStudentDialogOpen(open);
@@ -1297,24 +1297,24 @@ export const AfterSchoolManagementTab = ({
                             }}>
                                 <DialogTrigger asChild>
                                     <Button variant="outline" size="sm" className="h-8 text-xs">
-                                        <UserPlus className="mr-1.5 h-3.5 w-3.5" /> 개별 학생 등록
+                                        <UserPlus className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('p.admin.bus.components.after_school_management_tab.147')}
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent>
                                     <DialogHeader>
-                                        <DialogTitle>방과후 수업 학생 등록</DialogTitle>
+                                        <DialogTitle>{t('p.admin.bus.components.after_school_management_tab.148')}</DialogTitle>
                                         <DialogDescription>
-                                            {afterSchoolClasses.find(c => c.id === selectedClassId)?.name} 수업에 학생을 개별적으로 추가합니다.
+                                            {afterSchoolClasses.find(c => c.id === selectedClassId)?.name} {' '}{t('p.admin.bus.components.after_school_management_tab.149')}
                                         </DialogDescription>
                                     </DialogHeader>
                                     <div className="space-y-4 py-4">
                                         <div className="space-y-2">
-                                            <Label>학생 검색</Label>
+                                            <Label>{t('p.admin.bus.components.after_school_management_tab.150')}</Label>
                                             <div className="relative">
                                                 <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
                                                 <Input
                                                     className="pl-8"
-                                                    placeholder="학생 이름 입력..."
+                                                    placeholder={t('p.admin.bus.components.after_school_management_tab.151')}
                                                     value={addStudentSearchQuery}
                                                     onChange={e => setAddStudentSearchQuery(e.target.value)}
                                                 />
@@ -1329,11 +1329,11 @@ export const AfterSchoolManagementTab = ({
                                                             className={`p-2 rounded cursor-pointer text-sm ${selectedStudentToAddId === s.id ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
                                                             onClick={() => setSelectedStudentToAddId(s.id)}
                                                         >
-                                                            {s.grade}학년 {s.class}반 {getStudentName(s, i18n.language)}
+                                                            {t('p.parents.bus.apply.26', { grade: s.grade, class: s.class, v: getStudentName(s, i18n.language) })}
                                                         </div>
                                                     ))
                                                 ) : (
-                                                    <div className="text-sm text-muted-foreground text-center p-2">검색 결과가 없습니다.</div>
+                                                    <div className="text-sm text-muted-foreground text-center p-2">{t('c.user_search.7')}</div>
                                                 )}
                                             </div>
                                         )}
@@ -1343,13 +1343,13 @@ export const AfterSchoolManagementTab = ({
                                             onClick={handleAddStudentToClass} 
                                             disabled={!selectedStudentToAddId}
                                         >
-                                            등록
+                                            {t('p.inbox.63')}
                                         </Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>
                             <Button variant="outline" size="sm" className="h-8 text-xs" onClick={handleDownloadClassStudents} disabled={displayedClassStudents.length === 0}>
-                                <Download className="mr-1.5 h-3.5 w-3.5" /> 명단 다운로드
+                                <Download className="mr-1.5 h-3.5 w-3.5" /> {' '}{t('c.bus.after_school_inquiry_dialog.23')}
                             </Button>
                         </div>
                     </CardHeader>
@@ -1358,11 +1358,11 @@ export const AfterSchoolManagementTab = ({
                             <Table>
                                 <TableHeader className="bg-slate-50">
                                     <TableRow>
-                                        <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">학년</TableHead>
-                                        <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">반</TableHead>
-                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">이름</TableHead>
+                                        <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">{t('student.grade')}</TableHead>
+                                        <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">{t('student.class')}</TableHead>
+                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('student.name')}</TableHead>
                                         <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">방과후 버스번호</TableHead>
-                                        <TableHead className="text-right w-[100px] whitespace-nowrap font-bold text-slate-700">작업</TableHead>
+                                        <TableHead className="text-right w-[100px] whitespace-nowrap font-bold text-slate-700">{t('actions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1384,7 +1384,7 @@ export const AfterSchoolManagementTab = ({
                                                         className="h-7 px-2 text-xs whitespace-nowrap"
                                                         onClick={() => handleRemoveStudentFromClass(s.id)}
                                                     >
-                                                        제외
+                                                        {t('c.document_form.160')}
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
@@ -1392,7 +1392,7 @@ export const AfterSchoolManagementTab = ({
                                     ) : (
                                         <TableRow>
                                             <TableCell colSpan={5} className="h-24 text-center text-muted-foreground whitespace-nowrap">
-                                                {showBusRidersOnly ? '버스 탑승 학생이 없습니다.' : '배정된 학생이 없습니다.'}
+                                                {showBusRidersOnly ? t('c.bus.after_school_inquiry_dialog.28') : t('c.bus.after_school_inquiry_dialog.29')}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -1410,13 +1410,13 @@ export const AfterSchoolManagementTab = ({
             }}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>방과후 수업 수정</DialogTitle>
+                        <DialogTitle>{t('p.admin.bus.components.after_school_management_tab.152')}</DialogTitle>
                     </DialogHeader>
                     {editingClass && (
                         <div className="space-y-4 py-4">
                             {currentViewMode !== 'vacation' && (
                                 <div className="space-y-2">
-                                    <Label>요일</Label>
+                                    <Label>{t('day')}</Label>
                                     <Select 
                                         value={editingClass.dayOfWeek} 
                                         onValueChange={(v: any) => setEditingClass({...editingClass, dayOfWeek: v})}
@@ -1435,18 +1435,18 @@ export const AfterSchoolManagementTab = ({
                                 <Input 
                                     value={editingClass.name} 
                                     onChange={e => setEditingClass({...editingClass, name: e.target.value})} 
-                                    placeholder="예: 축구부" 
+                                    placeholder={t('p.admin.bus.components.after_school_management_tab.153')} 
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>지도교사 1 (선택)</Label>
+                                <Label>{t('p.admin.bus.components.after_school_management_tab.154')}</Label>
                                 <Select 
                                     value={editingClass.teacherId || 'none'} 
                                     onValueChange={(v) => setEditingClass({...editingClass, teacherId: v === 'none' ? '' : v})}
                                 >
-                                    <SelectTrigger><SelectValue placeholder="선생님 선택" /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder={t('p.admin.bus.components.after_school_management_tab.155')} /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">선택 불필요</SelectItem>
+                                        <SelectItem value="none">{t('p.admin.bus.components.after_school_management_tab.156')}</SelectItem>
                                         {allTeachers.map(t => (
                                             <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                                         ))}
@@ -1454,14 +1454,14 @@ export const AfterSchoolManagementTab = ({
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>지도교사 2 (선택)</Label>
+                                <Label>{t('p.admin.bus.components.after_school_management_tab.157')}</Label>
                                 <Select 
                                     value={editingClass.teacherId2 || 'none'} 
                                     onValueChange={(v) => setEditingClass({...editingClass, teacherId2: v === 'none' ? '' : v})}
                                 >
-                                    <SelectTrigger><SelectValue placeholder="선생님 선택" /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder={t('p.admin.bus.components.after_school_management_tab.155')} /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">선택 불필요</SelectItem>
+                                        <SelectItem value="none">{t('p.admin.bus.components.after_school_management_tab.156')}</SelectItem>
                                         {allTeachers.map(t => (
                                             <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                                         ))}
@@ -1469,14 +1469,14 @@ export const AfterSchoolManagementTab = ({
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>지도교사 3 (선택)</Label>
+                                <Label>{t('p.admin.bus.components.after_school_management_tab.158')}</Label>
                                 <Select 
                                     value={editingClass.teacherId3 || 'none'} 
                                     onValueChange={(v) => setEditingClass({...editingClass, teacherId3: v === 'none' ? '' : v})}
                                 >
-                                    <SelectTrigger><SelectValue placeholder="선생님 선택" /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder={t('p.admin.bus.components.after_school_management_tab.155')} /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">선택 불필요</SelectItem>
+                                        <SelectItem value="none">{t('p.admin.bus.components.after_school_management_tab.156')}</SelectItem>
                                         {allTeachers.map(t => (
                                             <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                                         ))}
@@ -1484,14 +1484,14 @@ export const AfterSchoolManagementTab = ({
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>지도교사 4 (선택)</Label>
+                                <Label>{t('p.admin.bus.components.after_school_management_tab.159')}</Label>
                                 <Select 
                                     value={editingClass.teacherId4 || 'none'} 
                                     onValueChange={(v) => setEditingClass({...editingClass, teacherId4: v === 'none' ? '' : v})}
                                 >
-                                    <SelectTrigger><SelectValue placeholder="선생님 선택" /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder={t('p.admin.bus.components.after_school_management_tab.155')} /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">선택 불필요</SelectItem>
+                                        <SelectItem value="none">{t('p.admin.bus.components.after_school_management_tab.156')}</SelectItem>
                                         {allTeachers.map(t => (
                                             <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                                         ))}
@@ -1501,7 +1501,7 @@ export const AfterSchoolManagementTab = ({
                         </div>
                     )}
                     <DialogFooter>
-                        <Button onClick={handleUpdateClass} className="w-full">수정 완료</Button>
+                        <Button onClick={handleUpdateClass} className="w-full">{t('c.document_form.110')}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

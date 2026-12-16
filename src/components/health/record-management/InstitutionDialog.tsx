@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
 import { LocalBadge as Badge } from './LocalBadge';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function InstitutionDialog({
   isInstDialogOpen,
@@ -32,18 +33,19 @@ export function InstitutionDialog({
   setDentalInstitutions: (list: string[]) => void;
   handleSaveInstitutions: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={isInstDialogOpen} onOpenChange={setIsInstDialogOpen}>
       <DialogContent className="sm:max-w-[450px]">
         <DialogHeader>
-          <DialogTitle>학교 지정 검진기관 설정</DialogTitle>
+          <DialogTitle>{t('c.health.record_management.InstitutionDialog.1')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           {/* 일반검진 기관 */}
           <div className="space-y-2">
-            <Label className="font-bold">일반 건강검진 지정 기관</Label>
+            <Label className="font-bold">{t('c.health.record_management.InstitutionDialog.2')}</Label>
             <div className="flex gap-2">
-              <Input value={generalInstInput} onChange={e => setGeneralInstInput(e.target.value)} placeholder="검진기관명 입력..." />
+              <Input value={generalInstInput} onChange={e => setGeneralInstInput(e.target.value)} placeholder={t('c.health.record_management.InstitutionDialog.3')} />
               <Button size="sm" onClick={() => {
                 if (generalInstInput.trim() && !generalInstitutions.includes(generalInstInput.trim())) {
                   setGeneralInstitutions([...generalInstitutions, generalInstInput.trim()]);
@@ -63,9 +65,9 @@ export function InstitutionDialog({
 
           {/* 구강검진 기관 */}
           <div className="space-y-2 pt-2 border-t">
-            <Label className="font-bold">구강검진 지정 기관</Label>
+            <Label className="font-bold">{t('c.health.record_management.InstitutionDialog.4')}</Label>
             <div className="flex gap-2">
-              <Input value={dentalInstInput} onChange={e => setDentalInstInput(e.target.value)} placeholder="치과명 입력..." />
+              <Input value={dentalInstInput} onChange={e => setDentalInstInput(e.target.value)} placeholder={t('c.health.record_management.InstitutionDialog.5')} />
               <Button size="sm" onClick={() => {
                 if (dentalInstInput.trim() && !dentalInstitutions.includes(dentalInstInput.trim())) {
                   setDentalInstitutions([...dentalInstitutions, dentalInstInput.trim()]);
@@ -84,8 +86,8 @@ export function InstitutionDialog({
           </div>
         </div>
         <DialogFooter>
-          <DialogClose asChild><Button variant="ghost">취소</Button></DialogClose>
-          <Button onClick={() => { handleSaveInstitutions(); setIsInstDialogOpen(false); }}>저장 완료</Button>
+          <DialogClose asChild><Button variant="ghost">{t('cancel')}</Button></DialogClose>
+          <Button onClick={() => { handleSaveInstitutions(); setIsInstDialogOpen(false); }}>{t('c.teacher.homeroom.EditHomeroomStudentDialog.13')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

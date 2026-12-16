@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import UserSearch from '../user-search';
 import type { UserProfile } from '@/lib/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface CircularFieldItem {
   id: string;
@@ -43,14 +44,15 @@ export function MobileCirculationDialog({
   onAppendCircular,
   onRemoveCircular,
 }: MobileCirculationDialogProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm rounded-2xl p-5">
         <DialogHeader>
           <DialogTitle className="text-base font-bold flex items-center justify-between">
-            <span>공람자 지정</span>
+            <span>{t('c.document_form.MobileCirculationDialog.1')}</span>
             <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">
-              총 {circularFields.length}명
+              {t('c.document_form.MobileCirculationDialog.2', { length: circularFields.length })}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -63,11 +65,11 @@ export function MobileCirculationDialog({
               if (!circularFields.some(f => f.email === u.email)) onAppendCircular({ name: u.name, email: u.email, role: u.role });
               setCircularQuery('');
             }}
-            placeholder="공람자 검색 및 추가..."
+            placeholder={t('c.document_form.MobileCirculationDialog.3')}
           />
           <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
             {circularFields.length === 0 ? (
-              <span className="text-xs text-muted-foreground p-2">지정된 공람자가 없습니다.</span>
+              <span className="text-xs text-muted-foreground p-2">{t('c.document_form.MobileCirculationDialog.4')}</span>
             ) : (
               circularFields.map((field, i) => (
                 <div key={field.id} className="bg-white border shadow-2xs px-2 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold">
@@ -84,7 +86,7 @@ export function MobileCirculationDialog({
             onClick={() => onOpenChange(false)}
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-9 text-xs"
           >
-            확인
+            {t('confirm')}
           </Button>
         </div>
       </DialogContent>

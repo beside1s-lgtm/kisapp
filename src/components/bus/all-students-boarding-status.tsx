@@ -12,6 +12,7 @@ import { updateAttendance } from '@/lib/kisbus';
 import { cn, getStudentName } from '@/lib/kisbus/utils';
 import type { Bus, Student, Route, AttendanceRecord } from '@/lib/kisbus/types';
 import { getGradeValue } from './bus-page-utils';
+import i18n from '@/lib/i18n';
 
 /**
  * "전체 버스 탑승 현황" 카드 (teacher/bus/page.tsx에서 순수 이동).
@@ -20,6 +21,7 @@ import { getGradeValue } from './bus-page-utils';
  * 독립 컴포넌트였기 때문에 그대로 파일만 옮긴 것이다 (동작 변경 없음).
  */
 export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, allAttendance, selectedDate, formatStudentName, t, afterschoolAbsentStudentIds, onSelectStudent }: { relevantRoutes: Route[]; students: Student[]; buses: Bus[]; allAttendance: Record<string, AttendanceRecord | null>; selectedDate?: string; formatStudentName: (student: Student) => string; t: any; afterschoolAbsentStudentIds?: Set<string>; onSelectStudent?: (student: Student) => void; }) => {
+  useTranslation();
     const { toast } = useToast();
     const { i18n } = useTranslation();
 
@@ -88,7 +90,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
             console.error("Failed to toggle attendance:", error);
             toast({
                 title: t('error') || '오류',
-                description: '탑승 상태 변경에 실패했습니다.',
+                description: i18n.t('c.bus.all_students_boarding_status.1'),
                 variant: 'destructive'
             });
         }
@@ -97,7 +99,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
     const getStatusLabel = (status: string) => {
         if (status === 'boarded') return t('teacher_page.status_boarded') || '탑승';
         if (status === 'disembarked') return t('teacher_page.status_disembarked') || '하차 완료';
-        if (status === 'notRiding') return t('teacher_page.status_not_riding_today') || t('teacher_page.status_notRiding') || '오늘 안 탐';
+        if (status === 'notRiding') return t('teacher_page.status_not_riding_today') || t('teacher_page.status_notRiding') || i18n.t('teacher_page.status_notRiding');
         return t('teacher_page.status_not_boarded') || '미탑승';
     };
 
@@ -107,7 +109,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
         if (notBoardedStudents.length === 0) {
             toast({
                 title: t('success') || '알림',
-                description: '미탑승자가 없습니다.'
+                description: i18n.t('c.bus.all_students_boarding_status.2')
             });
             return;
         }
@@ -140,13 +142,13 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
         navigator.clipboard.writeText(text).then(() => {
             toast({
                 title: t('success') || '성공',
-                description: '미탑승자 명단이 복사되었습니다.'
+                description: i18n.t('c.bus.all_students_boarding_status.4')
             });
         }).catch(err => {
             console.error('Failed to copy text: ', err);
             toast({
                 title: t('error') || '오류',
-                description: '클립보드 복사에 실패했습니다.',
+                description: i18n.t('c.bus.all_students_boarding_status.5'),
                 variant: 'destructive'
             });
         });
@@ -226,7 +228,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
                                             s.status === 'notRiding' && "bg-rose-500 hover:bg-rose-600 text-white border-rose-500",
                                             s.status === 'not_boarded' && "bg-white hover:bg-slate-50 text-slate-700 border-slate-300"
                                         )}
-                                        title="클릭 시 탑승/하차완료/미탑승 순환 변경"
+                                        title={i18n.t('c.bus.all_students_boarding_status.6')}
                                     >
                                         {getStatusLabel(s.status)}
                                     </button>

@@ -25,6 +25,7 @@ import {
 import type { StudentRewardAccount, RewardItem } from '@/lib/types/praiseReward';
 import { exchangeRewardItem, adjustStudentPoints } from '@/lib/services/praiseRewardService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface AccountListSubTabProps {
   classKey: string;
@@ -39,6 +40,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
   rewardItems,
   onRefresh,
 }) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -68,7 +70,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
     const res = exchangeRewardItem(classKey, exchangeStudent.studentId, selectedReward);
     if (res.success) {
       toast({
-        title: '보상 교환 완료',
+        title: t('c.teacher.homeroom.seating.reward.AccountListSubTab.1'),
         description: res.message,
       });
       setExchangeStudent(null);
@@ -76,7 +78,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
       onRefresh();
     } else {
       toast({
-        title: '보상 교환 실패',
+        title: t('c.teacher.homeroom.seating.reward.AccountListSubTab.2'),
         description: res.message,
         variant: 'destructive',
       });
@@ -96,8 +98,8 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
 
     if (res.success) {
       toast({
-        title: '포인트 조정 완료',
-        description: `${adjustStudent.studentName} 학생의 포인트가 ${delta > 0 ? `+${delta}P 지급` : `${delta}P 차감`}되었습니다.`,
+        title: t('c.teacher.homeroom.seating.reward.AccountListSubTab.5'),
+        description: `${adjustStudent.studentName} 학생의 포인트가 ${delta > 0 ? t('c.teacher.homeroom.seating.reward.AccountListSubTab.6', { delta }) : t('c.teacher.homeroom.seating.reward.AccountListSubTab.7', { delta })}되었습니다.`,
       });
       setAdjustStudent(null);
       setAdjustAmount(1);
@@ -113,21 +115,21 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
       {/* ─── 상단 요약 통계 카드 ─── */}
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="p-2.5 bg-gradient-to-br from-amber-50 to-amber-100/60 border border-amber-200 rounded-2xl">
-          <p className="text-[10px] font-bold text-amber-700">시중 유통 포인트 (잔액 합계)</p>
+          <p className="text-[10px] font-bold text-amber-700">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.8')}</p>
           <p className="text-base sm:text-lg font-black text-amber-950 font-mono mt-0.5">
             {totalCirculating.toLocaleString()} <span className="text-xs">P</span>
           </p>
         </div>
         <div className="p-2.5 bg-gradient-to-br from-rose-50 to-rose-100/60 border border-rose-200 rounded-2xl">
-          <p className="text-[10px] font-bold text-rose-700">총 보상 교환 소비액</p>
+          <p className="text-[10px] font-bold text-rose-700">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.9')}</p>
           <p className="text-base sm:text-lg font-black text-rose-950 font-mono mt-0.5">
             {totalSpentAll.toLocaleString()} <span className="text-xs">P</span>
           </p>
         </div>
         <div className="p-2.5 bg-gradient-to-br from-blue-50 to-blue-100/60 border border-blue-200 rounded-2xl">
-          <p className="text-[10px] font-bold text-blue-700">개설된 학생 통장</p>
+          <p className="text-[10px] font-bold text-blue-700">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.10')}</p>
           <p className="text-base sm:text-lg font-black text-blue-950 font-mono mt-0.5">
-            {accounts.length} <span className="text-xs">명</span>
+            {accounts.length} <span className="text-xs">{t('afterschool.teacher.person_count')}</span>
           </p>
         </div>
       </div>
@@ -138,14 +140,14 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
-            placeholder="학생 이름 또는 번호 검색..."
+            placeholder={t('c.teacher.homeroom.seating.reward.AccountListSubTab.11')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-8 text-xs pl-8 bg-slate-50 border-slate-200 rounded-xl"
           />
         </div>
         <p className="text-[11px] text-slate-500 font-bold shrink-0">
-          총 {filteredAccounts.length}명
+          {t('c.document_form.MobileCirculationDialog.2', { length: filteredAccounts.length })}
         </p>
       </div>
 
@@ -154,8 +156,8 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
         {filteredAccounts.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-400">
             {accounts.length === 0
-              ? '좌석 배치도에 등록된 학생이 없습니다. 자리 배치 후 자동으로 통장이 개설됩니다.'
-              : '일치하는 학생이 없습니다.'}
+              ? t('c.teacher.homeroom.seating.reward.AccountListSubTab.12')
+              : t('c.teacher.homeroom.seating.reward.AccountListSubTab.13')}
           </div>
         ) : (
           filteredAccounts.map((acc) => (
@@ -180,13 +182,13 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                           : 'text-blue-600 border-blue-200'
                       }`}
                     >
-                      {acc.gender === 'Female' || acc.gender === '여' ? '여' : '남'}
+                      {acc.gender === 'Female' || acc.gender === '여' ? t('p.parents.bus.apply.22') : t('p.parents.bus.apply.21')}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                    <span>누적 {acc.totalEarned}P</span>
+                    <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.14', { totalEarned: acc.totalEarned })}</span>
                     <span>•</span>
-                    <span>사용 {acc.totalSpent}P</span>
+                    <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.15', { totalSpent: acc.totalSpent })}</span>
                   </div>
                 </div>
               </div>
@@ -212,7 +214,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                     className="h-7 px-2 text-[11px] font-bold bg-amber-50/60 border-amber-300 text-amber-900 hover:bg-amber-100 gap-1 rounded-xl"
                   >
                     <Gift className="w-3 h-3 text-amber-600" />
-                    <span>보상 교환</span>
+                    <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.16')}</span>
                   </Button>
                   <Button
                     type="button"
@@ -225,7 +227,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                       setAdjustType('ADD');
                     }}
                     className="h-7 w-7 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl"
-                    title="포인트 수동 지급/차감"
+                    title={t('c.teacher.homeroom.seating.reward.AccountListSubTab.17')}
                   >
                     <ArrowDownUp className="w-3.5 h-3.5" />
                   </Button>
@@ -242,7 +244,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
           <DialogHeader className="pb-2 border-b border-slate-100">
             <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
               <Gift className="w-5 h-5 text-amber-600" />
-              <span>보상 교환 처리</span>
+              <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.18')}</span>
             </DialogTitle>
           </DialogHeader>
 
@@ -252,7 +254,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="font-mono text-slate-400 font-bold mr-1">
-                    {exchangeStudent.studentNum ? `${exchangeStudent.studentNum}번` : ''}
+                    {exchangeStudent.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: exchangeStudent.studentNum }) : ''}
                   </span>
                   <span className="font-black text-slate-900 text-sm">
                     {exchangeStudent.studentName}
@@ -260,16 +262,16 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                 </div>
                 <div className="flex items-center gap-1 font-mono font-black text-amber-600 text-sm">
                   <Coins className="w-4 h-4 text-amber-500" />
-                  <span>보유 잔액: {exchangeStudent.balance}P</span>
+                  <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.19', { balance: exchangeStudent.balance })}</span>
                 </div>
               </div>
 
               {/* 교환할 보상 선택 */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 block">교환할 보상 선택</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.20')}</label>
                 <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                   {activeRewards.length === 0 ? (
-                    <p className="text-center py-4 text-slate-400">등록된 보상이 없습니다.</p>
+                    <p className="text-center py-4 text-slate-400">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.21')}</p>
                   ) : (
                     activeRewards.map((reward) => {
                       const canAfford = exchangeStudent.balance >= reward.cost;
@@ -314,7 +316,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
 
               {selectedReward && (
                 <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-950 font-bold">
-                  <span>교환 후 남는 포인트:</span>
+                  <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.22')}</span>
                   <span className="font-mono text-sm font-black text-amber-600">
                     {exchangeStudent.balance - selectedReward.cost}P
                   </span>
@@ -331,7 +333,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               onClick={() => setExchangeStudent(null)}
               className="rounded-xl text-xs h-9"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -341,7 +343,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
-              보상 교환 확정
+              {t('c.teacher.homeroom.seating.reward.AccountListSubTab.23')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -353,7 +355,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
           <DialogHeader className="pb-2 border-b border-slate-100">
             <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
               <ArrowDownUp className="w-5 h-5 text-blue-600" />
-              <span>포인트 수동 입출금</span>
+              <span>{t('c.teacher.homeroom.seating.reward.AccountListSubTab.24')}</span>
             </DialogTitle>
           </DialogHeader>
 
@@ -362,14 +364,14 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="font-mono text-slate-400 font-bold mr-1">
-                    {adjustStudent.studentNum ? `${adjustStudent.studentNum}번` : ''}
+                    {adjustStudent.studentNum ? t('c.teacher.homeroom.seating.StudentDetailModal.45', { studentNum: adjustStudent.studentNum }) : ''}
                   </span>
                   <span className="font-black text-slate-900 text-sm">
                     {adjustStudent.studentName}
                   </span>
                 </div>
                 <span className="font-mono font-bold text-amber-600">
-                  현재: {adjustStudent.balance}P
+                  {t('c.teacher.homeroom.seating.reward.AccountListSubTab.25', { balance: adjustStudent.balance })}
                 </span>
               </div>
 
@@ -385,7 +387,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  포인트 지급 (+)
+                  {t('c.teacher.homeroom.seating.reward.AccountListSubTab.26')}
                 </Button>
                 <Button
                   type="button"
@@ -397,13 +399,13 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
                   }`}
                 >
                   <Minus className="w-3.5 h-3.5" />
-                  포인트 차감 (-)
+                  {t('c.teacher.homeroom.seating.reward.AccountListSubTab.27')}
                 </Button>
               </div>
 
               {/* 포인트 수치 입력 */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">조정 포인트 수량</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.28')}</label>
                 <Input
                   type="number"
                   min="1"
@@ -416,10 +418,10 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
 
               {/* 사유 입력 */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">조정 사유 (선택)</label>
+                <label className="font-bold text-slate-700 block">{t('c.teacher.homeroom.seating.reward.AccountListSubTab.29')}</label>
                 <Input
                   type="text"
-                  placeholder="예: 학급 청소 특별 보너스, 분실물 반환 등"
+                  placeholder={t('c.teacher.homeroom.seating.reward.AccountListSubTab.30')}
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
                   className="h-8 text-xs"
@@ -436,7 +438,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               onClick={() => setAdjustStudent(null)}
               className="rounded-xl text-xs h-9"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -445,7 +447,7 @@ export const AccountListSubTab: React.FC<AccountListSubTabProps> = ({
               className="rounded-xl text-xs h-9 bg-[#0E6EB8] hover:bg-[#1E629D] text-white font-black"
             >
               <Check className="w-3.5 h-3.5 mr-1" />
-              적용
+              {t('c.teacher.homeroom.seating.PraiseGaugeBar.17')}
             </Button>
           </DialogFooter>
         </DialogContent>
