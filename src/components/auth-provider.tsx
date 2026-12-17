@@ -9,7 +9,8 @@ import { UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ShieldAlert, KeyRound } from 'lucide-react';
 import { errorEmitter } from '@/lib/error-emitter';
-import { getUserProfileByEmail, saveUserProfile } from '@/lib/services/userService';
+import { getUserProfileByEmail, saveUserProfile, isFacultyMember } from '@/lib/services/userService';
+import { getOrgStructure } from '@/lib/services/settingsService';
 import QRCode from 'qrcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -252,8 +253,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           userProfile.loginRedirectUrl = '/admin/bus';
       }
 
-      // 3-1. 학년도+이름 등 학생/학부모 패턴 계정은 예외 없이 학부모/학생으로 취급 (교직원/관리자 권한 원천 차단)
+      // 3-1. 숫자 시작 이메일이라도 교직원 근거(교직원 플래그·부서·교직원 직책·조직도 부서원)가 있으면 교직원으로 인정
+      //      (예: 78skyang@kshcm.net 처럼 생년 등 숫자로 시작하는 교직원 계정이 학부모로 강제 전환되던 문제 차단)
+      let isStaffByEvidence = false;
       if (isStudentPattern(firebaseUser.email)) {
+        let deptMemberSet: Set<string> | undefined;
+        try {
+          const org = await getOrgStructure();
+          deptMemberSet = new Set<string>();
+          (org.departments || []).forEach((d) => {
+            (d.memberEmails || []).forEach((em) => deptMemberSet!.add(em.toLowerCase().trim()));
+            if (d.headEmail) deptMemberSet!.add(d.headEmail.toLowerCase().trim());
+          });
+        } catch (e) {
+          console.warn('조직도 조회 실패 — 프로필 정보만으로 교직원 여부를 판별합니다.', e);
+        }
+        isStaffByEvidence = isFacultyMember({ ...userProfile, email: emailLower }, deptMemberSet);
+        if (isStaffByEvidence && !userProfile.isFaculty) {
+          needsSave = true;
+          profileUpdates.isFaculty = true;
+          userProfile.isFaculty = true;
+        }
+      }
+
+      // 3-2. 교직원 근거가 없는 학년도+이름 등 학생/학부모 패턴 계정은 학부모/학생으로 취급 (교직원/관리자 권한 원천 차단)
+      if (isStudentPattern(firebaseUser.email) && !isStaffByEvidence) {
         if (userProfile.role !== '학부모' && userProfile.role !== '학생') {
           console.log("Enforcing parent role for student pattern account:", firebaseUser.email);
           needsSave = true;
@@ -346,7 +370,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (photoURL && (fetchedProfile as { photoURL?: string }).photoURL !== photoURL) {
                 setDoc(doc(db, 'users', firebaseUser.email.trim().toLowerCase()), { photoURL }, { merge: true }).catch(() => {});
               }
-              const isStudentOrParent = isStudentPattern(firebaseUser.email);
+              const isStudentOrParent = isStudentPattern(firebaseUser.email) && !fetchedProfile.isFaculty;
               const isTeacher = !isStudentOrParent && Boolean(
                 fetchedProfile.isFaculty || 
                 fetchedProfile.dept || 
@@ -449,7 +473,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
-  const isStudentOrParentEmail = isStudentPattern(user?.email || profile?.email || null);
+  const isStudentOrParentEmail = isStudentPattern(user?.email || profile?.email || null) && !profile?.isFaculty;
   const isStaffUser = !isStudentOrParentEmail && Boolean(
     profile?.isAdmin || 
     profile?.isFaculty || 
