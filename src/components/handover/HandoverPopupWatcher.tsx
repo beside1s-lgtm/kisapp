@@ -25,6 +25,22 @@ import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase';
 
+/**
+ * KIS 메신저(데스크톱)가 연 웹앱 창인지 판별.
+ * - 메신저 웹 창은 Electron 이므로 userAgent 에 'Electron/' 이 들어간다 (타이밍과 무관하게 확정 판별)
+ * - /messenger-auth 를 거쳐 들어온 창은 sessionStorage 표시도 남긴다
+ */
+function isOpenedFromMessenger(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (/Electron\//i.test(window.navigator.userAgent || '')) return true;
+  if (window.location.pathname.startsWith('/messenger-auth')) return true;
+  try {
+    return sessionStorage.getItem('kis_opened_from_messenger') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function HandoverPopupWatcher() {
   const { user, profile, loading, isParent } = useAuth();
   const pathname = usePathname();
@@ -82,11 +98,7 @@ export function HandoverPopupWatcher() {
 
     // 2. [차선] 전 교원 인수인계 작성 요청 공지 팝업 확인
     // 메신저에서 연 웹앱 창에서는 작성 팝업을 띄우지 않는다 (메신저 팝업 → 학년 말 인수인계 페이지에서 업무 선택 후 작성)
-    let openedFromMessenger = false;
-    try {
-      openedFromMessenger = sessionStorage.getItem('kis_opened_from_messenger') === '1';
-    } catch {}
-    if (openedFromMessenger) return false;
+    if (isOpenedFromMessenger()) return false;
     const n = activeNotice ?? await getHandoverNotice();
     if (!n || !n.active) return false;
     // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만
@@ -189,7 +201,7 @@ export function HandoverPopupWatcher() {
   const wantsPopup = Boolean(
     (isSuccessorOpen && successorDocs.length > 0) ||
       (isFixtureOpen && fixtureDocs.length > 0) ||
-      (notice && isOpen)
+      (notice && isOpen && !isOpenedFromMessenger())
   );
   const canShowPopup = usePopupSlot('handover', wantsPopup);
   if (!canShowPopup) return null;
@@ -235,7 +247,7 @@ export function HandoverPopupWatcher() {
       )}
 
       {/* 2. 전 교원 인수인계서 작성 공지 및 간이 작성기 팝업 모달 */}
-      {!isSuccessorOpen && !isFixtureOpen && notice && isOpen && user?.email && profile && (
+      {!isSuccessorOpen && !isFixtureOpen && notice && isOpen && !isOpenedFromMessenger() && user?.email && profile && (
         <HandoverPopupModal
           key={userDoc?.id || targetDuty || 'new_popup'}
           open={isOpen}

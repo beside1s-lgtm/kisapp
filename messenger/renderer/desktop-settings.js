@@ -88,6 +88,8 @@ export function openDesktopSettings({ modal, canEditShortcuts, editShortcuts, on
       </section>` : ''}
       <p class="ds-saved muted small" aria-live="polite"></p>
     </div>`);
+  // 탭을 바꿔도 팝업 길이에 따라 탭 메뉴가 위아래로 움직이지 않도록 설정 창은 상단에 고정
+  body.closest('.modal')?.classList.add('modal-top');
 
   const saved = body.querySelector('.ds-saved');
   body.querySelectorAll('.ds-tabs button').forEach((b) => (b.onclick = () => {

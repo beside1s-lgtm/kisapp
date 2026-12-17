@@ -324,10 +324,11 @@ export function FixtureHandoverViewer({
             </Button>
           )}
 
-          {/* 수정하기 버튼: DRAFT나 REJECTED 상태이거나 관리자일 때 (마감 잠금 아닐 때만) */}
+          {/* 수정하기 버튼: 인계자 본인은 DRAFT·REJECTED일 때만 (제출 후에는 '회수하여 수정하기' 사용),
+              교감·관리자는 타인 인계서의 승인 전 문서만 직권 수정 (마감 잠금 아닐 때만) */}
           {!isLocked &&
             ((isAuthor && (docItem.status === 'DRAFT' || docItem.status === 'REJECTED')) ||
-              (isVicePrincipalOrAdmin && docItem.status !== 'APPROVED')) &&
+              (!isAuthor && isVicePrincipalOrAdmin && docItem.status !== 'APPROVED')) &&
             onEdit && (
               <Button
                 type="button"

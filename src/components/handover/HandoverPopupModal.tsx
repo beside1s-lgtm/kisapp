@@ -1057,6 +1057,19 @@ export function HandoverPopupModal({
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            {/* 저장·제출 없이 그냥 닫기 (작성한 내용은 저장되지 않음) */}
+            {!embedded && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                disabled={isSaving || isSubmitting}
+                className="h-8 text-xs font-semibold text-slate-600"
+              >
+                {t('close')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

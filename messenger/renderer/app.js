@@ -1382,6 +1382,7 @@ $('btnNotice').onclick = () => composeNote([...S.staff.keys()].filter((e) => e !
 function modal(title, html) {
   $('modalTitle').textContent = title;
   $('modalBody').innerHTML = html;
+  $('modal').classList.remove('modal-top'); // 상단 고정은 설정 창에서만 (desktop-settings.js)
   $('modal').classList.remove('hidden');
   return $('modalBody');
 }
