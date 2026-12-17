@@ -73,7 +73,7 @@ export function NextYearDutyRosterEditor({
 
   const isSubmitted = (d: HandoverDocument) => !isHandoverEditableByAuthor(d.status);
   const catalog = useMemo(
-    () => buildThisYearDutyCatalog(faculty, (email) => getAssignedDutiesForTeacher(email, org), documents, isSubmitted),
+    () => buildThisYearDutyCatalog(faculty, (email) => getAssignedDutiesForTeacher(email, org, { deptFallback: false }), documents, isSubmitted),
     [faculty, org, documents]
   );
   const facultyOptions = useMemo(

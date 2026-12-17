@@ -138,7 +138,8 @@ export function HandoverPopupModal({
     if (defaultDuty && defaultDuty.trim()) {
       return [defaultDuty.trim()];
     }
-    return currentUserProfile.dept ? [`${currentUserProfile.dept} 총괄 업무`] : [];
+    // 배정 업무가 없으면 부서 총괄 업무로 임의 선택하지 않는다
+    return [];
   });
   const [folderUrl, setFolderUrl] = useState<string>(initialDoc?.folderUrl || '');
   const [contactInfo, setContactInfo] = useState<string>(

@@ -96,8 +96,12 @@ export function HandoverNoticeSendDialog({ open, onOpenChange, year, isLocked, c
         email: c.email,
         name: c.name,
         sub: [c.dept, c.role].filter(Boolean).join(' · '),
-        selectable: !c.dutySubmitted || !c.submitted,
-        badge: t('c.handover.admin.HandoverNoticeSendDialog.4', { v: done(c.dutyCount), v2: done(c.fixtureCount) }),
+        // 배정 업무가 없는 교원은 업무 인수인계서 대상이 아니다 (비품 인계서만 요청 대상)
+        selectable: (c.dutyRequired && !c.dutySubmitted) || !c.submitted,
+        badge: t('c.handover.admin.HandoverNoticeSendDialog.4', {
+          v: c.dutyRequired ? done(c.dutyCount) : '해당 없음',
+          v2: done(c.fixtureCount),
+        }),
       }));
     }
     const map = new Map<string, { email: string; name: string; duty: number; fixture: number; items: string[] }>();

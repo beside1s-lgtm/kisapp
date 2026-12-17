@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/firebase';
 import { buildStaffApiHeaders } from '@/lib/staffApiHeaders';
+import { getHandoverExcludedEmailSet } from '@/lib/services/handoverExclusionService';
 import {
   collection,
   doc,
@@ -849,6 +850,13 @@ export interface FacultyHandoverStatusRow {
   document?: HandoverDocument;
   documents?: HandoverDocument[];
   assignedDuties?: string[];
+  /**
+   * 업무 인수인계서 작성 대상 여부: 업무 담당 설정에 배정된 업무가 있거나 이미 작성한 인계서가 있는 교원.
+   * 배정 업무가 없는 교원·강사는 작성 요청·작성 팝업·제출 현황에서 제외한다 (비품 인계서 대상과는 무관).
+   */
+  dutyHandoverRequired?: boolean;
+  /** 교무부장이 작성 대상에서 제외한 교원 (원어민·베트남어 강사 등, 제출 기록이 없을 때만) */
+  handoverExcluded?: boolean;
   submittedDocCount?: number;
   successorChecked?: boolean;
   successorCheckedAt?: string;
@@ -1127,11 +1135,32 @@ export function resolveFacultyDepartment(
 }
 
 /**
+ * 담임·교과전담 같은 '수업 배정' 직책인지 판정 (인수인계 업무 목록에서 제외 대상)
+ * '교과'라는 글자만으로 거르면 '현장학습/교과서'처럼 이름에 교과가 들어간 실제 업무까지 빠지므로
+ * 담임 / 교과전담(전담교과) / '교과' 단독 / 'N학년 교과' 형태만 제외한다.
+ */
+export function isTeachingAssignmentRoleName(name?: string | null): boolean {
+  const n = (name || '').replace(/\s+/g, '');
+  if (!n) return false;
+  if (n.includes('담임')) return true;
+  if (n.includes('교과전담') || n.includes('전담교과')) return true;
+  if (n === '교과' || /^\d+학년교과$/.test(n)) return true;
+  return false;
+}
+
+/**
  * 조직도(orgStructure)에서 특정 교원에게 배정된 모든 공식 업무 목록 추출 (우선순위 정렬)
  */
 export function getAssignedDutiesForTeacher(
   email: string,
-  org?: Partial<OrgStructure> | null
+  org?: Partial<OrgStructure> | null,
+  options?: {
+    /**
+     * 배정 업무가 하나도 없을 때 소속 부서 'OO부 총괄 업무'로 채울지 (기본 true: 결재문서 편철 등 기존 동작 유지)
+     * 학년 말 인수인계는 false — 업무 담당 설정에 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니다.
+     */
+    deptFallback?: boolean;
+  }
 ): string[] {
   if (!email || !org) return [];
   const emailLower = email.trim().toLowerCase();
@@ -1166,8 +1195,7 @@ export function getAssignedDutiesForTeacher(
   const customAssigned = (org.customDutyRoles || []).filter(
     r =>
       r.roleName &&
-      !r.roleName.includes('담임') &&
-      !r.roleName.includes('교과') &&
+      !isTeachingAssignmentRoleName(r.roleName) &&
       r.teacherEmails?.some(e => e && e.trim().toLowerCase() === emailLower)
   );
   // 부장 직책 및 소수 전담(구체적 담당) 업무 우선 정렬
@@ -1184,8 +1212,7 @@ export function getAssignedDutiesForTeacher(
     (dept.tasks || []).forEach(t => {
       if (
         t.taskName &&
-        !t.taskName.includes('담임') &&
-        !t.taskName.includes('교과') &&
+        !isTeachingAssignmentRoleName(t.taskName) &&
         t.assignedEmails?.some(e => e && e.trim().toLowerCase() === emailLower)
       ) {
         addUnique(t.taskName);
@@ -1198,7 +1225,7 @@ export function getAssignedDutiesForTeacher(
     for (const deptId in org.deptMemberDuties) {
       const memberDuties = org.deptMemberDuties[deptId]?.[emailLower] || [];
       memberDuties.forEach(d => {
-        if (d && !d.includes('담임') && !d.includes('교과')) addUnique(d);
+        if (d && !isTeachingAssignmentRoleName(d)) addUnique(d);
       });
     }
   }
@@ -1231,7 +1258,7 @@ export function getAssignedDutiesForTeacher(
   }
 
   // 6. 별도 세부 업무가 배정되지 않은 경우에만 소속 부서 총괄 업무 폴백
-  if (duties.length === 0) {
+  if (duties.length === 0 && options?.deptFallback !== false) {
     (org.departments || []).forEach(dept => {
       if (dept.headEmail && dept.headEmail.trim().toLowerCase() === emailLower) {
         addUnique(`${dept.name} 총괄 업무`);
@@ -1248,19 +1275,17 @@ export function getAssignedDutiesForTeacher(
 }
 
 /**
- * 교원의 복수 배정 담당 업무 목록 자동 산출
+ * 학년 말 인수인계: 교원에게 실제로 배정된 담당 업무 목록
+ * 업무 담당 설정(조직도)에 배정된 업무가 없으면 빈 배열 → 업무 인수인계서 작성 대상이 아니다.
+ * (예전에는 'OO부 총괄 업무'로 대신 채워 엉뚱한 업무로 작성 요청이 가는 문제가 있었다)
+ * fallbackDept 는 호출부 호환을 위해 받기만 하고 쓰지 않는다.
  */
 export function resolveTeacherAssignedDutiesList(
   email: string,
   org?: Partial<OrgStructure> | null,
-  fallbackDept?: string
+  _fallbackDept?: string
 ): string[] {
-  const duties = getAssignedDutiesForTeacher(email, org);
-  if (duties.length > 0) return duties;
-  if (fallbackDept && fallbackDept.trim()) {
-    return [`${fallbackDept.trim()} 총괄 업무`];
-  }
-  return [];
+  return getAssignedDutiesForTeacher(email, org, { deptFallback: false });
 }
 
 /**
@@ -1388,7 +1413,9 @@ export function filterValidHandoverFaculty(
 export function buildFacultyHandoverStatusList(
   faculty: UserProfile[],
   allDocs: HandoverDocument[],
-  org?: Partial<OrgStructure> | null
+  org?: Partial<OrgStructure> | null,
+  /** 교무부장이 작성 대상에서 제외한 교원 (handoverExclusionService) */
+  excludedEmails?: Set<string>
 ): FacultyHandoverStatusRow[] {
   const docsByEmail = new Map<string, HandoverDocument[]>();
   (allDocs || []).forEach(d => {
@@ -1450,6 +1477,11 @@ export function buildFacultyHandoverStatusList(
       document: doc,
       documents: authorDocs,
       assignedDuties,
+      // 제외 명단에 있어도 이미 제출한 인계서가 있으면 현황에 남긴다 (제출 기록을 숨기지 않음)
+      handoverExcluded: Boolean(excludedEmails?.has(cleanEmail)) && submittedDocs.length === 0,
+      dutyHandoverRequired:
+        !(excludedEmails?.has(cleanEmail) && submittedDocs.length === 0) &&
+        (assignedDuties.length > 0 || authorDocs.length > 0),
       submittedDocCount: submittedDocs.length,
       successorChecked: Boolean(doc?.successorChecked),
       successorCheckedAt: doc?.successorCheckedAt,
@@ -1469,15 +1501,37 @@ export async function getFacultyHandoverStatusList(
   cachedOrg?: Partial<OrgStructure> | null
 ): Promise<FacultyHandoverStatusRow[]> {
   const { getOrgStructure } = await import('@/lib/services/settingsService');
-  const [allUsers, allDocs, org] = await Promise.all([
+  const [allUsers, allDocs, org, excluded] = await Promise.all([
     cachedFaculty ? Promise.resolve(cachedFaculty) : getUsersDirectory(),
     cachedDocs ? Promise.resolve(cachedDocs) : getHandoversForVicePrincipal(year),
     cachedOrg ? Promise.resolve(cachedOrg) : getOrgStructure(),
+    getHandoverExcludedEmailSet(year),
   ]);
 
   const validFaculty = filterValidHandoverFaculty(allUsers || [], org);
 
-  return buildFacultyHandoverStatusList(validFaculty, allDocs, org);
+  return buildFacultyHandoverStatusList(validFaculty, allDocs, org, excluded);
+}
+
+/**
+ * 켜져 있는 작성 요청 공지의 대상 명단(eligibleEmails)을 현재 기준으로 조용히 다시 계산한다.
+ * 메신저 팝업은 보내지 않는다. 배정 업무가 없는 교원·제외 명단 교원은 업무 인수인계서 대상에서 빠진다.
+ * 업무 인수인계 공지만 고치며, 비품 인계서 공지(fixture_handover_notice)는 건드리지 않는다.
+ * @returns 명단이 바뀌었으면 true
+ */
+export async function syncHandoverNoticeEligibility(year: number = CURRENT_SCHOOL_YEAR): Promise<boolean> {
+  const db = getDb();
+  const ref = doc(db, SETTINGS_COL, 'handover_notice');
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return false;
+  const notice = snap.data() as HandoverNotice;
+  if (!notice.active || (notice.year || CURRENT_SCHOOL_YEAR) !== year) return false;
+  const rows = await getFacultyHandoverStatusList(year);
+  const next = rows.filter(r => r.dutyHandoverRequired).map(r => r.email).filter(Boolean).sort();
+  const prev = [...(notice.eligibleEmails || [])].map(e => (e || '').trim().toLowerCase()).sort();
+  if (next.length === prev.length && next.every((e, i) => e === prev[i])) return false;
+  await updateDoc(ref, { eligibleEmails: next });
+  return true;
 }
 
 /**
@@ -2317,7 +2371,8 @@ export async function triggerHandoverNotice(
   const db = getDb();
   const year = noticeData.year || CURRENT_SCHOOL_YEAR;
   // 교무부장 명렬표와 같은 기준으로 대상·제출 여부 판정 (학생·학부모·'담당' 등 비대상 계정 제외)
-  const rows = await getFacultyHandoverStatusList(year);
+  // 배정 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니다
+  const rows = (await getFacultyHandoverStatusList(year)).filter((r) => r.dutyHandoverRequired);
   const eligibleEmails = rows.map((r) => r.email).filter(Boolean);
   const pendingSet = new Set(rows.filter((r) => r.status !== 'SUBMITTED').map((r) => r.email));
   const recipientEmails = Array.from(

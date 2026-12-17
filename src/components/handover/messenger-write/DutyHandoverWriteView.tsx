@@ -22,7 +22,7 @@ import { useTranslation } from '@/hooks/use-translation';
  * 웹앱 간이 작성기(HandoverPopupModal)를 그대로 띄우며, 담당 업무 판정은 HandoverPopupWatcher 와 같은 기준.
  */
 type ViewState =
-  | { kind: 'loading' | 'locked' | 'done' | 'closed' }
+  | { kind: 'loading' | 'locked' | 'done' | 'closed' | 'not-required' }
   | { kind: 'error'; message: string }
   | { kind: 'edit'; notice: HandoverNotice; doc: HandoverDocument | null; duty: string | null; remaining: string[] };
 
@@ -66,8 +66,11 @@ export function DutyHandoverWriteView({ profile, embedded = false, onChanged }: 
 
       if (editable) {
         setView({ kind: 'edit', notice, doc: editable, duty: editable.primaryDuty || remaining[0] || null, remaining });
-      } else if (remaining.length > 0 || myDocs.length === 0) {
+      } else if (remaining.length > 0) {
         setView({ kind: 'edit', notice, doc: null, duty: remaining[0] || assigned[0] || null, remaining });
+      } else if (assigned.length === 0 && myDocs.length === 0) {
+        // 업무 담당 설정에 배정된 업무가 없으면 업무 인수인계서 작성 대상이 아니다
+        setView({ kind: 'not-required' });
       } else {
         setView({ kind: 'done' });
       }
@@ -88,6 +91,15 @@ export function DutyHandoverWriteView({ profile, embedded = false, onChanged }: 
         kind="done"
         doneTitle={t('c.handover.messenger_write.DutyHandoverWriteView.3')}
         doneDesc={embedded ? t('c.handover.messenger_write.DutyHandoverWriteView.4') : undefined}
+      />
+    );
+  }
+  if (view.kind === 'not-required') {
+    return (
+      <WriteWindowStatus
+        kind="done"
+        doneTitle="업무 인수인계서 작성 대상이 아닙니다"
+        doneDesc="업무 담당 설정에 배정된 업무가 없습니다. 담당 업무가 있다면 교무부장(인수인계 담당자)에게 업무 배정을 요청해 주세요."
       />
     );
   }

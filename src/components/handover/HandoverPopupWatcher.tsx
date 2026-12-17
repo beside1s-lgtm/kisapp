@@ -131,7 +131,8 @@ export function HandoverPopupWatcher() {
       return true;
     }
 
-    if (unsubmittedAssigned.length > 0 || (myDocs.length === 0)) {
+    // 배정 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니므로 팝업을 띄우지 않는다
+    if (unsubmittedAssigned.length > 0) {
       setNotice(n);
       setUserDoc(null);
       setTargetDuty(unsubmittedAssigned[0] || assignedDuties[0] || null);

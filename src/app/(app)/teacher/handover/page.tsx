@@ -520,11 +520,15 @@ function HandoverPageContent() {
               selectedDocForEdit || (hasSingleCoveredDraft && !isEditingNew ? myDocs[0] : null);
             const effectiveDefaultDuty =
               preselectedDutyForNew || (!editorInitialDoc ? unwrittenDuties[0] || assignedDuties[0] || null : null);
+            // 업무 담당 설정에 배정된 업무가 없고 작성한 인계서도 없으면 작성 대상이 아니다 (작성기 대신 안내)
+            const isNotDutyTarget =
+              assignedDuties.length === 0 && myDocs.length === 0 && !isEditingNew && !selectedDocForEdit;
             const showEditor =
-              isEditingNew ||
-              Boolean(selectedDocForEdit) ||
-              hasSingleCoveredDraft ||
-              (myDocs.length === 0 && !hasMultiDuty);
+              !isNotDutyTarget &&
+              (isEditingNew ||
+                Boolean(selectedDocForEdit) ||
+                hasSingleCoveredDraft ||
+                (myDocs.length === 0 && !hasMultiDuty));
 
             return (
               <>
@@ -725,6 +729,32 @@ function HandoverPageContent() {
                           </Card>
                         ))}
                       </div>
+                    )}
+                  </div>
+                )}
+
+                {isNotDutyTarget && (
+                  <div className="p-5 rounded-2xl border border-slate-200 bg-white text-center space-y-2">
+                    <p className="text-sm font-bold text-slate-900 break-keep">업무 인수인계서 작성 대상이 아닙니다</p>
+                    <p className="text-xs text-slate-600 break-keep">
+                      업무 담당 설정에 배정된 업무가 없습니다. 담당 업무가 있다면 교무부장(인수인계 담당자)에게 업무 배정을 요청해 주세요.
+                      학급·특별실 비품 인계서는 [비품 인수인계]에서 따로 작성합니다.
+                    </p>
+                    {!isLocked && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setPreselectedDutyForNew(null);
+                          setSelectedDocForEdit(null);
+                          setIsEditingNew(true);
+                        }}
+                        className="h-9 text-xs font-bold gap-1"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>그래도 직접 작성하기</span>
+                      </Button>
                     )}
                   </div>
                 )}

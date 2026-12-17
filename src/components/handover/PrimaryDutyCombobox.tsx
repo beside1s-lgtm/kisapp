@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { OrgStructure } from '@/lib/types';
 import { getOrgStructure } from '@/lib/services/settingsService';
-import { getAssignedDutiesForTeacher } from '@/lib/services/handoverService';
+import { getAssignedDutiesForTeacher, isTeachingAssignmentRoleName } from '@/lib/services/handoverService';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -144,7 +144,8 @@ export function PrimaryDutyCombobox({
   // 접속한 교원에게 조직도 상 배정된 업무 목록 (상단 우선 노출용)
   const assignedDuties = useMemo(() => {
     if (!userEmail || !loadedOrg) return [];
-    return getAssignedDutiesForTeacher(userEmail, loadedOrg);
+    // 배정 업무가 없을 때 부서 총괄 업무에 '배정' 표시가 붙지 않도록 부서 대체값을 쓰지 않는다
+    return getAssignedDutiesForTeacher(userEmail, loadedOrg, { deptFallback: false });
   }, [userEmail, loadedOrg]);
 
   const assignedSet = useMemo(() => new Set(assignedDuties), [assignedDuties]);
@@ -161,7 +162,7 @@ export function PrimaryDutyCombobox({
     if (loadedOrg) {
       // 1. 시스템 설정 > 업무 담당 설정의 커스텀 업무 직책
       (loadedOrg.customDutyRoles || []).forEach(r => {
-        if (r.roleName && !r.roleName.includes('담임') && !r.roleName.includes('교과')) {
+        if (r.roleName && !isTeachingAssignmentRoleName(r.roleName)) {
           list.add(r.roleName);
         }
       });
@@ -170,7 +171,7 @@ export function PrimaryDutyCombobox({
       (loadedOrg.departments || []).forEach(dept => {
         if (dept.name) list.add(`${dept.name} 총괄 업무`);
         (dept.tasks || []).forEach(t => {
-          if (t.taskName && !t.taskName.includes('담임') && !t.taskName.includes('교과')) {
+          if (t.taskName && !isTeachingAssignmentRoleName(t.taskName)) {
             list.add(t.taskName);
           }
         });

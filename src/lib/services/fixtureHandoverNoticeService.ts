@@ -42,6 +42,8 @@ export interface FixtureNoticeCandidate {
   role: string;
   /** 비품 인계서 제출 여부 */
   submitted: boolean;
+  /** 업무 인수인계서 작성 대상 여부 (업무 담당 설정에 배정 업무가 없으면 false) */
+  dutyRequired: boolean;
   /** 업무 인수인계서 제출 여부 (교무부장 명렬표 기준) */
   dutySubmitted: boolean;
   /** 제출한 업무 인수인계서 건수 */
@@ -84,6 +86,7 @@ export async function getFixtureNoticeCandidates(year: number = CURRENT_SCHOOL_Y
     dept: r.dept,
     role: r.role,
     submitted: (fixtureCounts.get(lc(r.email)) || 0) > 0,
+    dutyRequired: Boolean(r.dutyHandoverRequired),
     dutySubmitted: r.status === 'SUBMITTED',
     dutyCount: r.status === 'SUBMITTED' ? r.submittedDocCount || 1 : 0,
     fixtureCount: fixtureCounts.get(lc(r.email)) || 0,
@@ -102,7 +105,9 @@ export async function triggerCombinedHandoverNotice(
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(noticeData.deadline || '') ? noticeData.deadline : '';
   const year = noticeData.year || CURRENT_SCHOOL_YEAR;
   const candidates = await getFixtureNoticeCandidates(year);
+  // 비품 인계서는 교원 전체가 대상, 업무 인수인계서는 배정 업무가 있는 교원만 대상
   const eligibleEmails = candidates.map(c => c.email).filter(Boolean);
+  const dutyEligibleEmails = candidates.filter(c => c.dutyRequired).map(c => c.email).filter(Boolean);
   const byEmail = new Map(candidates.map(c => [c.email, c]));
   const recipientEmails = Array.from(new Set((noticeData.recipientEmails || []).map(lc).filter(Boolean)));
   const title = noticeData.title || `[학년 말 인수인계] ${year}학년도 업무·비품 인수인계서 작성 요청`;
@@ -123,7 +128,7 @@ export async function triggerCombinedHandoverNotice(
   };
   // 웹앱 로그인 팝업(업무)·메신저 재알림(업무·비품)이 같은 공지를 바라보도록 두 문서를 함께 켠다
   await Promise.all([
-    setDoc(doc(db, 'settings', 'handover_notice'), common as HandoverNotice),
+    setDoc(doc(db, 'settings', 'handover_notice'), { ...common, eligibleEmails: dutyEligibleEmails } as HandoverNotice),
     setDoc(doc(db, 'settings', 'fixture_handover_notice'), common as FixtureHandoverNotice),
   ]);
 
@@ -132,7 +137,7 @@ export async function triggerCombinedHandoverNotice(
   baseTargets.forEach(e => {
     const c = byEmail.get(e);
     if (!c) return;
-    const needDuty = !c.dutySubmitted;
+    const needDuty = c.dutyRequired && !c.dutySubmitted;
     const needFixture = !c.submitted;
     if (needDuty && needFixture) groups.both.push(e);
     else if (needDuty) groups.duty.push(e);

@@ -21,9 +21,18 @@ import {
   isHandoverInAcademicHeadQueue,
   isHandoverInVpQueue,
   getHandoverStatusLabel,
+  syncHandoverNoticeEligibility,
   FacultyHandoverStatusRow,
   CURRENT_SCHOOL_YEAR
 } from '@/lib/services/handoverService';
+import {
+  getHandoverExclusions,
+  excludeFromHandover,
+  includeInHandover,
+  type HandoverExclusion,
+} from '@/lib/services/handoverExclusionService';
+import { HandoverExcludeDialog } from './admin/HandoverExcludeDialog';
+import { ExcludedFacultySection } from './admin/ExcludedFacultySection';
 import { AcademicHeadStagingCard } from './AcademicHeadStagingCard';
 import { HandoverNoticeSendDialog } from './admin/HandoverNoticeSendDialog';
 import { NextYearDutyRosterEditor } from './next-year-roster/NextYearDutyRosterEditor';
@@ -122,6 +131,37 @@ export function HandoverAdminView({
   const [stagingFeedbackDoc, setStagingFeedbackDoc] = useState<HandoverDocument | null>(null);
   const [isSendingStagingFeedback, setIsSendingStagingFeedback] = useState(false);
 
+  // 작성 대상 제외 (원어민·베트남어 강사 등)
+  const [exclusions, setExclusions] = useState<HandoverExclusion[]>([]);
+  const [excludeTarget, setExcludeTarget] = useState<FacultyHandoverStatusRow | null>(null);
+
+  const handleExclude = async (reason: string) => {
+    if (!excludeTarget) return;
+    try {
+      await excludeFromHandover(
+        year,
+        { email: excludeTarget.email, name: excludeTarget.name },
+        reason,
+        { email: currentUserProfile.email || '', name: currentUserProfile.name || '' }
+      );
+      toast({ title: '작성 대상에서 제외', description: `${excludeTarget.name} 선생님을 업무 인수인계서 작성 대상에서 뺐습니다.` });
+      await loadData();
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '제외하지 못했습니다', description: e?.message || String(e) });
+      throw e;
+    }
+  };
+
+  const handleInclude = async (email: string) => {
+    try {
+      await includeInHandover(year, email);
+      toast({ title: '다시 포함', description: '업무 인수인계서 작성 대상에 다시 포함했습니다.' });
+      await loadData();
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: '포함하지 못했습니다', description: e?.message || String(e) });
+    }
+  };
+
   // 중복 네트워크 요청 차단 및 로딩 최적화
   // 문서 상태 변경 후: 이 화면 + 상위 페이지(교감 결재 대기 목록·건수) 함께 갱신
   const reloadAndNotify = async () => {
@@ -133,12 +173,14 @@ export function HandoverAdminView({
     setLoading(true);
     try {
       // 1회 단일 Promise.all 호출: 중복 호출 완전 배제
-      const [docs, assignList, users, fetchedOrg] = await Promise.all([
+      const [docs, assignList, users, fetchedOrg, exclusionList] = await Promise.all([
         getHandoversForVicePrincipal(year),
         getTeacherAssignments(year),
         getUsersDirectory(),
         org ? Promise.resolve(org) : getOrgStructure(),
+        getHandoverExclusions(year),
       ]);
+      setExclusions(exclusionList);
 
       const effectiveOrg = (org || fetchedOrg) as Partial<OrgStructure>;
       setLoadedOrg(effectiveOrg);
@@ -149,8 +191,18 @@ export function HandoverAdminView({
       setAllFaculty(facultyOnly);
 
       // 0ms 인메모리 매핑으로 상태 명렬표 즉시 구성
-      const statusRows = buildFacultyHandoverStatusList(facultyOnly, docs, effectiveOrg);
+      // 배정 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니므로 제출 현황에서 제외
+      // 교무부장이 제외한 교원(원어민·베트남어 강사 등)도 제외
+      const excludedSet = new Set(exclusionList.map(e => e.email.trim().toLowerCase()));
+      const statusRows = buildFacultyHandoverStatusList(facultyOnly, docs, effectiveOrg, excludedSet).filter(
+        r => r.dutyHandoverRequired
+      );
       setFacultyStatusList(statusRows);
+
+      // 켜져 있는 작성 요청 공지의 대상 명단을 현재 기준으로 조용히 맞춘다 (메신저 팝업 발송 없음)
+      if (!isLocked) {
+        syncHandoverNoticeEligibility(year).catch(e => console.warn('[handover] 작성 요청 대상 명단 갱신 실패:', e));
+      }
 
       // 교원 목록 기반으로 assignment 동기화 (기존 데이터 유지 + 신규 교원 추가)
       const existingMap = new Map((assignList || []).map((a: TeacherAssignment) => [a.teacherEmail.toLowerCase(), a]));
@@ -800,6 +852,20 @@ export function HandoverAdminView({
                                   <RotateCcw className="w-3 h-3 mr-0.5" /> {' '}{t('teacher_afterschool.docs_status_rejected')}
                                 </Button>
                               )}
+
+                              {/* 작성 대상 제외 (제출 기록이 없는 교원만: 원어민·베트남어 강사 등) */}
+                              {row.status !== 'SUBMITTED' && !isLocked && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setExcludeTarget(row)}
+                                  className="h-6 text-[10px] font-bold text-slate-600 border-slate-300 hover:bg-slate-100 px-2 whitespace-nowrap"
+                                  title="업무 인수인계서 작성 대상에서 제외"
+                                >
+                                  <UserX className="w-3 h-3 mr-0.5" /> 제외
+                                </Button>
+                              )}
                             </div>
                           )}
                         </td>
@@ -809,6 +875,7 @@ export function HandoverAdminView({
                 </tbody>
               </table>
             </div>
+            <ExcludedFacultySection exclusions={exclusions} isLocked={isLocked} onInclude={handleInclude} />
           </CardContent>
         </Card>
         </div>
@@ -826,6 +893,13 @@ export function HandoverAdminView({
           onSaved={reloadAndNotify}
         />
       )}
+
+      <HandoverExcludeDialog
+        open={Boolean(excludeTarget)}
+        onOpenChange={(v) => !v && setExcludeTarget(null)}
+        target={excludeTarget ? { email: excludeTarget.email, name: excludeTarget.name, dept: excludeTarget.dept } : null}
+        onConfirm={handleExclude}
+      />
 
       {/* 3. 학년 말 인수인계 알림 팝업 발송 모달 (업무·비품 통합 — 비품 탭 [팝업 발송]과 같은 창) */}
       <HandoverNoticeSendDialog
