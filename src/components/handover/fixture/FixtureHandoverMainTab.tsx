@@ -18,6 +18,8 @@ import { checkHandoverAdminPermission } from '@/lib/services/permissionService';
 import { FixtureHandoverEditor } from './FixtureHandoverEditor';
 import { FixtureHandoverViewer } from './FixtureHandoverViewer';
 import { FixtureHandoverList } from './FixtureHandoverList';
+import { FixtureSuccessorLinkSection } from './successor/FixtureSuccessorLinkSection';
+import { canCancelOwnClaim, cancelFixtureClaim } from '@/lib/services/fixtureSuccessorClaimService';
 import { HandoverNoticeSendDialog } from '../admin/HandoverNoticeSendDialog';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -853,6 +855,12 @@ export function FixtureHandoverMainTab({
                           )}
                         </div>
 
+                        {docItem.nextYearSpaceNote && (
+                          <p className="text-[11px] text-slate-600 break-keep">
+                            <strong className="text-slate-800">차년도 사용 공간:</strong> {docItem.nextYearSpaceNote}
+                          </p>
+                        )}
+
                         <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-1.5 font-bold text-emerald-900">
                             <Key className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -885,6 +893,30 @@ export function FixtureHandoverMainTab({
                             <Printer className="w-3.5 h-3.5" />
                             <span>{t('p.parents.volunteer.82')}</span>
                           </Button>
+                          {!isLocked && canCancelOwnClaim(docItem, userEmailLower) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                if (!window.confirm('이 비품 인계서 인수를 취소할까요? 다시 인수자 미정 상태가 됩니다.')) return;
+                                try {
+                                  await cancelFixtureClaim(docItem.id, {
+                                    email: userEmailLower,
+                                    name: currentUserProfile.name || userEmailLower,
+                                  });
+                                  toast({ title: '인수 취소', description: '인수자 미정 목록으로 되돌렸습니다.' });
+                                  await loadData();
+                                } catch (e: any) {
+                                  toast({ variant: 'destructive', title: '인수 취소 실패', description: e?.message || String(e) });
+                                }
+                              }}
+                              className="h-7 text-xs font-bold gap-1 text-slate-700"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>인수 취소</span>
+                            </Button>
+                          )}
                           {!isChecked && (
                             <Button
                               type="button"
@@ -904,11 +936,32 @@ export function FixtureHandoverMainTab({
               )}
             </CardContent>
           </Card>
+
+          {/* 인수자 미정 인계서: 후임자가 골라 직접 인수 (교무부장 부재·후임 미정 대비) */}
+          <FixtureSuccessorLinkSection
+            mode="teacher"
+            docs={allDocs}
+            currentUserProfile={currentUserProfile}
+            isLocked={isLocked}
+            onView={(d) => setSelectedDocForView(d)}
+            onChanged={loadData}
+          />
         </TabsContent>
 
         {/* 3. 교무부장 총괄 확인 및 교감 상신 탭 */}
         {isVpOrAdmin && (
           <TabsContent value="academic" className="mt-4 space-y-4">
+            {/* 인수자 연결 관리: 인수자 지정·변경·해제, 인수 불필요(폐실·통합) 처리 */}
+            {isAcademicHead && (
+              <FixtureSuccessorLinkSection
+                mode="manager"
+                docs={allDocs}
+                currentUserProfile={currentUserProfile}
+                isLocked={isLocked}
+                onView={(d) => setSelectedDocForView(d)}
+                onChanged={loadData}
+              />
+            )}
             {isAcademicHead && (
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3 sm:p-4 bg-[#0E6EB8]/5 border border-[#0E6EB8]/20 rounded-2xl">
                 <div className="space-y-0.5 min-w-0 flex-1">

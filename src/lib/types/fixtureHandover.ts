@@ -49,6 +49,19 @@ export interface FixtureHandoverDocument {
   successorSignature?: string;
   successorChecked?: boolean; // 인수자 수신 확인 여부
   successorCheckedAt?: string;
+  /** 인수자 연결 방식: 전임자 지정(author) / 후임자 직접 인수(self) / 인수인계 관리자 지정(manager) */
+  successorAssignedBy?: 'author' | 'self' | 'manager';
+  successorAssignedAt?: string;
+  successorAssignedByName?: string;
+  /** 차년도 사용 공간 메모 (예: 3학년 2반 → 4학년 1반 교실로 이동) */
+  nextYearSpaceNote?: string;
+
+  // 인수 불필요 처리 (폐실·통합 등으로 인수자가 없는 경우, 인수인계 관리자가 처리)
+  noSuccessorRequired?: boolean;
+  noSuccessorReason?: string; // 사유 (예: 교실 폐실, 특별실 통합)
+  noSuccessorDisposition?: string; // 비품 처리 방법 (예: 비품 창고 이관)
+  noSuccessorMarkedByName?: string;
+  noSuccessorMarkedAt?: string;
 
   // 교무부장 확인
   academicHeadEmail?: string;

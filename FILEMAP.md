@@ -339,7 +339,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * **`src/components/handover/fixture/` (학급・특별실 비품 인수인계 모듈)**:
   * `FixtureHandoverMainTab.tsx` : 비품 인수인계 종합 대시보드 및 서브탭 (잠금 상태 연동, 제출 완료 전용 뷰/회수 액션 전환, 내 작성/수정, 수신 비품 목록, 교무부장 총괄 확인, 교감 최종 결재, 전체 목록)
   * `FixtureHandoverEditor.tsx` : 비품 인계서 작성/수정 에디터 (시스템 설정 [시설 및 학급] 실시간 연동, 특별실 검색 및 정식 시설 칩 선택기, 윈도우 비밀번호 가로 행 입력, 교원 전용 후임 인수자 자동완성 검색, 잠금 시 비활성화)
-  * `FixtureHandoverViewer.tsx` : 비품 인계서 상세 뷰어 (A4 인쇄 미리보기, 인계자 제출 회수 기능, 3단계 인계・인수・입회 전자 서명 날인 현황 카드, 잠금 시 회수/수정 차단)
+  * `FixtureHandoverViewer.tsx` : 비품 인계서 상세 뷰어 (A4 인쇄 미리보기, 인계자 제출 회수 기능, 3단계 인계・인수・입회 전자 서명 날인 현황 카드, 잠금 시 회수/수정 차단, 차년도 사용 공간·인수 불필요 처리 내역 표시)
+  * **`successor/`** : 비품 인계서 인수자 연결 (`FixtureSuccessorLinkSection` 수신 탭 「인수자 미정 인계서」 [내가 인수] / 교무부장 총괄 탭 인수자 지정·변경·해제·인수 불필요, `FixtureClaimDialog` 직접 인수·차년도 사용 공간 메모, `FixtureAssignSuccessorDialog` 관리자 인수자 지정, `FixtureNoSuccessorDialog` 폐실·통합 인수 불필요 처리)
 
 ### 차-2. 학년도 전환 준비 (`src/components/year-transition/`)
 * `YearTransitionHeader.tsx` : 상단 요약(현재→차년도, 점검 결과 배지) 및 [학년도 전환] 버튼 (관리자·시스템 설정 담당자만)
@@ -394,6 +395,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `userService.ts` : 교직원 사용자 프로필 및 권한 동기화
 * `safetyService.ts` : 학교 시설 및 학급 점검 대장, 월별 안전점검표, 교사 이메일 자동 매칭 보강
 * `fixtureHandoverService.ts` : 학급・특별실 비품 인수인계 CRUD, 문서 회수(recallFixtureDocument), 품목 지속 템플릿 학습, 전자서명/직인도장 자동 날인, 교감 최종 입회 및 Google Drive 완결 PDF 자동 아카이빙 연동, A4 인쇄 HTML 생성
+* `fixtureSuccessorClaimService.ts` : 비품 인계서 인수자 연결 (후임자 직접 인수·인수 취소, 인수인계 관리자 인수자 지정·해제, 인수 불필요(폐실·통합) 처리 후 교감 결재 대기 전환, 트랜잭션 중복 인수 방지, 전임자·관리자 메신저 알림)
 * `fixtureHandoverNoticeService.ts` : 업무·비품 인수인계서 통합 작성 요청(triggerCombinedHandoverNotice: handover_notice·fixture_handover_notice 동시 활성, 미제출 대상만 메신저 1건)·비품 인수 확인 요청 메신저 팝업
 * `handoverExclusionService.ts` : 학년도별 업무 인수인계서 작성 대상 제외 명단 (settings/handover_exclusions_{year}, 제외·다시 포함) — 명렬표·작성 요청 대상에서 제외 (비품 인계서 무관)
 * `handoverSuccessorNotify.ts` : 인수자 연결 즉시 인수자에게 인수 확인 메신저 팝업 자동 발송 (업무 제출·[인수자 연결]·비품 제출 시)

@@ -425,8 +425,15 @@ export function FixtureHandoverViewer({
             <div>
               <span className="text-[11px] font-bold text-slate-500">{t('c.handover.fixture.FixtureHandoverViewer.20')}</span>
               <p className="text-sm font-bold text-slate-900">
-                {t('c.handover.fixture.FixtureHandoverViewer.21', { authorName: docItem.authorName })}{' '} {docItem.successorName || t('c.pe.TournamentManagement.11')}
+                {t('c.handover.fixture.FixtureHandoverViewer.21', { authorName: docItem.authorName })}{' '}
+                {docItem.noSuccessorRequired ? '인수 불필요' : docItem.successorName || t('c.pe.TournamentManagement.11')}
               </p>
+              {docItem.successorAssignedBy === 'self' && docItem.successorName && (
+                <p className="text-[11px] text-slate-500">후임자 직접 인수</p>
+              )}
+              {docItem.successorAssignedBy === 'manager' && docItem.successorAssignedByName && (
+                <p className="text-[11px] text-slate-500">{docItem.successorAssignedByName} 지정</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -445,6 +452,30 @@ export function FixtureHandoverViewer({
           </CardContent>
         </Card>
       </div>
+
+      {/* 인수자 연결 메모: 차년도 사용 공간 / 인수 불필요(폐실·통합) 처리 내역 */}
+      {(docItem.nextYearSpaceNote || docItem.noSuccessorRequired) && (
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 space-y-1 break-keep">
+          {docItem.nextYearSpaceNote && (
+            <p>
+              <strong className="text-slate-900">차년도 사용 공간:</strong> {docItem.nextYearSpaceNote}
+            </p>
+          )}
+          {docItem.noSuccessorRequired && (
+            <>
+              <p>
+                <strong className="text-slate-900">인수 불필요:</strong> {docItem.noSuccessorReason}
+                {docItem.noSuccessorMarkedByName ? ` (${docItem.noSuccessorMarkedByName} 처리)` : ''}
+              </p>
+              {docItem.noSuccessorDisposition && (
+                <p>
+                  <strong className="text-slate-900">비품 처리:</strong> {docItem.noSuccessorDisposition}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* 비품 목록 표 */}
       <Card className="border-slate-200 shadow-2xs">
