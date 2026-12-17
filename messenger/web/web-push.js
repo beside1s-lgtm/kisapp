@@ -6,6 +6,7 @@
 import { openSheet } from './web-sheet.js';
 import { installGuideHtml, bindInstall } from './web-install.js';
 import { loadPrefs, serverPrefs, prefsHtml, bindPrefs } from './web-notify-settings.js';
+import { LANGS, getLang, setLang } from './i18n.js';
 
 const DEVICE_KEY = 'kis_msgr_device';
 const REG_KEY = 'kis_msgr_push_reg';
@@ -176,6 +177,8 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
     const html = `
       <div class="set-sec"><div class="set-h">휴대폰 알림</div><div class="set-v">${stText}</div></div>
       ${prefsHtml(loadPrefs(), { ios, granted: st === 'granted', pcMute })}
+      <div class="set-sec"><div class="set-h">언어</div>
+        <select id="setLang" aria-label="화면 언어">${LANGS.map(([v, l]) => `<option value="${v}" data-noi18n ${v === getLang() ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${standalone ? '' : installGuideHtml({ ios, android })}
       <div class="set-sec muted small">${a ? `${a.name || ''} (${a.email})` : ''} · KIS 메신저 휴대폰</div>`;
     const actions = [];
@@ -217,6 +220,7 @@ export function createPush({ ios, android, standalone, getAuth, onNavigate }) {
       }, 700);
     };
     bindPrefs(el, { onChange: (_p, k) => (k === 'badge' ? applyBadge?.() : sync()) });
+    el.querySelector('#setLang')?.addEventListener('change', (e) => setLang(e.target.value)); // 화면 언어 (이 휴대폰에만)
     el.querySelector('#setPcMute')?.addEventListener('change', (e) => {
       localStorage.setItem(PCMUTE_KEY, e.target.checked ? '1' : '0');
       sync();

@@ -126,6 +126,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `messenger/renderer/app.js` 알림 규칙 : 결재·업무 요청 묶음 팝업(`showGroupPopup`), 웹앱 '결재 중' 표시 동안 보류 후 일괄 표시(`flushHeldPopups`), 미결재 문서 평일 하루 1회 재알림(`remindPendingApprovals`, 알림함 `remind_approval_YYYY-MM-DD`)
 * `messenger/renderer/org-groups.js` : 메신저 '내 그룹' 만들기·수정 대화상자 (학교 조직도와 별개인 개인 그룹, 구성원 검색·선택, 저장은 app.js가 `messenger_prefs/{email}.custom`에)
 * `messenger/renderer/room-groups.js` : 메신저 대화 목록 그룹 칩([전체][안읽음][내 그룹…], › 넘김)·상단 고정 정렬과 대화방 그룹 만들기·수정 대화상자 (저장은 app.js가 `messenger_prefs/{email}.roomPins`·`roomGroups`에)
+* `messenger/renderer/desktop-settings.js` : PC 메신저 설정 창(위쪽 톱니바퀴) — 알림 설정(팝업 받을 종류·방해 금지 시간·작업 표시줄 숫자, 이 PC에 저장), 언어, 바로가기 편집(관리자)
+* `messenger/renderer/i18n.js` · `i18n-dict.js` : 메신저 화면 언어(한국어/English/Tiếng Việt) — 사전에 통째로 맞는 화면 문구만 바꾸고 대화·이름은 그대로, 설정 → 언어(PC)·설정 시트(휴대폰)
 * `messenger/renderer/global-search.js` : 메신저 대화 내용·쪽지 통합 검색 (대화방별 최근 메시지 캐시, 일치 부분 강조·발췌) — 결과 클릭 시 app.js가 해당 메시지로 이동·강조, 쪽지는 [쪽지] 탭 상세
 * `messenger/renderer/app.js` 쪽지함 : [쪽지] 탭(받은 쪽지 = 알림함 items의 type `note`, 보낸 쪽지 = `messenger_notes` fromEmail) — 쪽지는 알림함 목록·배지에서 빠지고 [쪽지] 배지로 셈 (팝업은 기존대로 1회)
 * `messenger/scripts/release.mjs` : 메신저 릴리스 (`npm run release` — 버전 올리기 → NSIS 빌드 → Firebase Storage 업로드, latest.yml 마지막 업로드)

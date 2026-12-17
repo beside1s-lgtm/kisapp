@@ -6,7 +6,9 @@
 //   messenger_inbox/{email}/items    : 개인 알림함 (쪽지·공지·웹앱 팝업·설문 요청) → 데스크탑 팝업
 //   messenger_notes/{id}             : 보낸 쪽지/공지 원본 (수신 확인 집계)
 //   messenger_surveys/{id}           : 설문·의견 수합 (+ responses/{email})
+import './i18n.js'; // 화면 언어 (설정 → 언어)
 import { firebaseConfig, kisbusConfig, DEFAULT_APP_URL, FIREBASE_VER } from './config.js';
+import { openDesktopSettings, allowPopup, loadDesktopPrefs } from './desktop-settings.js';
 import { SC_ICON_MAP, UI_ICONS, svgIcon } from './icons.js';
 import { openGroupForm } from './org-groups.js';
 import { normRoomPrefs, orderRooms, chipsHtml, openRoomGroupForm } from './room-groups.js';
@@ -93,6 +95,9 @@ if (!window.kis.isWeb) {
     };
   }
 }
+// 팝업 띄우기 — PC 설정 → 알림 설정에서 끈 종류·방해 금지 시간이면 띄우지 않는다 (알림함·대화 목록에는 그대로 남음)
+// (window.kis 는 preload 가 넘긴 객체라 고치지 않고 여기서 감싼다)
+const showPopup = (item) => (window.kis.isWeb || allowPopup(item) ? window.kis.showPopup(item) : undefined);
 
 // ── 로그인 ─────────────────────────────────────────────
 $('appUrl').value = appUrl();
@@ -217,7 +222,7 @@ async function remindSuccessorHandover() {
   if (!list.length || successorPopupShownThisSession) return;
   successorPopupShownThisSession = true;
   const duties = [...new Set(list.map((d) => d.primaryDuty).filter(Boolean))];
-  window.kis.showPopup({
+  showPopup({
     type: 'popup',
     id: 'remind_handover_successor',
     kindLabel: '⏰ 인수 확인 대기',
@@ -267,7 +272,7 @@ async function remindFixtureHandover() {
     const list = await getMyUncheckedFixtures();
     if (list.length && !fixtureSuccessorPopupShownThisSession) {
       fixtureSuccessorPopupShownThisSession = true;
-      window.kis.showPopup({
+      showPopup({
         type: 'popup', id: 'remind_fixture_successor', kindLabel: '⏰ 비품 인수 확인 대기',
         title: `[비품 인수 확인 요청] 비품 인계서 ${list.length}건`,
         body: `인계받을 비품 인계서를 확인하고 서명해 주세요.
@@ -312,7 +317,7 @@ async function remindPendingHandover() {
   if (!w || handoverPopupShownThisSession) return;
   handoverPopupShownThisSession = true;
   const dl = handoverDeadlineInfo(w.notice.deadline);
-  window.kis.showPopup({
+  showPopup({
     type: 'popup',
     id: 'remind_handover',
     kindLabel: dl?.urgent ? '🚨 인수인계서 마감 임박' : '⏰ 인수인계서 미제출',
@@ -604,7 +609,7 @@ function startListeners() {
         const before = prev.get(r.id)?.lastMessage;
         const isNew = lm && lm.senderEmail !== S.me.email && toDate(lm.at)?.getTime() !== toDate(before?.at)?.getTime();
         if (isNew && !(S.openRoomId === r.id && document.hasFocus())) {
-          window.kis.showPopup({ type: 'chat', roomId: r.id, title: roomName(r), body: lm.text, fromName: lm.senderName, at: toDate(lm.at)?.toISOString() });
+          showPopup({ type: 'chat', roomId: r.id, title: roomName(r), body: lm.text, fromName: lm.senderName, at: toDate(lm.at)?.toISOString() });
         }
       }
     }
@@ -640,7 +645,7 @@ function startListeners() {
             return cur && !cur.read ? buildPopupItem(cur) : null; // 그사이 알림함에서 읽었으면 생략
           }).catch((e) => console.warn('묶음 팝업 실패:', e));
         } else {
-          buildPopupItem(it).then((p) => { if (!p.skip) window.kis.showPopup(p); });
+          buildPopupItem(it).then((p) => { if (!p.skip) showPopup(p); });
         }
       }
     }
@@ -697,9 +702,10 @@ function renderShortcuts() {
     return m ? `<span class="sc-ic" style="--c:${m.color}">${svgIcon(m.body, 17)}</span>` : esc(ic);
   };
   $('shortcuts').innerHTML = list.map((s, i) => `<button data-sc="${i}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${scIcon(s.icon)}</button>`).join('') +
-    (S.me && canManageShortcuts() ? `<button class="gear" id="scEdit" title="바로가기 편집" aria-label="바로가기 편집">${svgIcon(UI_ICONS.settings, 17)}</button>` : '');
+    (S.me ? `<button class="gear" id="scEdit" title="설정" aria-label="설정">${svgIcon(UI_ICONS.settings, 17)}</button>` : '');
   $('shortcuts').querySelectorAll('[data-sc]').forEach((b) => (b.onclick = () => openShortcut(list[Number(b.dataset.sc)])));
-  $('scEdit')?.addEventListener('click', editShortcuts);
+  // 설정: 알림 설정·언어·바로가기 편집(관리자) — 휴대폰은 따로 (web-push.js)
+  $('scEdit')?.addEventListener('click', () => openDesktopSettings({ modal, canEditShortcuts: canManageShortcuts(), editShortcuts, onBadgeChange: renderInbox }));
 }
 function openShortcut(s) {
   if (s.type === 'app') return openWebLink(s.url || '/');
@@ -800,7 +806,7 @@ const isApprovingNow = () => !!S.approvingAt && Math.abs(Date.now() - S.approvin
 async function showGroupPopup(make) {
   if (isApprovingNow()) { S.held.push(make); return; }
   const p = await make();
-  if (p && !p.skip) window.kis.showPopup(p);
+  if (p && !p.skip) showPopup(p);
 }
 let flushing = false;
 async function flushHeldPopups() {
@@ -812,7 +818,7 @@ async function flushHeldPopups() {
     for (const make of list) {
       try {
         const p = await make();
-        if (p && !p.skip) window.kis.showPopup(p);
+        if (p && !p.skip) showPopup(p);
       } catch (e) {
         console.warn('보류한 팝업 표시 실패:', e);
       }
@@ -834,7 +840,7 @@ function parseApprovalMail(body) {
 const QUICK_TASK_TYPES = ['acknowledgment', 'simple_check', 'text_response', 'file_submission'];
 async function buildPopupItem(it) {
   // src: 'inbox' — 알림함 항목 (휴대폰은 서버 푸시로도 오므로 앱이 뒤에 있을 때 따로 알리지 않는다)
-  const p = { type: it.type, id: it.id, src: 'inbox', title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
+  const p = { type: it.type, id: it.id, source: it.source || null, src: 'inbox', title: (it.attachments?.length ? '📎 ' : '') + it.title, body: it.body, fromName: it.fromName, link: it.link || null, at: toDate(it.createdAt)?.toISOString() };
   const group = popupGroupOf(it);
   if (group) { p.group = group; p.key = `inbox:${it.id}`; p.short = it.title; }
   try {
@@ -1487,7 +1493,7 @@ function renderInbox() {
   const noteUnread = S.inbox.filter((i) => isNoteItem(i) && !i.read).length;
   $('bInbox').textContent = unread || '';
   $('bNotes').textContent = noteUnread || '';
-  window.kis.setBadge(unread + noteUnread);
+  window.kis.setBadge(window.kis.isWeb || loadDesktopPrefs().badge ? unread + noteUnread : 0); // 설정: 작업 표시줄 숫자
   if (S.noteMode === 'recv') renderNotes();
   else $('nRecvNum').textContent = noteUnread || '';
   $('inboxList').innerHTML = list.map((i) => {

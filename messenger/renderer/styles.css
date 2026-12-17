@@ -488,3 +488,45 @@ table.res th, table.res td { border-bottom: 1px solid var(--line); border-right:
 .msg .meta, .msg .who, .msg .avatar, .day-sep { user-select: none; -webkit-user-select: none; }
 .copy-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 200; padding: 7px 14px; border-radius: var(--r-full); background: rgba(30, 34, 40, .88); color: #fff; font-size: 12.5px; pointer-events: none; animation: kisFade 1.3s ease forwards; }
 @keyframes kisFade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── 화면 아래 탭 (휴대폰처럼) — 위에는 내 정보·바로가기만 둔다 ── */
+#main > .tabs {
+  order: 10; padding: 4px 6px; border-bottom: 0; border-top: 1px solid var(--line);
+  gap: 0; box-shadow: 0 -1px 6px rgba(0,0,0,.04);
+}
+#main > .tabs button { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 0 2px; font-size: 11.5px; font-weight: 600; }
+#main > .tabs button svg { width: 22px; height: 22px; }
+#main > .tabs button.active { background: transparent; }
+#main > .tabs button.active::after { display: none; }
+#main > .tabs .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; }
+/* 조직도 아래 선택 막대: 사람을 골랐을 때만 */
+.selbar:not(.has-sel) { display: none; }
+
+/* ── 설정 창 (톱니바퀴): 알림 설정 · 언어 · 바로가기 ── */
+.ds { display: flex; flex-direction: column; gap: 8px; min-width: min(460px, 80vw); }
+.ds-tabs { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-l); background: var(--panel-2); margin-bottom: 4px; }
+.ds-tabs button { flex: 1; border: 0; background: transparent; border-radius: var(--r-m); padding: 7px 0; font-weight: 600; color: var(--text-2); }
+.ds-tabs button.active { background: var(--panel); color: var(--primary); box-shadow: var(--sh-2); }
+.ds section { display: flex; flex-direction: column; gap: 6px; }
+.ds section[hidden] { display: none; }
+.ds-h { font-weight: 700; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; font-weight: 400 !important; }
+.ds-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ds-txt b { font-weight: 600; }
+.ds-txt small { color: var(--muted); font-size: 12px; }
+.ds-sw { appearance: none; -webkit-appearance: none; position: relative; width: 40px !important; height: 24px; flex-shrink: 0; margin: 0; border-radius: 12px; background: var(--line-strong); transition: background .15s; cursor: pointer; }
+.ds-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.ds-sw:checked { background: var(--primary); }
+.ds-sw:checked::after { transform: translateX(16px); }
+.ds-sw:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ds-note { margin: 0; }
+.ds-time { display: flex; align-items: center; gap: 10px; padding: 2px 10px; }
+.ds-time.off { opacity: .45; }
+.ds-time label { display: flex; align-items: center; gap: 6px; font-weight: 400 !important; }
+.ds-time input { width: auto; }
+.ds-langs { display: flex; flex-direction: column; gap: 6px; }
+.ds-lang { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-l); cursor: pointer; font-weight: 600 !important; }
+.ds-lang:has(input:checked) { border-color: var(--primary); background: var(--primary-weak); color: var(--primary); }
+.ds-lang input { width: auto; margin: 0; }
+.ds-saved { min-height: 16px; margin: 4px 0 0; text-align: right; }
+#setLang { width: 100%; min-height: 40px; font-size: 16px; }
