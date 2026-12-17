@@ -12,7 +12,8 @@ import { sendMessengerPopup } from '@/lib/services/messengerService';
  *   settings/handover_notice(업무) 와 settings/fixture_handover_notice(비품) 를 함께 켜고,
  *   둘 중 하나라도 미제출인 교원에게 메신저 팝업 1건 (메신저 작성 창에서 탭으로 업무/비품 선택)
  * - 인수 확인 요청: 비품 인계서를 받고 아직 확인·서명하지 않은 차년도 인수자에게 메신저 팝업
- * 메신저 [인수인계서 작성]/[인수 확인하기] 는 포털 없이 /handover-write 작성 전용 창으로 열린다.
+ * 메신저 작성 요청 [바로가기]는 학년 말 인수인계 페이지(/teacher/handover)로 이동해 업무를 선택한 뒤 작성하고,
+ * [인수 확인하기] 는 포털 없이 /handover-write 작성 전용 창으로 열린다.
  */
 
 const FIXTURE_COL = 'handover_documents';
@@ -143,8 +144,9 @@ export async function triggerCombinedHandoverNotice(
     try {
       await sendMessengerPopup(groups[key], {
         title,
-        body: `${message}\n\n작성할 인계서: ${LABEL[key]}${deadline ? `\n제출 기한: ${deadline}` : ''}\n메신저 작성 창에서 탭을 골라 바로 작성·제출할 수 있습니다.`,
-        link: key === 'fixture' ? '/handover-write?tab=fixture' : '/handover-write',
+        body: `${message}\n\n작성할 인계서: ${LABEL[key]}${deadline ? `\n제출 기한: ${deadline}` : ''}\n학년 말 인수인계 페이지에서 작성할 업무를 선택한 뒤 작성·제출해 주세요.`,
+        // 작성 창을 바로 열지 않고 학년 말 인수인계 페이지(업무 선택 화면)로 이동
+        link: key === 'fixture' ? '/teacher/handover?mainTab=fixture' : '/teacher/handover?mainTab=duty&tab=my',
         fromEmail: senderProfile.email,
         fromName: senderProfile.name,
         source: 'handover',

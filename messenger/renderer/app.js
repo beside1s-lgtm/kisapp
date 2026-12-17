@@ -305,7 +305,8 @@ async function getMyPendingHandoverWrite() {
   return {
     notice: duty || fixture,
     label: duty && fixture ? '업무 인수인계서 · 비품 인계서' : duty ? '업무 인수인계서' : '비품 인계서',
-    link: duty ? '/handover-write' : '/handover-write?tab=fixture',
+    // 작성 창을 바로 열지 않고 학년 말 인수인계 페이지(업무 선택 화면)로 이동
+    link: duty ? '/teacher/handover?mainTab=duty&tab=my' : '/teacher/handover?mainTab=fixture',
   };
 }
 
@@ -326,7 +327,7 @@ async function remindPendingHandover() {
     body: `${w.notice.message || ''}\n\n미제출: ${w.label}${dl ? `\n제출 기한: ${w.notice.deadline} (${dl.label})` : ''}\n요청: ${w.notice.requestedByName || '교무부장'} · 모두 제출할 때까지 메신저를 켤 때마다 알려 드립니다.`,
     fromName: w.notice.requestedByName || '',
     link: w.link,
-    linkLabel: '인수인계서 작성',
+    linkLabel: '인수인계 페이지 열기',
     at: new Date().toISOString(),
   });
 }
@@ -903,9 +904,9 @@ async function buildPopupItem(it) {
         handoverPopupShownThisSession = true;
         if (handoverDeadlineInfo(w.notice.deadline)?.urgent) p.urgent = true; // 기한 임박 → 깜빡임 경고
       }
-      // 포털 없이 작성 전용 창(업무/비품 탭)으로 바로 연다 (예전에 보낸 링크도 전환)
-      p.link = w?.link || '/handover-write';
-      p.linkLabel = '인수인계서 작성';
+      // 학년 말 인수인계 페이지(업무 선택 화면)로 이동 (예전에 보낸 /handover-write 링크도 전환)
+      p.link = w?.link || '/teacher/handover?mainTab=duty&tab=my';
+      p.linkLabel = '인수인계 페이지 열기';
     }
     if (it.source === 'fixture_handover_successor') {
       if (!(await getMyUncheckedFixtures()).length) p.skip = true;

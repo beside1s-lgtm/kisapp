@@ -23,6 +23,10 @@ function MessengerAuthInner() {
     const email = (hash.get('e') || '').trim().toLowerCase();
     // 토큰이 주소창·기록에 남지 않도록 즉시 지운다
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    // 메신저에서 연 웹앱 창 표시: 인수인계서 작성 요청은 메신저 팝업이 이미 알리므로 웹앱 작성 팝업을 띄우지 않는다
+    try {
+      sessionStorage.setItem('kis_opened_from_messenger', '1');
+    } catch {}
 
     (async () => {
       try {

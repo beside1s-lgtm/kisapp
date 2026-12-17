@@ -81,6 +81,12 @@ export function HandoverPopupWatcher() {
     }
 
     // 2. [차선] 전 교원 인수인계 작성 요청 공지 팝업 확인
+    // 메신저에서 연 웹앱 창에서는 작성 팝업을 띄우지 않는다 (메신저 팝업 → 학년 말 인수인계 페이지에서 업무 선택 후 작성)
+    let openedFromMessenger = false;
+    try {
+      openedFromMessenger = sessionStorage.getItem('kis_opened_from_messenger') === '1';
+    } catch {}
+    if (openedFromMessenger) return false;
     const n = activeNotice ?? await getHandoverNotice();
     if (!n || !n.active) return false;
     // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만

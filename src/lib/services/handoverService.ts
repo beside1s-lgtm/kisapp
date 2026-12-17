@@ -2347,8 +2347,8 @@ export async function triggerHandoverNotice(
     if (targets.length > 0) await sendMessengerPopup(targets, {
       title: payload.title,
       body: payload.message,
-      // 메신저에서는 포털을 거치지 않는 작성 전용 창으로 연다 (/handover-write)
-      link: '/handover-write',
+      // 작성 창을 바로 열지 않고 학년 말 인수인계 페이지(업무 선택 화면)로 이동
+      link: '/teacher/handover?mainTab=duty&tab=my',
       fromEmail: senderProfile.email,
       fromName: senderProfile.name,
       source: 'handover',
