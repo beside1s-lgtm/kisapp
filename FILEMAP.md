@@ -276,6 +276,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `PapsReportPrintDialog.tsx` : PAPS 학생 체육 성장 리포트 A4 인쇄 다이얼로그 (GloNaCal 테마, 5대 요인 레이더 차트, 학교 심볼 로고 탑재)
 * `kisSymbolBase64.ts` : PAPS 성장 리포트 전용 호치민시한국국제학교 공식 심볼 로고 Base64 에셋
 * `RecordInput.tsx` : PAPS 종목별 수기 기록 입력
+* `record-input/recordExcelImport.ts` : 기록 입력 엑셀 템플릿 업로드 파싱·학생 매칭(학년·반·번호·이름 일치, BMI는 키·몸무게)
 * `ClassAnalytics.tsx` : 학급별 체력 분석 통계
 * `Ranking.tsx` : 학년/전교 PAPS 랭킹
 * `RecordBrowser.tsx` : 기록 조회 (PAPS 종합 / 종목별 기록 / 개인별 기록 탭)

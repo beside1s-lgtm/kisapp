@@ -49,6 +49,7 @@ import {
   Calendar as CalendarIcon,
   X,
   Download,
+  Upload,
   CheckCircle2,
   Play,
   Maximize2,
@@ -75,6 +76,7 @@ import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { papsGradeStandards, BMI_EVALUATION_STANDARDS, getBmiStatusText, getBmiGrade } from '@/lib/pe/paps';
 import { useTranslation } from '@/hooks/use-translation';
+import { importRecordExcel, HEIGHT_HEADER, WEIGHT_HEADER } from '@/components/pe/record-input/recordExcelImport';
 
 interface RecordInputProps {
   allStudents: Student[];
@@ -175,6 +177,10 @@ export default function RecordInput({
   // 검색 다이얼로그 상태
   const [isSelectionDialogOpen, setIsSelectionDialogOpen] = useState(false);
   const [foundStudents, setFoundStudents] = useState<Student[]>([]);
+
+  // 엑셀 템플릿 업로드
+  const excelUploadRef = useRef<HTMLInputElement>(null);
+  const [isExcelImporting, setIsExcelImporting] = useState(false);
 
   // 초기값 자동 설정
   useEffect(() => {
@@ -687,7 +693,9 @@ export default function RecordInput({
       '반': s.classNum,
       '번호': s.studentNum,
       '이름': s.name,
-      [batchRecordItem]: '',
+      ...(selectedItemForBatch?.isCompound
+        ? { [HEIGHT_HEADER]: '', [WEIGHT_HEADER]: '' }
+        : { [batchRecordItem]: '' }),
       '비고': ''
     }));
 
@@ -695,6 +703,93 @@ export default function RecordInput({
     exportToExcel(filename, templateData);
     toast({ title: t('c.pe.RecordInput.12') });
   };
+
+  // 엑셀 업로드: 학년·반·번호·이름이 모두 일치하는 학생의 입력란만 채운다 (저장은 [전체 저장]으로)
+  const openExcelUpload = () => {
+    if (studentsForBatch.length === 0) {
+      toast({ variant: 'destructive', title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t('c.pe.RecordInput.9') });
+      return;
+    }
+    if (isMultiItemMode ? multiItems.length === 0 : !batchRecordItem) {
+      toast({ variant: 'destructive', title: t('c.afterschool.teacher.AfterschoolBillingModal.29'), description: t(isMultiItemMode ? 'c.pe.RecordInput.3' : 'c.pe.RecordInput.13') });
+      return;
+    }
+    excelUploadRef.current?.click();
+  };
+
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const targetItems = isMultiItemMode
+      ? multiItems
+      : [{ name: batchRecordItem, unit: undefined, isCompound: selectedItemForBatch?.isCompound }];
+    setIsExcelImporting(true);
+    try {
+      const result = await importRecordExcel(file, studentsForBatch, targetItems as any);
+      if (result.filledCount === 0) {
+        toast({
+          variant: 'destructive',
+          title: t('c.pe.RecordInput.uploadEmpty'),
+          description: [
+            t('c.pe.RecordInput.uploadEmptyDesc'),
+            result.missingColumns.length > 0 ? t('c.pe.RecordInput.uploadMissingCols', { names: result.missingColumns.join(', ') }) : '',
+          ].filter(Boolean).join(' '),
+        });
+        return;
+      }
+      const filledIds = new Set([...Object.keys(result.single), ...Object.keys(result.multi)]);
+      if (isMultiItemMode) {
+        setMultiRecords(prev => {
+          const next = { ...prev };
+          Object.entries(result.multi).forEach(([sid, cells]) => {
+            next[sid] = { ...(next[sid] || {}) };
+            Object.entries(cells).forEach(([itemName, cell]) => {
+              next[sid][itemName] = { ...(next[sid][itemName] || {}), ...cell };
+            });
+          });
+          return next;
+        });
+        setMultiSavedKeys(prev => new Set([...prev].filter(k => !filledIds.has(k.split('::')[0]))));
+      } else {
+        setBatchRecords(prev => {
+          const next = { ...prev };
+          Object.entries(result.single).forEach(([sid, cell]) => {
+            next[sid] = { ...(next[sid] || {}), ...cell };
+          });
+          return next;
+        });
+        setSavedIds(prev => new Set([...prev].filter(id => !filledIds.has(id))));
+      }
+      toast({
+        title: t('c.pe.RecordInput.uploadDone', { count: result.filledCount }),
+        description: [
+          result.unmatchedRows > 0 ? t('c.pe.RecordInput.uploadUnmatched', { count: result.unmatchedRows }) : '',
+          result.missingColumns.length > 0 ? t('c.pe.RecordInput.uploadMissingCols', { names: result.missingColumns.join(', ') }) : '',
+        ].filter(Boolean).join(' ') || undefined,
+      });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: t('c.pe.RecordInput.uploadFailed'), description: err?.message });
+    } finally {
+      setIsExcelImporting(false);
+    }
+  };
+
+  const renderExcelUploadButton = (compact: boolean) => (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={openExcelUpload}
+      disabled={studentsForBatch.length === 0 || isExcelImporting}
+      title={t('c.pe.RecordInput.uploadTitle')}
+      aria-label={t('c.pe.RecordInput.uploadTitle')}
+      className={cn(compact ? "h-7 w-7" : "h-8 w-8", "p-0 border-slate-300 shrink-0 flex items-center justify-center")}
+    >
+      {isExcelImporting
+        ? <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-600" />
+        : <Upload className="h-3.5 w-3.5 text-slate-600" />}
+    </Button>
+  );
 
   const getYouTubeEmbedUrl = (url?: string) => {
     if (!url) return null;
@@ -979,6 +1074,8 @@ export default function RecordInput({
                 <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title={t('c.pe.RecordInput.37')} className="h-8 w-8 p-0 border-slate-300 shrink-0 flex items-center justify-center">
                   <Download className="h-3.5 w-3.5 text-slate-600" />
                 </Button>
+                {renderExcelUploadButton(false)}
+                <input ref={excelUploadRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleExcelUpload} />
 
                 {/* 전체 저장 */}
                 <Button
@@ -1120,6 +1217,7 @@ export default function RecordInput({
                 <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={studentsForBatch.length === 0} title={t('c.pe.RecordInput.43')} className="h-7 w-7 p-0 border-slate-300 shrink-0 flex items-center justify-center">
                   <Download className="h-3.5 w-3.5 text-slate-600" />
                 </Button>
+                {renderExcelUploadButton(true)}
 
                 <Button
                   size="sm"
