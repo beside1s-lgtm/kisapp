@@ -1180,7 +1180,7 @@ export const AfterSchoolManagementTab = ({
                                 <TableHeader className="bg-slate-50">
                                     <TableRow>
                                         {currentViewMode !== 'vacation' && <TableHead className="w-[120px] whitespace-nowrap font-bold text-slate-700">{t('day')}</TableHead>}
-                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">수업명</TableHead>
+                                        <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('ui.class_name')}</TableHead>
                                         <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('p.admin.bus.components.after_school_management_tab.140')}</TableHead>
                                         <TableHead className="text-right w-[150px]">{t('actions')}</TableHead>
                                     </TableRow>
@@ -1361,7 +1361,7 @@ export const AfterSchoolManagementTab = ({
                                         <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">{t('student.grade')}</TableHead>
                                         <TableHead className="w-[80px] whitespace-nowrap font-bold text-slate-700">{t('student.class')}</TableHead>
                                         <TableHead className="whitespace-nowrap font-bold text-slate-700">{t('student.name')}</TableHead>
-                                        <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">방과후 버스번호</TableHead>
+                                        <TableHead className="text-right whitespace-nowrap font-bold text-slate-700">{t('ui.afterschool_bus_no')}</TableHead>
                                         <TableHead className="text-right w-[100px] whitespace-nowrap font-bold text-slate-700">{t('actions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -1431,7 +1431,7 @@ export const AfterSchoolManagementTab = ({
                                 </div>
                             )}
                             <div className="space-y-2">
-                                <Label>수업명</Label>
+                                <Label>{t('ui.class_name')}</Label>
                                 <Input 
                                     value={editingClass.name} 
                                     onChange={e => setEditingClass({...editingClass, name: e.target.value})} 

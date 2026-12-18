@@ -30,6 +30,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 interface TeacherSignatureProxyModalProps {
   open: boolean;
@@ -46,6 +47,7 @@ export function TeacherSignatureProxyModal({
   currentSignature,
   onSaveSignature,
 }: TeacherSignatureProxyModalProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sigCanvasRef = useRef<SignaturePadRef>(null);
@@ -81,8 +83,8 @@ export function TeacherSignatureProxyModal({
     if (!file.type.startsWith('image/')) {
       toast({
         variant: 'destructive',
-        title: '지원하지 않는 파일 형식',
-        description: 'PNG, JPG, WEBP 등 이미지 파일만 등록할 수 있습니다.',
+        title: t('c.health.record_management.LegacyImportDialog.1'),
+        description: t('c.settings.TeacherSignatureProxyModal.1'),
       });
       return;
     }
@@ -93,15 +95,15 @@ export function TeacherSignatureProxyModal({
       setNewSignaturePreview(result.dataUrl);
       setOptimizeInfo(result);
       toast({
-        title: '서명 이미지 최적화 완료',
-        description: `투명 PNG 변환 및 초경량 압축 완료 (${result.originalSize} → ${result.optimizedSize})`,
+        title: t('c.profile_modal.10'),
+        description: t('c.settings.TeacherSignatureProxyModal.2', { originalSize: result.originalSize, optimizedSize: result.optimizedSize }),
       });
     } catch (err: any) {
       console.error('[TeacherSignatureProxyModal] File optimize error:', err);
       toast({
         variant: 'destructive',
-        title: '이미지 변환 실패',
-        description: '서명 이미지를 처리하는 중 오류가 발생했습니다. 다른 이미지를 선택해주세요.',
+        title: t('c.settings.TeacherSignatureProxyModal.3'),
+        description: t('c.settings.TeacherSignatureProxyModal.4'),
       });
     } finally {
       setIsOptimizing(false);
@@ -124,8 +126,8 @@ export function TeacherSignatureProxyModal({
       if (!newSignaturePreview) {
         toast({
           variant: 'destructive',
-          title: '파일 미선택',
-          description: '등록할 서명 또는 도장 이미지 파일을 선택해주세요.',
+          title: t('c.settings.TeacherSignatureProxyModal.5'),
+          description: t('c.settings.TeacherSignatureProxyModal.6'),
         });
         return;
       }
@@ -135,8 +137,8 @@ export function TeacherSignatureProxyModal({
       if (!sigCanvasRef.current || sigCanvasRef.current.isEmpty()) {
         toast({
           variant: 'destructive',
-          title: '서명 미입력',
-          description: '서명 패드에 서명을 그려주세요.',
+          title: t('c.settings.TeacherSignatureProxyModal.7'),
+          description: t('c.settings.TeacherSignatureProxyModal.8'),
         });
         return;
       }
@@ -146,7 +148,7 @@ export function TeacherSignatureProxyModal({
       if (problem) {
         toast({
           variant: 'destructive',
-          title: '서명을 다시 그려주세요',
+          title: t('c.settings.TeacherSignatureProxyModal.9'),
           description: problem,
         });
         return;
@@ -176,7 +178,7 @@ export function TeacherSignatureProxyModal({
 
   // 서명 삭제 실행
   const handleDelete = async () => {
-    if (!confirm(`${teacherName} 교직원의 등록된 서명/도장을 삭제하시겠습니까?\n삭제 시 결재 시 가짜 성명 직인이 임시로 사용됩니다.`)) {
+    if (!confirm(t('c.settings.TeacherSignatureProxyModal.10', { teacherName }))) {
       return;
     }
 
@@ -201,21 +203,21 @@ export function TeacherSignatureProxyModal({
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <span>교직원 서명 / 도장 관리</span>
+                <span>{t('c.settings.TeacherSignatureProxyModal.11')}</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                전자결재 문서 날인 및 각종 장부 날인에 사용되는 서명/도장을 확인하고 대리로 등록·관리합니다.
+                {t('c.settings.TeacherSignatureProxyModal.12')}
               </DialogDescription>
             </div>
             {hasValidSignature ? (
               <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 font-bold px-2 py-0.5 text-xs">
                 <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                등록 완료
+                {t('p.parents.setup.9')}
               </Badge>
             ) : (
               <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 font-bold px-2 py-0.5 text-xs">
                 <AlertCircle className="w-3.5 h-3.5 mr-1" />
-                서명 미등록
+                {t('c.settings.TeacherSignatureProxyModal.13')}
               </Badge>
             )}
           </div>
@@ -238,7 +240,7 @@ export function TeacherSignatureProxyModal({
             )}
           </div>
           <div className="text-[11px] text-slate-500 shrink-0">
-            {hasValidSignature ? '실제 서명 파일이 연결됨' : '현재 가짜 도장 임시 표기 상태'}
+            {hasValidSignature ? t('c.settings.TeacherSignatureProxyModal.14') : t('c.settings.TeacherSignatureProxyModal.15')}
           </div>
         </div>
 
@@ -247,23 +249,23 @@ export function TeacherSignatureProxyModal({
           {/* 현재 등록된 서명 뷰어 */}
           <div className="border rounded-lg p-3 bg-white flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-slate-700">현재 등록된 서명/도장</span>
+              <span className="text-xs font-semibold text-slate-700">{t('c.settings.TeacherSignatureProxyModal.16')}</span>
               {hasValidSignature && (
-                <span className="text-[10px] text-emerald-600 font-medium">정상 이미지</span>
+                <span className="text-[10px] text-emerald-600 font-medium">{t('c.settings.TeacherSignatureProxyModal.17')}</span>
               )}
             </div>
             <div className="h-24 w-full rounded border border-dashed border-slate-200 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:12px_12px] flex items-center justify-center overflow-hidden p-2">
               {hasValidSignature ? (
                 <img
                   src={currentSigUrl}
-                  alt="현재 등록된 서명"
+                  alt={t('c.settings.TeacherSignatureProxyModal.18')}
                   className="max-h-full max-w-full object-contain mix-blend-multiply"
                 />
               ) : (
                 <div className="text-center text-xs text-slate-400 flex flex-col items-center">
                   <AlertCircle className="w-5 h-5 text-amber-500 mb-1" />
-                  <span>등록된 서명(도장) 없음</span>
-                  <span className="text-[10px] text-slate-400 mt-0.5">대리 등록으로 파일을 업로드해주세요</span>
+                  <span>{t('c.settings.TeacherSignatureProxyModal.19')}</span>
+                  <span className="text-[10px] text-slate-400 mt-0.5">{t('c.settings.TeacherSignatureProxyModal.20')}</span>
                 </div>
               )}
             </div>
@@ -272,29 +274,29 @@ export function TeacherSignatureProxyModal({
           {/* 전자결재 문서 직인 날인 예시 시뮬레이터 */}
           <div className="border rounded-lg p-3 bg-white flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-slate-700">결재란 날인 예시 (시뮬레이션)</span>
+              <span className="text-xs font-semibold text-slate-700">{t('c.settings.TeacherSignatureProxyModal.21')}</span>
               <span className="text-[10px] text-blue-600 font-medium">
-                {newSignaturePreview ? '새 서명 적용 시' : (hasValidSignature ? '실제 날인 모습' : '임시 도장')}
+                {newSignaturePreview ? t('c.settings.TeacherSignatureProxyModal.22') : (hasValidSignature ? t('c.settings.TeacherSignatureProxyModal.23') : t('c.settings.TeacherSignatureProxyModal.24'))}
               </span>
             </div>
             <div className="h-24 w-full rounded border bg-slate-50 flex items-center justify-center p-2">
               {/* 결재란 직인 박스 */}
               <div className="w-24 border border-black bg-white flex flex-col text-center shadow-2xs">
                 <div className="bg-slate-100 text-[10px] py-0.5 border-b border-black font-semibold">
-                  {user.role || '담당'}
+                  {user.role || t('ui.role.담당')}
                 </div>
                 <div className="h-14 relative flex items-center justify-center overflow-hidden px-1">
                   {previewSignatureToDisplay ? (
                     <img
                       src={previewSignatureToDisplay}
-                      alt="결재 날인 예시"
+                      alt={t('c.settings.TeacherSignatureProxyModal.25')}
                       className="max-h-12 max-w-full object-contain mix-blend-multiply"
                     />
                   ) : (
                     // 가짜 자동 성명 직인 (실제 결재 시스템 fallback 직인)
                     <img
                       src={generateStampSvgDataUrl(teacherName)}
-                      alt="임시 자동 성명 직인"
+                      alt={t('c.settings.TeacherSignatureProxyModal.26')}
                       className="max-h-12 max-w-full object-contain"
                     />
                   )}
@@ -311,18 +313,18 @@ export function TeacherSignatureProxyModal({
         <div className="border rounded-lg p-3 bg-slate-50/50">
           <div className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-blue-600" />
-            <span>서명 / 도장 대리 등록 및 변경</span>
+            <span>{t('c.settings.TeacherSignatureProxyModal.27')}</span>
           </div>
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'upload' | 'draw')}>
             <TabsList className="grid grid-cols-2 h-8 w-full max-w-xs mb-3">
               <TabsTrigger value="upload" className="text-xs flex items-center gap-1.5">
                 <Upload className="w-3.5 h-3.5" />
-                파일 업로드 (추천)
+                {t('c.settings.TeacherSignatureProxyModal.28')}
               </TabsTrigger>
               <TabsTrigger value="draw" className="text-xs flex items-center gap-1.5">
                 <PenTool className="w-3.5 h-3.5" />
-                직접 그리기
+                {t('p.parents.setup.37')}
               </TabsTrigger>
             </TabsList>
 
@@ -343,25 +345,25 @@ export function TeacherSignatureProxyModal({
                 {isOptimizing ? (
                   <div className="flex flex-col items-center justify-center py-4 text-slate-600">
                     <Loader2 className="w-6 h-6 animate-spin text-blue-600 mb-2" />
-                    <span className="text-xs font-semibold">이미지 초경량 투명화 최적화 중...</span>
+                    <span className="text-xs font-semibold">{t('c.settings.TeacherSignatureProxyModal.29')}</span>
                   </div>
                 ) : newSignaturePreview ? (
                   <div className="flex flex-col items-center justify-center gap-2">
                     <div className="h-20 w-40 rounded border bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:10px_10px] flex items-center justify-center p-1 overflow-hidden">
                       <img
                         src={newSignaturePreview}
-                        alt="새 서명 미리보기"
+                        alt={t('c.settings.TeacherSignatureProxyModal.30')}
                         className="max-h-full max-w-full object-contain mix-blend-multiply"
                       />
                     </div>
                     <div className="text-xs text-blue-600 font-semibold flex items-center gap-1">
                       <CheckCircle2 className="w-4 h-4" />
-                      새 서명 파일이 준비되었습니다. (클릭하여 다른 파일 선택)
+                      {t('c.settings.TeacherSignatureProxyModal.31')}
                     </div>
                     {optimizeInfo && (
                       <div className="text-[11px] text-slate-500">
-                        용량 최적화: {optimizeInfo.originalSize} →{' '}
-                        <span className="font-bold text-emerald-600">{optimizeInfo.optimizedSize}</span> (투명 PNG)
+                        {t('c.settings.TeacherSignatureProxyModal.32', { originalSize: optimizeInfo.originalSize, v: ' ' })}
+                        <span className="font-bold text-emerald-600">{optimizeInfo.optimizedSize}</span> {' '}{t('c.settings.TeacherSignatureProxyModal.33')}
                       </div>
                     )}
                   </div>
@@ -370,9 +372,9 @@ export function TeacherSignatureProxyModal({
                     <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 mb-2">
                       <FileImage className="w-5 h-5" />
                     </div>
-                    <p className="text-xs font-bold text-slate-700">도장 사진 또는 서명 이미지 파일 클릭하여 선택</p>
+                    <p className="text-xs font-bold text-slate-700">{t('c.settings.TeacherSignatureProxyModal.34')}</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      PNG, JPG, WEBP 파일 지원 (배경 투명화 및 리사이징 자동 처리)
+                      {t('c.settings.TeacherSignatureProxyModal.35')}
                     </p>
                   </div>
                 )}
@@ -381,7 +383,7 @@ export function TeacherSignatureProxyModal({
               <div className="flex items-start gap-1.5 text-[11px] text-slate-500 bg-blue-50/60 p-2 rounded border border-blue-100">
                 <Info className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
                 <span>
-                  교직원에게 카카오톡이나 메일로 받은 도장 사진(종이에 찍은 사진도 가능)을 그대로 올리시면 결재란 규격에 맞춰 자동 보정 및 투명화됩니다.
+                  {t('c.settings.TeacherSignatureProxyModal.36')}
                 </span>
               </div>
             </TabsContent>
@@ -390,7 +392,7 @@ export function TeacherSignatureProxyModal({
             <TabsContent value="draw" className="m-0 space-y-2">
               <div className="border rounded-md bg-white p-2">
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-[11px] text-slate-500 font-medium">서명 패드에 서명 또는 도장 형태를 그려주세요.</span>
+                  <span className="text-[11px] text-slate-500 font-medium">{t('c.settings.TeacherSignatureProxyModal.37')}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -399,7 +401,7 @@ export function TeacherSignatureProxyModal({
                     className="h-6 px-2 text-[11px] text-slate-500 hover:text-slate-800"
                   >
                     <RotateCcw className="w-3 h-3 mr-1" />
-                    지우기
+                    {t('c.afterschool.teacher.SignatureRegisterModal.15')}
                   </Button>
                 </div>
                 <div className="border rounded bg-slate-50 overflow-hidden flex items-center justify-center">
@@ -425,7 +427,7 @@ export function TeacherSignatureProxyModal({
                 className="text-destructive border-destructive/30 hover:bg-destructive/10 text-xs h-8"
               >
                 {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Trash2 className="w-3.5 h-3.5 mr-1" />}
-                서명 삭제
+                {t('c.settings.TeacherSignatureProxyModal.38')}
               </Button>
             )}
           </div>
@@ -438,7 +440,7 @@ export function TeacherSignatureProxyModal({
               disabled={isSaving || isDeleting}
               className="text-xs h-8"
             >
-              닫기
+              {t('close')}
             </Button>
             <Button
               type="button"
@@ -450,12 +452,12 @@ export function TeacherSignatureProxyModal({
               {isSaving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-                  저장 중...
+                  {t('c.teacher.inspection.InspectionForm.26')}
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                  서명 등록 및 적용
+                  {t('c.settings.TeacherSignatureProxyModal.39')}
                 </>
               )}
             </Button>

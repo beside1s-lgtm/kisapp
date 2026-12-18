@@ -52,8 +52,10 @@ import { getUsersDirectory, isFacultyMember } from '@/lib/services/userService';
 import type { UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENT_SCHOOL_YEAR } from '@/lib/services/handoverService';
+import { useTranslation } from '@/hooks/use-translation';
 
 export function FacilitiesOrgTab() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const currentYear = CURRENT_SCHOOL_YEAR; // 2026
   const nextYear = currentYear + 1; // 2027
@@ -114,8 +116,8 @@ export function FacilitiesOrgTab() {
     } catch (e) {
       console.error('[FacilitiesOrgTab] loadData error:', e);
       toast({
-        title: '데이터 로드 실패',
-        description: '학교 시설 목록을 불러오는 중 오류가 발생했습니다.',
+        title: t('c.health.DiseaseSurveillanceManagement.3'),
+        description: t('c.settings.FacilitiesOrgTab.1'),
         variant: 'destructive',
       });
     } finally {
@@ -205,16 +207,16 @@ export function FacilitiesOrgTab() {
       invalidateSchoolFacilitiesCache();
       if (res.success) {
         toast({
-          title: '시설 및 학급 정보 저장 완료',
-          description: `전체 ${res.count}개 시설·학급 및 ${nextYear}학년도 차년도 매핑이 안전하게 저장되었습니다.`,
+          title: t('c.settings.FacilitiesOrgTab.2'),
+          description: t('c.settings.FacilitiesOrgTab.3', { count: res.count, nextYear }),
         });
       } else {
         throw new Error(res.error || '저장 실패');
       }
     } catch (e: any) {
       toast({
-        title: '저장 실패',
-        description: e.message || '저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: e.message || t('c.batch_document_print_modal.13'),
         variant: 'destructive',
       });
     } finally {
@@ -253,18 +255,18 @@ export function FacilitiesOrgTab() {
 
   // 9. 개별 삭제
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`정말로 "${name}" 시설/학급을 삭제하시겠습니까?`)) return;
+    if (!confirm(t('c.settings.FacilitiesOrgTab.5', { name }))) return;
     try {
       await deleteSchoolFacility(id);
       setFacilities((prev) => prev.filter((f) => f.id !== id));
       toast({
-        title: '삭제 완료',
-        description: `"${name}" 시설/학급이 삭제되었습니다.`,
+        title: t('p.recalled.2'),
+        description: t('c.settings.FacilitiesOrgTab.6', { name }),
       });
     } catch (e: any) {
       toast({
-        title: '삭제 실패',
-        description: e.message || '삭제 중 오류가 발생했습니다.',
+        title: t('p.inbox.29'),
+        description: e.message || t('admin.bus_config.suggestions.delete_all.error'),
         variant: 'destructive',
       });
     }
@@ -274,7 +276,7 @@ export function FacilitiesOrgTab() {
   const handleResetDefaults = async () => {
     if (
       !confirm(
-        '학교 공식 기본 시설(1~6학년 전 학급 및 특별실 44개소) 목록으로 복원하시겠습니까? 기존 수정 내용이 덮어쓰여집니다.'
+        t('c.settings.FacilitiesOrgTab.7')
       )
     ) {
       return;
@@ -284,13 +286,13 @@ export function FacilitiesOrgTab() {
       const resetList = await resetDefaultSchoolFacilities();
       setFacilities(resetList);
       toast({
-        title: '기본 시설 복원 완료',
-        description: `기본 ${resetList.length}개 학교 시설 및 담당 교사 목록이 복원되었습니다.`,
+        title: t('c.settings.FacilitiesOrgTab.8'),
+        description: t('c.settings.FacilitiesOrgTab.9', { length: resetList.length }),
       });
     } catch (e) {
       toast({
-        title: '복원 실패',
-        description: '복원 중 오류가 발생했습니다.',
+        title: t('c.pe.MeasurementManagement.55'),
+        description: t('c.settings.FacilitiesOrgTab.10'),
         variant: 'destructive',
       });
     } finally {
@@ -302,7 +304,7 @@ export function FacilitiesOrgTab() {
   const handleSaveIndividualModal = async () => {
     if (!editingFacility) return;
     if (!editingFacility.name?.trim()) {
-      alert('시설(학급)명을 입력해주세요.');
+      alert(t('c.settings.FacilitiesOrgTab.11'));
       return;
     }
 
@@ -357,14 +359,14 @@ export function FacilitiesOrgTab() {
         setIsFormOpen(false);
         setEditingFacility(null);
         toast({
-          title: '저장 완료',
-          description: `"${fullName}" 시설/학급 정보가 저장되었습니다.`,
+          title: t('c.teacher.homeroom.EditHomeroomStudentDialog.13'),
+          description: t('c.settings.FacilitiesOrgTab.13', { fullName }),
         });
       }
     } catch (e: any) {
       toast({
-        title: '저장 실패',
-        description: e.message || '저장 중 오류가 발생했습니다.',
+        title: t('c.document_form.10'),
+        description: e.message || t('c.batch_document_print_modal.13'),
         variant: 'destructive',
       });
     } finally {
@@ -380,15 +382,14 @@ export function FacilitiesOrgTab() {
           <div className="flex items-center gap-2">
             <School className="w-5 h-5 text-[#0E6EB8]" />
             <h3 className="font-bold text-slate-900 text-sm">
-              학교 시설 및 학급 관리 ({facilities.length}개소 등록됨)
+              {t('c.settings.FacilitiesOrgTab.14', { length: facilities.length })}
             </h3>
             <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-semibold">
-              {currentYear}학년도 기준
+              {t('c.settings.FacilitiesOrgTab.15', { currentYear })}
             </Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            학교 내 모든 일반 학급과 특별실을 등록하고 담당 교사를 지정합니다. 학생 안전지도 점검표, 사용자 목록,
-            비품 인수인계서에 100% 자동 연동됩니다.
+            {t('c.settings.FacilitiesOrgTab.16')}
           </p>
         </div>
 
@@ -406,7 +407,7 @@ export function FacilitiesOrgTab() {
               className="text-xs font-bold text-indigo-950 cursor-pointer flex items-center gap-1"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>차년도({nextYear}년) 학급 및 시설 매핑</span>
+              <span>{t('c.settings.FacilitiesOrgTab.17', { nextYear })}</span>
             </Label>
           </div>
 
@@ -417,7 +418,7 @@ export function FacilitiesOrgTab() {
             className="h-8 text-xs font-bold gap-1 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>시설 추가</span>
+            <span>{t('c.settings.FacilitiesOrgTab.18')}</span>
           </Button>
 
           <Button
@@ -426,10 +427,10 @@ export function FacilitiesOrgTab() {
             onClick={handleResetDefaults}
             variant="ghost"
             className="h-8 text-xs text-slate-500 hover:text-slate-800 gap-1"
-            title="기본 시설 목록(44개소)으로 초기화"
+            title={t('c.settings.FacilitiesOrgTab.19')}
           >
             <RotateCcw className="w-3 h-3" />
-            <span>기본 복원</span>
+            <span>{t('c.settings.FacilitiesOrgTab.20')}</span>
           </Button>
 
           <Button
@@ -440,7 +441,7 @@ export function FacilitiesOrgTab() {
             className="h-8 text-xs font-bold gap-1.5 bg-[#0E6EB8] hover:bg-[#1f5e94] text-white shadow-2xs"
           >
             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{showNextYear ? `${nextYear}년 매핑 일괄 저장` : '시설·학급 일괄 저장'}</span>
+            <span>{showNextYear ? t('c.settings.FacilitiesOrgTab.21', { nextYear }) : t('c.settings.FacilitiesOrgTab.22')}</span>
           </Button>
         </div>
       </div>
@@ -451,11 +452,10 @@ export function FacilitiesOrgTab() {
           <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
           <div className="flex-1 space-y-1">
             <div className="font-bold">
-              ★ {currentYear}학년도 시설/학급 ➔ {nextYear}학년도 차년도 학급 및 인수 교사 연결 모드
+              {t('c.settings.FacilitiesOrgTab.23', { currentYear, nextYear })}
             </div>
             <div className="text-slate-600 leading-relaxed">
-              각 행의 오른쪽 칸에 <b>{nextYear}학년도 시설명</b>과 <b>차년도 담당 교사(비품 인수자)</b>를 바로
-              입력하세요. 비품 인수인계서를 작성할 때 해당 교사의 교실과 후임 인수자가 100% 자동 바인딩됩니다.
+              {t('c.settings.FacilitiesOrgTab.24')}{' '} <b>{t('c.settings.FacilitiesOrgTab.27', { nextYear })}</b>{t('c.settings.FacilitiesOrgTab.25')}{' '} <b>{t('c.settings.FacilitiesOrgTab.28')}</b>{t('c.settings.FacilitiesOrgTab.26')}
             </div>
           </div>
         </div>
@@ -465,15 +465,15 @@ export function FacilitiesOrgTab() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
           {[
-            { id: 'all', label: '전체' },
-            { id: '1', label: '1학년' },
-            { id: '2', label: '2학년' },
-            { id: '3', label: '3학년' },
-            { id: '4', label: '4학년' },
-            { id: '5', label: '5학년' },
-            { id: '6', label: '6학년' },
-            { id: 'special', label: '특별실' },
-            { id: 'common', label: '공용/행정' },
+            { id: 'all', label: t('teacher_page.all_buses') },
+            { id: '1', label: t('c.afterschool.teacher.AfterschoolBillingModal.40') },
+            { id: '2', label: t('c.afterschool.teacher.AfterschoolBillingModal.41') },
+            { id: '3', label: t('c.afterschool.teacher.AfterschoolBillingModal.42') },
+            { id: '4', label: t('c.afterschool.teacher.AfterschoolBillingModal.43') },
+            { id: '5', label: t('c.afterschool.teacher.AfterschoolBillingModal.44') },
+            { id: '6', label: t('c.afterschool.teacher.AfterschoolBillingModal.45') },
+            { id: 'special', label: t('c.safety.inspection.InspectionGridTable.1') },
+            { id: 'common', label: t('c.handover.fixture.FixtureHandoverEditor.59') },
           ].map((f) => (
             <button
               key={f.id}
@@ -495,7 +495,7 @@ export function FacilitiesOrgTab() {
           <Input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="시설명, 교사명, 위치 검색..."
+            placeholder={t('c.settings.FacilitiesOrgTab.29')}
             className="h-8 pl-8 text-xs bg-white border-slate-300"
           />
         </div>
@@ -507,13 +507,13 @@ export function FacilitiesOrgTab() {
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-tight">
               <tr>
-                <th className="py-2.5 px-3 w-12 text-center">순번</th>
-                <th className="py-2.5 px-3 w-20 text-center">구분</th>
+                <th className="py-2.5 px-3 w-12 text-center">{t('c.volunteer.ApplyTabContent.8')}</th>
+                <th className="py-2.5 px-3 w-20 text-center">{t('p.teacher.registry.1')}</th>
                 <th className="py-2.5 px-3 font-semibold text-slate-900">
-                  {currentYear}년 시설(학급)명
+                  {t('c.settings.FacilitiesOrgTab.30', { currentYear })}
                 </th>
                 <th className="py-2.5 px-3 w-48 text-slate-900 font-semibold">
-                  {currentYear}년 담당 교사
+                  {t('c.settings.FacilitiesOrgTab.31', { currentYear })}
                 </th>
                 {showNextYear && (
                   <>
@@ -521,15 +521,15 @@ export function FacilitiesOrgTab() {
                       ➔
                     </th>
                     <th className="py-2.5 px-3 font-semibold text-indigo-950 bg-indigo-50/50">
-                      {nextYear}년 차년도 시설명
+                      {t('c.settings.FacilitiesOrgTab.32', { nextYear })}
                     </th>
                     <th className="py-2.5 px-3 w-48 font-semibold text-indigo-950 bg-indigo-50/50">
-                      {nextYear}년 담당 교사 (인수자)
+                      {t('c.settings.FacilitiesOrgTab.33', { nextYear })}
                     </th>
                   </>
                 )}
-                <th className="py-2.5 px-3 w-28 text-slate-600">위치</th>
-                <th className="py-2.5 px-3 w-20 text-center">관리</th>
+                <th className="py-2.5 px-3 w-28 text-slate-600">{t('c.settings.FacilitiesOrgTab.34')}</th>
+                <th className="py-2.5 px-3 w-20 text-center">{t('c.document_form.155')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -537,13 +537,13 @@ export function FacilitiesOrgTab() {
                 <tr>
                   <td colSpan={showNextYear ? 8 : 6} className="py-12 text-center text-slate-400">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#0E6EB8]" />
-                    시설 및 학급 데이터를 불러오는 중입니다...
+                    {t('c.settings.FacilitiesOrgTab.35')}
                   </td>
                 </tr>
               ) : filteredFacilities.length === 0 ? (
                 <tr>
                   <td colSpan={showNextYear ? 8 : 6} className="py-12 text-center text-slate-400">
-                    검색 조건에 일치하는 시설 또는 학급이 없습니다.
+                    {t('c.settings.FacilitiesOrgTab.36')}
                   </td>
                 </tr>
               ) : (
@@ -566,21 +566,21 @@ export function FacilitiesOrgTab() {
                             variant="outline"
                             className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5 py-0 font-bold"
                           >
-                            {fac.grade}학년
+                            {t('c.pe.PeTaskRequestDialog.7', { grade: fac.grade })}
                           </Badge>
                         ) : fac.category === 'special' ? (
                           <Badge
                             variant="outline"
                             className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5 py-0 font-bold"
                           >
-                            특별실
+                            {t('c.safety.inspection.InspectionGridTable.1')}
                           </Badge>
                         ) : (
                           <Badge
                             variant="outline"
                             className="bg-slate-100 text-slate-700 border-slate-300 text-[10px] px-1.5 py-0 font-bold"
                           >
-                            공용/행정
+                            {t('c.handover.fixture.FixtureHandoverEditor.59')}
                           </Badge>
                         )}
                       </td>
@@ -591,7 +591,7 @@ export function FacilitiesOrgTab() {
                           <span>{fac.fullName || fac.name}</span>
                           {!fac.isActive && (
                             <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-slate-200">
-                              비활성
+                              {t('admin.notifications.status_inactive')}
                             </Badge>
                           )}
                         </div>
@@ -606,23 +606,23 @@ export function FacilitiesOrgTab() {
                           }
                         >
                           <SelectTrigger className="h-7 text-xs bg-white border-slate-200">
-                            <SelectValue placeholder="담당 교사 선택">
+                            <SelectValue placeholder={t('c.handover.next_year_roster.AssigneePicker.1')}>
                               {fac.assignedTeacherName ? (
                                 <span className="font-semibold text-slate-800">
                                   {fac.assignedTeacherName}
                                 </span>
                               ) : (
-                                <span className="text-slate-400">선택 안됨</span>
+                                <span className="text-slate-400">{t('ui.not_selected')}</span>
                               )}
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent className="max-h-64">
                             <SelectItem value="UNASSIGNED" className="text-slate-400">
-                              선택 안됨 (해제)
+                              {t('c.settings.FacilitiesOrgTab.37')}
                             </SelectItem>
                             {users.map((u) => (
                               <SelectItem key={u.email} value={u.email}>
-                                {u.name} ({u.role || '교사'}{u.dept ? ` / ${u.dept}` : ''})
+                                {u.name} ({u.role || t('ui.role.교사')}{u.dept ? ` / ${u.dept}` : ''})
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -641,7 +641,7 @@ export function FacilitiesOrgTab() {
                             <Input
                               value={fac.nextYearName ?? fac.name}
                               onChange={(e) => handleNextYearNameChange(fac.id, e.target.value)}
-                              placeholder="차년도 시설명 (예: 2학년 1반)"
+                              placeholder={t('c.settings.FacilitiesOrgTab.38')}
                               className="h-7 text-xs bg-white border-indigo-200 font-semibold focus-visible:ring-indigo-400"
                             />
                           </td>
@@ -655,24 +655,24 @@ export function FacilitiesOrgTab() {
                               }
                             >
                               <SelectTrigger className="h-7 text-xs bg-white border-indigo-200 text-indigo-950 font-semibold">
-                                <SelectValue placeholder="차년도 인수 교사">
+                                <SelectValue placeholder={t('c.settings.FacilitiesOrgTab.39')}>
                                   {fac.nextYearTeacherName ? (
                                     <span className="font-bold text-indigo-800 flex items-center gap-1">
                                       <UserCheck className="w-3 h-3 text-indigo-600" />
                                       {fac.nextYearTeacherName}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-400 font-normal">미정 (공란)</span>
+                                    <span className="text-slate-400 font-normal">{t('c.settings.FacilitiesOrgTab.40')}</span>
                                   )}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent className="max-h-64">
                                 <SelectItem value="UNASSIGNED" className="text-slate-400">
-                                  미정 (공란)
+                                  {t('c.settings.FacilitiesOrgTab.40')}
                                 </SelectItem>
                                 {users.map((u) => (
                                   <SelectItem key={u.email} value={u.email}>
-                                    {u.name} ({u.role || '교사'}{u.dept ? ` / ${u.dept}` : ''})
+                                    {u.name} ({u.role || t('ui.role.교사')}{u.dept ? ` / ${u.dept}` : ''})
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -695,7 +695,7 @@ export function FacilitiesOrgTab() {
                             variant="ghost"
                             onClick={() => handleEditModal(fac)}
                             className="h-6 w-6 text-slate-500 hover:text-slate-900"
-                            title="수정"
+                            title={t('c.teacher.homeroom.class_management.HomeworkTabContent.26')}
                           >
                             <Edit3 className="w-3 h-3" />
                           </Button>
@@ -705,7 +705,7 @@ export function FacilitiesOrgTab() {
                             variant="ghost"
                             onClick={() => handleDelete(fac.id, fac.fullName || fac.name)}
                             className="h-6 w-6 text-rose-400 hover:text-rose-600 hover:bg-rose-50"
-                            title="삭제"
+                            title={t('delete')}
                           >
                             <Trash2 className="w-3 h-3" />
                           </Button>
@@ -727,11 +727,11 @@ export function FacilitiesOrgTab() {
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
               <Building2 className="w-5 h-5 text-[#0E6EB8]" />
               <span>
-                {editingFacility?.id ? '학교 시설/학급 정보 수정' : '신규 시설/학급 등록'}
+                {editingFacility?.id ? t('c.settings.FacilitiesOrgTab.41') : t('c.settings.FacilitiesOrgTab.42')}
               </span>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              교실 또는 시설 정보와 담당 교사, 차년도 매핑 정보를 설정합니다.
+              {t('c.settings.FacilitiesOrgTab.43')}
             </DialogDescription>
           </DialogHeader>
 
@@ -739,12 +739,12 @@ export function FacilitiesOrgTab() {
             <div className="space-y-3.5 py-2">
               {/* 구분 선택 */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">시설 구분 *</Label>
+                <Label className="text-xs font-semibold text-slate-700">{t('c.settings.FacilitiesOrgTab.44')}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'classroom', label: '일반 학급' },
-                    { id: 'special', label: '특별실' },
-                    { id: 'common', label: '공용/행정' },
+                    { id: 'classroom', label: t('c.settings.FacilitiesOrgTab.45') },
+                    { id: 'special', label: t('c.safety.inspection.InspectionGridTable.1') },
+                    { id: 'common', label: t('c.handover.fixture.FixtureHandoverEditor.59') },
                   ].map((cat) => (
                     <button
                       key={cat.id}
@@ -771,7 +771,7 @@ export function FacilitiesOrgTab() {
               {editingFacility.category === 'classroom' && (
                 <div className="grid grid-cols-2 gap-3 p-2.5 bg-blue-50/50 rounded-xl border border-blue-200">
                   <div className="space-y-1">
-                    <Label className="text-xs font-semibold text-blue-950">학년 *</Label>
+                    <Label className="text-xs font-semibold text-blue-950">{t('c.settings.FacilitiesOrgTab.46')}</Label>
                     <Select
                       value={String(editingFacility.grade || 1)}
                       onValueChange={(val) =>
@@ -789,7 +789,7 @@ export function FacilitiesOrgTab() {
                       <SelectContent>
                         {[1, 2, 3, 4, 5, 6].map((g) => (
                           <SelectItem key={g} value={String(g)}>
-                            {g}학년
+                            {t('p.field_trip_registry.10', { g })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -797,7 +797,7 @@ export function FacilitiesOrgTab() {
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs font-semibold text-blue-950">반 *</Label>
+                    <Label className="text-xs font-semibold text-blue-950">{t('c.settings.FacilitiesOrgTab.49')}</Label>
                     <Select
                       value={String(editingFacility.classNum || 1)}
                       onValueChange={(val) =>
@@ -815,7 +815,7 @@ export function FacilitiesOrgTab() {
                       <SelectContent>
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((c) => (
                           <SelectItem key={c} value={String(c)}>
-                            {c}반
+                            {t('c.pe.AiIntelligenceCenterDialog.24', { c })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -827,7 +827,7 @@ export function FacilitiesOrgTab() {
               {/* 시설명 (특별실/공용실일 때) */}
               {editingFacility.category !== 'classroom' && (
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">시설(특별실) 명칭 *</Label>
+                  <Label className="text-xs font-semibold text-slate-700">{t('c.settings.FacilitiesOrgTab.52')}</Label>
                   <Input
                     value={editingFacility.name || ''}
                     onChange={(e) =>
@@ -837,7 +837,7 @@ export function FacilitiesOrgTab() {
                         fullName: e.target.value,
                       }))
                     }
-                    placeholder="예: 제1과학실, 컴퓨터실, 소체육실, 도서실"
+                    placeholder={t('c.settings.FacilitiesOrgTab.53')}
                     className="h-8 text-xs bg-white border-slate-300"
                   />
                 </div>
@@ -846,16 +846,16 @@ export function FacilitiesOrgTab() {
               {/* 위치 및 순서 */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">위치 (층/건물)</Label>
+                  <Label className="text-xs font-semibold text-slate-700">{t('c.settings.FacilitiesOrgTab.54')}</Label>
                   <Input
                     value={editingFacility.location || ''}
                     onChange={(e) => setEditingFacility((p) => ({ ...p, location: e.target.value }))}
-                    placeholder="예: 본관 1층, 신관 3층"
+                    placeholder={t('c.settings.FacilitiesOrgTab.55')}
                     className="h-8 text-xs bg-white border-slate-300"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">표시 순서</Label>
+                  <Label className="text-xs font-semibold text-slate-700">{t('c.settings.FacilitiesOrgTab.56')}</Label>
                   <Input
                     type="number"
                     value={editingFacility.order || 100}
@@ -870,7 +870,7 @@ export function FacilitiesOrgTab() {
               {/* 2026년 당해년도 담당 교사 */}
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-slate-700">
-                  {currentYear}학년도 담당 교사
+                  {t('c.settings.FacilitiesOrgTab.57', { currentYear })}
                 </Label>
                 <Select
                   value={editingFacility.assignedTeacherEmail || 'UNASSIGNED'}
@@ -885,21 +885,21 @@ export function FacilitiesOrgTab() {
                   }}
                 >
                   <SelectTrigger className="h-8 text-xs bg-white border-slate-300">
-                    <SelectValue placeholder="담당 교사 선택">
+                    <SelectValue placeholder={t('c.handover.next_year_roster.AssigneePicker.1')}>
                       {editingFacility.assignedTeacherName ? (
                         <span className="font-bold text-slate-900">
                           {editingFacility.assignedTeacherName}
                         </span>
                       ) : (
-                        <span className="text-slate-400">선택 안됨</span>
+                        <span className="text-slate-400">{t('ui.not_selected')}</span>
                       )}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="max-h-56">
-                    <SelectItem value="UNASSIGNED">선택 안됨 (해제)</SelectItem>
+                    <SelectItem value="UNASSIGNED">{t('c.settings.FacilitiesOrgTab.37')}</SelectItem>
                     {users.map((u) => (
                       <SelectItem key={u.email} value={u.email}>
-                        {u.name} ({u.role || '교사'}{u.dept ? ` / ${u.dept}` : ''})
+                        {u.name} ({u.role || t('ui.role.교사')}{u.dept ? ` / ${u.dept}` : ''})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -910,25 +910,25 @@ export function FacilitiesOrgTab() {
               <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
                 <div className="font-bold text-xs text-indigo-950 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>{nextYear}학년도 차년도 학급/시설 및 인수자 매핑</span>
+                  <span>{t('c.settings.FacilitiesOrgTab.58', { nextYear })}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <Label className="text-[11px] font-semibold text-indigo-900">
-                      {nextYear}년 시설(학급)명
+                      {t('c.settings.FacilitiesOrgTab.59', { nextYear })}
                     </Label>
                     <Input
                       value={editingFacility.nextYearName || ''}
                       onChange={(e) =>
                         setEditingFacility((p) => ({ ...p, nextYearName: e.target.value }))
                       }
-                      placeholder={editingFacility.fullName || '차년도 명칭'}
+                      placeholder={editingFacility.fullName || t('c.settings.FacilitiesOrgTab.60')}
                       className="h-7 text-xs bg-white border-indigo-200"
                     />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-[11px] font-semibold text-indigo-900">
-                      {nextYear}년 담당 교사 (인수자)
+                      {t('c.settings.FacilitiesOrgTab.33', { nextYear })}
                     </Label>
                     <Select
                       value={editingFacility.nextYearTeacherEmail || 'UNASSIGNED'}
@@ -942,19 +942,19 @@ export function FacilitiesOrgTab() {
                       }}
                     >
                       <SelectTrigger className="h-7 text-xs bg-white border-indigo-200 text-indigo-950">
-                        <SelectValue placeholder="인수자 선택">
+                        <SelectValue placeholder={t('c.settings.FacilitiesOrgTab.61')}>
                           {editingFacility.nextYearTeacherName ? (
                             <span className="font-bold">{editingFacility.nextYearTeacherName}</span>
                           ) : (
-                            <span className="text-slate-400">미정</span>
+                            <span className="text-slate-400">{t('c.pe.TournamentManagement.11')}</span>
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-52">
-                        <SelectItem value="UNASSIGNED">미정 (공란)</SelectItem>
+                        <SelectItem value="UNASSIGNED">{t('c.settings.FacilitiesOrgTab.40')}</SelectItem>
                         {users.map((u) => (
                           <SelectItem key={u.email} value={u.email}>
-                            {u.name} ({u.role || '교사'})
+                            {u.name} ({u.role || t('ui.role.교사')})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -973,7 +973,7 @@ export function FacilitiesOrgTab() {
               onClick={() => setIsFormOpen(false)}
               className="h-8 text-xs"
             >
-              취소
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -983,7 +983,7 @@ export function FacilitiesOrgTab() {
               className="h-8 text-xs font-bold bg-[#0E6EB8] hover:bg-[#1f5e94] text-white"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
-              저장하기
+              {t('c.pe.TournamentManagement.50')}
             </Button>
           </DialogFooter>
         </DialogContent>

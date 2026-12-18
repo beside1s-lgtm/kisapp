@@ -952,17 +952,17 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                             <Info className="w-4 h-4 text-indigo-600 print:hidden" />
                             <span>{t('p.admin.bus.components.morning_gate_duty_tab.216')}</span>
                         </div>
-                        <p>1. 등교 지도는 한국인 교사 1명으로 운영</p>
+                        <p>{t('ui.gate_duty.guide1')}</p>
                         <p>{t('p.admin.bus.components.morning_gate_duty_tab.217')}{' '} <strong>{config.startTimeStr} ~ {config.endTimeStr}</strong> {' '}{t('p.admin.bus.components.morning_gate_duty_tab.218')}</p>
-                        <p>3. 등교 지도 시 할 일: 학교 건물 바깥 중앙 출입문에서 학생 맞이 및 차량 하차 후 안전한 학교 진입 유도</p>
-                        <p>4. 개인 사정으로 등교 지도일 변경 시 일대일 교환(개별적으로) 후 반드시 담당 교사에게 사전 연락</p>
+                        <p>{t('ui.gate_duty.guide3')}</p>
+                        <p>{t('ui.gate_duty.guide4')}</p>
                         <div className="pl-4 text-amber-900 font-semibold space-y-0.5">
                             <p>{t('p.admin.bus.components.morning_gate_duty_tab.219')}</p>
                             <p>{t('p.admin.bus.components.morning_gate_duty_tab.220', { studentIssueContact: config.studentIssueContact })}</p>
                             <p>{t('p.admin.bus.components.morning_gate_duty_tab.221', { healthIssueContact: config.healthIssueContact })}</p>
                         </div>
-                        <p>5. 순번 배정은 교과(전임강사 포함)/고학년/저학년 순으로 순환 배치함</p>
-                        <p>6. 담당 학급의 특성상 유치원, 도움반, 보건교사는 배정하지 않음</p>
+                        <p>{t('ui.gate_duty.guide5')}</p>
+                        <p>{t('ui.gate_duty.guide6')}</p>
                     </div>
                 </CardHeader>
 
@@ -974,7 +974,7 @@ export function MorningGateDutyTab({ teachers, semesterMode = 'regular' }: Morni
                                 <TableRow className="border-b border-slate-300 divide-x divide-slate-300 print:divide-black">
                                     <TableHead className="w-[60px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('c.bus.morning_gate_duty_dialog.34')}</TableHead>
                                     <TableHead className="w-[120px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('p.parents.registry.4')}</TableHead>
-                                    <TableHead className="w-[70px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">등교일</TableHead>
+                                    <TableHead className="w-[70px] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('ui.school_day')}</TableHead>
                                     <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.monday')}</TableHead>
                                     <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.tuesday')}</TableHead>
                                     <TableHead className="w-[14%] text-center font-bold text-slate-900 py-2.5 whitespace-nowrap">{t('day_short.wednesday')}</TableHead>

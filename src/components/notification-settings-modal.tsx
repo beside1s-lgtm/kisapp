@@ -112,8 +112,8 @@ export function NotificationSettingsModal({ children, open: controlledOpen, onOp
     }
 
     // 3) 브라우저 토스트 팝업 전송
-    const notif = sendBrowserNotification('[테스트] 결재 대기 알림', {
-      body: '호치민시한국국제학교 포털 알림이 정상적으로 수신되었습니다. (클릭 시 이동)',
+    const notif = sendBrowserNotification(t('c.notification_settings_modal.34'), {
+      body: t('c.notification_settings_modal.35'),
       url: '/inbox',
       playSound: false, // 이미 위에서 재생
       requireInteraction: settings.keepPopupUntilDismissed

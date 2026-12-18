@@ -93,6 +93,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/hooks/use-translation';
 
 const ROLES = ['교사', '교감', '교장', '행정실장', '주무관', '담당', '강사', '한글학교강사'];
 
@@ -313,6 +314,7 @@ function DutyRolePermissionModal({
   permissions,
   onSave,
 }: DutyRolePermissionModalProps) {
+  const { t } = useTranslation();
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
   const [scopeType, setScopeType] = useState<DutyRoleAttendanceScope['type']>('all');
@@ -368,13 +370,13 @@ function DutyRolePermissionModal({
       >
         <DialogHeader className="pb-3 border-b space-y-1">
           <DialogTitle className="text-base font-bold text-slate-900 flex items-center justify-between">
-            <span>{roleName} 권한 설정</span>
+            <span>{t('c.settings_modal.56', { roleName })}</span>
             <span className="text-xs font-normal text-slate-500">
-              기능 {selectedFeatures.length}개 / 문서 {selectedDocs.length}개 선택됨
+              {t('c.settings_modal.57', { length: selectedFeatures.length, length2: selectedDocs.length })}
             </span>
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            해당 업무를 담당하는 교직원에게 부여할 업무 기능과 문서 접근 범위를 지정합니다.
+            {t('c.settings_modal.58')}
           </DialogDescription>
         </DialogHeader>
 
@@ -382,7 +384,7 @@ function DutyRolePermissionModal({
           {/* 업무 기능 접근 권한 */}
           <div className="space-y-2">
             <h4 className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
-              <span>업무 기능 접근 권한</span>
+              <span>{t('c.settings_modal.59')}</span>
             </h4>
             <div className="grid grid-cols-1 gap-1.5">
               {AVAILABLE_FEATURE_PERMISSIONS.map(f => {
@@ -403,8 +405,8 @@ function DutyRolePermissionModal({
                       className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
                     <div className="space-y-0.5 flex-1">
-                      <div className="font-bold text-slate-800">{f.label}</div>
-                      <div className="text-[11px] text-slate-500">{f.desc}</div>
+                      <div className="font-bold text-slate-800">{t(`ui.perm.${f.id}.label`, { defaultValue: f.label })}</div>
+                      <div className="text-[11px] text-slate-500">{t(`ui.perm.${f.id}.desc`, { defaultValue: f.desc })}</div>
                     </div>
                   </label>
                 );
@@ -415,7 +417,7 @@ function DutyRolePermissionModal({
           {/* 문서 접근 권한 */}
           <div className="space-y-2 pt-2 border-t">
             <h4 className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
-              <span>문서 접근 권한</span>
+              <span>{t('c.settings_modal.60')}</span>
             </h4>
             <div className="grid grid-cols-1 gap-1.5">
               {AVAILABLE_DOCUMENT_PERMISSIONS.map(d => {
@@ -436,8 +438,8 @@ function DutyRolePermissionModal({
                       className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
                     />
                     <div className="space-y-0.5 flex-1">
-                      <div className="font-bold text-slate-800">{d.label}</div>
-                      <div className="text-[11px] text-slate-500">{d.desc}</div>
+                      <div className="font-bold text-slate-800">{t(`ui.perm.${d.id}.label`, { defaultValue: d.label })}</div>
+                      <div className="text-[11px] text-slate-500">{t(`ui.perm.${d.id}.desc`, { defaultValue: d.desc })}</div>
                     </div>
                   </label>
                 );
@@ -450,22 +452,22 @@ function DutyRolePermissionModal({
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold text-violet-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-violet-600" />
-                    결석계 / 체험학습 문서 접근 대상 범위
+                    {t('c.settings_modal.61')}
                   </Label>
                   <span className="text-[10px] text-violet-600 font-semibold">
-                    {scopeType === 'all' && '전교생 전체'}
-                    {scopeType === 'assigned_grade' && '담당 학년 전체'}
-                    {scopeType === 'assigned_class' && '담당 학급만'}
-                    {scopeType === 'specific_grades' && `${selectedGrades.join(', ')}학년`}
+                    {scopeType === 'all' && t('c.settings_modal.62')}
+                    {scopeType === 'assigned_grade' && t('c.settings_modal.63')}
+                    {scopeType === 'assigned_class' && t('c.settings_modal.64')}
+                    {scopeType === 'specific_grades' && t('c.settings_modal.65', { selectedGrades: selectedGrades.join(', ') })}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {[
-                    { type: 'all' as const, label: '전교생 전체 (1~6학년)', desc: '학생출결담당자, 총괄 관리자' },
-                    { type: 'assigned_grade' as const, label: '담당 학년 전체', desc: '학년부장 및 학년 담당 교원' },
-                    { type: 'assigned_class' as const, label: '담당 학급만', desc: '담임교사 본인 학급' },
-                    { type: 'specific_grades' as const, label: '특정 학년 직접 지정', desc: '복수 지정 학년만 열람' },
+                    { type: 'all' as const, label: t('c.settings_modal.66'), desc: t('c.settings_modal.67') },
+                    { type: 'assigned_grade' as const, label: t('c.settings_modal.63'), desc: t('c.settings_modal.68') },
+                    { type: 'assigned_class' as const, label: t('c.settings_modal.64'), desc: t('c.settings_modal.69') },
+                    { type: 'specific_grades' as const, label: t('c.settings_modal.70'), desc: t('c.settings_modal.71') },
                   ].map(opt => (
                     <label
                       key={opt.type}
@@ -495,7 +497,7 @@ function DutyRolePermissionModal({
                 {/* 특정 학년 직접 선택 시 1~6학년 토글 버튼 */}
                 {scopeType === 'specific_grades' && (
                   <div className="pt-2 border-t border-violet-100 flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-bold text-violet-800 shrink-0">대상 학년 선택:</span>
+                    <span className="text-[11px] font-bold text-violet-800 shrink-0">{t('c.settings_modal.72')}</span>
                     {[1, 2, 3, 4, 5, 6].map(grade => {
                       const isSelected = selectedGrades.includes(grade);
                       return (
@@ -510,7 +512,7 @@ function DutyRolePermissionModal({
                               : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                           )}
                         >
-                          {grade}학년
+                          {t('c.pe.PeTaskRequestDialog.7', { grade })}
                         </button>
                       );
                     })}
@@ -523,10 +525,10 @@ function DutyRolePermissionModal({
 
         <div className="flex justify-end gap-2 pt-3 border-t">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} className="h-8 text-xs px-3">
-            취소
+            {t('cancel')}
           </Button>
           <Button size="sm" onClick={handleSave} className="h-8 text-xs px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
-            권한 저장
+            {t('c.settings_modal.73')}
           </Button>
         </div>
       </DialogContent>
@@ -559,6 +561,7 @@ export function SearchableUserSelect({
   unassignLabel = '선택 안됨',
   align = 'start'
 }: SearchableUserSelectProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -672,7 +675,7 @@ export function SearchableUserSelect({
         <Search className="absolute left-2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
         <Input
           ref={searchInputRef}
-          placeholder="이름/이메일 검색..."
+          placeholder={t('c.settings_modal.76')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="h-8 pl-7 pr-6 text-xs bg-slate-50 border-slate-200 focus-visible:bg-white"
@@ -708,7 +711,7 @@ export function SearchableUserSelect({
 
         {filtered.length === 0 ? (
           <div className="text-xs py-4 text-center text-slate-400">
-            '{search}' 검색 결과 없음
+            {t('c.settings_modal.77', { search })}
           </div>
         ) : (
           filtered.map(u => {
@@ -772,6 +775,7 @@ export function SearchableUserSelect({
 }
 
 export function SettingsModal() {
+  const { t } = useTranslation();
   const { profile, updateProfile } = useAuth();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -816,7 +820,7 @@ export function SettingsModal() {
 
   const handleAddPeriodSchedule = () => {
     if (!newPeriodName.trim() || !newPeriodStart || !newPeriodEnd) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '교시명, 시작시간, 종료시간을 모두 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.settings_modal.89') });
       return;
     }
     const newPeriod: ClassPeriodSchedule = {
@@ -831,7 +835,7 @@ export function SettingsModal() {
       periodSchedules: [...(prev.periodSchedules || DEFAULT_PERIOD_SCHEDULES), newPeriod]
     }));
     setNewPeriodName('');
-    toast({ title: '수업 시간대 추가 완료', description: `${newPeriod.name} (${newPeriod.startTime}~${newPeriod.endTime})가 등록되었습니다.` });
+    toast({ title: t('c.settings_modal.90'), description: t('c.settings_modal.91', { name: newPeriod.name, startTime: newPeriod.startTime, endTime: newPeriod.endTime }) });
   };
 
   const handleUpdatePeriodSchedule = (id: string, field: keyof ClassPeriodSchedule, val: any) => {
@@ -851,17 +855,17 @@ export function SettingsModal() {
   };
 
   const handleResetDefaultPeriodSchedules = () => {
-    if (!confirm('기본 초등 표준 일과 시간표(1~6교시, 점심, 방과후)로 복원하시겠습니까?')) return;
+    if (!confirm(t('c.settings_modal.92'))) return;
     setAcademicCal(prev => ({
       ...prev,
       periodSchedules: DEFAULT_PERIOD_SCHEDULES
     }));
-    toast({ title: '기본 시간표 복원 완료', description: '표준 초등학교 일과 시간표로 초기화되었습니다.' });
+    toast({ title: t('c.settings_modal.93'), description: t('c.settings_modal.94') });
   };
 
   const handleAddAcademicEvent = () => {
     if (!newEventDate || !newEventTitle.trim()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '시작일과 행사명을 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.settings_modal.95') });
       return;
     }
     const isSchoolDay = newEventType === 'SCHOOL_EVENT';
@@ -884,7 +888,7 @@ export function SettingsModal() {
     setNewEventEndDate('');
     setNewEventTitle('');
     setIsNewEventParentPrivate(false);
-    toast({ title: '학사 일정 추가', description: `${dateDesc} (${newEventTitle.trim()})가 추가되었습니다.` });
+    toast({ title: t('c.settings_modal.96'), description: t('c.settings_modal.97', { dateDesc, newEventTitle: newEventTitle.trim() }) });
   };
 
   const handleBroadcastCalendarSync = async () => {
@@ -920,11 +924,11 @@ export function SettingsModal() {
         console.error('[CalendarSync] 메신저 팝업 발송 실패:', e);
       }
       toast({
-        title: '전체 사용자 공유 알림 발송 완료',
-        description: `(v${nextVer}) 전체 교직원 및 학부모 계정 접속 시 최신 학사 일정 캘린더 공유 팝업 알림이 전송됩니다.`
+        title: t('c.settings_modal.101'),
+        description: t('c.settings_modal.102', { nextVer })
       });
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '발송 오류', description: err.message });
+      toast({ variant: 'destructive', title: t('c.settings_modal.103'), description: err.message });
     }
   };
 
@@ -946,9 +950,9 @@ export function SettingsModal() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast({ title: '캘린더 파일 내보내기 완료', description: 'Google Calendar/Outlook/스마트폰에 등록 가능한 .ics 파일이 다운로드되었습니다.' });
+      toast({ title: t('c.settings_modal.104'), description: t('c.settings_modal.105') });
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '내보내기 실패', description: err.message });
+      toast({ variant: 'destructive', title: t('c.teacher.homeroom.ClassManagementTab.3'), description: err.message });
     }
   };
 
@@ -959,7 +963,7 @@ export function SettingsModal() {
 
   const handleAddBlackoutPeriod = () => {
     if (!newBlackoutStart || !newBlackoutEnd || !newBlackoutReason.trim()) {
-      toast({ variant: 'destructive', title: '입력 오류', description: '시작일, 종료일, 사유를 모두 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.settings_modal.106') });
       return;
     }
     const currentList = config.fieldTripBlackoutPeriods || DEFAULT_FIELD_TRIP_BLACKOUT_PERIODS;
@@ -976,7 +980,7 @@ export function SettingsModal() {
     setNewBlackoutStart('');
     setNewBlackoutEnd('');
     setNewBlackoutReason('');
-    toast({ title: '불인정 기간 추가됨', description: `${newBlackoutStart} ~ ${newBlackoutEnd} (${newBlackoutReason.trim()})가 목록에 추가되었습니다. 하단 [일반 설정 저장]을 눌러 적용하세요.` });
+    toast({ title: t('c.settings_modal.107'), description: t('c.settings_modal.108', { newBlackoutStart, newBlackoutEnd, newBlackoutReason: newBlackoutReason.trim() }) });
   };
 
   const handleDeleteBlackoutPeriod = (id: string) => {
@@ -992,7 +996,7 @@ export function SettingsModal() {
       ...prev,
       fieldTripBlackoutPeriods: [...DEFAULT_FIELD_TRIP_BLACKOUT_PERIODS]
     }));
-    toast({ title: '기본값 복원됨', description: '학교 규정 기본 8개 불인정 기간으로 초기화되었습니다.' });
+    toast({ title: t('c.settings_modal.109'), description: t('c.settings_modal.110') });
   };
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [facilities, setFacilities] = useState<SchoolFacility[]>([]);
@@ -1112,12 +1116,12 @@ export function SettingsModal() {
     try {
       const res = await saveGoogleDriveConfig(googleDriveConfig, profile?.email || '관리자');
       if (res.success) {
-        toast({ title: 'Google Drive 중앙 저장소 설정 저장 완료', description: '학교 Google Drive 중앙 저장소 정보가 업데이트되었습니다.' });
+        toast({ title: t('c.settings_modal.111'), description: t('c.settings_modal.112') });
       } else {
-        toast({ variant: 'destructive', title: '저장 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: res.error });
       }
     } catch (e: any) {
-      toast({ variant: 'destructive', title: '오류 발생', description: e.message });
+      toast({ variant: 'destructive', title: t('c.document_form.91'), description: e.message });
     } finally {
       setIsSavingGoogleDrive(false);
     }
@@ -1125,7 +1129,7 @@ export function SettingsModal() {
 
   const handleSyncFolders = async (options?: { academicYear?: string; targetDeptNames?: string[] }) => {
     if (!googleDriveConfig.rootFolderId) {
-      toast({ variant: 'destructive', title: '루트 폴더 ID 필요', description: '먼저 [일반] 탭의 Google Drive 중앙 저장소 설정에서 루트 폴더 링크 또는 ID를 입력해주세요.' });
+      toast({ variant: 'destructive', title: t('c.settings_modal.113'), description: t('c.settings_modal.114') });
       return;
     }
 
@@ -1165,14 +1169,14 @@ export function SettingsModal() {
         setGoogleDriveConfig(nextCfg);
         await saveGoogleDriveConfig(nextCfg, profile?.email || '관리자');
         toast({
-          title: `${targetYear}학년도 Google Drive 폴더 동기화 완료`,
-          description: data.message || `${targetYear}학년도 부서 및 업무 하위 폴더가 성공적으로 연동되었습니다.`
+          title: t('c.settings_modal.115', { targetYear }),
+          description: data.message || t('c.settings_modal.116', { targetYear })
         });
       } else {
-        toast({ variant: 'destructive', title: '동기화 실패', description: data.error });
+        toast({ variant: 'destructive', title: t('c.settings_modal.117'), description: data.error });
       }
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '동기화 오류', description: err.message });
+      toast({ variant: 'destructive', title: t('p.inbox.14'), description: err.message });
     } finally {
       setIsSyncingFolders(false);
     }
@@ -1211,10 +1215,10 @@ export function SettingsModal() {
 
   const handleExportAuditLogs = async () => {
     try {
-      toast({ title: '감사 로그 추출 중...', description: '최대 1만 건의 감사 데이터를 엑셀 파일로 다운로드합니다.' });
+      toast({ title: t('c.settings_modal.118'), description: t('c.settings_modal.119') });
       const result = await getAuditLogs(10000, undefined, logDateFrom || undefined, logDateTo || undefined);
       if (result.logs.length === 0) {
-        toast({ variant: 'destructive', title: '추출 실패', description: '해당 기간의 감사 로그가 없습니다.' });
+        toast({ variant: 'destructive', title: t('c.settings_modal.120'), description: t('c.settings_modal.121') });
         return;
       }
       
@@ -1239,9 +1243,9 @@ export function SettingsModal() {
       
       const filename = `audit_logs_${logDateFrom || 'all'}_to_${logDateTo || 'all'}.xlsx`;
       xlsx.writeFile(workbook, filename);
-      toast({ title: '추출 완료', description: '감사 로그 엑셀 파일이 다운로드되었습니다.' });
+      toast({ title: t('c.settings_modal.128'), description: t('c.settings_modal.129') });
     } catch (err: any) {
-      toast({ variant: 'destructive', title: '추출 오류', description: err.message });
+      toast({ variant: 'destructive', title: t('c.settings_modal.130'), description: err.message });
     }
   };
   const [newUser, setNewUser] = useState({ email: '', name: '', role: '교사', dept: '', grade: '', loginRedirectUrl: '' });
@@ -1298,13 +1302,13 @@ export function SettingsModal() {
       }));
 
       toast({
-        title: signatureDataUrl ? '서명(도장) 등록 완료' : '서명 삭제 완료',
+        title: signatureDataUrl ? t('c.afterschool.teacher.SignatureRegisterModal.5') : t('c.settings_modal.131'),
         description: signatureDataUrl
-          ? `${targetUser.name} 교직원의 서명(도장)이 등록되었습니다.`
-          : `${targetUser.name} 교직원의 서명이 삭제되었습니다.`
+          ? t('c.settings_modal.132', { name: targetUser.name })
+          : t('c.settings_modal.133', { name: targetUser.name })
       });
     } else {
-      toast({ variant: 'destructive', title: '서명 저장 실패', description: result.error });
+      toast({ variant: 'destructive', title: t('c.settings_modal.134'), description: result.error });
       throw new Error(result.error || '저장 실패');
     }
   };
@@ -1328,15 +1332,15 @@ export function SettingsModal() {
       if (res.success) {
         setUsers(prev => prev.map(u => u.email === resetPinTarget.email ? { ...u, hashedPin: undefined } : u));
         toast({
-          title: 'PIN 초기화 완료',
-          description: `${resetPinTarget.studentName || resetPinTarget.name} 학생(학부모)의 PIN 번호가 초기화되었습니다. 학부모 로그인 시 핀 번호 최초 등록 화면이 표시됩니다.`
+          title: t('c.settings_modal.135'),
+          description: t('c.settings_modal.136', { v: resetPinTarget.studentName || resetPinTarget.name })
         });
         setResetPinTarget(null);
       } else {
-        toast({ variant: 'destructive', title: 'PIN 초기화 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.settings_modal.137'), description: res.error });
       }
     } catch (err: any) {
-      toast({ variant: 'destructive', title: 'PIN 초기화 실패', description: err.message });
+      toast({ variant: 'destructive', title: t('c.settings_modal.137'), description: err.message });
     } finally {
       setIsResettingPin(false);
     }
@@ -1430,10 +1434,10 @@ export function SettingsModal() {
 
       const result = await saveDocConfig(finalConfig);
       if (result.success) {
-        toast({ title: '일반 설정이 저장되었습니다.' });
+        toast({ title: t('c.settings_modal.138') });
         setIsOpen(false);
       } else {
-        toast({ variant: 'destructive', title: '저장 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: result.error });
       }
     });
   };
@@ -1445,16 +1449,16 @@ export function SettingsModal() {
     if (!target || target === prev) return;
     const archived = config.academicCalendarArchive?.[String(target)];
     const ok = confirm(
-      `시스템 학년도를 ${prev}학년도 → ${target}학년도로 바꿉니다.\n\n` +
-        `• 방과후·스쿨버스·결재·학급 관리 등 앱의 모든 기능이 ${target}학년도 기준으로 바뀝니다.\n` +
-        `   - 결재 문서번호: ${target}학년도 1번부터 새로 매김 / 드라이브 보관: ${target}학년도 폴더\n` +
-        `   - 방과후: 운영 학년도·학기를 ${target}학년도 1학기로 바꿈 (운영 기간은 1학기 기간으로, 이후 방과후 설정에서 조정)\n` +
-        `   - 학급 관리(자리배치·칭찬·숙제·알림장·관찰·상담): ${target}학년도 학급은 빈 상태로 새로 시작\n` +
-        `• ${prev}학년도 학사 일정은 보관되며, 다시 ${prev}학년도로 돌아오면 그대로 불러옵니다.\n` +
+      t('c.settings_modal.139', { prev, target }) +
+        t('c.settings_modal.140', { target }) +
+        t('c.settings_modal.141', { target, target2: target }) +
+        t('c.settings_modal.142', { target }) +
+        t('c.settings_modal.143', { target }) +
+        t('c.settings_modal.144', { prev, prev2: prev }) +
         (archived
-          ? `• 보관해 둔 ${target}학년도 학사 일정을 불러옵니다.\n`
-          : `• ${target}학년도 학기·방학 기간은 지난 일정을 1년씩 옮긴 초안으로 채워집니다. 적용 후 실제 날짜로 고쳐 주세요.\n`) +
-        `\n담임 선생님들이 [학급 관리 > 학급 기록 내보내기(보관용)]로 지난 학년도 학급 기록을 먼저 백업했는지 확인하셨나요?\n\n적용할까요?`
+          ? t('c.settings_modal.145', { target })
+          : t('c.settings_modal.146', { target })) +
+        t('c.settings_modal.147')
     );
     if (!ok) return;
     startSaving(async () => {
@@ -1479,8 +1483,8 @@ export function SettingsModal() {
         if (!asRes.success) {
           toast({
             variant: 'destructive',
-            title: '방과후 학년도 변경 실패',
-            description: `방과후 설정에서 학년도를 ${target}으로 직접 바꿔 주세요. (${asRes.error})`,
+            title: t('c.settings_modal.148'),
+            description: t('c.settings_modal.149', { target, error: asRes.error }),
           });
         }
         setConfig(finalConfig);
@@ -1488,11 +1492,11 @@ export function SettingsModal() {
         setSelectedAcademicYear(String(target));
         setExpandedFolderYear(null);
         toast({
-          title: `${target}학년도가 시스템 전체에 적용되었습니다.`,
-          description: archived ? '보관된 학사 일정을 불러왔습니다.' : '아래 학기·방학 기간을 실제 날짜로 고친 뒤 [학사 일정 설정 저장]을 눌러 주세요.',
+          title: t('c.settings_modal.150', { target }),
+          description: archived ? t('c.settings_modal.151') : t('c.settings_modal.152'),
         });
       } else {
-        toast({ variant: 'destructive', title: '학년도 적용 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.settings_modal.153'), description: result.error });
       }
     });
   };
@@ -1507,9 +1511,9 @@ export function SettingsModal() {
 
       const result = await saveDocConfig(finalConfig);
       if (result.success) {
-        toast({ title: '학사 일정 및 학기 설정이 저장되었습니다.' });
+        toast({ title: t('c.settings_modal.154') });
       } else {
-        toast({ variant: 'destructive', title: '저장 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: result.error });
       }
     });
   };
@@ -1518,9 +1522,9 @@ export function SettingsModal() {
     startSaving(async () => {
       const result = await saveOrgStructure(org);
       if (result.success) {
-        toast({ title: '조직도 저장됨' });
+        toast({ title: t('c.settings_modal.155') });
       } else {
-        toast({ variant: 'destructive', title: '저장 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: result.error });
       }
     });
   };
@@ -1538,7 +1542,7 @@ export function SettingsModal() {
       if (res.success && successMessage) {
         toast({ title: successMessage });
       } else if (!res.success) {
-        toast({ variant: 'destructive', title: '저장 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: res.error });
       }
     });
   };
@@ -1546,16 +1550,16 @@ export function SettingsModal() {
   const addDepartment = () => {
     if (!newDeptName.trim()) return;
     const newDept = { id: Date.now().toString(), name: newDeptName.trim(), headEmail: null, memberEmails: [] };
-    updateAndSaveOrg(prev => ({ ...prev, departments: [...(prev.departments || []), newDept] }), '부서가 추가 및 저장되었습니다.');
+    updateAndSaveOrg(prev => ({ ...prev, departments: [...(prev.departments || []), newDept] }), t('c.settings_modal.156'));
     setNewDeptName('');
   };
 
   const deleteDepartment = (id: string) => {
-    updateAndSaveOrg(prev => ({ ...prev, departments: (prev.departments || []).filter(d => d.id !== id) }), '부서가 삭제 및 저장되었습니다.');
+    updateAndSaveOrg(prev => ({ ...prev, departments: (prev.departments || []).filter(d => d.id !== id) }), t('c.settings_modal.157'));
   };
 
   const updateDeptHead = (deptId: string, email: string) => {
-    updateAndSaveOrg(prev => ({ ...prev, departments: (prev.departments || []).map(d => d.id === deptId ? { ...d, headEmail: email } : d) }), '부서장이 변경 및 저장되었습니다.');
+    updateAndSaveOrg(prev => ({ ...prev, departments: (prev.departments || []).map(d => d.id === deptId ? { ...d, headEmail: email } : d) }), t('c.settings_modal.158'));
   };
 
   const addDeptMember = (deptId: string, email: string) => {
@@ -1568,14 +1572,14 @@ export function SettingsModal() {
         }
         return d;
       })
-    }), '부서원이 추가 및 저장되었습니다.');
+    }), t('c.settings_modal.159'));
   };
 
   const removeDeptMember = (deptId: string, email: string) => {
     updateAndSaveOrg(prev => ({
       ...prev,
       departments: (prev.departments || []).map(d => d.id === deptId ? { ...d, memberEmails: d.memberEmails.filter(e => e !== email) } : d)
-    }), '부서원이 삭제 및 저장되었습니다.');
+    }), t('c.settings_modal.160'));
   };
 
   // 업무 권한 설정 모달 제어 상태
@@ -1617,7 +1621,7 @@ export function SettingsModal() {
           [roleKey]: newPerms
         }
       };
-    }, '권한 설정이 저장되었습니다.');
+    }, t('c.settings_modal.161'));
   };
 
   // 부서 내 특정 교원에게 담당 업무 지정 (실시간 저장)
@@ -1671,7 +1675,7 @@ export function SettingsModal() {
         });
       }
       return next;
-    }, '담당 업무 배정이 저장되었습니다.');
+    }, t('c.settings_modal.162'));
   };
 
   // 부서 내에서 새 담당 업무를 즉시 생성하고 교원에게 배정 (실시간 저장)
@@ -1688,64 +1692,72 @@ export function SettingsModal() {
     updateAndSaveOrg(prev => ({
       ...prev,
       customDutyRoles: [...(prev.customDutyRoles || []), newRole]
-    }), `"${newRole.roleName}" 업무가 등록 및 저장되었습니다.`);
+    }), t('c.settings_modal.163', { roleName: newRole.roleName }));
   };
 
   // 부서 내 특정 교원의 소관 업무 해제 (실시간 저장)
   const removeDutyFromMember = (dutyKeyOrId: string, email: string) => {
+    const emailLower = email.trim().toLowerCase();
+    const notTarget = (e: string) => e.trim().toLowerCase() !== emailLower;
     updateAndSaveOrg(prev => {
       let next = { ...prev };
       if (dutyKeyOrId === 'afterschool' || dutyKeyOrId === '방과후학교' || dutyKeyOrId === '방과후학교 담당') {
-        next.afterschoolManagers = (next.afterschoolManagers || []).filter(e => e !== email);
+        next.afterschoolManagers = (next.afterschoolManagers || []).filter(notTarget);
+        if (next.afterschoolManager && next.afterschoolManager.trim().toLowerCase() === emailLower) {
+          next.afterschoolManager = '';
+        }
       } else if (dutyKeyOrId === 'bus' || dutyKeyOrId === '스쿨버스' || dutyKeyOrId === '스쿨버스 담당') {
-        next.busManagers = (next.busManagers || []).filter(e => e !== email);
+        next.busManagers = (next.busManagers || []).filter(notTarget);
+        if (next.busManager && next.busManager.trim().toLowerCase() === emailLower) {
+          next.busManager = '';
+        }
       } else if (dutyKeyOrId === 'system' || dutyKeyOrId === '시스템설정' || dutyKeyOrId === '시스템 설정 담당') {
-        next.systemManagers = (next.systemManagers || []).filter(e => e !== email);
+        next.systemManagers = (next.systemManagers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'pe' || dutyKeyOrId === '체육교사' || dutyKeyOrId === '학교체육' || dutyKeyOrId === '학교 체육') {
-        next.peTeachers = (next.peTeachers || []).filter(e => e !== email);
+        next.peTeachers = (next.peTeachers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'health' || dutyKeyOrId === '보건교사') {
-        next.healthTeachers = (next.healthTeachers || []).filter(e => e !== email);
+        next.healthTeachers = (next.healthTeachers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'safety' || dutyKeyOrId === '안전지도' || dutyKeyOrId === '안전지도 담당' || dutyKeyOrId === '안전지도 담당자') {
-        next.safetyManagers = (next.safetyManagers || []).filter(e => e !== email);
+        next.safetyManagers = (next.safetyManagers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'special' || dutyKeyOrId === '특수교사') {
-        next.specialTeachers = (next.specialTeachers || []).filter(e => e !== email);
+        next.specialTeachers = (next.specialTeachers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'librarian' || dutyKeyOrId === '사서교사') {
-        next.librarianTeachers = (next.librarianTeachers || []).filter(e => e !== email);
+        next.librarianTeachers = (next.librarianTeachers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'handover' || dutyKeyOrId === '인수인계' || dutyKeyOrId === '학년 말 인수인계' || dutyKeyOrId === '학년 말 인수인계 담당') {
-        next.handoverManagers = (next.handoverManagers || []).filter(e => e !== email);
+        next.handoverManagers = (next.handoverManagers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'graduation' || dutyKeyOrId === '졸업' || dutyKeyOrId === '졸업 담당') {
-        next.graduationManagers = (next.graduationManagers || []).filter(e => e !== email);
+        next.graduationManagers = (next.graduationManagers || []).filter(notTarget);
       } else if (dutyKeyOrId === 'volunteer' || dutyKeyOrId === '봉사활동' || dutyKeyOrId === '봉사활동 담당') {
-        if (next.volunteerManager === email) next.volunteerManager = '';
+        if (next.volunteerManager && next.volunteerManager.trim().toLowerCase() === emailLower) next.volunteerManager = '';
       } else {
         next.customDutyRoles = (next.customDutyRoles || []).map(r => {
           if (r.id === dutyKeyOrId || r.roleName === dutyKeyOrId) {
-            return { ...r, teacherEmails: (r.teacherEmails || []).filter(e => e !== email) };
+            return { ...r, teacherEmails: (r.teacherEmails || []).filter(notTarget) };
           }
           return r;
         });
       }
       return next;
-    }, '담당 업무 배정이 해제되었습니다.');
+    }, t('c.settings_modal.164'));
   };
   
   const handleUserUpdate = async (uid: string, email: string, field: 'role' | 'isAdmin' | 'annualLeaveLimit' | 'loginRedirectUrl', value: string | boolean | number) => {
     const result = await saveUserProfile(uid, email, { [field]: value });
     if (result.success) {
-      toast({ title: '사용자 정보 업데이트됨' });
+      toast({ title: t('c.settings_modal.165') });
       setUsers(prev => prev.map(u => u.email === email ? { ...u, [field]: value } as UserProfile : u));
       if (profile?.email && email.toLowerCase() === profile.email.toLowerCase()) {
         updateProfile({ [field]: value });
       }
     } else {
-      toast({ variant: 'destructive', title: '업데이트 실패', description: result.error });
+      toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.15'), description: result.error });
     }
   };
 
   const handleAddNewUser = async () => {
       const rawEmail = (newUser.email || '').trim().toLowerCase();
       if (!rawEmail || !newUser.name.trim() || !newUser.role) {
-          toast({ variant: 'destructive', title: '입력 오류', description: '이메일, 이름, 직책을 모두 입력해야 합니다.' });
+          toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.settings_modal.166') });
           return;
       }
       const finalEmail = rawEmail.includes('@') ? rawEmail : `${rawEmail}@kshcm.net`;
@@ -1804,18 +1816,18 @@ export function SettingsModal() {
             setOrg(updatedOrg);
           }
 
-          toast({ title: '교직원 추가 완료', description: '사용자 정보 및 조직도에 반영되었습니다.' });
+          toast({ title: t('c.settings_modal.168'), description: t('c.settings_modal.169') });
           await fetchUsers(true); // 강제 새로고침으로 목록 즉시 반영
           setIsAddingNewUser(false);
           setNewUser({ email: '', name: '', role: '교사', dept: '', grade: '', loginRedirectUrl: '' });
       } else {
-          toast({ variant: 'destructive', title: '추가 실패', description: result.error });
+          toast({ variant: 'destructive', title: t('c.settings_modal.170'), description: result.error });
       }
   };
   const handleAddNewStudent = async () => {
       const cleanEmail = (newStudent.email || '').trim().toLowerCase();
       if (!cleanEmail || !newStudent.studentName?.trim()) {
-          toast({ variant: 'destructive', title: '입력 오류', description: '이메일과 학생 이름을 모두 입력해야 합니다.' });
+          toast({ variant: 'destructive', title: t('c.document_view.9'), description: t('c.settings_modal.171') });
           return;
       }
       const payload = {
@@ -1850,12 +1862,12 @@ export function SettingsModal() {
           } catch (mErr) {
             console.warn('createMasterStudent sync in settings failed:', mErr);
           }
-          toast({ title: '학생/학부모 추가 완료', description: '사용자 및 통합 학생 마스터에 등록되었습니다.' });
+          toast({ title: t('c.settings_modal.172'), description: t('c.settings_modal.173') });
           await fetchUsers(true);
           setIsAddingNewUser(false);
           setNewStudent({ grade: '', class: '', number: '', studentName: '', parentName: '', email: '', phone: '' });
       } else {
-          toast({ variant: 'destructive', title: '추가 실패', description: result.error });
+          toast({ variant: 'destructive', title: t('c.settings_modal.170'), description: result.error });
       }
   };
 
@@ -1901,11 +1913,11 @@ export function SettingsModal() {
       } catch (mErr) {
         console.warn('updateMasterStudent sync in settings failed:', mErr);
       }
-      toast({ title: '수정 완료', description: '학생 정보가 모든 모듈에 성공적으로 업데이트되었습니다.' });
+      toast({ title: t('c.document_form.110'), description: t('c.settings_modal.174') });
       await fetchUsers(true);
       setEditingStudent(null);
     } else {
-      toast({ variant: 'destructive', title: '수정 실패', description: result.error });
+      toast({ variant: 'destructive', title: t('c.parents_apply.AbsenceEditDialog.24'), description: result.error });
     }
   };
 
@@ -1913,7 +1925,7 @@ export function SettingsModal() {
 
   const handleBulkUpload = () => {
     if (!selectedFile) {
-        toast({ variant: 'destructive', title: '파일 없음', description: '업로드할 엑셀 파일을 선택해주세요.'});
+        toast({ variant: 'destructive', title: t('c.settings_modal.175'), description: t('c.settings_modal.176')});
         return;
     }
 
@@ -1927,7 +1939,7 @@ export function SettingsModal() {
               : await bulkRegisterUsers(fileData);
 
             if (result.success) {
-                toast({ title: userSubTab === 'students' ? '학생 계정 일괄 등록 성공' : '사용자 일괄 등록 성공', description: result.summary });
+                toast({ title: userSubTab === 'students' ? t('c.settings_modal.177') : t('c.settings_modal.178'), description: result.summary });
                 fetchUsers();
                 if ((result as any).updatedOrg) {
                   setOrg((result as any).updatedOrg);
@@ -1937,11 +1949,11 @@ export function SettingsModal() {
                 setSelectedFile(null);
                 setIsBulkUploadOpen(false);
             } else {
-                toast({ variant: 'destructive', title: '일괄 등록 실패', description: result.error, duration: 8000 });
+                toast({ variant: 'destructive', title: t('c.settings_modal.179'), description: result.error, duration: 8000 });
             }
         };
         reader.onerror = (error) => {
-            toast({ variant: 'destructive', title: '파일 읽기 오류', description: '파일을 읽는 중 문제가 발생했습니다.' });
+            toast({ variant: 'destructive', title: t('c.settings_modal.180'), description: t('c.settings_modal.181') });
         };
     });
   };
@@ -2031,7 +2043,7 @@ export function SettingsModal() {
 
   const handleHomeroomUpload = () => {
     if (!selectedHomeroomFile) {
-        toast({ variant: 'destructive', title: '파일 없음', description: '업로드할 엑셀 파일을 선택해주세요.' });
+        toast({ variant: 'destructive', title: t('c.settings_modal.175'), description: t('c.settings_modal.176') });
         return;
     }
 
@@ -2081,7 +2093,7 @@ export function SettingsModal() {
                             // 동명이인 → 나중에 수동 선택 필요
                             duplicates.push({ grade, class: clazz, isHead, candidates: matched });
                         } else {
-                            toast({ variant: 'destructive', title: `"${teacherName}" 교사를 찾을 수 없음`, description: `${grade}학년 ${clazz}에 배정된 "${teacherName}"(이)라는 이름의 교사를 찾을 수 없습니다. 사용자 목록을 확인해주세요.` });
+                            toast({ variant: 'destructive', title: t('c.settings_modal.198', { teacherName }), description: t('c.settings_modal.199', { grade, clazz, teacherName }) });
                         }
                     } else if (directEmail) {
                         // 레거시: 이메일 직접 지정
@@ -2103,19 +2115,19 @@ export function SettingsModal() {
                     homerooms: { ...prev.homerooms, ...newHomerooms },
                     gradeHeads: newGradeHeads,
                     gradeSubjects: newGradeSubjects
-                }), duplicates.length === 0 ? `담임 및 교과 배정 일괄 등록 완료` : undefined);
+                }), duplicates.length === 0 ? t('c.settings_modal.200') : undefined);
 
                 if (duplicates.length > 0) {
                     setDuplicatePendingRows(duplicates);
                     setDuplicateResolvedEmails({});
-                    toast({ title: `동명이인 ${duplicates.length}건 발생`, description: '아래 목록에서 해당 교사를 선택해 주세요.' });
+                    toast({ title: t('c.settings_modal.201', { length: duplicates.length }), description: t('c.settings_modal.202') });
                 }
             } catch (err: any) {
-                toast({ variant: 'destructive', title: '파일 파싱 오류', description: err.message });
+                toast({ variant: 'destructive', title: t('c.settings_modal.203'), description: err.message });
             }
         };
         reader.onerror = () => {
-            toast({ variant: 'destructive', title: '파일 읽기 오류', description: '파일을 읽는 중 문제가 발생했습니다.' });
+            toast({ variant: 'destructive', title: t('c.settings_modal.180'), description: t('c.settings_modal.181') });
         };
         reader.readAsArrayBuffer(selectedHomeroomFile);
     });
@@ -2146,10 +2158,10 @@ export function SettingsModal() {
       }
     });
     if (missingCount > 0) {
-      toast({ variant: 'destructive', title: '선택 누락', description: `${missingCount}건의 교사를 아직 선택하지 않았습니다.` });
+      toast({ variant: 'destructive', title: t('c.settings_modal.204'), description: t('c.settings_modal.205', { missingCount }) });
       return;
     }
-    updateAndSaveOrg(prev => ({ ...prev, homerooms: newHomerooms, gradeHeads: newGradeHeads, gradeSubjects: newGradeSubjects }), `동명이인 처리 완료 (${resolvedCount}건 저장 완료)`);
+    updateAndSaveOrg(prev => ({ ...prev, homerooms: newHomerooms, gradeHeads: newGradeHeads, gradeSubjects: newGradeSubjects }), t('c.settings_modal.206', { resolvedCount }));
     setDuplicatePendingRows([]);
     setDuplicateResolvedEmails({});
   };
@@ -2175,7 +2187,7 @@ export function SettingsModal() {
 
   const handleDeptUpload = () => {
     if (!selectedDeptFile) {
-      toast({ variant: 'destructive', title: '파일 없음', description: '업로드할 엑셀 파일을 선택해주세요.' });
+      toast({ variant: 'destructive', title: t('c.settings_modal.175'), description: t('c.settings_modal.176') });
       return;
     }
     startUploading(async () => {
@@ -2192,9 +2204,9 @@ export function SettingsModal() {
             const matched = users.filter(u => u.name === name.trim());
             if (matched.length === 1) return matched[0].email;
             if (matched.length > 1) {
-              toast({ variant: 'destructive', title: `"${name}" 동명이인`, description: `"${name}"(이)라는 이름의 사용자가 여러 명입니다. 직접 등록 방식으로 배정하세요.` });
+              toast({ variant: 'destructive', title: t('c.settings_modal.212', { name }), description: t('c.settings_modal.213', { name }) });
             } else {
-              toast({ variant: 'destructive', title: `"${name}" 사용자 없음`, description: `"${name}"(이)라는 이름의 사용자를 찾을 수 없습니다.` });
+              toast({ variant: 'destructive', title: t('c.settings_modal.214', { name }), description: t('c.settings_modal.215', { name }) });
             }
             return null;
           };
@@ -2232,12 +2244,12 @@ export function SettingsModal() {
           }));
 
           setOrg(prev => ({ ...prev, departments: [...(prev.departments || []), ...newDepts] }));
-          toast({ title: '부서 일괄 등록 성공', description: `${newDepts.length}개의 부서가 추가되었습니다.` });
+          toast({ title: t('c.settings_modal.216'), description: t('c.settings_modal.217', { length: newDepts.length }) });
         } catch (err: any) {
-          toast({ variant: 'destructive', title: '파일 파싱 오류', description: err.message });
+          toast({ variant: 'destructive', title: t('c.settings_modal.203'), description: err.message });
         }
       };
-      reader.onerror = () => toast({ variant: 'destructive', title: '파일 읽기 오류' });
+      reader.onerror = () => toast({ variant: 'destructive', title: t('c.settings_modal.180') });
       reader.readAsArrayBuffer(selectedDeptFile);
     });
   };
@@ -2261,7 +2273,7 @@ export function SettingsModal() {
       if (res.success && successMsg) {
         toast({ title: successMsg });
       } else if (!res.success) {
-        toast({ variant: 'destructive', title: '저장 실패', description: res.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: res.error });
       }
     });
   };
@@ -2287,7 +2299,7 @@ export function SettingsModal() {
 
   const handleDelegationUpload = () => {
     if (!selectedDelegationFile) {
-        toast({ variant: 'destructive', title: '파일 없음', description: '업로드할 엑셀 파일을 선택해주세요.'});
+        toast({ variant: 'destructive', title: t('c.settings_modal.175'), description: t('c.settings_modal.176')});
         return;
     }
 
@@ -2330,17 +2342,17 @@ export function SettingsModal() {
 
                 const result = await saveDelegationRules(newRules);
                 if (result.success) {
-                    toast({ title: '전결규정 등록 성공', description: `${newRules.length}개의 규정이 등록 및 자동 저장되었습니다.` });
+                    toast({ title: t('c.settings_modal.222'), description: t('c.settings_modal.223', { length: newRules.length }) });
                     setDelegationRules(newRules);
                 } else {
-                    toast({ variant: 'destructive', title: '등록 실패', description: result.error });
+                    toast({ variant: 'destructive', title: t('p.parents.setup.11'), description: result.error });
                 }
             } catch (err: any) {
-                toast({ variant: 'destructive', title: '파일 파싱 오류', description: err.message });
+                toast({ variant: 'destructive', title: t('c.settings_modal.203'), description: err.message });
             }
         };
         reader.onerror = () => {
-            toast({ variant: 'destructive', title: '파일 읽기 오류', description: '파일을 읽는 중 문제가 발생했습니다.' });
+            toast({ variant: 'destructive', title: t('c.settings_modal.180'), description: t('c.settings_modal.181') });
         }
         reader.readAsArrayBuffer(selectedDelegationFile);
     });
@@ -2422,16 +2434,16 @@ export function SettingsModal() {
     updateAndSaveDelegation(prev => [
       ...prev, 
       { id: Date.now().toString(), mainType: firstMain, subType: firstSub, detailType: firstDetail, intermediateApprover: 'NONE', finalApprover: 'GRADE_HEAD' }
-    ], '새 전결규정이 추가되었습니다.');
+    ], t('c.settings_modal.224'));
   };
 
   const deleteDelegationRule = (index: number) => {
-    updateAndSaveDelegation(prev => prev.filter((_, i) => i !== index), '전결규정이 삭제되었습니다.');
+    updateAndSaveDelegation(prev => prev.filter((_, i) => i !== index), t('c.settings_modal.225'));
   };
 
   const handleResetDefaultDelegation = () => {
-    if (!window.confirm("기본 전결규정 8종(결석계, 체험학습, 연간계획, 세부계획, 복무 등)으로 초기화하시겠습니까?")) return;
-    updateAndSaveDelegation(() => DEFAULT_DELEGATION_RULES, '기본 전결규정 8종이 성공적으로 복원 및 저장되었습니다.');
+    if (!window.confirm(t('c.settings_modal.226'))) return;
+    updateAndSaveDelegation(() => DEFAULT_DELEGATION_RULES, t('c.settings_modal.227'));
   };
 
   const renderApprovalLinePreview = (rule: DelegationRule) => {
@@ -2445,11 +2457,11 @@ export function SettingsModal() {
       NONE: ''
     };
     const finalMap: Record<string, string> = {
-      GRADE_HEAD: '학년부장(전결)',
-      ACADEMIC_HEAD: '교무부장(전결)',
-      DEPT_HEAD: '담당부장(전결)',
-      VP: '교감(전결)',
-      PRINCIPAL: '교장(결재)'
+      GRADE_HEAD: t('c.settings_modal.228'),
+      ACADEMIC_HEAD: t('c.settings_modal.229'),
+      DEPT_HEAD: t('c.settings_modal.230'),
+      VP: t('c.settings_modal.231'),
+      PRINCIPAL: t('c.settings_modal.232')
     };
 
     const steps = [firstRole];
@@ -2468,16 +2480,16 @@ export function SettingsModal() {
     startSaving(async () => {
       const result = await saveDelegationRules(delegationRules);
       if (result.success) {
-        toast({ title: '전결규정 저장됨' });
+        toast({ title: t('c.settings_modal.233') });
       } else {
-        toast({ variant: 'destructive', title: '저장 실패', description: result.error });
+        toast({ variant: 'destructive', title: t('c.document_form.10'), description: result.error });
       }
     });
   };
 
   const confirmDeleteUser = (user: UserProfile) => {
     if (user.email === profile?.email) {
-      toast({ variant: 'destructive', title: '삭제 불가', description: '자기 자신을 삭제할 수 없습니다.' });
+      toast({ variant: 'destructive', title: t('c.pe.MeasurementManagement.18'), description: t('c.settings_modal.234') });
       return;
     }
     setUserToDelete(user);
@@ -2497,10 +2509,10 @@ export function SettingsModal() {
           console.warn('deleteMasterStudent sync in settings failed:', mErr);
         }
       }
-      toast({ title: '사용자 삭제됨', description: `${userToDelete.name} (${userToDelete.email}) 사용자가 삭제되었습니다.`});
+      toast({ title: t('c.settings_modal.235'), description: t('c.settings_modal.236', { name: userToDelete.name, email: userToDelete.email })});
       await fetchUsers(true);
     } else {
-      toast({ variant: 'destructive', title: '삭제 실패', description: result.error });
+      toast({ variant: 'destructive', title: t('p.inbox.29'), description: result.error });
     }
     setUserToDelete(null);
   };
@@ -2517,20 +2529,20 @@ export function SettingsModal() {
         onPointerDownOutside={(e) => e.preventDefault()}
       >
         <DialogHeader className="shrink-0 px-6 py-2.5 border-b flex flex-row items-baseline gap-3 space-y-0">
-          <DialogTitle className="text-base font-bold text-slate-900 shrink-0">시스템 설정</DialogTitle>
+          <DialogTitle className="text-base font-bold text-slate-900 shrink-0">{t('ui.header.duty_system')}</DialogTitle>
           <DialogDescription className="text-xs text-slate-500 truncate mt-0">
-            문서 템플릿, 번호 체계, 학사 일정, 전결규정 및 사용자 권한을 관리합니다.
+            {t('c.settings_modal.237')}
           </DialogDescription>
         </DialogHeader>
         
         <Tabs value={activeMainTab} onValueChange={setActiveMainTab} className="flex-1 flex flex-col min-h-0 overflow-hidden">
           <TabsList className="grid w-full grid-cols-6 shrink-0 rounded-none border-b bg-muted/30 h-11 text-xs md:text-sm">
-            <TabsTrigger value="general" onClick={() => setActiveMainTab('general')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><SettingsIcon className="mr-2 h-4 w-4 hidden md:block"/>일반</TabsTrigger>
-            <TabsTrigger value="academicCalendar" onClick={() => setActiveMainTab('academicCalendar')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary font-medium"><Calendar className="mr-2 h-4 w-4 hidden md:block"/>학사 일정 관리</TabsTrigger>
-            <TabsTrigger value="org" onClick={() => { setActiveMainTab('org'); fetchOrgStructure(); }} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><Network className="mr-2 h-4 w-4 hidden md:block"/>조직도</TabsTrigger>
-            <TabsTrigger value="delegation" onClick={() => setActiveMainTab('delegation')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><FileText className="mr-2 h-4 w-4 hidden md:block"/>전결규정</TabsTrigger>
-            <TabsTrigger value="users" onClick={() => setActiveMainTab('users')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><Users className="mr-2 h-4 w-4 hidden md:block"/>사용자</TabsTrigger>
-            <TabsTrigger value="audit" onClick={() => setActiveMainTab('audit')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><FileText className="mr-2 h-4 w-4 hidden md:block"/>감사 로그</TabsTrigger>
+            <TabsTrigger value="general" onClick={() => setActiveMainTab('general')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><SettingsIcon className="mr-2 h-4 w-4 hidden md:block"/>{t('c.document_form.163')}</TabsTrigger>
+            <TabsTrigger value="academicCalendar" onClick={() => setActiveMainTab('academicCalendar')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary font-medium"><Calendar className="mr-2 h-4 w-4 hidden md:block"/>{t('c.settings_modal.238')}</TabsTrigger>
+            <TabsTrigger value="org" onClick={() => { setActiveMainTab('org'); fetchOrgStructure(); }} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><Network className="mr-2 h-4 w-4 hidden md:block"/>{t('c.settings_modal.239')}</TabsTrigger>
+            <TabsTrigger value="delegation" onClick={() => setActiveMainTab('delegation')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><FileText className="mr-2 h-4 w-4 hidden md:block"/>{t('c.document_form.144')}</TabsTrigger>
+            <TabsTrigger value="users" onClick={() => setActiveMainTab('users')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><Users className="mr-2 h-4 w-4 hidden md:block"/>{t('ui.header.user')}</TabsTrigger>
+            <TabsTrigger value="audit" onClick={() => setActiveMainTab('audit')} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"><FileText className="mr-2 h-4 w-4 hidden md:block"/>{t('c.settings_modal.240')}</TabsTrigger>
           </TabsList>
           
           <TabsContent value="general" className="flex-1 min-h-0 mt-0 data-[state=active]:flex flex-col">
@@ -2541,10 +2553,10 @@ export function SettingsModal() {
                   <div className="space-y-0.5">
                     <Label htmlFor="enableAiDraft" className="font-bold text-slate-800 text-sm flex items-center gap-2 cursor-pointer">
                       <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
-                      기안문 작성 시 AI 초안 생성 (Sparkles) 사용
+                      {t('c.settings_modal.241')}
                     </Label>
                     <p className="text-xs text-slate-500">
-                      켜짐 설정 시 교직원이 결재 기안문 작성 화면에서 AI 초안 자동 작성 버튼을 이용할 수 있으며, 끄면 버튼이 잠금(비활성화) 처리됩니다.
+                      {t('c.settings_modal.242')}
                     </p>
                   </div>
                   <Switch
@@ -2559,10 +2571,10 @@ export function SettingsModal() {
                   <div className="space-y-0.5">
                     <Label htmlFor="enableFaceToFaceApproval" className="font-bold text-amber-900 text-sm flex items-center gap-2 cursor-pointer">
                       <Users className="w-4 h-4 text-amber-600 shrink-0" />
-                      대면 결재 기능 활성화
+                      {t('c.settings_modal.243')}
                     </Label>
                     <p className="text-xs text-amber-700">
-                      켜짐 시 기안 화면에 문서 번호 직접 입력란과 [대면 결재] 버튼이 표시되며, 아래의 다음 문서 번호 자동 채번이 비활성화됩니다. 대면 결재된 문서는 문서등록대장 하단 대면결재문서대장에 별도 보관됩니다.
+                      {t('c.settings_modal.244')}
                     </p>
                   </div>
                   <Switch
@@ -2577,10 +2589,10 @@ export function SettingsModal() {
                   <div className="space-y-0.5">
                     <Label htmlFor="enableCumulativeStats" className="font-bold text-emerald-950 text-sm flex items-center gap-2 cursor-pointer">
                       <GraduationCap className="w-4 h-4 text-emerald-700 shrink-0" />
-                      연간 누계 자동 계산 기능
+                      {t('p.admin.bus.334')}
                     </Label>
                     <p className="text-xs text-emerald-800">
-                      학부모 서비스의 체험학습 신청서 및 결석계에서 연간 누적 사용 일수를 자동으로 계산하여 표시합니다. 종이 신청서와 병용 시 누계 혼선을 방지하려면 이 기능을 끌 수 있습니다. 끄면 학부모 대시보드 현황판과 신청서 서식의 누계 영역이 숨겨집니다.
+                      {t('c.settings_modal.245')}
                     </p>
                   </div>
                   <Switch
@@ -2594,18 +2606,18 @@ export function SettingsModal() {
                 <div className="flex flex-col gap-3 p-4 bg-sky-50/80 rounded-xl border border-sky-200 shadow-2xs">
                   <div className="flex items-center gap-2">
                     <Globe className="w-4 h-4 text-sky-700 shrink-0" />
-                    <span className="font-bold text-sky-950 text-sm">학부모 서비스 제어</span>
-                    <span className="text-xs text-sky-700 ml-1">켜짐(잠금 해제) = 학부모에게 노출, 꺼짐(잠금) = 숨김</span>
+                    <span className="font-bold text-sky-950 text-sm">{t('c.settings_modal.246')}</span>
+                    <span className="text-xs text-sky-700 ml-1">{t('c.settings_modal.247')}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
-                      { key: 'apply', label: '신청서 제출', desc: '결석계 · 체험학습 신청서' },
-                      { key: 'history', label: '제출 내역', desc: '결재 진행 · 결과 조회' },
-                      { key: 'bus', label: '스쿨버스', desc: '탑승 신청 · 좌석 확인' },
-                      { key: 'afterschool', label: '방과후학교', desc: '수강 신청 · 출결 확인' },
-                      { key: 'volunteer', label: '봉사활동', desc: '신청 및 확인' },
-                      { key: 'consultation', label: '상담 신청', desc: '담임 상담 예약·일정' },
-                      { key: 'fitness', label: '학생 체력', desc: '체력 결과 확인(PAPS)' },
+                      { key: 'apply', label: t('nav.apply'), desc: t('c.settings_modal.248') },
+                      { key: 'history', label: t('nav.history'), desc: t('c.settings_modal.249') },
+                      { key: 'bus', label: t('nav.bus'), desc: t('ui.parent_service.bus_desc') },
+                      { key: 'afterschool', label: t('nav.afterschool'), desc: t('ui.parent_service.afterschool_desc') },
+                      { key: 'volunteer', label: t('nav.volunteer'), desc: t('ui.parent_service.volunteer_desc') },
+                      { key: 'consultation', label: t('p.parents.52'), desc: t('c.settings_modal.250') },
+                      { key: 'fitness', label: t('p.parents.56'), desc: t('c.settings_modal.251') },
                     ].map(({ key, label, desc }) => {
                       const locks = config.parentServiceLocks || {};
                       const isLocked = (locks as any)[key] === true;
@@ -2635,9 +2647,9 @@ export function SettingsModal() {
 
                 <div className="space-y-2">
                   <Label htmlFor="nextNumber" className={`font-semibold ${config.enableFaceToFaceApproval ? 'text-slate-400' : 'text-slate-800'}`}>
-                    다음 문서 번호
+                    {t('c.settings_modal.252')}
                     {config.enableFaceToFaceApproval && (
-                      <span className="ml-2 text-xs font-normal text-amber-600">(대면 결재 기능 켜짐 시 자동 채번 비활성화)</span>
+                      <span className="ml-2 text-xs font-normal text-amber-600">{t('c.settings_modal.253')}</span>
                     )}
                   </Label>
                   <Input
@@ -2653,24 +2665,24 @@ export function SettingsModal() {
 
                 
                 <div className="space-y-2">
-                  <Label htmlFor="slogan" className="font-semibold text-slate-800">상단 문구 (슬로건)</Label>
-                  <Input id="slogan" name="slogan" value={config.slogan || ''} onChange={handleChange} placeholder="예: 글로네이컬(GloNaCal) 미래 인재를 키우는 행복한 학교" />
+                  <Label htmlFor="slogan" className="font-semibold text-slate-800">{t('c.settings_modal.254')}</Label>
+                  <Input id="slogan" name="slogan" value={config.slogan || ''} onChange={handleChange} placeholder={t('c.settings_modal.255')} />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-slate-800">헤더 이미지</Label>
+                  <Label className="font-semibold text-slate-800">{t('c.settings_modal.256')}</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center relative group bg-slate-50/50">
                     <Input id="header-up" type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
                     <Label htmlFor="header-up" className="cursor-pointer block">
                       {headerPreview ? (
                         <div className="relative h-16 w-full">
-                          <NextImage src={headerPreview} alt="헤더 미리보기" layout="fill" objectFit="contain" />
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold text-white rounded-md">변경</div>
+                          <NextImage src={headerPreview} alt={t('c.settings_modal.257')} layout="fill" objectFit="contain" />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold text-white rounded-md">{t('c.pe.RecordInput.91')}</div>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-1 py-2">
                           <ImageIcon className="text-muted-foreground" size={24} />
-                          <span className="text-sm font-medium text-muted-foreground">헤더 이미지 업로드</span>
+                          <span className="text-sm font-medium text-muted-foreground">{t('c.settings_modal.258')}</span>
                         </div>
                       )}
                     </Label>
@@ -2678,27 +2690,27 @@ export function SettingsModal() {
                 </div>
 
                 <div className="space-y-4 pt-4 border-t">
-                  <h4 className="font-semibold text-slate-900">바닥글 정보</h4>
+                  <h4 className="font-semibold text-slate-900">{t('c.settings_modal.259')}</h4>
                   <div className="space-y-2">
-                    <Label htmlFor="address">주소</Label>
+                    <Label htmlFor="address">{t('c.settings_modal.260')}</Label>
                     <Input id="address" name="address" value={config.address || ''} onChange={handleChange} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="phone">전화번호</Label>
+                        <Label htmlFor="phone">{t('p.parents.volunteer.62')}</Label>
                         <Input id="phone" name="phone" value={config.phone || ''} onChange={handleChange} />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="fax">팩스</Label>
+                        <Label htmlFor="fax">{t('c.settings_modal.261')}</Label>
                         <Input id="fax" name="fax" value={config.fax || ''} onChange={handleChange} />
                       </div>
                   </div>
                   <div className="space-y-2">
-                      <Label htmlFor="email">이메일</Label>
+                      <Label htmlFor="email">{t('c.settings_modal.262')}</Label>
                       <Input id="email" name="email" type="email" value={config.email || ''} onChange={handleChange} />
                   </div>
                   <div className="space-y-2">
-                      <Label htmlFor="homepage">홈페이지</Label>
+                      <Label htmlFor="homepage">{t('c.settings_modal.263')}</Label>
                       <Input id="homepage" name="homepage" value={config.homepage || ''} onChange={handleChange} />
                   </div>
                 </div>
@@ -2710,17 +2722,17 @@ export function SettingsModal() {
                       <div className="flex items-center gap-2">
                         <HardDrive className="w-5 h-5 text-indigo-600 shrink-0" />
                         <h4 className="font-bold text-indigo-950 text-sm">
-                          학교 Google Drive 중앙 저장소 연동
+                          {t('c.settings_modal.264')}
                         </h4>
                         <Badge variant="outline" className={cn(
                           "text-[10px] font-bold px-1.5 py-0 h-4",
                           googleDriveConfig.enabled ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-slate-100 text-slate-500 border-slate-300"
                         )}>
-                          {googleDriveConfig.enabled ? '연동 활성화됨' : '미연동'}
+                          {googleDriveConfig.enabled ? t('c.settings_modal.265') : t('c.settings_modal.266')}
                         </Badge>
                       </div>
                       <p className="text-xs text-indigo-800">
-                        학교 Google Workspace 공용 드라이브(Shared Drive) 또는 메인 공유 폴더를 KISAPP의 중앙 아카이브 저장소로 지정합니다.
+                        {t('c.settings_modal.267')}
                       </p>
                     </div>
                     <Switch
@@ -2736,10 +2748,10 @@ export function SettingsModal() {
                         <div className="space-y-1.5">
                           <Label className="font-bold text-slate-800 flex items-center gap-1.5">
                             <Folder className="w-3.5 h-3.5 text-indigo-600" />
-                            중앙 저장소 공유 드라이브 명칭
+                            {t('c.settings_modal.268')}
                           </Label>
                           <Input
-                            placeholder="예: KIS_학교행정_중앙저장소"
+                            placeholder={t('c.settings_modal.269')}
                             value={googleDriveConfig.sharedDriveName || ''}
                             onChange={(e) => setGoogleDriveConfig(prev => ({ ...prev, sharedDriveName: e.target.value }))}
                             className="h-9 text-xs font-semibold"
@@ -2747,9 +2759,9 @@ export function SettingsModal() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label className="font-bold text-slate-800">중앙 루트 폴더 ID (자동 추출 지원)</Label>
+                          <Label className="font-bold text-slate-800">{t('c.settings_modal.270')}</Label>
                           <Input
-                            placeholder="예: 1A2b3C4d5E... 또는 아래 링크 입력 시 자동 추출"
+                            placeholder={t('c.settings_modal.271')}
                             value={googleDriveConfig.rootFolderId || ''}
                             onChange={(e) => setGoogleDriveConfig(prev => ({ ...prev, rootFolderId: e.target.value.trim() }))}
                             className="h-9 text-xs font-mono"
@@ -2760,7 +2772,7 @@ export function SettingsModal() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <Label className="font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>Google Drive 중앙 폴더 웹 링크 (URL) *</span>
+                            <span>{t('c.settings_modal.272')}</span>
                           </Label>
                           {googleDriveConfig.rootFolderUrl && (
                             <a
@@ -2769,13 +2781,13 @@ export function SettingsModal() {
                               rel="noreferrer"
                               className="text-[11px] text-indigo-600 hover:underline flex items-center gap-1 font-bold"
                             >
-                              <span>드라이브 접속 확인</span>
+                              <span>{t('c.settings_modal.273')}</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
                         </div>
                         <Input
-                          placeholder="https://drive.google.com/drive/folders/1A2b3C... 또는 공유 드라이브 URL"
+                          placeholder={t('c.settings_modal.274')}
                           value={googleDriveConfig.rootFolderUrl || ''}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -2789,7 +2801,7 @@ export function SettingsModal() {
                           className="h-9 text-xs font-medium"
                         />
                         <p className="text-[11px] text-slate-500">
-                          * 구글 드라이브에서 해당 폴더의 공유 대상을 <strong>'호치민시한국국제학교(@kshcm.net)'</strong>로 설정한 뒤 링크를 입력해주세요.
+                          {t('c.settings_modal.275')}{' '} <strong>{t('c.settings_modal.277')}</strong>{t('c.settings_modal.276')}
                         </p>
                       </div>
 
@@ -2798,21 +2810,21 @@ export function SettingsModal() {
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-amber-950 text-xs flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                            시스템 자동 생성용 Google 서비스 계정 (필수 공유)
+                            {t('c.settings_modal.278')}
                           </span>
                           <button
                             type="button"
                             onClick={() => {
                               navigator.clipboard.writeText('firebase-adminsdk-fbsvc@studio-9153973571-7837c.iam.gserviceaccount.com');
-                              toast({ title: '이메일 복사 완료', description: '서비스 계정 이메일이 클립보드에 복사되었습니다.' });
+                              toast({ title: t('c.settings_modal.280'), description: t('c.settings_modal.281') });
                             }}
                             className="px-2 py-0.5 text-[10.5px] bg-white border border-amber-300 text-amber-800 font-bold rounded hover:bg-amber-100 cursor-pointer"
                           >
-                            이메일 복사
+                            {t('c.settings_modal.279')}
                           </button>
                         </div>
                         <p className="text-[11px] text-amber-800 leading-tight">
-                          구글 드라이브 중앙 폴더의 [공유] 메뉴에서 아래 서비스 계정을 <strong>'편집자(Editor)'</strong>로 한 번만 추가해주시면, 시스템이 하위 폴더 자동 분류 및 업무 제목 Google Sheets 파일을 자동으로 생성할 수 있습니다:
+                          {t('c.settings_modal.282')}{' '} <strong>{t('c.settings_modal.284')}</strong>{t('c.settings_modal.283')}
                         </p>
                         <p className="text-[10.5px] font-mono text-amber-900 bg-white/80 p-1.5 rounded border border-amber-200 select-all">
                           firebase-adminsdk-fbsvc@studio-9153973571-7837c.iam.gserviceaccount.com
@@ -2825,10 +2837,10 @@ export function SettingsModal() {
                           <div>
                             <h5 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                               <Folder className="w-3.5 h-3.5 text-indigo-600" />
-                              학년도별 폴더 자동 구성 (조직도 부서 연동)
+                              {t('c.settings_modal.285')}
                             </h5>
                             <p className="text-[10.5px] text-slate-500">
-                              학년도 폴더 안에 공통 폴더(결재완료·업무작업)와 조직도의 각 부서별 폴더 및 부서 귀속 업무 하위 폴더가 자동 생성됩니다.
+                              {t('c.settings_modal.286')}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -2838,7 +2850,7 @@ export function SettingsModal() {
                               className="h-7 text-xs font-bold border border-indigo-200 rounded-lg px-2 bg-white text-indigo-900 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer"
                             >
                               {academicYearOptions.map(yr => (
-                                <option key={yr} value={yr}>{yr}학년도</option>
+                                <option key={yr} value={yr}>{t('c.settings_modal.287', { yr })}</option>
                               ))}
                             </select>
                             <Button
@@ -2850,7 +2862,7 @@ export function SettingsModal() {
                               className="h-7 px-2.5 text-xs font-bold text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 shrink-0 cursor-pointer shadow-2xs"
                             >
                               {isSyncingFolders ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <RotateCcw className="w-3 h-3 mr-1" />}
-                              전체 폴더 동기화
+                              {t('c.settings_modal.288')}
                             </Button>
                           </div>
                         </div>
@@ -2867,7 +2879,7 @@ export function SettingsModal() {
                               if (others.length === 0) return null;
                               return (
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[10.5px] font-bold text-slate-400 mr-0.5">다른 학년도</span>
+                                  <span className="text-[10.5px] font-bold text-slate-400 mr-0.5">{t('c.settings_modal.289')}</span>
                                   {others.map((y) => {
                                     const on = expandedFolderYear === y;
                                     return (
@@ -2880,10 +2892,10 @@ export function SettingsModal() {
                                             ? 'bg-indigo-600 border-indigo-600 text-white'
                                             : 'bg-white border-slate-200 text-slate-600 hover:bg-indigo-50 hover:border-indigo-200'
                                         }`}
-                                        title={on ? `${y}학년도 폴더 접기` : `${y}학년도 폴더 펼치기`}
+                                        title={on ? t('c.settings_modal.290', { y }) : t('c.settings_modal.291', { y })}
                                       >
                                         <Folder className="w-3 h-3" />
-                                        {y}학년도
+                                        {t('c.pe.student_record_lookup.StudentRecordLookup.5', { y })}
                                         <ChevronDown className={`w-3 h-3 transition-transform ${on ? 'rotate-180' : ''}`} />
                                       </button>
                                     );
@@ -2905,17 +2917,17 @@ export function SettingsModal() {
                                     <div className="flex items-center justify-between">
                                       <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                                         <Folder className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                                        {year}학년도
+                                        {t('p.field_trip_registry.7', { year })}
                                         {deptEntries.length > 0 && (
                                           <Badge variant="outline" className="text-[9.5px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200 px-1.5 py-0">
-                                            부서 {deptEntries.length}개 연동
+                                            {t('c.settings_modal.292', { length: deptEntries.length })}
                                           </Badge>
                                         )}
                                       </span>
                                       {yf.yearFolderUrl && (
                                         <a href={yf.yearFolderUrl} target="_blank" rel="noreferrer"
                                           className="px-2 py-0.5 text-[10.5px] bg-white border border-slate-300 text-indigo-600 hover:text-indigo-800 font-bold rounded flex items-center gap-1 shadow-2xs">
-                                          <span>폴더 열기</span>
+                                          <span>{t('c.settings_modal.293')}</span>
                                           <ExternalLink className="w-2.5 h-2.5" />
                                         </a>
                                       )}
@@ -2933,10 +2945,10 @@ export function SettingsModal() {
                                           {f.url ? (
                                             <a href={f.url} target="_blank" rel="noreferrer"
                                               className="text-[9.5px] text-indigo-600 font-bold flex items-center gap-0.5 shrink-0">
-                                              열기 <ExternalLink className="w-2 h-2" />
+                                              {t('c.document_form.DriveFilingHandoverCard.7')}{' '} <ExternalLink className="w-2 h-2" />
                                             </a>
                                           ) : (
-                                            <span className="text-[9.5px] text-slate-300 shrink-0">미생성</span>
+                                            <span className="text-[9.5px] text-slate-300 shrink-0">{t('c.settings_modal.297')}</span>
                                           )}
                                         </div>
                                       ))}
@@ -2958,7 +2970,7 @@ export function SettingsModal() {
                                                 rel="noreferrer"
                                                 className="text-[9.5px] text-indigo-600 hover:underline font-bold flex items-center gap-0.5 shrink-0"
                                               >
-                                                열기 <ExternalLink className="w-2 h-2" />
+                                                {t('c.document_form.DriveFilingHandoverCard.7')}{' '} <ExternalLink className="w-2 h-2" />
                                               </a>
                                             </div>
                                             {df.taskFolders && df.taskFolders.length > 0 ? (
@@ -2970,7 +2982,7 @@ export function SettingsModal() {
                                                     target="_blank"
                                                     rel="noreferrer"
                                                     className="inline-flex items-center gap-0.5 text-[9.5px] px-1.5 py-0.5 rounded bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 font-medium transition-colors"
-                                                    title={`${df.deptName} > ${tf.name} 폴더 열기`}
+                                                    title={t('c.settings_modal.298', { deptName: df.deptName, name: tf.name })}
                                                   >
                                                     <span>{tf.name}</span>
                                                     <ExternalLink className="w-2 h-2 text-indigo-500" />
@@ -2978,7 +2990,7 @@ export function SettingsModal() {
                                                 ))}
                                               </div>
                                             ) : (
-                                              <span className="text-[9.5px] text-slate-400">배정된 하위 업무 없음</span>
+                                              <span className="text-[9.5px] text-slate-400">{t('c.settings_modal.299')}</span>
                                             )}
                                           </div>
                                         ))}
@@ -2998,16 +3010,16 @@ export function SettingsModal() {
                                               {f.url ? (
                                                 <a href={f.url} target="_blank" rel="noreferrer"
                                                   className="text-[9.5px] text-indigo-600 font-bold flex items-center gap-0.5 shrink-0">
-                                                  열기 <ExternalLink className="w-2 h-2" />
+                                                  {t('c.document_form.DriveFilingHandoverCard.7')}{' '} <ExternalLink className="w-2 h-2" />
                                                 </a>
                                               ) : (
-                                                <span className="text-[9.5px] text-slate-300 shrink-0">미생성</span>
+                                                <span className="text-[9.5px] text-slate-300 shrink-0">{t('c.settings_modal.297')}</span>
                                               )}
                                             </div>
                                           ))}
                                         </div>
                                         <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                                          상단 [전체 폴더 동기화] 또는 [조직도 &gt; 부서 관리]의 [드라이브 동기화]를 실행하면 각 부서 폴더 하위로 구조가 자동 정비됩니다.
+                                          {t('c.settings_modal.305')}
                                         </p>
                                       </div>
                                     )}
@@ -3017,7 +3029,7 @@ export function SettingsModal() {
                           </div>
                         ) : (
                           <div className="py-3 text-center text-[11px] text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                            학년도를 선택하고 '전체 폴더 동기화'를 눌러 부서별 Drive 폴더를 자동 생성하세요.
+                            {t('c.settings_modal.306')}
                           </div>
                         )}
                       </div>
@@ -3031,7 +3043,7 @@ export function SettingsModal() {
                           className="h-8 px-4 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-2xs cursor-pointer"
                         >
                           {isSavingGoogleDrive ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Save className="w-3 h-3 mr-1" />}
-                          Google Drive 저장소 설정 저장
+                          {t('c.settings_modal.307')}
                         </Button>
                       </div>
                     </div>
@@ -3042,7 +3054,7 @@ export function SettingsModal() {
             <div className="shrink-0 px-6 py-4 border-t flex justify-end bg-slate-50/50">
               <Button onClick={handleSave} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                일반 설정 저장
+                {t('c.settings_modal.308')}
               </Button>
             </div>
           </TabsContent>
@@ -3072,15 +3084,15 @@ export function SettingsModal() {
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-slate-900 text-sm sm:text-base">시스템 학년도</span>
+                            <span className="font-black text-slate-900 text-sm sm:text-base">{t('c.settings_modal.309')}</span>
                             <Badge className="bg-indigo-600 hover:bg-indigo-600 text-white font-black text-xs px-2">
-                              현재 {appliedYear}학년도
+                              {t('c.settings_modal.310', { appliedYear })}
                             </Badge>
                           </div>
                           <p className="text-slate-500 text-[11px] sm:text-xs mt-0.5">
-                            여기서 적용한 학년도가 방과후·스쿨버스·결재·학급 관리 등 앱의 모든 기능에 일괄 적용됩니다.
+                            {t('c.settings_modal.311')}
                             {config.academicYearAppliedAt && (
-                              <span className="text-slate-400"> (마지막 적용: {new Date(config.academicYearAppliedAt).toLocaleDateString('ko-KR')})</span>
+                              <span className="text-slate-400"> {' '}{t('c.settings_modal.312', { v: new Date(config.academicYearAppliedAt).toLocaleDateString('ko-KR') })}</span>
                             )}
                           </p>
                         </div>
@@ -3093,7 +3105,7 @@ export function SettingsModal() {
                         >
                           {options.map((yr) => (
                             <option key={yr} value={String(yr)}>
-                              {yr}학년도{yr === appliedYear ? ' (현재)' : config.academicCalendarArchive?.[String(yr)] ? ' (보관됨)' : ''}
+                              {t('c.settings_modal.287', { yr })}{yr === appliedYear ? t('c.settings_modal.313') : config.academicCalendarArchive?.[String(yr)] ? t('c.settings_modal.314') : ''}
                             </option>
                           ))}
                         </select>
@@ -3104,14 +3116,14 @@ export function SettingsModal() {
                           className="h-9 px-4 font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
                         >
                           {isSaving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
-                          학년도 적용
+                          {t('c.settings_modal.315')}
                         </Button>
                       </div>
                       {changed && (
                         <div className="lg:basis-full w-full flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
                           <span>
-                            적용 전에 담임 선생님들께 <b>[학급 관리 &gt; 학급 기록 내보내기(보관용)]</b>로 {appliedYear}학년도 학급 기록(자리배치·칭찬·숙제·알림장·관찰)을 백업하도록 안내해 주세요.
+                            {t('c.settings_modal.316')}{' '} <b>{t('c.settings_modal.318')}</b>{t('c.settings_modal.317', { appliedYear })}
                           </span>
                         </div>
                       )}
@@ -3124,13 +3136,13 @@ export function SettingsModal() {
                   <div>
                     <h4 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2 flex-wrap">
                       <Calendar className="w-5 h-5 text-indigo-600 shrink-0" />
-                      중앙 학사 일정 및 학기 통합 관리
+                      {t('c.settings_modal.319')}
                       <Badge variant="outline" className="text-[10px] sm:text-xs bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold whitespace-nowrap">
-                        🔗 버스·방과후·결석/체험학습 100% 연동
+                        {t('c.settings_modal.320')}
                       </Badge>
                     </h4>
                     <p className="text-slate-500 text-xs mt-0.5">
-                      학교 전체 표준 학기 기간, 연간 총 수업일수, 표준 수업 시간대, 휴업일/공휴일/학교행사를 통합 설정합니다.
+                      {t('c.settings_modal.321')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -3140,7 +3152,7 @@ export function SettingsModal() {
                       onClick={handleBroadcastCalendarSync}
                       className="h-8 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-lg whitespace-nowrap shadow-xs"
                     >
-                      전체 사용자 캘린더 공유 알림 발송
+                      {t('c.settings_modal.322')}
                     </Button>
                     <Button
                       type="button"
@@ -3149,12 +3161,12 @@ export function SettingsModal() {
                       onClick={() => {
                         handleExportIcsFile();
                         window.open('https://calendar.google.com/calendar/r/settings/export', '_blank');
-                        toast({ title: '구글 캘린더 연동 안내', description: '학사일정 .ics 파일이 다운로드되었습니다. 열린 구글 캘린더 설정창에서 [가져오기]를 누르고 파일만 넣어주시면 구글 캘린더에 1초 만에 전체 등록됩니다!' });
+                        toast({ title: t('c.settings_modal.324'), description: t('c.settings_modal.325') });
                       }}
                       className="h-8 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300 rounded-lg whitespace-nowrap"
                     >
                       <Globe className="w-3.5 h-3.5 mr-1 text-blue-600 shrink-0" />
-                      구글 캘린더에 바로 연동
+                      {t('c.settings_modal.323')}
                     </Button>
                   </div>
                 </div>
@@ -3165,7 +3177,7 @@ export function SettingsModal() {
                   <div className="space-y-2 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                     <div className="space-y-1.5">
                       <Label htmlFor="annualSchoolDays" className="font-bold text-slate-800 text-xs sm:text-sm block">
-                        연간 총 수업일수 (일)
+                        {t('c.settings_modal.326')}
                       </Label>
                       <Input 
                         id="annualSchoolDays" 
@@ -3173,11 +3185,11 @@ export function SettingsModal() {
                         value={academicCal.annualSchoolDays || 190} 
                         onChange={e => setAcademicCal(prev => ({ ...prev, annualSchoolDays: parseInt(e.target.value) || 190 }))} 
                         className="text-xs font-bold w-full sm:w-48 bg-white"
-                        placeholder="기본값: 190"
+                        placeholder={t('c.settings_modal.327')}
                       />
                     </div>
                     <p className="text-[11px] text-slate-500 pt-1">
-                      학부모 체험학습 허용 한도(10%) 및 출석인정 수업일수(2/3 수료 기준)의 원천 계산 기준입니다.
+                      {t('c.settings_modal.328')}
                     </p>
                   </div>
 
@@ -3186,10 +3198,10 @@ export function SettingsModal() {
                     <div className="flex items-center justify-between gap-2">
                       <Label className="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-indigo-600" />
-                        수업 시간대 설정 (교시별 시간표)
+                        {t('c.settings_modal.329')}
                       </Label>
                       <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 font-bold shrink-0">
-                        배정표·방과후 프리셋 연동
+                        {t('c.settings_modal.330')}
                       </Badge>
                     </div>
 
@@ -3204,7 +3216,7 @@ export function SettingsModal() {
 
                     <div className="flex items-center justify-between pt-1 border-t border-slate-100">
                       <p className="text-[11px] text-slate-500 truncate">
-                        체육대회 배정표, 방과후 등 전 기능 기준 프리셋
+                        {t('c.settings_modal.331')}
                       </p>
                       <Button
                         type="button"
@@ -3213,7 +3225,7 @@ export function SettingsModal() {
                         className="h-7 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 ml-2"
                       >
                         <Pencil className="w-3 h-3 mr-1" />
-                        시간대 편집
+                        {t('c.settings_modal.332')}
                       </Button>
                     </div>
                   </div>
@@ -3222,15 +3234,15 @@ export function SettingsModal() {
                 {/* 2. 학기 및 방학 운영 기간 4개 Grid */}
                 <div className="space-y-2 bg-white p-4 rounded-xl border border-slate-200">
                   <Label className="font-bold text-slate-800 text-xs sm:text-sm block">
-                    학기 및 방학 운영 기간 설정 (4개 교시)
+                    {t('c.settings_modal.333')}
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {/* 1학기 */}
                     <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
-                      <span className="font-bold text-indigo-900 text-xs block">🏫 2026학년도 1학기</span>
+                      <span className="font-bold text-indigo-900 text-xs block">{t('ui.semester.sem1_2026')}</span>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">시작일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.start_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.sem1.startDate} 
@@ -3242,7 +3254,7 @@ export function SettingsModal() {
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">종료일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.end_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.sem1.endDate} 
@@ -3258,10 +3270,10 @@ export function SettingsModal() {
 
                     {/* 여름방학 */}
                     <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
-                      <span className="font-bold text-amber-900 text-xs block">🏖️ 2026학년도 여름방학</span>
+                      <span className="font-bold text-amber-900 text-xs block">{t('ui.semester.summer_2026')}</span>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">시작일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.start_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.vacationSummer.startDate} 
@@ -3273,7 +3285,7 @@ export function SettingsModal() {
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">종료일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.end_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.vacationSummer.endDate} 
@@ -3289,10 +3301,10 @@ export function SettingsModal() {
 
                     {/* 2학기 */}
                     <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
-                      <span className="font-bold text-indigo-900 text-xs block">🏫 2026학년도 2학기</span>
+                      <span className="font-bold text-indigo-900 text-xs block">{t('ui.semester.sem2_2026')}</span>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">시작일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.start_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.sem2.startDate} 
@@ -3304,7 +3316,7 @@ export function SettingsModal() {
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">종료일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.end_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.sem2.endDate} 
@@ -3320,10 +3332,10 @@ export function SettingsModal() {
 
                     {/* 겨울방학 */}
                     <div className="p-3 bg-cyan-50/60 rounded-xl border border-cyan-200 space-y-2">
-                      <span className="font-bold text-cyan-900 text-xs block">❄️ 2027학년도 겨울방학</span>
+                      <span className="font-bold text-cyan-900 text-xs block">{t('ui.semester.winter_2027')}</span>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">시작일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.start_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.vacationWinter.startDate} 
@@ -3335,7 +3347,7 @@ export function SettingsModal() {
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-500 font-semibold block">종료일</span>
+                          <span className="text-[10px] text-slate-500 font-semibold block">{t('teacher_page.group_leader_management.end_date')}</span>
                           <Input 
                             type="date" 
                             value={academicCal.semesters.vacationWinter.endDate} 
@@ -3355,10 +3367,10 @@ export function SettingsModal() {
                 <div className="space-y-3 bg-white p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center justify-between flex-wrap gap-1">
                     <Label className="font-bold text-slate-800 text-xs sm:text-sm">
-                      휴업일 / 공휴일 / 학교행사 관리 ({academicCal.events.length}건)
+                      {t('c.settings_modal.338', { length: academicCal.events.length })}
                     </Label>
                     <span className="text-[11px] text-slate-400">
-                      휴업일·공휴일은 수업일수 제외, 학교행사는 수업일 포함
+                      {t('c.settings_modal.339')}
                     </span>
                   </div>
 
@@ -3371,7 +3383,7 @@ export function SettingsModal() {
                           value={newEventDate} 
                           onChange={e => setNewEventDate(e.target.value)} 
                           className="text-[11px] h-8 bg-white flex-1" 
-                          title="시작일"
+                          title={t('teacher_page.group_leader_management.start_date')}
                         />
                         <span className="text-xs text-slate-400 font-bold shrink-0">~</span>
                         <Input 
@@ -3380,13 +3392,13 @@ export function SettingsModal() {
                           min={newEventDate}
                           onChange={e => setNewEventEndDate(e.target.value)} 
                           className="text-[11px] h-8 bg-white flex-1" 
-                          title="종료일 (기간 일정인 경우 입력, 당일 일정이면 비워둠)"
+                          title={t('c.settings_modal.340')}
                         />
                       </div>
                       <div className="sm:col-span-3">
                         <Input 
                           type="text" 
-                          placeholder="행사/휴업일 명칭..." 
+                          placeholder={t('c.settings_modal.341')} 
                           value={newEventTitle} 
                           onChange={e => setNewEventTitle(e.target.value)} 
                           className="text-[11px] h-8 bg-white font-medium" 
@@ -3398,9 +3410,9 @@ export function SettingsModal() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="HOLIDAY" className="text-xs font-bold text-amber-700">재량휴업일 (수업일 X)</SelectItem>
-                            <SelectItem value="PUBLIC_HOLIDAY" className="text-xs font-bold text-rose-700">법정공휴일 (수업일 X)</SelectItem>
-                            <SelectItem value="SCHOOL_EVENT" className="text-xs font-bold text-indigo-700">학교 행사 (수업일 O)</SelectItem>
+                            <SelectItem value="HOLIDAY" className="text-xs font-bold text-amber-700">{t('c.settings_modal.342')}</SelectItem>
+                            <SelectItem value="PUBLIC_HOLIDAY" className="text-xs font-bold text-rose-700">{t('c.settings_modal.343')}</SelectItem>
+                            <SelectItem value="SCHOOL_EVENT" className="text-xs font-bold text-indigo-700">{t('c.settings_modal.344')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -3412,7 +3424,7 @@ export function SettingsModal() {
                           className="w-full h-8 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg whitespace-nowrap"
                         >
                           <PlusCircle className="w-3.5 h-3.5 mr-1 shrink-0" />
-                          등록
+                          {t('p.inbox.63')}
                         </Button>
                       </div>
                     </div>
@@ -3424,10 +3436,10 @@ export function SettingsModal() {
                           onChange={e => setIsNewEventParentPrivate(e.target.checked)} 
                           className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
                         />
-                        🔒 학부모 비공개 (교직원 전용 일정)
+                        {t('c.settings_modal.345')}
                       </label>
                       <span className="text-[10px] text-slate-400 font-normal">
-                        (체크 시 학부모 접속 팝업 및 학부모 캘린더에서 가려집니다)
+                        {t('c.settings_modal.346')}
                       </span>
                     </div>
                   </div>
@@ -3452,11 +3464,11 @@ export function SettingsModal() {
                                     : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                               }`}
                             >
-                              {ev.type === 'PUBLIC_HOLIDAY' ? '공휴일' : ev.type === 'HOLIDAY' ? '휴업일' : '학교행사 (수업일포함)'}
+                              {ev.type === 'PUBLIC_HOLIDAY' ? t('c.academic_calendar_sync_modal.37') : ev.type === 'HOLIDAY' ? t('c.academic_calendar_sync_modal.38') : t('c.settings_modal.347')}
                             </Badge>
                             {ev.isParentPrivate && (
                               <Badge variant="outline" className="text-[10px] bg-purple-50 text-purple-700 border-purple-200 font-bold px-1.5 py-0">
-                                🔒 학부모 비공개
+                                {t('c.settings_modal.348')}
                               </Badge>
                             )}
                           </div>
@@ -3471,7 +3483,7 @@ export function SettingsModal() {
                       ))
                     ) : (
                       <div className="p-4 text-center text-slate-400 text-xs">
-                        등록된 휴업일/공휴일/행사가 없습니다.
+                        {t('c.settings_modal.349')}
                       </div>
                     )}
                   </div>
@@ -3483,13 +3495,13 @@ export function SettingsModal() {
                     <div>
                       <h4 className="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-red-600 shrink-0" />
-                        체험학습 불인정 기간(신청 불가 기간) 관리
+                        {t('c.settings_modal.350')}
                         <Badge variant="outline" className="text-[10px] bg-red-50 text-red-700 border-red-200 font-bold">
-                          학부모 신청 자동 차단 & 서식 1 연동
+                          {t('c.settings_modal.351')}
                         </Badge>
                       </h4>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        개학식/방학 전후, 재량휴업일 등 체험학습이 불인정되는 기간을 설정합니다. 학부모가 이 기간에 신청 시 안내 및 차단됩니다.
+                        {t('c.settings_modal.352')}
                       </p>
                     </div>
                     <Button 
@@ -3500,7 +3512,7 @@ export function SettingsModal() {
                       className="h-8 text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-100 shrink-0"
                     >
                       <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                      기본 8개 규정 복원
+                      {t('c.settings_modal.353')}
                     </Button>
                   </div>
 
@@ -3508,11 +3520,11 @@ export function SettingsModal() {
                   <div className="p-3 bg-red-50/40 rounded-xl border border-red-200 space-y-2">
                     <span className="font-bold text-red-950 text-xs flex items-center gap-1.5">
                       <PlusCircle className="w-4 h-4 text-red-600" />
-                      새 불인정 기간 추가
+                      {t('c.settings_modal.354')}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-7 gap-2 items-end">
                       <div className="sm:col-span-2">
-                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">시작일</Label>
+                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('teacher_page.group_leader_management.start_date')}</Label>
                         <Input 
                           type="date" 
                           value={newBlackoutStart} 
@@ -3521,7 +3533,7 @@ export function SettingsModal() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">종료일</Label>
+                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('teacher_page.group_leader_management.end_date')}</Label>
                         <Input 
                           type="date" 
                           value={newBlackoutEnd} 
@@ -3530,10 +3542,10 @@ export function SettingsModal() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">불인정 사유 (예: 개학식 후 7일)</Label>
+                        <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('c.settings_modal.355')}</Label>
                         <Input 
                           type="text" 
-                          placeholder="사유 입력" 
+                          placeholder={t('c.teacher_duty.RepeatTravelDialog.9')} 
                           value={newBlackoutReason} 
                           onChange={e => setNewBlackoutReason(e.target.value)} 
                           className="h-8 text-xs bg-white"
@@ -3546,7 +3558,7 @@ export function SettingsModal() {
                           onClick={handleAddBlackoutPeriod}
                           className="h-8 w-full text-xs font-bold bg-red-600 hover:bg-red-700 text-white"
                         >
-                          추가
+                          {t('add')}
                         </Button>
                       </div>
                     </div>
@@ -3558,9 +3570,9 @@ export function SettingsModal() {
                       <TableHeader className="bg-slate-50">
                         <TableRow>
                           <TableHead className="w-12 text-center text-xs font-bold">No</TableHead>
-                          <TableHead className="text-xs font-bold w-48">불인정 기간</TableHead>
-                          <TableHead className="text-xs font-bold">불인정 사유</TableHead>
-                          <TableHead className="w-16 text-center text-xs font-bold">삭제</TableHead>
+                          <TableHead className="text-xs font-bold w-48">{t('c.settings_modal.356')}</TableHead>
+                          <TableHead className="text-xs font-bold">{t('c.settings_modal.357')}</TableHead>
+                          <TableHead className="w-16 text-center text-xs font-bold">{t('delete')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -3595,7 +3607,7 @@ export function SettingsModal() {
             <div className="shrink-0 px-6 py-4 border-t flex justify-end bg-slate-50/50">
               <Button onClick={handleSaveAcademicCalendar} disabled={isSaving} className="bg-indigo-600 hover:bg-indigo-700 font-bold">
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                학사 일정 설정 저장
+                {t('c.settings_modal.358')}
               </Button>
             </div>
           </TabsContent>
@@ -3666,17 +3678,17 @@ export function SettingsModal() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 px-3 bg-slate-50 border rounded-lg shrink-0">
                 <div className="flex items-center gap-1.5 shrink-0">
                   <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">위임전결규정 엑셀 일괄 등록</span>
+                  <span className="text-xs font-bold text-slate-800">{t('c.settings_modal.359')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-1 max-w-xl">
                   <Input type="file" accept=".xlsx, .xls" onChange={handleDelegationFileSelect} className="h-7 text-xs bg-white flex-grow"/>
                   <Button onClick={handleDownloadDelegationTemplate} variant="outline" size="sm" className="h-7 text-xs shrink-0 px-2.5">
                     <Download className="mr-1.5 h-3.5 w-3.5"/>
-                    양식 다운로드
+                    {t('c.afterschool.teacher.AdminPanel.188')}
                   </Button>
                   <Button onClick={handleDelegationUpload} disabled={isUploading || !selectedDelegationFile} size="sm" className="h-7 text-xs shrink-0 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
                     {isUploading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin"/> : <FileUp className="mr-1.5 h-3.5 w-3.5"/>}
-                    엑셀 업로드
+                    {t('c.afterschool.teacher.AdminPanel.190')}
                   </Button>
                 </div>
               </div>
@@ -3684,17 +3696,17 @@ export function SettingsModal() {
               {/* 전결규정 목록 헤더 툴바 */}
               <div className="flex justify-between items-center px-0.5 shrink-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-800">전결규정 목록 ({delegationRules.length})</h3>
-                  <Badge variant="outline" className="text-[10px] text-muted-foreground py-0">변경 시 실시간 자동 저장</Badge>
+                  <h3 className="text-sm font-bold text-slate-800">{t('c.settings_modal.360', { length: delegationRules.length })}</h3>
+                  <Badge variant="outline" className="text-[10px] text-muted-foreground py-0">{t('c.settings_modal.361')}</Badge>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Button variant="outline" size="sm" onClick={handleResetDefaultDelegation} className="h-7 text-xs px-2.5">
                     <RotateCcw className="mr-1.5 h-3 w-3" />
-                    기본 규정 초기화 (8종)
+                    {t('c.settings_modal.362')}
                   </Button>
                   <Button variant="outline" size="sm" onClick={addDelegationRule} className="h-7 text-xs px-2.5 bg-primary/5 hover:bg-primary/10 text-primary border-primary/20">
                     <PlusCircle className="mr-1.5 h-3 w-3" />
-                    새 규정 추가
+                    {t('c.settings_modal.363')}
                   </Button>
                 </div>
               </div>
@@ -3704,13 +3716,13 @@ export function SettingsModal() {
                 <Table className="min-w-[860px]">
                   <TableHeader className="sticky top-0 bg-slate-50 z-10 shadow-2xs">
                     <TableRow>
-                      <TableHead className="w-[100px] py-2 text-xs">대분류</TableHead>
-                      <TableHead className="w-[150px] py-2 text-xs">문서명(중분류)</TableHead>
-                      <TableHead className="w-[130px] py-2 text-xs">소분류/조건</TableHead>
-                      <TableHead className="w-[135px] py-2 text-xs">중간 결재자</TableHead>
-                      <TableHead className="w-[150px] py-2 text-xs">최종 결재권자 (전결)</TableHead>
-                      <TableHead className="min-w-[160px] py-2 text-xs">결재선 미리보기</TableHead>
-                      <TableHead className="w-[45px] py-2 text-right text-xs">삭제</TableHead>
+                      <TableHead className="w-[100px] py-2 text-xs">{t('c.settings_modal.364')}</TableHead>
+                      <TableHead className="w-[150px] py-2 text-xs">{t('c.settings_modal.365')}</TableHead>
+                      <TableHead className="w-[130px] py-2 text-xs">{t('c.settings_modal.366')}</TableHead>
+                      <TableHead className="w-[135px] py-2 text-xs">{t('c.settings_modal.367')}</TableHead>
+                      <TableHead className="w-[150px] py-2 text-xs">{t('c.settings_modal.368')}</TableHead>
+                      <TableHead className="min-w-[160px] py-2 text-xs">{t('c.settings_modal.369')}</TableHead>
+                      <TableHead className="w-[45px] py-2 text-right text-xs">{t('delete')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -3723,7 +3735,7 @@ export function SettingsModal() {
                             onValueChange={(val) => handleMainTypeChange(index, val)}
                           >
                             <SelectTrigger className="h-7 text-xs bg-white px-2 font-semibold text-slate-800 border-slate-200">
-                              <SelectValue placeholder="대분류 선택" />
+                              <SelectValue placeholder={t('c.settings_modal.370')} />
                             </SelectTrigger>
                             <SelectContent>
                               {delegationStandards.map(std => (
@@ -3749,7 +3761,7 @@ export function SettingsModal() {
                                 disabled={subOptions.length === 0}
                               >
                                 <SelectTrigger className="h-7 text-xs bg-white px-2 font-bold text-slate-800 border-slate-200">
-                                  <SelectValue placeholder="문서명 선택" />
+                                  <SelectValue placeholder={t('c.settings_modal.371')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {subOptions.map(sub => (
@@ -3778,7 +3790,7 @@ export function SettingsModal() {
                                 disabled={detailOptions.length === 0}
                               >
                                 <SelectTrigger className="h-7 text-xs bg-white px-2 text-slate-700 border-slate-200">
-                                  <SelectValue placeholder="조건 선택" />
+                                  <SelectValue placeholder={t('c.settings_modal.372')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {detailOptions.map(d => (
@@ -3795,10 +3807,10 @@ export function SettingsModal() {
                           <Select value={rule.intermediateApprover || 'NONE'} onValueChange={(val) => handleDelegationUpdate(index, 'intermediateApprover', val)}>
                             <SelectTrigger className="h-7 text-xs bg-white px-2"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="NONE">없음 (바로 최종결재)</SelectItem>
-                              <SelectItem value="GRADE_HEAD">학년부장</SelectItem>
-                              <SelectItem value="ACADEMIC_HEAD">교무부장</SelectItem>
-                              <SelectItem value="DEPT_HEAD">담당부장</SelectItem>
+                              <SelectItem value="NONE">{t('c.settings_modal.373')}</SelectItem>
+                              <SelectItem value="GRADE_HEAD">{t('ui.role.학년부장')}</SelectItem>
+                              <SelectItem value="ACADEMIC_HEAD">{t('ui.role.교무부장')}</SelectItem>
+                              <SelectItem value="DEPT_HEAD">{t('ui.role.담당부장')}</SelectItem>
                             </SelectContent>
                           </Select>
                         </TableCell>
@@ -3806,11 +3818,11 @@ export function SettingsModal() {
                           <Select value={rule.finalApprover} onValueChange={(val) => handleDelegationUpdate(index, 'finalApprover', val)}>
                             <SelectTrigger className="h-7 text-xs bg-white px-2 font-semibold text-primary"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="GRADE_HEAD">학년부장 (전결)</SelectItem>
-                              <SelectItem value="ACADEMIC_HEAD">교무부장 (전결)</SelectItem>
-                              <SelectItem value="DEPT_HEAD">담당부장 (전결)</SelectItem>
-                              <SelectItem value="VP">교감 (전결)</SelectItem>
-                              <SelectItem value="PRINCIPAL">교장 (결재)</SelectItem>
+                              <SelectItem value="GRADE_HEAD">{t('c.settings_modal.374')}</SelectItem>
+                              <SelectItem value="ACADEMIC_HEAD">{t('c.settings_modal.375')}</SelectItem>
+                              <SelectItem value="DEPT_HEAD">{t('c.settings_modal.376')}</SelectItem>
+                              <SelectItem value="VP">{t('c.settings_modal.377')}</SelectItem>
+                              <SelectItem value="PRINCIPAL">{t('p.teacher.duty.105')}</SelectItem>
                             </SelectContent>
                           </Select>
                         </TableCell>
@@ -3834,7 +3846,7 @@ export function SettingsModal() {
             <div className="shrink-0 px-6 py-2.5 border-t flex justify-end bg-slate-50/70">
               <Button onClick={handleDelegationSave} disabled={isSaving} className="h-8 px-4 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
                 {isSaving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-                전결규정 저장
+                {t('c.settings_modal.378')}
               </Button>
             </div>
           </TabsContent>
@@ -3845,11 +3857,11 @@ export function SettingsModal() {
               <Dialog open={isBulkUploadOpen} onOpenChange={setIsBulkUploadOpen}>
                 <DialogContent className="sm:max-w-lg">
                   <DialogHeader>
-                    <DialogTitle>{userSubTab === 'students' ? '학생 계정 일괄 등록' : '교직원 일괄 등록'}</DialogTitle>
+                    <DialogTitle>{userSubTab === 'students' ? t('c.settings_modal.379') : t('c.settings_modal.380')}</DialogTitle>
                     <DialogDescription>
                       {userSubTab === 'students'
-                        ? '엑셀 파일로 학생 계정을 추가하거나 업데이트합니다.'
-                        : '엑셀 파일로 교직원 사용자를 추가하거나 업데이트합니다.'}
+                        ? t('c.settings_modal.381')
+                        : t('c.settings_modal.382')}
                     </DialogDescription>
                   </DialogHeader>
 
@@ -3857,29 +3869,29 @@ export function SettingsModal() {
                     {userSubTab === 'students' ? (
                       <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl text-xs space-y-1.5">
                         <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                          <span className="text-blue-600">📌 필수 입력 항목:</span>
+                          <span className="text-blue-600">{t('c.settings_modal.383')}</span>
                           <span className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-mono text-[11px]">
-                            학년, 반, 번호, 학생이름, 학생 계정 이메일
+                            {t('c.settings_modal.384')}
                           </span>
                         </div>
                         <div className="text-slate-500 text-[11px] leading-relaxed">
-                          • <b>추후 입력 가능 (선택)</b>: 보호자 이름, 보호자 연락처
+                          • <b>{t('c.settings_modal.387')}</b>{t('c.settings_modal.385')}
                           <br />
-                          • 엑셀 양식을 다운로드하여 작성 후 업로드해주세요.
+                          {t('c.settings_modal.386')}
                         </div>
                       </div>
                     ) : (
                       <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl text-xs space-y-2">
                         <div className="font-bold text-slate-800 flex flex-wrap items-center gap-1.5">
-                          <span className="text-indigo-600 font-semibold">[필수 입력 항목]</span>
+                          <span className="text-indigo-600 font-semibold">{t('c.settings_modal.388')}</span>
                           <span className="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-mono text-[11px]">
-                            이메일, 이름, 직책, 학년, 부서
+                            {t('c.settings_modal.389')}
                           </span>
                         </div>
                         <div className="text-slate-600 text-[11px] leading-relaxed space-y-1">
-                          <p>• <b>학년 자동 인식</b>: '3학년', '3학년부', '3' 등으로 입력 시 해당 학년 조직도에 자동 편성됩니다.</p>
-                          <p>• <b>부서 자동 매칭</b>: '교무', '교무기획' 등으로 입력 시 '교무기획부' 등 실제 부서로 자동 연결 및 부원으로 등록됩니다.</p>
-                          <p>• <b>단독 소속</b>: 전담교사 등 학년 소속이 없는 경우 '학년' 칸을 비워두시면 부서에만 편성됩니다.</p>
+                          <p>• <b>{t('c.settings_modal.391')}</b>{t('c.settings_modal.390')}</p>
+                          <p>• <b>{t('c.settings_modal.393')}</b>{t('c.settings_modal.392')}</p>
+                          <p>• <b>{t('c.settings_modal.395')}</b>{t('c.settings_modal.394')}</p>
                         </div>
                       </div>
                     )}
@@ -3887,11 +3899,11 @@ export function SettingsModal() {
                     <Input type="file" accept=".xlsx, .xls" onChange={onFileSelect} />
                     <div className="flex gap-2 justify-end">
                       <Button onClick={handleDownloadTemplate} variant="outline" size="sm">
-                        <Download className="mr-2 h-4 w-4"/>양식 다운로드
+                        <Download className="mr-2 h-4 w-4"/>{t('c.afterschool.teacher.AdminPanel.188')}
                       </Button>
                       <Button onClick={handleBulkUpload} disabled={isUploading || !selectedFile} size="sm">
                         {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileUp className="mr-2 h-4 w-4"/>}
-                        업로드
+                        {t('c.settings_modal.396')}
                       </Button>
                     </div>
                   </div>
@@ -3906,14 +3918,14 @@ export function SettingsModal() {
                   return (
                     <div className="flex justify-between items-center px-1 shrink-0 mb-2">
                         <TabsList className="grid grid-cols-2 w-[340px]">
-                          <TabsTrigger value="teachers">교직원 ({teacherCount})</TabsTrigger>
-                          <TabsTrigger value="students">학생 계정 ({studentCount})</TabsTrigger>
+                          <TabsTrigger value="teachers">{t('c.settings_modal.397', { teacherCount })}</TabsTrigger>
+                          <TabsTrigger value="students">{t('c.settings_modal.398', { studentCount })}</TabsTrigger>
                         </TabsList>
                         <div className="flex items-center gap-2">
                           {userSubTab === 'students' && (
                             <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-50 border rounded-md shadow-2xs">
                               <Label htmlFor="require-parent-pin-toggle" className="text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap select-none">
-                                학부모 PIN 인증 사용
+                                {t('c.settings_modal.399')}
                               </Label>
                               <Switch
                                 id="require-parent-pin-toggle"
@@ -3923,24 +3935,24 @@ export function SettingsModal() {
                                   const res = await saveDocConfig({ requireParentPin: checked });
                                   if (res.success) {
                                     toast({
-                                      title: checked ? 'PIN 인증 활성화' : 'PIN 인증 비활성화 (생략 모드)',
+                                      title: checked ? t('c.settings_modal.400') : t('c.settings_modal.401'),
                                       description: checked
-                                        ? '학부모 최초 로그인 시 PIN 등록 및 신청서 제출 시 PIN 입력 인증이 적용됩니다.'
-                                        : '학부모 PIN 번호 입력 과정이 모두 생략됩니다. 신청서 제출 시 확인 메시지가 표시됩니다.'
+                                        ? t('c.settings_modal.402')
+                                        : t('c.settings_modal.403')
                                     });
                                   } else {
-                                    toast({ variant: 'destructive', title: '설정 저장 실패', description: res.error });
+                                    toast({ variant: 'destructive', title: t('c.teacher.homeroom.ParentConsultationTab.11'), description: res.error });
                                   }
                                 }}
                               />
                             </div>
                           )}
                           <Button variant="outline" size="sm" onClick={() => setIsBulkUploadOpen(true)}>
-                            <FileUp className="mr-2 h-4 w-4" />일괄 등록
+                            <FileUp className="mr-2 h-4 w-4" />{t('c.afterschool.teacher.StudentManagement.72')}
                           </Button>
                           {!isAddingNewUser && (
                               <Button variant="outline" size="sm" onClick={() => setIsAddingNewUser(true)}>
-                                  <PlusCircle className="mr-2 h-4 w-4" />추가
+                                  <PlusCircle className="mr-2 h-4 w-4" />{t('add')}
                               </Button>
                           )}
                         </div>
@@ -3965,7 +3977,7 @@ export function SettingsModal() {
                     return (
                       <div className="p-2 border-b bg-background sticky top-0 z-20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
                         <Input
-                          placeholder="이름, 이메일, 부서로 검색..."
+                          placeholder={t('c.settings_modal.404')}
                           value={teacherTabQuery}
                           onChange={(e) => setTeacherTabQuery(e.target.value)}
                           className="h-8 text-sm flex-1 min-w-[200px]"
@@ -3982,7 +3994,7 @@ export function SettingsModal() {
                                 : "text-slate-600 hover:text-slate-900 font-medium"
                             )}
                           >
-                            전체 ({facultyList.length})
+                            {t('c.teacher.homeroom.seating.reward.TransactionHistorySubTab.1', { length: facultyList.length })}
                           </button>
                           <button
                             type="button"
@@ -3995,7 +4007,7 @@ export function SettingsModal() {
                             )}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                            서명 등록 ({regCount})
+                            {t('c.settings_modal.405', { regCount })}
                           </button>
                           <button
                             type="button"
@@ -4008,7 +4020,7 @@ export function SettingsModal() {
                             )}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
-                            미등록 ({unregCount})
+                            {t('c.settings_modal.406', { unregCount })}
                           </button>
                         </div>
                       </div>
@@ -4018,14 +4030,14 @@ export function SettingsModal() {
                   <Table>
                       <TableHeader className="sticky top-0 bg-background z-10">
                       <TableRow>
-                          <TableHead className="w-[150px]">사용자</TableHead>
-                          <TableHead>소속 (학년/부서)</TableHead>
-                          <TableHead className="w-[130px] text-center">서명 / 도장</TableHead>
-                          <TableHead className="w-[140px]">담당 시설(학급)</TableHead>
-                          <TableHead className="w-[140px]">직책</TableHead>
-                          <TableHead className="w-[80px] text-center">연가(일)</TableHead>
-                          <TableHead className="w-[85px]">관리자</TableHead>
-                          <TableHead className="w-[60px] text-right">관리</TableHead>
+                          <TableHead className="w-[150px]">{t('ui.header.user')}</TableHead>
+                          <TableHead>{t('c.settings_modal.407')}</TableHead>
+                          <TableHead className="w-[130px] text-center">{t('c.settings_modal.408')}</TableHead>
+                          <TableHead className="w-[140px]">{t('c.settings_modal.409')}</TableHead>
+                          <TableHead className="w-[140px]">{t('ui.header.position')}</TableHead>
+                          <TableHead className="w-[80px] text-center">{t('c.settings_modal.410')}</TableHead>
+                          <TableHead className="w-[85px]">{t('role.admin')}</TableHead>
+                          <TableHead className="w-[60px] text-right">{t('c.document_form.155')}</TableHead>
                       </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -4033,13 +4045,13 @@ export function SettingsModal() {
                           <TableRow className="bg-muted/50">
                               <TableCell className="flex flex-col gap-2">
                               <Input 
-                                  placeholder="이름" 
+                                  placeholder={t('student.name')} 
                                   value={newUser.name}
                                   onChange={(e) => setNewUser(p => ({ ...p, name: e.target.value }))}
                                   className="h-8"
                               />
                               <Input 
-                                  placeholder="이메일" 
+                                  placeholder={t('c.settings_modal.262')} 
                                   value={newUser.email} 
                                   onChange={(e) => setNewUser(p => ({ ...p, email: e.target.value }))}
                                   className="h-8"
@@ -4048,13 +4060,13 @@ export function SettingsModal() {
                               <TableCell className="align-top pt-3">
                                 <div className="flex gap-1.5">
                                   <Input 
-                                      placeholder="학년 (예: 3학년)" 
+                                      placeholder={t('c.settings_modal.411')} 
                                       value={newUser.grade || ''} 
                                       onChange={(e) => setNewUser(p => ({ ...p, grade: e.target.value }))}
                                       className="h-8 w-24 text-xs"
                                   />
                                   <Input 
-                                     placeholder="부서 (예: 교무기획부)" 
+                                     placeholder={t('c.settings_modal.412')} 
                                      value={newUser.dept || ''} 
                                      onChange={(e) => setNewUser(p => ({ ...p, dept: e.target.value }))}
                                      className="h-8 flex-1 text-xs"
@@ -4077,18 +4089,18 @@ export function SettingsModal() {
                                    {(newUser.role === '담당' || newUser.role === '강사') && (
                                      <Select value={newUser.loginRedirectUrl || (newUser.role === '강사' ? '/teacher/afterschool' : '')} onValueChange={(v) => setNewUser(p => ({ ...p, loginRedirectUrl: v }))}>
                                        <SelectTrigger className="h-8 text-xs text-slate-600">
-                                         <SelectValue placeholder="로그인 후 이동 페이지" />
+                                         <SelectValue placeholder={t('c.settings_modal.413')} />
                                        </SelectTrigger>
                                        <SelectContent>
-                                         <SelectItem value="/teacher/afterschool">방과후 출석부</SelectItem>
-                                         <SelectItem value="/teacher/bus">교사 버스 탑승 관리</SelectItem>
+                                         <SelectItem value="/teacher/afterschool">{t('ui.mnav.afterschool_attendance')}</SelectItem>
+                                         <SelectItem value="/teacher/bus">{t('c.settings_modal.414')}</SelectItem>
                                          {newUser.role !== '강사' && (
                                            <>
-                                             <SelectItem value="/admin/bus">스쿨버스 관리자</SelectItem>
-                                             <SelectItem value="/teacher/pe">학교체육</SelectItem>
-                                             <SelectItem value="/teacher/safety">학생 안전지도 관리</SelectItem>
-                                             <SelectItem value="/teacher/korean-school">한글학교</SelectItem>
-                                             <SelectItem value="/inbox">전자결재 대시보드</SelectItem>
+                                             <SelectItem value="/admin/bus">{t('c.settings_modal.415')}</SelectItem>
+                                             <SelectItem value="/teacher/pe">{t('ui.mnav.pe')}</SelectItem>
+                                             <SelectItem value="/teacher/safety">{t('ui.feature.safety')}</SelectItem>
+                                             <SelectItem value="/teacher/korean-school">{t('ui.feature.korean-school')}</SelectItem>
+                                             <SelectItem value="/inbox">{t('ui.inbox.page_title')}</SelectItem>
                                            </>
                                          )}
                                        </SelectContent>
@@ -4131,11 +4143,11 @@ export function SettingsModal() {
                                <span className="font-medium">{user.name}</span>
                                {user.isManualFaculty || user.registrationSource === 'manual_faculty' ? (
                                  <Badge variant="secondary" className="bg-purple-100 text-purple-800 border-purple-300 text-[10px] px-1.5 py-0 font-bold">
-                                   교직원 (수동등록)
+                                   {t('c.settings_modal.416')}
                                  </Badge>
                                ) : (
                                  <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] px-1.5 py-0 font-bold">
-                                   교직원
+                                   {t('ui.role.교직원')}
                                  </Badge>
                                )}
                              </div>
@@ -4176,23 +4188,23 @@ export function SettingsModal() {
                                         setIsSignatureProxyOpen(true);
                                       }}
                                       className="group cursor-pointer flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white hover:border-blue-400 hover:shadow-xs transition-all"
-                                      title="서명/도장 확인 및 대리 변경"
+                                      title={t('c.settings_modal.417')}
                                     >
                                       <div className="h-6 w-12 bg-slate-50 rounded flex items-center justify-center overflow-hidden border border-slate-100">
                                         <img
                                           src={userSig}
-                                          alt="서명"
+                                          alt={t('teacher_afterschool.work_register_sign')}
                                           className="max-h-full max-w-full object-contain mix-blend-multiply"
                                         />
                                       </div>
                                       <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[10px] px-1 py-0 h-4 font-bold shrink-0">
-                                        등록됨
+                                        {t('c.settings_modal.418')}
                                       </Badge>
                                     </button>
                                   ) : (
                                     <div className="flex items-center justify-center gap-1">
                                       <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px] px-1.5 py-0.5 font-bold">
-                                        미등록
+                                        {t('p.admin.students.StudentDetailDialog.23')}
                                       </Badge>
                                       <Button
                                         type="button"
@@ -4204,7 +4216,7 @@ export function SettingsModal() {
                                         }}
                                         className="h-6 px-1.5 text-[11px] font-semibold text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                                       >
-                                        대리 등록
+                                        {t('c.settings_modal.419')}
                                       </Button>
                                     </div>
                                   )}
@@ -4252,7 +4264,7 @@ export function SettingsModal() {
                               if (homeroomEntry) {
                                 const [key] = homeroomEntry;
                                 const parts = key.split('-');
-                                const label = parts.length === 2 ? `${parts[0]}학년 ${parts[1]}반` : key;
+                                const label = parts.length === 2 ? t('c.settings_modal.420', { parts: parts[0], parts2: parts[1] }) : key;
                                 return (
                                   <Badge
                                     variant="outline"
@@ -4273,7 +4285,7 @@ export function SettingsModal() {
                                 onValueChange={(newRole) => handleUserUpdate(user.uid, user.email, 'role', newRole)}
                                 >
                                 <SelectTrigger className="h-8">
-                                    <SelectValue placeholder="직책" />
+                                    <SelectValue placeholder={t('ui.header.position')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {Array.from(new Set([...ROLES, ...(user.role ? [user.role] : [])])).map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
@@ -4285,18 +4297,18 @@ export function SettingsModal() {
                                 onValueChange={(v) => handleUserUpdate(user.uid, user.email, 'loginRedirectUrl', v)}
                               >
                                 <SelectTrigger className="h-8 text-xs text-slate-600">
-                                  <SelectValue placeholder="로그인 후 이동 페이지" />
+                                  <SelectValue placeholder={t('c.settings_modal.413')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="/teacher/afterschool">방과후 출석부</SelectItem>
-                                  <SelectItem value="/teacher/bus">교사 버스 탑승 관리</SelectItem>
+                                  <SelectItem value="/teacher/afterschool">{t('ui.mnav.afterschool_attendance')}</SelectItem>
+                                  <SelectItem value="/teacher/bus">{t('c.settings_modal.414')}</SelectItem>
                                   {user.role !== '강사' && (
                                     <>
-                                      <SelectItem value="/admin/bus">스쿨버스 관리자</SelectItem>
-                                      <SelectItem value="/teacher/pe">학교체육</SelectItem>
-                                      <SelectItem value="/teacher/safety">학생 안전지도 관리</SelectItem>
-                                      <SelectItem value="/teacher/korean-school">한글학교</SelectItem>
-                                      <SelectItem value="/inbox">전자결재 대시보드</SelectItem>
+                                      <SelectItem value="/admin/bus">{t('c.settings_modal.415')}</SelectItem>
+                                      <SelectItem value="/teacher/pe">{t('ui.mnav.pe')}</SelectItem>
+                                      <SelectItem value="/teacher/safety">{t('ui.feature.safety')}</SelectItem>
+                                      <SelectItem value="/teacher/korean-school">{t('ui.feature.korean-school')}</SelectItem>
+                                      <SelectItem value="/inbox">{t('ui.inbox.page_title')}</SelectItem>
                                     </>
                                   )}
                                 </SelectContent>
@@ -4381,8 +4393,8 @@ export function SettingsModal() {
                             onChange={e => { setStudentFilterGrade(e.target.value); setStudentFilterClass('all'); setStudentPage(1); }}
                             className="h-8 text-xs px-2 border rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary"
                           >
-                            <option value="all">전체 학년</option>
-                            {gradeOptions.map(g => <option key={g} value={String(g)}>{g}학년</option>)}
+                            <option value="all">{t('p.field_trip_registry.9')}</option>
+                            {gradeOptions.map(g => <option key={g} value={String(g)}>{t('p.field_trip_registry.10', { g })}</option>)}
                           </select>
                           <select
                             value={studentFilterClass}
@@ -4390,26 +4402,26 @@ export function SettingsModal() {
                             className="h-8 text-xs px-2 border rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary"
                             disabled={studentFilterGrade === 'all'}
                           >
-                            <option value="all">전체 반</option>
-                            {classOptions.map(c => <option key={c} value={String(c)}>{c}반</option>)}
+                            <option value="all">{t('c.health.HealthRecordManagement.93')}</option>
+                            {classOptions.map(c => <option key={c} value={String(c)}>{t('c.pe.AiIntelligenceCenterDialog.24', { c })}</option>)}
                           </select>
                           <input
                             type="text"
-                            placeholder="학생 이름 / 이메일 검색..."
+                            placeholder={t('c.settings_modal.421')}
                             value={studentSearchText}
                             onChange={e => { setStudentSearchText(e.target.value); setStudentPage(1); }}
                             className="h-8 text-xs px-3 border rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary flex-1 min-w-[160px]"
                           />
                           <span className="text-[11px] text-muted-foreground shrink-0">
-                            {filtered.length}명
+                            {t('c.teacher.homeroom.tools.RandomPickerTab.12', { length: filtered.length })}
                           </span>
                           <button
                             type="button"
                             onClick={() => fetchUsers(true)}
                             className="h-8 px-2.5 text-xs border rounded-md bg-white hover:bg-slate-100 text-slate-600 shrink-0 flex items-center gap-1"
-                            title="목록 강제 새로고침"
+                            title={t('c.settings_modal.423')}
                           >
-                            ↺ 새로고침
+                            {t('c.settings_modal.422')}
                           </button>
                         </div>
 
@@ -4418,13 +4430,13 @@ export function SettingsModal() {
                           <Table>
                             <TableHeader className="sticky top-0 bg-background z-10">
                               <TableRow>
-                                <TableHead className="w-[120px]">학년/반/번호</TableHead>
-                                <TableHead>학생 이름</TableHead>
-                                <TableHead>보호자 이름</TableHead>
-                                <TableHead>학생 계정 이메일 (학부모 겸용)</TableHead>
-                                <TableHead>보호자 연락처</TableHead>
-                                <TableHead className="w-[100px] text-center">PIN 설정</TableHead>
-                                <TableHead className="w-[70px] text-right">관리</TableHead>
+                                <TableHead className="w-[120px]">{t('c.afterschool.teacher.WaitingManagement.18')}</TableHead>
+                                <TableHead>{t('p.parents.setup.23')}</TableHead>
+                                <TableHead>{t('c.settings_modal.424')}</TableHead>
+                                <TableHead>{t('p.admin.students.124')}</TableHead>
+                                <TableHead>{t('c.teacher.homeroom.HomeroomAttendanceTab.10')}</TableHead>
+                                <TableHead className="w-[100px] text-center">{t('c.settings_modal.425')}</TableHead>
+                                <TableHead className="w-[70px] text-right">{t('c.document_form.155')}</TableHead>
                               </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -4432,19 +4444,19 @@ export function SettingsModal() {
                                 <TableRow className="bg-muted/50">
                                     <TableCell className="flex gap-1.5 align-top pt-3">
                                     <Input 
-                                        placeholder="학년" 
+                                        placeholder={t('student.grade')} 
                                         value={newStudent.grade}
                                         onChange={(e) => setNewStudent(p => ({ ...p, grade: e.target.value }))}
                                         className="h-8 w-12"
                                     />
                                     <Input 
-                                        placeholder="반" 
+                                        placeholder={t('student.class')} 
                                         value={newStudent.class}
                                         onChange={(e) => setNewStudent(p => ({ ...p, class: e.target.value }))}
                                         className="h-8 w-12"
                                     />
                                     <Input 
-                                        placeholder="번호" 
+                                        placeholder={t('student.number')} 
                                         value={newStudent.number}
                                         onChange={(e) => setNewStudent(p => ({ ...p, number: e.target.value }))}
                                         className="h-8 w-14"
@@ -4452,7 +4464,7 @@ export function SettingsModal() {
                                     </TableCell>
                                     <TableCell className="align-top pt-3">
                                     <Input 
-                                        placeholder="학생 이름" 
+                                        placeholder={t('p.parents.setup.23')} 
                                         value={newStudent.studentName}
                                         onChange={(e) => setNewStudent(p => ({ ...p, studentName: e.target.value }))}
                                         className="h-8"
@@ -4460,7 +4472,7 @@ export function SettingsModal() {
                                     </TableCell>
                                     <TableCell className="align-top pt-3">
                                     <Input 
-                                        placeholder="학부모 이름" 
+                                        placeholder={t('c.settings_modal.426')} 
                                         value={newStudent.parentName}
                                         onChange={(e) => setNewStudent(p => ({ ...p, parentName: e.target.value }))}
                                         className="h-8"
@@ -4468,7 +4480,7 @@ export function SettingsModal() {
                                     </TableCell>
                                     <TableCell className="align-top pt-3">
                                     <Input 
-                                        placeholder="학부모 이메일" 
+                                        placeholder={t('c.settings_modal.427')} 
                                         value={newStudent.email}
                                         onChange={(e) => setNewStudent(p => ({ ...p, email: e.target.value }))}
                                         className="h-8"
@@ -4476,7 +4488,7 @@ export function SettingsModal() {
                                     </TableCell>
                                     <TableCell className="align-top pt-3">
                                     <Input 
-                                        placeholder="학부모 연락처" 
+                                        placeholder={t('teacher_afterschool.th_parent_contact')} 
                                         value={newStudent.phone}
                                         onChange={(e) => setNewStudent(p => ({ ...p, phone: e.target.value }))}
                                         className="h-8"
@@ -4494,7 +4506,7 @@ export function SettingsModal() {
                             {pageStudents.length === 0 && !isAddingNewUser ? (
                               <TableRow>
                                 <TableCell colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
-                                  {studentSearchText || studentFilterGrade !== 'all' ? '검색 결과가 없습니다.' : '등록된 학생이 없습니다.'}
+                                  {studentSearchText || studentFilterGrade !== 'all' ? t('c.user_search.7') : t('c.teacher.homeroom.tools.PraiseTabContent.19')}
                                 </TableCell>
                               </TableRow>
                             ) : pageStudents.map(user => (
@@ -4503,23 +4515,23 @@ export function SettingsModal() {
                                   <>
                                     <TableCell className="p-1">
                                       <div className="flex gap-1">
-                                        <Input placeholder="학년" value={editStudentForm.grade} onChange={(e) => setEditStudentForm(p => ({...p, grade: e.target.value}))} className="h-7 w-12 text-xs"/>
-                                        <Input placeholder="반" value={editStudentForm.class} onChange={(e) => setEditStudentForm(p => ({...p, class: e.target.value}))} className="h-7 w-12 text-xs"/>
-                                        <Input placeholder="번호" value={editStudentForm.number} onChange={(e) => setEditStudentForm(p => ({...p, number: e.target.value}))} className="h-7 w-12 text-xs"/>
+                                        <Input placeholder={t('student.grade')} value={editStudentForm.grade} onChange={(e) => setEditStudentForm(p => ({...p, grade: e.target.value}))} className="h-7 w-12 text-xs"/>
+                                        <Input placeholder={t('student.class')} value={editStudentForm.class} onChange={(e) => setEditStudentForm(p => ({...p, class: e.target.value}))} className="h-7 w-12 text-xs"/>
+                                        <Input placeholder={t('student.number')} value={editStudentForm.number} onChange={(e) => setEditStudentForm(p => ({...p, number: e.target.value}))} className="h-7 w-12 text-xs"/>
                                       </div>
                                     </TableCell>
-                                    <TableCell className="p-1"><Input placeholder="학생 이름" value={editStudentForm.studentName} onChange={(e) => setEditStudentForm(p => ({...p, studentName: e.target.value}))} className="h-7 text-xs"/></TableCell>
-                                    <TableCell className="p-1"><Input placeholder="학부모 이름" value={editStudentForm.parentName} onChange={(e) => setEditStudentForm(p => ({...p, parentName: e.target.value}))} className="h-7 text-xs"/></TableCell>
+                                    <TableCell className="p-1"><Input placeholder={t('p.parents.setup.23')} value={editStudentForm.studentName} onChange={(e) => setEditStudentForm(p => ({...p, studentName: e.target.value}))} className="h-7 text-xs"/></TableCell>
+                                    <TableCell className="p-1"><Input placeholder={t('c.settings_modal.426')} value={editStudentForm.parentName} onChange={(e) => setEditStudentForm(p => ({...p, parentName: e.target.value}))} className="h-7 text-xs"/></TableCell>
                                     <TableCell className="p-1 text-xs text-slate-500">{user.email}</TableCell>
-                                    <TableCell className="p-1"><Input placeholder="연락처" value={editStudentForm.phone} onChange={(e) => setEditStudentForm(p => ({...p, phone: e.target.value}))} className="h-7 text-xs"/></TableCell>
+                                    <TableCell className="p-1"><Input placeholder={t('p.parents.volunteer.61')} value={editStudentForm.phone} onChange={(e) => setEditStudentForm(p => ({...p, phone: e.target.value}))} className="h-7 text-xs"/></TableCell>
                                     <TableCell className="text-center text-xs">
                                       {user.hashedPin ? (
                                         <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-semibold px-1.5 py-0.5">
-                                          설정완료
+                                          {t('c.settings_modal.428')}
                                         </Badge>
                                       ) : (
                                         <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-[11px] font-medium px-1.5 py-0.5">
-                                          미설정
+                                          {t('c.parents_apply.MobileFormCard.18')}
                                         </Badge>
                                       )}
                                     </TableCell>
@@ -4533,7 +4545,7 @@ export function SettingsModal() {
                                 ) : (
                                   <>
                                     <TableCell className="font-semibold text-slate-700">
-                                      {user.studentGrade ? `${user.studentGrade}학년 ${user.studentClass}반 ${user.studentNumber ? `${user.studentNumber}번` : ''}` : '미배정'}
+                                      {user.studentGrade ? `${user.studentGrade}학년 ${user.studentClass}반 ${user.studentNumber ? `${user.studentNumber}번` : ''}` : t('unassigned')}
                                     </TableCell>
                                     <TableCell className="font-bold text-slate-900">{user.studentName || '-'}</TableCell>
                                     <TableCell className="font-medium text-slate-800">{user.parentName || user.name}</TableCell>
@@ -4543,13 +4555,13 @@ export function SettingsModal() {
                                       {user.hashedPin ? (
                                         <div className="flex items-center justify-center gap-1">
                                           <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-semibold px-1.5 py-0.5">
-                                            설정완료
+                                            {t('c.settings_modal.428')}
                                           </Badge>
                                           <Button
                                             variant="ghost"
                                             size="icon"
                                             className="h-6 w-6 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded"
-                                            title="학부모 PIN 번호 초기화"
+                                            title={t('c.settings_modal.429')}
                                             onClick={() => setResetPinTarget(user)}
                                           >
                                             <RotateCcw className="h-3 w-3" />
@@ -4557,7 +4569,7 @@ export function SettingsModal() {
                                         </div>
                                       ) : (
                                         <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-[11px] font-medium px-1.5 py-0.5">
-                                          미설정
+                                          {t('c.parents_apply.MobileFormCard.18')}
                                         </Badge>
                                       )}
                                     </TableCell>
@@ -4568,7 +4580,7 @@ export function SettingsModal() {
                                             variant="ghost"
                                             size="icon"
                                             className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
-                                            title="학부모 PIN 번호 초기화"
+                                            title={t('c.settings_modal.429')}
                                             onClick={() => setResetPinTarget(user)}
                                           >
                                             <KeyRound className="h-4 w-4" />
@@ -4594,7 +4606,7 @@ export function SettingsModal() {
                         {totalPages > 1 && (
                           <div className="flex items-center justify-between px-4 py-2 border-t bg-slate-50/80 shrink-0">
                             <span className="text-xs text-muted-foreground">
-                              {(safePage - 1) * STUDENTS_PER_PAGE + 1}–{Math.min(safePage * STUDENTS_PER_PAGE, filtered.length)} / {filtered.length}명
+                              {t('c.settings_modal.430', { v: (safePage - 1) * STUDENTS_PER_PAGE + 1, Math: Math.min(safePage * STUDENTS_PER_PAGE, filtered.length), length: filtered.length })}
                             </span>
                             <div className="flex items-center gap-1">
                               <button
@@ -4602,7 +4614,7 @@ export function SettingsModal() {
                                 disabled={safePage <= 1}
                                 className="h-7 px-2.5 text-xs border rounded-md bg-white hover:bg-slate-100 disabled:opacity-40"
                               >
-                                ‹ 이전
+                                {t('c.settings_modal.431')}
                               </button>
                               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                 const start = Math.max(1, Math.min(safePage - 2, totalPages - 4));
@@ -4622,7 +4634,7 @@ export function SettingsModal() {
                                 disabled={safePage >= totalPages}
                                 className="h-7 px-2.5 text-xs border rounded-md bg-white hover:bg-slate-100 disabled:opacity-40"
                               >
-                                다음 ›
+                                {t('c.settings_modal.432')}
                               </button>
                             </div>
                           </div>
@@ -4639,12 +4651,12 @@ export function SettingsModal() {
             <div className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-4">
             <div className="flex justify-between items-center px-1">
               <div>
-                <h3 className="text-lg font-semibold">시스템 감사 로그 (최근 100건)</h3>
-                <p className="text-xs text-muted-foreground">누가, 언제, 어떤 문서에 대해 결재 관련 작업을 처리했는지 상세 이력을 조회합니다.</p>
+                <h3 className="text-lg font-semibold">{t('c.settings_modal.433')}</h3>
+                <p className="text-xs text-muted-foreground">{t('c.settings_modal.434')}</p>
               </div>
               <Button variant="outline" size="sm" onClick={() => fetchAuditLogs()} disabled={loadingLogs}>
                 {loadingLogs ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Save className="h-4 w-4 mr-1" />}
-                새로고침
+                {t('p.recalled.12')}
               </Button>
             </div>
 
@@ -4652,12 +4664,12 @@ export function SettingsModal() {
               <Table>
                 <TableHeader className="sticky top-0 bg-background z-10">
                   <TableRow>
-                    <TableHead className="w-[120px]">시간</TableHead>
-                    <TableHead className="w-[80px]">액션</TableHead>
-                    <TableHead>행위자</TableHead>
-                    <TableHead className="w-[120px]">문서번호</TableHead>
-                    <TableHead>문서 제목</TableHead>
-                    <TableHead>상세/코멘트</TableHead>
+                    <TableHead className="w-[120px]">{t('c.pe.PeSubmissionsViewDialog.11')}</TableHead>
+                    <TableHead className="w-[80px]">{t('c.settings_modal.435')}</TableHead>
+                    <TableHead>{t('c.settings_modal.436')}</TableHead>
+                    <TableHead className="w-[120px]">{t('c.document_form.180')}</TableHead>
+                    <TableHead>{t('c.document_form.142')}</TableHead>
+                    <TableHead>{t('c.settings_modal.437')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -4665,24 +4677,24 @@ export function SettingsModal() {
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                         <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" />
-                        감사 로그를 로딩 중입니다...
+                        {t('c.settings_modal.438')}
                       </TableCell>
                     </TableRow>
                   ) : auditLogs.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        기록된 감사 로그가 없습니다.
+                        {t('c.settings_modal.439')}
                       </TableCell>
                     </TableRow>
                   ) : (
                     auditLogs.map((log) => {
                       const getActionBadge = (act: string) => {
                         switch (act) {
-                          case 'create': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800">문서상신</span>;
-                          case 'approve': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">결재승인</span>;
-                          case 'reject': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-800">결재반려</span>;
-                          case 'recall': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">기안회수</span>;
-                          case 'delete': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-800">기안삭제</span>;
+                          case 'create': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800">{t('ui.audit.create')}</span>;
+                          case 'approve': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">{t('ui.audit.approve')}</span>;
+                          case 'reject': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-800">{t('ui.audit.reject')}</span>;
+                          case 'recall': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">{t('ui.audit.recall')}</span>;
+                          case 'delete': return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-800">{t('ui.audit.delete')}</span>;
                           default: return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-800">{act}</span>;
                         }
                       };
@@ -4722,7 +4734,7 @@ export function SettingsModal() {
               <div className="flex justify-center pt-2">
                 <Button variant="outline" size="sm" onClick={() => fetchAuditLogs(false)} disabled={loadingMoreLogs} className="px-8 h-8 text-xs">
                   {loadingMoreLogs ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
-                  감사 로그 더 보기 (50건씩)
+                  {t('c.settings_modal.440')}
                 </Button>
               </div>
             )}
@@ -4733,15 +4745,15 @@ export function SettingsModal() {
         <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                <AlertDialogTitle>정말로 삭제하시겠습니까?</AlertDialogTitle>
+                <AlertDialogTitle>{t('c.settings_modal.441')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                    <span className="font-bold text-foreground">{userToDelete?.name}</span> ({userToDelete?.email}) 사용자를 삭제합니다.<br/>
-                    이 작업은 되돌릴 수 없습니다.
+                    <span className="font-bold text-foreground">{userToDelete?.name}</span> {' '}{t('c.settings_modal.442', { email: userToDelete?.email })}<br/>
+                    {t('confirm_irreversible')}
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setUserToDelete(null)}>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={executeDelete} className="bg-destructive hover:bg-destructive/90">삭제</AlertDialogAction>
+                <AlertDialogCancel onClick={() => setUserToDelete(null)}>{t('cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={executeDelete} className="bg-destructive hover:bg-destructive/90">{t('delete')}</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
@@ -4762,7 +4774,7 @@ export function SettingsModal() {
               <div className="flex items-center justify-between">
                 <DialogTitle className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-indigo-600" />
-                  표준 일과 수업 시간대 설정
+                  {t('c.settings_modal.443')}
                 </DialogTitle>
                 <Button
                   type="button"
@@ -4772,11 +4784,11 @@ export function SettingsModal() {
                   className="h-7 text-xs font-bold text-slate-600 border-slate-300 hover:bg-slate-100"
                 >
                   <RotateCcw className="w-3 h-3 mr-1" />
-                  기본 9개 시간표 복원
+                  {t('c.settings_modal.444')}
                 </Button>
               </div>
               <DialogDescription className="text-xs text-slate-500">
-                1교시~6교시, 점심시간, 방과후 등 교내 표준 일과 시간표를 설정합니다. 체육행사, 방과후수업 등 모든 배정표 프리셋으로 연동됩니다.
+                {t('c.settings_modal.445')}
               </DialogDescription>
             </DialogHeader>
 
@@ -4785,20 +4797,20 @@ export function SettingsModal() {
               <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
                 <span className="font-bold text-indigo-950 text-xs flex items-center gap-1.5">
                   <PlusCircle className="w-4 h-4 text-indigo-600" />
-                  새 교시 / 시간대 추가
+                  {t('c.settings_modal.446')}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                   <div className="sm:col-span-5">
-                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">교시 / 활동 명칭</Label>
+                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('c.settings_modal.447')}</Label>
                     <Input
-                      placeholder="예: 1교시, 점심시간, 방과후 1차시"
+                      placeholder={t('c.settings_modal.448')}
                       value={newPeriodName}
                       onChange={e => setNewPeriodName(e.target.value)}
                       className="h-8 text-xs bg-white font-bold"
                     />
                   </div>
                   <div className="sm:col-span-3">
-                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">시작 시간</Label>
+                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('p.teacher.duty.90')}</Label>
                     <Input
                       type="time"
                       value={newPeriodStart}
@@ -4807,7 +4819,7 @@ export function SettingsModal() {
                     />
                   </div>
                   <div className="sm:col-span-3">
-                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">종료 시간</Label>
+                    <Label className="text-[10px] text-slate-600 font-semibold mb-1 block">{t('p.teacher.duty.91')}</Label>
                     <Input
                       type="time"
                       value={newPeriodEnd}
@@ -4822,7 +4834,7 @@ export function SettingsModal() {
                       onClick={handleAddPeriodSchedule}
                       className="h-8 w-full text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
                     >
-                      추가
+                      {t('add')}
                     </Button>
                   </div>
                 </div>
@@ -4840,7 +4852,7 @@ export function SettingsModal() {
                         value={period.name}
                         onChange={e => handleUpdatePeriodSchedule(period.id, 'name', e.target.value)}
                         className="h-7 text-xs font-bold w-36 bg-white shrink-0"
-                        placeholder="교시명"
+                        placeholder={t('c.settings_modal.449')}
                       />
                       <div className="flex items-center gap-1">
                         <Input
@@ -4879,7 +4891,7 @@ export function SettingsModal() {
                 onClick={() => setIsPeriodModalOpen(false)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs"
               >
-                완료 (설정 적용)
+                {t('c.settings_modal.450')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -4891,27 +4903,26 @@ export function SettingsModal() {
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <KeyRound className="h-5 w-5 text-amber-600" />
-                학부모 PIN 번호 초기화
+                {t('c.settings_modal.429')}
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2 text-xs text-slate-600">
                 <span className="block font-bold text-slate-900 text-sm">
-                  {resetPinTarget?.studentName || resetPinTarget?.name} 학생 (학부모: {resetPinTarget?.parentName || '학부모'})
+                  {t('c.settings_modal.451', { v: resetPinTarget?.studentName || resetPinTarget?.name })}{' '} {resetPinTarget?.parentName || t('c.settings_modal.452')})
                 </span>
                 <span>
-                  해당 학생 계정의 등록된 PIN 번호를 초기화하시겠습니까?
-                  초기화하면 학부모가 다음에 로그인할 때 핀 번호 최초 등록 화면이 다시 나타납니다.
+                  {t('c.settings_modal.453')}
                 </span>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={isResettingPin}>취소</AlertDialogCancel>
+              <AlertDialogCancel disabled={isResettingPin}>{t('cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleConfirmResetPin}
                 disabled={isResettingPin}
                 className="bg-amber-600 hover:bg-amber-700 text-white font-bold"
               >
                 {isResettingPin && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                초기화 실행
+                {t('p.admin.bus.components.student_management_tab.135')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

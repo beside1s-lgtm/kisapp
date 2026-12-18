@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,15 +54,15 @@ const travelerSchema = z.object({
 });
 
 const travelItemSchema = z.object({
-  date: z.string().min(1, '출장 일자를 선택해주세요'),
+  date: z.string().min(1, 'zod.duty.date'),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
-  subType: z.string().min(1, '출장 구분을 선택해주세요'),
-  destination: z.string().min(1, '목적지를 입력해주세요'),
-  reason: z.string().min(1, '출장 사유를 입력해주세요'),
+  subType: z.string().min(1, 'zod.duty.sub_type'),
+  destination: z.string().min(1, 'zod.duty.destination'),
+  reason: z.string().min(1, 'zod.duty.reason'),
   noExpensesPaid: z.boolean(),
   useCompanyVehicle: z.boolean(),
-  travelers: z.array(travelerSchema).min(1, '동행자를 최소 1명 이상 선택해주세요'),
+  travelers: z.array(travelerSchema).min(1, 'zod.duty.travelers'),
 });
 
 const dutySchema = z.object({
@@ -177,7 +178,7 @@ export default function TeacherDutyPage() {
   const getUserByEmail = (email: string) => users.find(u => u.email === email);
 
   const { register, handleSubmit, watch, setValue, getValues, control, formState: { errors } } = useForm<DutyFormValues>({
-    resolver: zodResolver(dutySchema),
+    resolver: localizedZodResolver(dutySchema, (k) => t(k)),
     defaultValues: {
       mainType: '휴가',
       subType: '연가',

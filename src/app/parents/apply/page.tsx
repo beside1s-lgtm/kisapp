@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import { z } from 'zod';
 import { createDocument, getStudentFieldTripDays, getStudentAbsenceDays, getDocumentById, submitFieldTripReport } from '@/lib/services/documentService';
 import { syncParentApplicationDatesToAttendance } from '@/lib/services/homeroomAttendanceSync';
@@ -36,52 +37,52 @@ async function hashPIN(pin: string) {
 }
 
 const commonSchema = z.object({
-  studentName: z.string().min(1, '학생 이름을 입력해주세요'),
-  gradeClassNumber: z.string().min(1, '학년-반-번을 입력해주세요 (예: 1-2-3)'),
+  studentName: z.string().min(1, 'zod.apply.student_name'),
+  gradeClassNumber: z.string().min(1, 'zod.apply.grade_class_number'),
 });
 
 const absenceSchema = commonSchema.extend({
   type: z.literal('absence'),
   absencePeriod: z.object({
-    startDate: z.string().min(1, '시작일을 입력해주세요'),
-    endDate: z.string().min(1, '종료일을 입력해주세요'),
-    totalDays: z.coerce.number().min(1, '1일 이상이어야 합니다.'),
+    startDate: z.string().min(1, 'zod.apply.start_date'),
+    endDate: z.string().min(1, 'zod.apply.end_date'),
+    totalDays: z.coerce.number().min(1, 'zod.apply.total_days'),
   }),
   absenceType: z.enum(['병결', '미인정', '기타', '출석인정']),
-  absenceReason: z.string().min(1, '결석 사유를 입력해주세요'),
+  absenceReason: z.string().min(1, 'zod.apply.absence_reason'),
   diseaseCategory: z.string().optional(),
   diseaseName: z.string().optional(),
 });
 
 const fieldTripSchema = commonSchema.extend({
   type: z.literal('field-trip'),
-  phone: z.string().min(1, '휴대폰 번호를 입력해주세요'),
+  phone: z.string().min(1, 'zod.apply.phone'),
   tripPeriod: z.object({
-    startDate: z.string().min(1, '시작일을 입력해주세요'),
-    endDate: z.string().min(1, '종료일을 입력해주세요'),
-    totalDays: z.coerce.number().min(1, '1일 이상이어야 합니다.'),
+    startDate: z.string().min(1, 'zod.apply.start_date'),
+    endDate: z.string().min(1, 'zod.apply.end_date'),
+    totalDays: z.coerce.number().min(1, 'zod.apply.total_days'),
   }),
-  cumulativeDays: z.coerce.number().min(0, '기존 사용 일수를 입력해주세요 (없으면 0)'),
+  cumulativeDays: z.coerce.number().min(0, 'zod.apply.cumulative_days'),
   tripType: z.enum(['가족동반여행', '친인척 방문', '답사·견학 활동', '체험활동', '기타']),
-  destination: z.string().min(1, '방문 장소를 입력해주세요'),
-  companionName: z.string().min(1, '동행 보호자명을 입력해주세요'),
-  companionRelation: z.string().min(1, '학생과의 관계를 입력해주세요'),
-  purpose: z.string().min(1, '목적을 입력해주세요'),
-  detailedPlan: z.string().min(1, '구체적인 계획을 입력해주세요'),
+  destination: z.string().min(1, 'zod.apply.destination'),
+  companionName: z.string().min(1, 'zod.apply.companion_name'),
+  companionRelation: z.string().min(1, 'zod.apply.companion_relation'),
+  purpose: z.string().min(1, 'zod.apply.purpose'),
+  detailedPlan: z.string().min(1, 'zod.apply.detailed_plan'),
 });
 
 const fieldTripReportSchema = commonSchema.extend({
   type: z.literal('field-trip-report'),
-  relatedApplyDocId: z.string().min(1, '관련 신청서 ID가 필요합니다'),
+  relatedApplyDocId: z.string().min(1, 'zod.apply.related_doc'),
   tripPeriod: z.object({
-    startDate: z.string().min(1, '시작일을 입력해주세요'),
-    endDate: z.string().min(1, '종료일을 입력해주세요'),
-    totalDays: z.coerce.number().min(1, '1일 이상이어야 합니다.'),
+    startDate: z.string().min(1, 'zod.apply.start_date'),
+    endDate: z.string().min(1, 'zod.apply.end_date'),
+    totalDays: z.coerce.number().min(1, 'zod.apply.total_days'),
   }),
   tripType: z.enum(['가족동반여행', '친인척 방문', '답사·견학 활동', '체험활동', '기타']),
-  destination: z.string().min(1, '방문 장소를 입력해주세요'),
-  reportTitle: z.string().min(1, '제목을 입력해주세요'),
-  reportContent: z.string().min(1, '결과 보고 내용을 입력해주세요'),
+  destination: z.string().min(1, 'zod.apply.destination'),
+  reportTitle: z.string().min(1, 'zod.apply.report_title'),
+  reportContent: z.string().min(1, 'zod.apply.report_content'),
 });
 
 const formSchema = z.discriminatedUnion('type', [absenceSchema, fieldTripSchema, fieldTripReportSchema]);
@@ -120,7 +121,7 @@ function ApplyForm() {
   const [loadingOriginal, setLoadingOriginal] = useState(false);
 
   const { handleSubmit, watch, setValue, formState: { errors }, clearErrors } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: localizedZodResolver(formSchema, (k) => t(k)),
     defaultValues: {
       type: defaultType,
       studentName: profile?.studentName || '',

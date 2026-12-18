@@ -71,31 +71,21 @@ export async function getOrgStructure(): Promise<Partial<import('@/lib/types').O
   try {
     const snap = await getDoc(doc(getSettingsCol(), 'orgStructure'));
     if (snap.exists()) {
-      const data = snap.data() as import('@/lib/types').OrgStructure;
-      return {
-        ...data,
-        afterschoolManagers: Array.from(new Set([...(data.afterschoolManagers || []), 'beside1s@kshcm.net'])),
-        busManagers: Array.from(new Set([...(data.busManagers || []), 'beside1s@kshcm.net', 'bus@kshcm.net'])),
-      };
+      return snap.data() as import('@/lib/types').OrgStructure;
     }
-    return { afterschoolManagers: ['beside1s@kshcm.net'], busManagers: ['beside1s@kshcm.net', 'bus@kshcm.net'] };
+    return {};
   } catch (e) {
     console.error("[SettingsService] getOrgStructure error:", e);
-    return { afterschoolManagers: ['beside1s@kshcm.net'], busManagers: ['beside1s@kshcm.net', 'bus@kshcm.net'] };
+    return {};
   }
 }
 
 export function onOrgStructureUpdate(callback: (org: Partial<import('@/lib/types').OrgStructure>) => void) {
   return onSnapshot(doc(getSettingsCol(), 'orgStructure'), (snap) => {
     if (snap.exists()) {
-      const data = snap.data() as import('@/lib/types').OrgStructure;
-      callback({
-        ...data,
-        afterschoolManagers: Array.from(new Set([...(data.afterschoolManagers || []), 'beside1s@kshcm.net'])),
-        busManagers: Array.from(new Set([...(data.busManagers || []), 'beside1s@kshcm.net', 'bus@kshcm.net'])),
-      });
+      callback(snap.data() as import('@/lib/types').OrgStructure);
     } else {
-      callback({ afterschoolManagers: ['beside1s@kshcm.net'], busManagers: ['beside1s@kshcm.net', 'bus@kshcm.net'] });
+      callback({});
     }
   }, (err) => console.error("onOrgStructureUpdate error:", err));
 }

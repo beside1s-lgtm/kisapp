@@ -58,6 +58,7 @@ import { SearchableUserSelect, DEFAULT_ROLE_PERMISSIONS } from '../settings-moda
 import type { OrgStructure, UserProfile, CustomDutyRole, DutyRolePermission, GoogleDriveConfig } from '@/lib/types';
 import { FacilitiesOrgTab } from './FacilitiesOrgTab';
 import { School } from 'lucide-react';
+import { useTranslation } from '@/hooks/use-translation';
 
 export type OrgSubTab = 'leadership' | 'duties' | 'grades' | 'departments' | 'facilities';
 
@@ -209,6 +210,7 @@ export function OrgSettingsTab({
   autoOpenFeatureRequests = false,
   onConsumedAutoOpenFeatureRequests,
 }: OrgSettingsTabProps) {
+  const { t } = useTranslation();
   const { profile: currentProfile } = useAuth();
   const [isHandoverAdminModalOpen, setIsHandoverAdminModalOpen] = useState(false);
   const [isFeatureRequestsModalOpen, setIsFeatureRequestsModalOpen] = useState(false);
@@ -273,7 +275,7 @@ export function OrgSettingsTab({
         className={`inline-flex items-center gap-1 shrink-0 cursor-pointer select-none rounded border px-1 py-0 text-[10px] font-bold ${
           checked ? 'bg-sky-100 border-sky-400 text-sky-800' : 'bg-white border-slate-300 text-slate-500'
         }`}
-        title="올해 학교를 떠나는 귀임 교원이면 체크하세요. 인계서 작성 시 한국 주소·원소속·재직기간 입력 칸이 추가됩니다."
+        title={t('c.settings.OrgSettingsTab.2')}
       >
         <input
           type="checkbox"
@@ -282,7 +284,7 @@ export function OrgSettingsTab({
           onChange={(e) => toggleReturningTeacher(email, e.target.checked)}
           className="w-3 h-3 rounded border-sky-400 text-sky-600 cursor-pointer"
         />
-        귀임
+        {t('c.settings.OrgSettingsTab.1')}
       </label>
     );
   };
@@ -303,7 +305,7 @@ export function OrgSettingsTab({
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
-              학교 리더십
+              {t('c.settings.OrgSettingsTab.3')}
             </button>
             <button
               type="button"
@@ -315,7 +317,7 @@ export function OrgSettingsTab({
               }`}
             >
               <Briefcase className="w-3.5 h-3.5" />
-              업무 담당 설정
+              {t('c.settings.OrgSettingsTab.4')}
             </button>
             <button
               type="button"
@@ -327,7 +329,7 @@ export function OrgSettingsTab({
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5" />
-              학년별 담임 및 교과
+              {t('c.settings.OrgSettingsTab.5')}
             </button>
             <button
               type="button"
@@ -339,7 +341,7 @@ export function OrgSettingsTab({
               }`}
             >
               <FolderKanban className="w-3.5 h-3.5" />
-              부서 관리
+              {t('c.settings.OrgSettingsTab.6')}
             </button>
             <button
               type="button"
@@ -351,7 +353,7 @@ export function OrgSettingsTab({
               }`}
             >
               <School className="w-3.5 h-3.5" />
-              시설 및 학급
+              {t('c.settings.OrgSettingsTab.7')}
             </button>
           </div>
 
@@ -361,18 +363,18 @@ export function OrgSettingsTab({
             size="sm"
             className="h-8 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border-indigo-200 shrink-0"
             onClick={async () => {
-              toast({ title: '조직도 동기화 진행 중...', description: '교직원 정보와 조직도를 맞추고 있습니다.' });
+              toast({ title: t('c.settings.OrgSettingsTab.9'), description: t('c.settings.OrgSettingsTab.10') });
               const syncRes = await syncAllUsersToOrgStructure();
               if (syncRes.success && syncRes.updatedOrg) {
                 setOrg(syncRes.updatedOrg);
-                toast({ title: '동기화 완료', description: syncRes.message || '교원 소속이 조직도에 성공적으로 반영되었습니다.' });
+                toast({ title: t('c.settings.OrgSettingsTab.11'), description: syncRes.message || t('c.settings.OrgSettingsTab.12') });
               } else {
-                toast({ variant: 'destructive', title: '동기화 실패', description: syncRes.message });
+                toast({ variant: 'destructive', title: t('c.settings_modal.117'), description: syncRes.message });
               }
             }}
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-            교원 소속 ↔ 조직도 자동 동기화
+            {t('c.settings.OrgSettingsTab.8')}
           </Button>
         </div>
       </div>
@@ -388,15 +390,15 @@ export function OrgSettingsTab({
               <div className="flex items-center justify-between border-b pb-2">
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-indigo-600" />
-                  <h4 className="font-bold text-base text-slate-900">학교 리더십 (학교장 / 교감 / 행정실장 / 교무부장)</h4>
+                  <h4 className="font-bold text-base text-slate-900">{t('c.settings.OrgSettingsTab.13')}</h4>
                 </div>
-                <span className="text-xs text-slate-400">최종 결재선 및 학교 총괄 관리자</span>
+                <span className="text-xs text-slate-400">{t('c.settings.OrgSettingsTab.14')}</span>
               </div>
 
               <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 text-xs text-amber-900 flex items-start gap-2 shadow-2xs">
                 <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <strong>수기 결재 및 공문서 결재선 안내:</strong> 학교장(교장), 행정실장 등 전산 시스템 계정이 없는 직책은 아래 <strong>문서 표출 성명</strong>을 직접 입력해 두시면, 공문서 기안 및 인쇄 시 결재란에 해당 성명이 정상적으로 자동 표출됩니다.
+                  <strong>{t('c.settings.OrgSettingsTab.17')}</strong> {' '}{t('c.settings.OrgSettingsTab.15')}{' '} <strong>{t('c.settings.OrgSettingsTab.18')}</strong>{t('c.settings.OrgSettingsTab.16')}
                 </div>
               </div>
 
@@ -406,12 +408,12 @@ export function OrgSettingsTab({
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold text-slate-800 flex items-center gap-1">
                       <Building2 className="w-3.5 h-3.5 text-indigo-600" />
-                      학교장 (교장)
+                      {t('c.settings.OrgSettingsTab.19')}
                     </Label>
-                    <span className="text-[10px] text-slate-400 font-medium">최종 결재</span>
+                    <span className="text-[10px] text-slate-400 font-medium">{t('c.settings.OrgSettingsTab.20')}</span>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-500 font-medium">교직원 계정 선택</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.21')}</span>
                     <SearchableUserSelect
                       users={facultyUsers}
                       value={org.principal}
@@ -421,26 +423,26 @@ export function OrgSettingsTab({
                           ...p,
                           principal: val,
                           principalName: selected?.name || p.principalName || ''
-                        }), '학교장(교장) 설정이 저장되었습니다.');
+                        }), t('c.settings.OrgSettingsTab.22'));
                       }}
-                      placeholder="선택 안됨"
+                      placeholder={t('ui.not_selected')}
                       allowUnassign={true}
-                      unassignLabel="선택 안됨 (해제)"
+                      unassignLabel={t('c.settings.FacilitiesOrgTab.37')}
                       triggerClassName="h-8 text-xs bg-white"
                       panelWidthClass="w-64"
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-600 font-semibold">문서 표출 성명 (직접 입력)</span>
+                    <span className="text-[11px] text-slate-600 font-semibold">{t('c.settings.OrgSettingsTab.23')}</span>
                     <Input
-                      placeholder="학교장 성명 입력 (예: 홍길동)"
+                      placeholder={t('c.settings.OrgSettingsTab.24')}
                       value={org.principalName || ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         setOrg(p => ({ ...p, principalName: val }));
                       }}
                       onBlur={(e) => {
-                        updateAndSaveOrg(p => ({ ...p, principalName: e.target.value.trim() }), '학교장 성명이 저장되었습니다.');
+                        updateAndSaveOrg(p => ({ ...p, principalName: e.target.value.trim() }), t('c.settings.OrgSettingsTab.25'));
                       }}
                       className="h-8 text-xs bg-white border-slate-300 focus-visible:border-indigo-400"
                     />
@@ -450,11 +452,11 @@ export function OrgSettingsTab({
                 {/* 2. 교감 */}
                 <div className="space-y-2 p-3 rounded-xl bg-slate-50/80 border border-slate-200">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-800">교감</Label>
-                    <span className="text-[10px] text-slate-400 font-medium">전결 / 중간</span>
+                    <Label className="text-xs font-bold text-slate-800">{t('ui.role.교감')}</Label>
+                    <span className="text-[10px] text-slate-400 font-medium">{t('c.settings.OrgSettingsTab.26')}</span>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-500 font-medium">교직원 계정 선택</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.21')}</span>
                     <SearchableUserSelect
                       users={facultyUsers}
                       value={org.vicePrincipal}
@@ -464,26 +466,26 @@ export function OrgSettingsTab({
                           ...p,
                           vicePrincipal: val,
                           vicePrincipalName: selected?.name || p.vicePrincipalName || ''
-                        }), '교감 설정이 저장되었습니다.');
+                        }), t('c.settings.OrgSettingsTab.27'));
                       }}
-                      placeholder="선택 안됨"
+                      placeholder={t('ui.not_selected')}
                       allowUnassign={true}
-                      unassignLabel="선택 안됨 (해제)"
+                      unassignLabel={t('c.settings.FacilitiesOrgTab.37')}
                       triggerClassName="h-8 text-xs bg-white"
                       panelWidthClass="w-64"
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-600 font-semibold">문서 표출 성명 (선택)</span>
+                    <span className="text-[11px] text-slate-600 font-semibold">{t('c.settings.OrgSettingsTab.28')}</span>
                     <Input
-                      placeholder="교감 성명 직접 입력"
+                      placeholder={t('c.settings.OrgSettingsTab.29')}
                       value={org.vicePrincipalName || ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         setOrg(p => ({ ...p, vicePrincipalName: val }));
                       }}
                       onBlur={(e) => {
-                        updateAndSaveOrg(p => ({ ...p, vicePrincipalName: e.target.value.trim() }), '교감 성명이 저장되었습니다.');
+                        updateAndSaveOrg(p => ({ ...p, vicePrincipalName: e.target.value.trim() }), t('c.settings.OrgSettingsTab.30'));
                       }}
                       className="h-8 text-xs bg-white border-slate-300 focus-visible:border-indigo-400"
                     />
@@ -495,12 +497,12 @@ export function OrgSettingsTab({
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold text-amber-950 flex items-center gap-1">
                       <Building2 className="w-3.5 h-3.5 text-amber-600" />
-                      행정실장
+                      {t('ui.role.행정실장')}
                     </Label>
-                    <span className="text-[10px] text-amber-700 font-semibold">수기 결재 / 협조</span>
+                    <span className="text-[10px] text-amber-700 font-semibold">{t('c.settings.OrgSettingsTab.31')}</span>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-500 font-medium">교직원 계정 선택</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.21')}</span>
                     <SearchableUserSelect
                       users={facultyUsers}
                       value={org.administrativeHead}
@@ -510,26 +512,26 @@ export function OrgSettingsTab({
                           ...p,
                           administrativeHead: val,
                           administrativeHeadName: selected?.name || p.administrativeHeadName || ''
-                        }), '행정실장 설정이 저장되었습니다.');
+                        }), t('c.settings.OrgSettingsTab.32'));
                       }}
-                      placeholder="선택 안됨"
+                      placeholder={t('ui.not_selected')}
                       allowUnassign={true}
-                      unassignLabel="선택 안됨 (해제)"
+                      unassignLabel={t('c.settings.FacilitiesOrgTab.37')}
                       triggerClassName="h-8 text-xs bg-white"
                       panelWidthClass="w-64"
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-amber-950 font-semibold">문서 표출 성명 (직접 입력)</span>
+                    <span className="text-[11px] text-amber-950 font-semibold">{t('c.settings.OrgSettingsTab.23')}</span>
                     <Input
-                      placeholder="행정실장 성명 입력 (예: 김행정)"
+                      placeholder={t('c.settings.OrgSettingsTab.33')}
                       value={org.administrativeHeadName || ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         setOrg(p => ({ ...p, administrativeHeadName: val }));
                       }}
                       onBlur={(e) => {
-                        updateAndSaveOrg(p => ({ ...p, administrativeHeadName: e.target.value.trim() }), '행정실장 성명이 저장되었습니다.');
+                        updateAndSaveOrg(p => ({ ...p, administrativeHeadName: e.target.value.trim() }), t('c.settings.OrgSettingsTab.34'));
                       }}
                       className="h-8 text-xs bg-white border-amber-300 focus-visible:border-amber-500"
                     />
@@ -539,11 +541,11 @@ export function OrgSettingsTab({
                 {/* 4. 교무부장 */}
                 <div className="space-y-2 p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/80">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-indigo-950">교무부장</Label>
-                    <span className="text-[10px] text-indigo-700 font-semibold">중간 결재</span>
+                    <Label className="text-xs font-bold text-indigo-950">{t('ui.role.교무부장')}</Label>
+                    <span className="text-[10px] text-indigo-700 font-semibold">{t('c.settings.OrgSettingsTab.35')}</span>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-500 font-medium">교직원 계정 선택</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.21')}</span>
                     <SearchableUserSelect
                       users={facultyUsers}
                       value={org.academicHead}
@@ -553,26 +555,26 @@ export function OrgSettingsTab({
                           ...p,
                           academicHead: val,
                           academicHeadName: selected?.name || p.academicHeadName || ''
-                        }), '교무부장 설정이 저장되었습니다.');
+                        }), t('c.settings.OrgSettingsTab.36'));
                       }}
-                      placeholder="선택 안됨"
+                      placeholder={t('ui.not_selected')}
                       allowUnassign={true}
-                      unassignLabel="선택 안됨 (해제)"
+                      unassignLabel={t('c.settings.FacilitiesOrgTab.37')}
                       triggerClassName="h-8 text-xs bg-white border-indigo-200"
                       panelWidthClass="w-64"
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-indigo-950 font-semibold">문서 표출 성명 (선택)</span>
+                    <span className="text-[11px] text-indigo-950 font-semibold">{t('c.settings.OrgSettingsTab.28')}</span>
                     <Input
-                      placeholder="교무부장 성명 직접 입력"
+                      placeholder={t('c.settings.OrgSettingsTab.37')}
                       value={org.academicHeadName || ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         setOrg(p => ({ ...p, academicHeadName: val }));
                       }}
                       onBlur={(e) => {
-                        updateAndSaveOrg(p => ({ ...p, academicHeadName: e.target.value.trim() }), '교무부장 성명이 저장되었습니다.');
+                        updateAndSaveOrg(p => ({ ...p, academicHeadName: e.target.value.trim() }), t('c.settings.OrgSettingsTab.38'));
                       }}
                       className="h-8 text-xs bg-white border-indigo-300 focus-visible:border-indigo-500"
                     />
@@ -594,13 +596,13 @@ export function OrgSettingsTab({
                 <div className="space-y-0.5">
                   <span className="text-xs font-bold text-indigo-950 flex items-center gap-1">
                     <PlusCircle className="w-3.5 h-3.5 text-indigo-600" />
-                    새 업무 담당 직책 추가
+                    {t('c.settings.OrgSettingsTab.39')}
                   </span>
-                  <p className="text-[11px] text-indigo-700">학교 내 업무/직책을 직접 생성하고, 어느 부서의 소관 업무인지 연결합니다.</p>
+                  <p className="text-[11px] text-indigo-700">{t('c.settings.OrgSettingsTab.40')}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
                   <Input
-                    placeholder="직책명 (예: 안전지도 담당자, 영재교육)"
+                    placeholder={t('c.settings.OrgSettingsTab.41')}
                     value={newCustomDutyRoleName}
                     onChange={e => setNewCustomDutyRoleName(e.target.value)}
                     onKeyDown={e => {
@@ -613,7 +615,7 @@ export function OrgSettingsTab({
                           deptName: newCustomDutyDept !== 'unassigned' ? newCustomDutyDept : undefined,
                           teacherEmails: []
                         };
-                        updateAndSaveOrg(p => ({ ...p, customDutyRoles: [...(p.customDutyRoles || []), newRole] }), `"${newRole.roleName}" 직책이 추가되었습니다.`);
+                        updateAndSaveOrg(p => ({ ...p, customDutyRoles: [...(p.customDutyRoles || []), newRole] }), t('c.settings.OrgSettingsTab.42', { roleName: newRole.roleName }));
                         setNewCustomDutyRoleName('');
                       }
                     }}
@@ -623,10 +625,10 @@ export function OrgSettingsTab({
                   {/* 소속 부서 선택 드롭다운 */}
                   <Select value={newCustomDutyDept} onValueChange={setNewCustomDutyDept}>
                     <SelectTrigger className="h-8 text-xs bg-white border-indigo-200 w-36">
-                      <SelectValue placeholder="소속 부서 선택" />
+                      <SelectValue placeholder={t('c.teacher.disease.StaffDiseaseForm.32')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="unassigned" className="text-xs font-semibold text-slate-500">소속 부서 없음 (직속)</SelectItem>
+                      <SelectItem value="unassigned" className="text-xs font-semibold text-slate-500">{t('c.settings.OrgSettingsTab.43')}</SelectItem>
                       {(org.departments || []).map(d => (
                         <SelectItem key={d.id} value={d.name} className="text-xs font-medium">
                           {d.name}
@@ -640,7 +642,7 @@ export function OrgSettingsTab({
                     size="sm"
                     onClick={() => {
                       if (!newCustomDutyRoleName.trim()) {
-                        toast({ variant: 'destructive', title: '직책명 입력', description: '추가할 직책명을 입력하세요.' });
+                        toast({ variant: 'destructive', title: t('c.settings.OrgSettingsTab.45'), description: t('c.settings.OrgSettingsTab.46') });
                         return;
                       }
                       const newRole: CustomDutyRole = {
@@ -655,7 +657,7 @@ export function OrgSettingsTab({
                     className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
                   >
                     <PlusCircle className="w-3.5 h-3.5 mr-1" />
-                    직책 추가
+                    {t('c.settings.OrgSettingsTab.44')}
                   </Button>
                 </div>
               </div>
@@ -664,14 +666,14 @@ export function OrgSettingsTab({
               <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-indigo-100/70">
                 <span className="text-[11px] text-indigo-900 font-bold flex items-center gap-1 shrink-0">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  추천 직책 바로 등록:
+                  {t('c.settings.OrgSettingsTab.47')}
                 </span>
                 {[
-                  { name: '학년 말 인수인계', highlight: true, desc: '학년 말 교원 업무 인수인계 및 아카이빙 총괄' },
-                  { name: '안전지도 담당자', highlight: true, desc: '교내외 순찰 및 안전사고 대장 관리' },
-                  { name: '영재교육 담당자', highlight: false, desc: '영재학급 및 특별수업 운영' },
-                  { name: '정보보안 담당자', highlight: false, desc: '개인정보 및 전산망 보안' },
-                  { name: '학적/출결 담당자', highlight: false, desc: '전교생 학적 및 출결 총괄' },
+                  { name: '학년 말 인수인계', highlight: true, desc: t('c.settings.OrgSettingsTab.48') },
+                  { name: '안전지도 담당자', highlight: true, desc: t('c.settings.OrgSettingsTab.49') },
+                  { name: '영재교육 담당자', highlight: false, desc: t('c.settings.OrgSettingsTab.51') },
+                  { name: '정보보안 담당자', highlight: false, desc: t('c.settings.OrgSettingsTab.53') },
+                  { name: '학적/출결 담당자', highlight: false, desc: t('c.settings.OrgSettingsTab.55') },
                 ].map((preset) => {
                   const isAlreadyAdded = (org.customDutyRoles || []).some(r => r.roleName === preset.name);
                   return (
@@ -695,8 +697,8 @@ export function OrgSettingsTab({
                           `"${newRole.roleName}" 직책이 추가되었습니다.`
                         );
                         toast({
-                          title: '직책 추가 완료',
-                          description: `"${preset.name}" 직책이 추가되었습니다. 교원을 배정해주세요.`,
+                          title: t('c.settings.OrgSettingsTab.56'),
+                          description: t('c.settings.OrgSettingsTab.57', { name: preset.name }),
                         });
                       }}
                       className={cn(
@@ -707,11 +709,11 @@ export function OrgSettingsTab({
                             ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 shadow-2xs font-black animate-pulse"
                             : "bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-200 hover:border-indigo-300"
                       )}
-                      title={isAlreadyAdded ? '이미 등록된 직책입니다' : preset.desc}
+                      title={isAlreadyAdded ? t('c.settings.OrgSettingsTab.58') : preset.desc}
                     >
                       <PlusCircle className="w-3 h-3" />
                       <span>{preset.name}</span>
-                      {isAlreadyAdded && <span className="text-[9px] text-slate-400 font-normal">(등록됨)</span>}
+                      {isAlreadyAdded && <span className="text-[9px] text-slate-400 font-normal">{t('c.settings.OrgSettingsTab.59')}</span>}
                     </button>
                   );
                 })}
@@ -723,10 +725,10 @@ export function OrgSettingsTab({
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
                   <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-                  학년 말 인수인계 & 전체 교원 업무 배정 총괄 관리
+                  {t('c.settings.OrgSettingsTab.60')}
                 </span>
                 <p className="text-[11px] text-indigo-800">
-                  전 교원 대상 인수인계 요청 팝업 일괄 발송, 교원별 주/부 업무 매핑 및 새 학년도 인수자 자동 배정을 총괄합니다.
+                  {t('c.settings.OrgSettingsTab.61')}
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -738,7 +740,7 @@ export function OrgSettingsTab({
                   className="h-8 text-xs font-bold bg-white hover:bg-indigo-50 border-indigo-300 text-indigo-800 shadow-2xs gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>업무기능 추가 요청 관리</span>
+                  <span>{t('c.settings.OrgSettingsTab.62')}</span>
                   {pendingFeatureRequestCount > 0 && (
                     <Badge className="bg-rose-600 text-white text-[9px] px-1.5 py-0 font-extrabold">
                       {pendingFeatureRequestCount}
@@ -752,7 +754,7 @@ export function OrgSettingsTab({
                   className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs gap-1"
                 >
                   <Layers className="w-3.5 h-3.5" />
-                  <span>인수인계 대시보드 열기</span>
+                  <span>{t('c.settings.OrgSettingsTab.63')}</span>
                 </Button>
               </div>
             </div>
@@ -762,7 +764,7 @@ export function OrgSettingsTab({
                     {[
                       {
                         key: 'pe',
-                        title: '학교 체육 / 체육교사',
+                        title: t('c.settings.OrgSettingsTab.64'),
                         colorClass: 'text-indigo-700',
                         borderClass: 'border-indigo-200',
                         bgClass: 'bg-indigo-50/40',
@@ -771,7 +773,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'health',
-                        title: '보건교사 / 학생 건강',
+                        title: t('c.settings.OrgSettingsTab.65'),
                         colorClass: 'text-emerald-800',
                         borderClass: 'border-emerald-200',
                         bgClass: 'bg-emerald-50/40',
@@ -780,7 +782,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'safety',
-                        title: '안전지도 담당자 / 학생 안전',
+                        title: t('c.settings.OrgSettingsTab.66'),
                         colorClass: 'text-rose-800',
                         borderClass: 'border-rose-200',
                         bgClass: 'bg-rose-50/40',
@@ -789,7 +791,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'afterschool',
-                        title: '방과후학교 담당자',
+                        title: t('c.settings.OrgSettingsTab.67'),
                         colorClass: 'text-violet-700',
                         borderClass: 'border-violet-200',
                         bgClass: 'bg-violet-50/40',
@@ -798,7 +800,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'bus',
-                        title: '스쿨버스 담당자',
+                        title: t('c.settings.OrgSettingsTab.68'),
                         colorClass: 'text-amber-700',
                         borderClass: 'border-amber-200',
                         bgClass: 'bg-amber-50/40',
@@ -807,7 +809,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'system',
-                        title: '시스템 설정 담당자',
+                        title: t('c.settings.OrgSettingsTab.69'),
                         colorClass: 'text-sky-700',
                         borderClass: 'border-sky-200',
                         bgClass: 'bg-sky-50/40',
@@ -815,7 +817,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'special',
-                        title: '특수교사 / 도움반',
+                        title: t('c.settings.OrgSettingsTab.70'),
                         colorClass: 'text-teal-800',
                         borderClass: 'border-teal-200',
                         bgClass: 'bg-teal-50/40',
@@ -833,7 +835,7 @@ export function OrgSettingsTab({
                       },
                       {
                         key: 'handover',
-                        title: '학년 말 인수인계 담당',
+                        title: t('c.settings.OrgSettingsTab.73'),
                         colorClass: 'text-indigo-800',
                         borderClass: 'border-indigo-300',
                         bgClass: 'bg-indigo-50/60',
@@ -872,14 +874,14 @@ export function OrgSettingsTab({
                                       nextDepts[item.key] = val;
                                     }
                                     return { ...p, dutyRoleDepts: nextDepts };
-                                  }, `${item.title}의 소속 부서가 설정되었습니다.`);
+                                  }, t('c.settings.OrgSettingsTab.74', { title: item.title }));
                                 }}
                               >
                                 <SelectTrigger className={cn("h-6 text-[10px] w-28 bg-white font-medium", item.borderClass)}>
-                                  <SelectValue placeholder="소속 부서" />
+                                  <SelectValue placeholder={t('c.teacher.disease.StaffDiseaseForm.31')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="unassigned" className="text-[11px]">소속 부서 없음</SelectItem>
+                                  <SelectItem value="unassigned" className="text-[11px]">{t('c.settings.OrgSettingsTab.75')}</SelectItem>
                                   {(org.departments || []).map(d => (
                                     <SelectItem key={d.id} value={d.name} className="text-[11px] font-medium">{d.name}</SelectItem>
                                   ))}
@@ -890,17 +892,17 @@ export function OrgSettingsTab({
                             {/* 소속 부서 안내 및 권한 상태 */}
                             <div className="p-2 border rounded-lg bg-white/95 space-y-1.5 min-h-[54px] shadow-2xs">
                               <div className="flex items-center justify-between text-[11px]">
-                                <span className="text-slate-500 font-medium">배속 부서:</span>
+                                <span className="text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.76')}</span>
                                 <span className={cn("font-bold", assignedDept && assignedDept !== 'unassigned' ? "text-indigo-700" : "text-slate-400")}>
-                                  {assignedDept && assignedDept !== 'unassigned' ? assignedDept : (item.key === 'graduation' ? '소속 없음 (전 부서 가능)' : '소속 부서 없음 (직속)')}
+                                  {assignedDept && assignedDept !== 'unassigned' ? assignedDept : (item.key === 'graduation' ? t('c.settings.OrgSettingsTab.77') : t('c.settings.OrgSettingsTab.43'))}
                                 </span>
                               </div>
 
                               {/* 권한 요약 */}
                               <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                                <span className="text-slate-500 font-medium">부여 권한:</span>
+                                <span className="text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.78')}</span>
                                 <span className="text-indigo-600 font-bold text-[10px]">
-                                  기능 {featureCount}개 · 문서 {docCount}개
+                                  {t('c.settings.OrgSettingsTab.79', { featureCount, docCount })}
                                 </span>
                               </div>
                             </div>
@@ -916,16 +918,16 @@ export function OrgSettingsTab({
                               className="h-7 text-xs font-bold flex-1 bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
                             >
                               <ShieldCheck className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-                              권한 설정
+                              {t('c.settings.OrgSettingsTab.80')}
                             </Button>
                             {item.href && (
                               <Link
                                 href={item.href}
                                 className="h-7 px-2 text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0 transition-colors"
-                                title="해당 업무 관리 페이지로 바로 이동"
+                                title={t('c.settings.OrgSettingsTab.82')}
                               >
                                 <ExternalLink className="w-3 h-3 mr-0.5 sm:mr-1 text-indigo-600" />
-                                업무 이동
+                                {t('c.settings.OrgSettingsTab.81')}
                               </Link>
                             )}
                           </div>
@@ -937,7 +939,7 @@ export function OrgSettingsTab({
                   {/* 추가된 커스텀 업무 직책 카드 목록 */}
                   {(org.customDutyRoles || []).length > 0 && (
                     <div className="space-y-2 pt-2 border-t">
-                      <Label className="text-xs font-bold text-slate-700">추가된 업무 담당 직책 ({(org.customDutyRoles || []).length}개)</Label>
+                      <Label className="text-xs font-bold text-slate-700">{t('c.settings.OrgSettingsTab.83', { length: (org.customDutyRoles || []).length })}</Label>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {(org.customDutyRoles || []).map(role => {
                           const rolePerms = role.permissions || { features: [], documents: [] };
@@ -962,14 +964,14 @@ export function OrgSettingsTab({
                                           customDutyRoles: (p.customDutyRoles || []).map(r =>
                                             r.id === role.id ? { ...r, deptName: val !== 'unassigned' ? val : undefined } : r
                                           )
-                                        }), `"${role.roleName}" 직책의 소속 부서가 설정되었습니다.`);
+                                        }), t('c.settings.OrgSettingsTab.84', { roleName: role.roleName }));
                                       }}
                                     >
                                       <SelectTrigger className="h-6 text-[10px] w-28 bg-white border-indigo-200 font-medium">
-                                        <SelectValue placeholder="소속 부서" />
+                                        <SelectValue placeholder={t('c.teacher.disease.StaffDiseaseForm.31')} />
                                       </SelectTrigger>
                                       <SelectContent>
-                                        <SelectItem value="unassigned" className="text-[11px]">소속 부서 없음</SelectItem>
+                                        <SelectItem value="unassigned" className="text-[11px]">{t('c.settings.OrgSettingsTab.75')}</SelectItem>
                                         {(org.departments || []).map(d => (
                                           <SelectItem key={d.id} value={d.name} className="text-[11px] font-medium">{d.name}</SelectItem>
                                         ))}
@@ -979,12 +981,12 @@ export function OrgSettingsTab({
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        if (confirm(`"${role.roleName}" 직책을 삭제하시겠습니까?`)) {
-                                          updateAndSaveOrg(p => ({ ...p, customDutyRoles: (p.customDutyRoles || []).filter(r => r.id !== role.id) }), `"${role.roleName}" 직책이 삭제되었습니다.`);
+                                        if (confirm(t('c.settings.OrgSettingsTab.85', { roleName: role.roleName }))) {
+                                          updateAndSaveOrg(p => ({ ...p, customDutyRoles: (p.customDutyRoles || []).filter(r => r.id !== role.id) }), t('c.settings.OrgSettingsTab.86', { roleName: role.roleName }));
                                         }
                                       }}
                                       className="text-slate-400 hover:text-rose-600 text-xs font-bold p-0.5 ml-0.5"
-                                      title="직책 삭제"
+                                      title={t('c.settings.OrgSettingsTab.87')}
                                     >
                                       ×
                                     </button>
@@ -993,16 +995,16 @@ export function OrgSettingsTab({
 
                                 <div className="p-2 border rounded-lg bg-white/95 space-y-1.5 min-h-[54px] shadow-2xs">
                                   <div className="flex items-center justify-between text-[11px]">
-                                    <span className="text-slate-500 font-medium">배속 부서:</span>
+                                    <span className="text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.76')}</span>
                                     <span className={cn("font-bold", role.deptName ? "text-indigo-700" : "text-slate-400")}>
-                                      {role.deptName || '소속 부서 없음 (직속)'}
+                                      {role.deptName || t('c.settings.OrgSettingsTab.43')}
                                     </span>
                                   </div>
 
                                   <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                                    <span className="text-slate-500 font-medium">부여 권한:</span>
+                                    <span className="text-slate-500 font-medium">{t('c.settings.OrgSettingsTab.78')}</span>
                                     <span className="text-indigo-600 font-bold text-[10px]">
-                                      기능 {featureCount}개 · 문서 {docCount}개
+                                      {t('c.settings.OrgSettingsTab.79', { featureCount, docCount })}
                                     </span>
                                   </div>
                                 </div>
@@ -1017,7 +1019,7 @@ export function OrgSettingsTab({
                                   className="h-7 text-xs font-bold flex-1 bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
                                 >
                                   <ShieldCheck className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-                                  권한 설정
+                                  {t('c.settings.OrgSettingsTab.80')}
                                 </Button>
                                 {(() => {
                                   const customHref = role.roleName.includes('안전')
@@ -1032,18 +1034,22 @@ export function OrgSettingsTab({
                                             ? '/teacher/bus'
                                             : role.roleName.includes('인수인계')
                                               ? '/teacher/handover'
-                                              : !isBuiltInOrExcludedDutyName(role.roleName)
-                                                ? getCustomDutyHref(role.roleName)
-                                                : null;
+                                              : (role.roleName.includes('신입생') || role.roleName.includes('입학') || role.roleName.includes('인터뷰'))
+                                                ? '/teacher/admissions'
+                                                : role.roleName.includes('장학')
+                                                  ? '/teacher/scholarship'
+                                                  : !isBuiltInOrExcludedDutyName(role.roleName)
+                                                    ? getCustomDutyHref(role.roleName)
+                                                    : null;
                                   if (!customHref) return null;
                                   return (
                                     <Link
                                       href={customHref}
                                       className="h-7 px-2 text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0 transition-colors"
-                                      title="해당 업무 관리 페이지로 바로 이동"
+                                      title={t('c.settings.OrgSettingsTab.82')}
                                     >
                                       <ExternalLink className="w-3 h-3 mr-0.5 sm:mr-1 text-indigo-600" />
-                                      업무 이동
+                                      {t('c.settings.OrgSettingsTab.81')}
                                     </Link>
                                   );
                                 })()}
@@ -1067,22 +1073,22 @@ export function OrgSettingsTab({
               {/* 1. 학년 조회 (좌측) */}
               <div className="flex items-center gap-2 shrink-0">
                 <GraduationCap className="w-4 h-4 text-indigo-700 shrink-0" />
-                <Label className="text-xs font-bold text-indigo-950 whitespace-nowrap">학년 조회:</Label>
+                <Label className="text-xs font-bold text-indigo-950 whitespace-nowrap">{t('c.settings.OrgSettingsTab.88')}</Label>
                 <Select value={selectedGradeView} onValueChange={setSelectedGradeView}>
                   <SelectTrigger className="w-28 sm:w-32 h-8 text-xs font-bold bg-white border-indigo-200">
-                    <SelectValue placeholder="학년 선택" />
+                    <SelectValue placeholder={t('p.field_trip_registry.8')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all" className="text-xs font-bold">전체 학년</SelectItem>
-                    <SelectItem value="유치원" className="text-xs font-medium">유치원</SelectItem>
+                    <SelectItem value="all" className="text-xs font-bold">{t('p.field_trip_registry.9')}</SelectItem>
+                    <SelectItem value="유치원" className="text-xs font-medium">{t('c.settings.OrgSettingsTab.89')}</SelectItem>
                     {[1, 2, 3, 4, 5, 6].map(g => (
-                      <SelectItem key={g} value={String(g)} className="text-xs font-medium">{g}학년</SelectItem>
+                      <SelectItem key={g} value={String(g)} className="text-xs font-medium">{t('p.field_trip_registry.10', { g })}</SelectItem>
                     ))}
-                    <SelectItem value="중등" className="text-xs font-medium">중등</SelectItem>
+                    <SelectItem value="중등" className="text-xs font-medium">{t('c.health.disease_surveillance.DiseaseTable.10')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <Badge variant="outline" className="text-[11px] font-bold text-indigo-700 bg-white border-indigo-200 shrink-0">
-                  {selectedGradeView === 'all' ? '전체' : `${selectedGradeView}${selectedGradeView.endsWith('학년') || selectedGradeView === '유치원' || selectedGradeView === '중등' ? '' : '학년'}`} 담임/교과
+                  {selectedGradeView === 'all' ? t('teacher_page.all_buses') : `${selectedGradeView}${selectedGradeView.endsWith('학년') || selectedGradeView === '유치원' || selectedGradeView === '중등' ? '' : '학년'}`} {' '}{t('c.settings.OrgSettingsTab.90')}
                 </Badge>
               </div>
 
@@ -1094,13 +1100,13 @@ export function OrgSettingsTab({
                 {/* 학년 선택 */}
                 <div className="flex items-center gap-1">
                   <Select value={newHomeroom.grade} onValueChange={val => setNewHomeroom({ ...newHomeroom, grade: val })}>
-                    <SelectTrigger className="w-20 h-8 bg-white text-xs font-medium"><SelectValue placeholder="학년" /></SelectTrigger>
+                    <SelectTrigger className="w-20 h-8 bg-white text-xs font-medium"><SelectValue placeholder={t('student.grade')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="유치원" className="text-xs">유치원</SelectItem>
+                      <SelectItem value="유치원" className="text-xs">{t('c.settings.OrgSettingsTab.89')}</SelectItem>
                       {[1, 2, 3, 4, 5, 6].map(g => (
-                        <SelectItem key={g} value={String(g)} className="text-xs">{g}학년</SelectItem>
+                        <SelectItem key={g} value={String(g)} className="text-xs">{t('p.field_trip_registry.10', { g })}</SelectItem>
                       ))}
-                      <SelectItem value="중등" className="text-xs">중등</SelectItem>
+                      <SelectItem value="중등" className="text-xs">{t('c.health.disease_surveillance.DiseaseTable.10')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1116,7 +1122,7 @@ export function OrgSettingsTab({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    담임
+                    {t('ui.role.담임')}
                   </button>
                   <button
                     type="button"
@@ -1127,7 +1133,7 @@ export function OrgSettingsTab({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    교과
+                    {t('ui.subject')}
                   </button>
                 </div>
 
@@ -1138,7 +1144,7 @@ export function OrgSettingsTab({
                       type="number"
                       min="1"
                       max="20"
-                      placeholder="반"
+                      placeholder={t('student.class')}
                       value={newHomeroom.class}
                       onChange={e => setNewHomeroom({ ...newHomeroom, class: e.target.value })}
                       className="w-14 h-8 bg-white text-center font-bold text-xs"
@@ -1149,7 +1155,7 @@ export function OrgSettingsTab({
                         checked={newHomeroom.isGradeHead}
                         onCheckedChange={(checked) => setNewHomeroom({ ...newHomeroom, isGradeHead: checked })}
                       />
-                      <span className="text-[11px] font-semibold text-slate-700">부장</span>
+                      <span className="text-[11px] font-semibold text-slate-700">{t('ui.role.부장')}</span>
                     </Label>
                   </>
                 ) : (
@@ -1164,7 +1170,7 @@ export function OrgSettingsTab({
                     users={facultyUsers}
                     value={newHomeroom.email}
                     onSelect={(email) => setNewHomeroom(prev => ({ ...prev, email }))}
-                    placeholder="교사 선택"
+                    placeholder={t('c.academic_calendar_sync_modal.26')}
                     triggerClassName="w-32 sm:w-36 h-8 text-xs px-2 font-normal border-slate-300 hover:bg-slate-50 shadow-2xs"
                     panelWidthClass="w-56"
                   />
@@ -1172,7 +1178,7 @@ export function OrgSettingsTab({
 
                 {/* 추가 / 배정 버튼 */}
                 <Button onClick={() => {
-                  if (!newHomeroom.email) return toast({ variant: 'destructive', description: '교사를 선택해주세요.'});
+                  if (!newHomeroom.email) return toast({ variant: 'destructive', description: t('c.settings.OrgSettingsTab.92')});
                   const grade = newHomeroom.grade;
                   if (newHomeroom.roleType === 'subject') {
                     updateAndSaveOrg(prev => {
@@ -1180,11 +1186,11 @@ export function OrgSettingsTab({
                       const updatedList = Array.from(new Set([...prevList, newHomeroom.email]));
                       const newGradeSubjects = { ...(prev.gradeSubjects || {}), [grade]: updatedList };
                       return { ...prev, gradeSubjects: newGradeSubjects };
-                    }, `${grade}학년 교과 교사 배정이 즉시 저장되었습니다.`);
+                    }, t('c.settings.OrgSettingsTab.93', { grade }));
                     setNewHomeroom(prev => ({ ...prev, email: '', isGradeHead: false }));
                   } else {
                     const clazz = (newHomeroom.class || '1').trim();
-                    if (!clazz) return toast({ variant: 'destructive', description: '반 번호를 입력해주세요.' });
+                    if (!clazz) return toast({ variant: 'destructive', description: t('c.settings.OrgSettingsTab.94') });
                     const key = `${grade}-${clazz}`;
                     updateAndSaveOrg(prev => {
                       const newHomerooms = { ...prev.homerooms, [key]: newHomeroom.email };
@@ -1193,11 +1199,11 @@ export function OrgSettingsTab({
                         newGradeHeads[grade] = newHomeroom.email;
                       }
                       return { ...prev, homerooms: newHomerooms, gradeHeads: newGradeHeads };
-                    }, `${grade}학년 ${clazz}반 담임 배정이 즉시 저장되었습니다.`);
+                    }, t('c.settings.OrgSettingsTab.95', { grade, clazz }));
                     setNewHomeroom(prev => ({ ...prev, email: '', isGradeHead: false }));
                   }
                 }} className="h-8 px-3 font-bold bg-indigo-600 hover:bg-indigo-700 text-white text-xs shrink-0">
-                  추가 / 배정
+                  {t('c.settings.OrgSettingsTab.91')}
                 </Button>
               </div>
             </div>
@@ -1207,15 +1213,15 @@ export function OrgSettingsTab({
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 shrink-0">
                   <UserCheck className="w-4 h-4 text-purple-600" />
-                  <span className="font-bold text-xs text-purple-950">교과전담교사 등록 및 담당 지정</span>
+                  <span className="font-bold text-xs text-purple-950">{t('c.settings.OrgSettingsTab.96')}</span>
                   <Badge variant="outline" className="text-[10px] font-bold text-purple-700 bg-purple-100/80 border-purple-300">
-                    과목 {(org.subjectTeacherGroups || []).length}개
+                    {t('c.settings.OrgSettingsTab.97', { length: (org.subjectTeacherGroups || []).length })}
                   </Badge>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Input
-                    placeholder="새 과목 명칭 (예: 체육전담, 영어전담)"
+                    placeholder={t('c.settings.OrgSettingsTab.98')}
                     value={newSubjectCategoryName}
                     onChange={e => setNewSubjectCategoryName(e.target.value)}
                     className="w-48 sm:w-56 h-8 text-xs bg-white border-purple-200"
@@ -1225,7 +1231,7 @@ export function OrgSettingsTab({
                     size="sm"
                     onClick={() => {
                       if (!newSubjectCategoryName.trim()) {
-                        toast({ variant: 'destructive', title: '과목명 입력', description: '추가할 과목 명칭을 입력하세요.' });
+                        toast({ variant: 'destructive', title: t('c.settings.OrgSettingsTab.100'), description: t('c.settings.OrgSettingsTab.101') });
                         return;
                       }
                       const newGrp = {
@@ -1235,12 +1241,12 @@ export function OrgSettingsTab({
                       };
                       setOrg(p => ({ ...p, subjectTeacherGroups: [...(p.subjectTeacherGroups || []), newGrp] }));
                       setNewSubjectCategoryName('');
-                      toast({ title: '과목 등록 완료', description: `"${newGrp.categoryName}" 과목이 추가되었습니다.` });
+                      toast({ title: t('c.settings.OrgSettingsTab.102'), description: t('c.settings.OrgSettingsTab.103', { categoryName: newGrp.categoryName }) });
                     }}
                     className="h-8 px-3 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shrink-0"
                   >
                     <PlusCircle className="w-3.5 h-3.5 mr-1" />
-                    과목 추가
+                    {t('c.settings.OrgSettingsTab.99')}
                   </Button>
                 </div>
               </div>
@@ -1253,7 +1259,7 @@ export function OrgSettingsTab({
                       <span className="font-bold text-xs text-purple-900 shrink-0">{group.categoryName}</span>
                       <div className="flex items-center gap-1 flex-wrap">
                         {group.teacherEmails.length === 0 ? (
-                          <span className="text-[10px] text-slate-400">교사 미배정</span>
+                          <span className="text-[10px] text-slate-400">{t('c.settings.OrgSettingsTab.104')}</span>
                         ) : (
                           group.teacherEmails.map(email => {
                             const u = users.find(x => x.email === email);
@@ -1285,7 +1291,7 @@ export function OrgSettingsTab({
                       <div className="w-24 shrink-0">
                         <SearchableUserSelect
                           users={facultyUsers}
-                          placeholder="+ 교사 지정"
+                          placeholder={t('c.settings.OrgSettingsTab.105')}
                           clearOnSelect={true}
                           triggerClassName="h-6 w-24 text-[10px] bg-slate-50 border-purple-200"
                           panelWidthClass="w-56"
@@ -1314,7 +1320,7 @@ export function OrgSettingsTab({
                           }));
                         }}
                         className="text-slate-400 hover:text-rose-600 text-[11px] font-bold ml-1"
-                        title="과목 삭제"
+                        title={t('c.settings.OrgSettingsTab.106')}
                       >
                         ×
                       </button>
@@ -1323,7 +1329,7 @@ export function OrgSettingsTab({
                 </div>
               ) : (
                 <div className="text-[11px] text-purple-700/60 pt-0.5">
-                  등록된 교과전담 과목이 없습니다. 우측에서 과목을 입력하여 추가하세요.
+                  {t('c.settings.OrgSettingsTab.107')}
                 </div>
               )}
             </div>
@@ -1381,8 +1387,8 @@ export function OrgSettingsTab({
                   return (
                     <div className="col-span-full py-8 text-center text-xs text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-slate-300">
                       {selectedGradeView === 'all'
-                        ? '배정된 학년 담임 및 교과 교사가 없습니다. 위에서 추가하거나 엑셀로 일괄 등록하세요.'
-                        : `${selectedGradeView}에 배정된 담임 및 교과 교사가 없습니다. 위에서 교사를 추가하세요.`}
+                        ? t('c.settings.OrgSettingsTab.108')
+                        : t('c.settings.OrgSettingsTab.109', { selectedGradeView })}
                     </div>
                   );
                 }
@@ -1398,8 +1404,8 @@ export function OrgSettingsTab({
                         <div className="flex justify-between items-start gap-1">
                           <div className="flex flex-col overflow-hidden min-w-0">
                             <div className="flex items-center gap-1">
-                              <span className="font-bold text-xs text-sky-950 truncate">{item.gradeStr} 교과</span>
-                              <Badge variant="outline" className="text-[9px] px-1 py-0 bg-sky-100 text-sky-700 border-sky-300 font-bold shrink-0">교과</Badge>
+                              <span className="font-bold text-xs text-sky-950 truncate">{t('c.settings.OrgSettingsTab.110', { gradeStr: item.gradeStr })}</span>
+                              <Badge variant="outline" className="text-[9px] px-1 py-0 bg-sky-100 text-sky-700 border-sky-300 font-bold shrink-0">{t('ui.subject')}</Badge>
                             </div>
                             <span className="text-xs text-slate-700 font-medium truncate mt-0.5">{user ? user.name : item.email}</span>
                           </div>
@@ -1409,13 +1415,13 @@ export function OrgSettingsTab({
                               const updatedList = prevList.filter(e => e.toLowerCase() !== item.email.toLowerCase());
                               const newGradeSubjects = { ...(prev.gradeSubjects || {}), [item.gradeStr]: updatedList };
                               return { ...prev, gradeSubjects: newGradeSubjects };
-                            }, `${item.gradeStr}학년 교과 배정이 삭제되었습니다.`);
+                            }, t('c.settings.OrgSettingsTab.111', { gradeStr: item.gradeStr }));
                           }}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
                         <div className="flex items-center justify-between border-t border-sky-200/50 pt-1.5 mt-0.5">
-                          <span className="text-[10px] text-sky-700 font-medium truncate">{item.gradeStr}학년 교과</span>
+                          <span className="text-[10px] text-sky-700 font-medium truncate">{t('c.settings.OrgSettingsTab.112', { gradeStr: item.gradeStr })}</span>
                         </div>
                       </div>
                     );
@@ -1426,9 +1432,9 @@ export function OrgSettingsTab({
                       <div className="flex justify-between items-start gap-1">
                         <div className="flex flex-col overflow-hidden min-w-0">
                           <div className="flex items-center gap-1">
-                            <span className="font-bold text-xs text-slate-900 truncate">{item.gradeStr}학년 {item.classStr}반</span>
+                            <span className="font-bold text-xs text-slate-900 truncate">{t('c.settings.OrgSettingsTab.113', { gradeStr: item.gradeStr, classStr: item.classStr })}</span>
                             {isGradeHead && (
-                              <Badge className="text-[9px] px-1 py-0 bg-indigo-600 text-white font-bold shrink-0">부장</Badge>
+                              <Badge className="text-[9px] px-1 py-0 bg-indigo-600 text-white font-bold shrink-0">{t('ui.role.부장')}</Badge>
                             )}
                           </div>
                           <span className="text-xs text-slate-700 font-medium truncate mt-0.5">{user ? user.name : item.email}</span>
@@ -1442,7 +1448,7 @@ export function OrgSettingsTab({
                               delete newGradeHeads[item.gradeStr];
                             }
                             return { ...prev, homerooms: newHomerooms, gradeHeads: newGradeHeads };
-                          }, `${item.gradeStr}학년 ${item.classStr}반 담임 배정이 삭제되었습니다.`);
+                          }, t('c.settings.OrgSettingsTab.114', { gradeStr: item.gradeStr, classStr: item.classStr }));
                         }}>
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -1461,10 +1467,10 @@ export function OrgSettingsTab({
                                   delete newGradeHeads[item.gradeStr];
                                 }
                                 return { ...prev, gradeHeads: newGradeHeads };
-                              }, `${item.gradeStr}학년 학년부장 설정이 저장되었습니다.`);
+                              }, t('c.settings.OrgSettingsTab.115', { gradeStr: item.gradeStr }));
                             }}
                           />
-                          <span className={`text-[10px] font-bold transition-colors ${isGradeHead ? 'text-indigo-600' : 'text-muted-foreground'}`}>부장</span>
+                          <span className={`text-[10px] font-bold transition-colors ${isGradeHead ? 'text-indigo-600' : 'text-muted-foreground'}`}>{t('ui.role.부장')}</span>
                         </Label>
                       </div>
                     </div>
@@ -1478,10 +1484,10 @@ export function OrgSettingsTab({
               <CardHeader className="p-4 pb-2">
                 <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-                  담임 및 학년 교과 엑셀 일괄 등록
+                  {t('c.settings.OrgSettingsTab.116')}
                 </CardTitle>
                 <CardDescription className="text-[11px]">
-                  엑셀 파일(.xlsx)로 여러 반의 담임 및 학년 교과(반 컬럼에 '교과' 입력) 교사를 한 번에 업로드합니다.
+                  {t('c.settings.OrgSettingsTab.117')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0 flex flex-col sm:flex-row items-center gap-2">
@@ -1489,11 +1495,11 @@ export function OrgSettingsTab({
                 <div className="flex gap-1.5 w-full sm:w-auto shrink-0">
                   <Button onClick={handleDownloadHomeroomTemplate} variant="outline" size="sm" className="h-8 text-xs font-semibold rounded-lg">
                     <Download className="mr-1.5 h-3.5 w-3.5"/>
-                    양식
+                    {t('c.settings.OrgSettingsTab.118')}
                   </Button>
                   <Button onClick={handleHomeroomUpload} disabled={isUploading || !selectedHomeroomFile} size="sm" className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
                     {isUploading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin"/> : <FileUp className="mr-1.5 h-3.5 w-3.5"/>}
-                    업로드
+                    {t('c.settings_modal.396')}
                   </Button>
                 </div>
               </CardContent>
@@ -1503,22 +1509,22 @@ export function OrgSettingsTab({
             {duplicatePendingRows.length > 0 && (
               <div className="space-y-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
                 <div className="flex items-center justify-between">
-                  <h5 className="font-bold text-amber-800 text-xs">⚠️ 동명이인 발생 — 교사 선택 필요</h5>
-                  <span className="text-xs text-amber-600 font-bold">{duplicatePendingRows.length}건</span>
+                  <h5 className="font-bold text-amber-800 text-xs">{t('c.settings.OrgSettingsTab.119')}</h5>
+                  <span className="text-xs text-amber-600 font-bold">{t('c.teacher.homeroom.seating.StudentDetailModal.62', { length: duplicatePendingRows.length })}</span>
                 </div>
-                <p className="text-[11px] text-amber-700">아래 반에 배정하려는 이름의 교사가 여러 명입니다. 정확한 교사를 직접 선택해 주세요.</p>
+                <p className="text-[11px] text-amber-700">{t('c.settings.OrgSettingsTab.120')}</p>
                 <div className="space-y-2">
                   {duplicatePendingRows.map(row => {
                     const key = `${row.grade}-${row.class}`;
                     return (
                       <div key={key} className="flex items-center gap-3 bg-white rounded-lg border border-amber-200 px-3 py-2">
-                        <span className="text-xs font-bold text-gray-900 shrink-0 w-20">{row.grade}학년 {row.class}반</span>
+                        <span className="text-xs font-bold text-gray-900 shrink-0 w-20">{t('p.parents.bus.student.student_page_content.4', { grade: row.grade, class: row.class })}</span>
                         <Select
                           value={duplicateResolvedEmails[key] || ''}
                           onValueChange={(val) => setDuplicateResolvedEmails(prev => ({ ...prev, [key]: val }))}
                         >
                           <SelectTrigger className="h-8 flex-1 text-xs">
-                            <SelectValue placeholder="교사를 선택해 주세요" />
+                            <SelectValue placeholder={t('c.settings.OrgSettingsTab.121')} />
                           </SelectTrigger>
                           <SelectContent>
                             {row.candidates.map(c => (
@@ -1529,7 +1535,7 @@ export function OrgSettingsTab({
                           </SelectContent>
                         </Select>
                         {row.isHead && (
-                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded shrink-0">학년부장</span>
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded shrink-0">{t('ui.role.학년부장')}</span>
                         )}
                       </div>
                     );
@@ -1537,10 +1543,10 @@ export function OrgSettingsTab({
                 </div>
                 <div className="flex gap-2 justify-end pt-1">
                   <Button variant="outline" size="sm" onClick={() => { setDuplicatePendingRows([]); setDuplicateResolvedEmails({}); }} className="h-7 text-xs">
-                    취소
+                    {t('cancel')}
                   </Button>
                   <Button size="sm" onClick={handleResolveDuplicates} className="h-7 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">
-                    선택 완료 ({Object.keys(duplicateResolvedEmails).length}/{duplicatePendingRows.length}건)
+                    {t('c.settings.OrgSettingsTab.122', { length: Object.keys(duplicateResolvedEmails).length, length2: duplicatePendingRows.length })}
                   </Button>
                 </div>
               </div>
@@ -1558,17 +1564,17 @@ export function OrgSettingsTab({
               {/* 좌측: 부서 선택 드롭다운 */}
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <FolderKanban className="w-4 h-4 text-indigo-700 shrink-0" />
-                <Label className="text-xs font-bold text-indigo-950 whitespace-nowrap shrink-0">부서 선택:</Label>
+                <Label className="text-xs font-bold text-indigo-950 whitespace-nowrap shrink-0">{t('c.settings.OrgSettingsTab.123')}</Label>
 
                 {(org.departments || []).length === 0 ? (
-                  <span className="text-xs text-slate-400 font-medium">등록된 부서가 없습니다. 우측에서 부서를 추가하세요.</span>
+                  <span className="text-xs text-slate-400 font-medium">{t('c.settings.OrgSettingsTab.124')}</span>
                 ) : (
                   <Select
                     value={activeDept?.id || ''}
                     onValueChange={(val) => setSelectedDeptId(val)}
                   >
                     <SelectTrigger className="w-48 sm:w-56 h-8 text-xs font-bold bg-white border-indigo-200 text-slate-900 shadow-2xs">
-                      <SelectValue placeholder="부서 선택" />
+                      <SelectValue placeholder={t('c.document_form.PresetManagementDialog.8')} />
                     </SelectTrigger>
                     <SelectContent className="max-h-72">
                       {(org.departments || []).map(dept => (
@@ -1576,7 +1582,7 @@ export function OrgSettingsTab({
                           <div className="flex items-center justify-between gap-3 w-full">
                             <span>{dept.name}</span>
                             <span className="text-[10px] text-slate-400 font-normal">
-                              (부원 {dept.memberEmails.length}명)
+                              {t('c.settings.OrgSettingsTab.125', { length: dept.memberEmails.length })}
                             </span>
                           </div>
                         </SelectItem>
@@ -1587,7 +1593,7 @@ export function OrgSettingsTab({
 
                 {activeDept && (
                   <Badge variant="outline" className="hidden sm:inline-flex text-[10px] font-bold bg-white text-indigo-700 border-indigo-200 px-2 py-0.5 shadow-2xs shrink-0">
-                    전체 {(org.departments || []).length}개 부서 중 선택됨
+                    {t('c.settings.OrgSettingsTab.126', { length: (org.departments || []).length })}
                   </Badge>
                 )}
 
@@ -1603,10 +1609,10 @@ export function OrgSettingsTab({
                     />
                     <label
                       htmlFor="returning-mode-check"
-                      title="올해 학교를 떠나는 귀임 교원을 부장·부원 카드에서 체크합니다. 귀임 교원은 인계서에 한국 주소·원소속·재직기간 입력 칸이 추가되고, 학년도 전환 점검표에서 차년도 배정 여부를 확인합니다."
+                      title={t('c.settings.OrgSettingsTab.127')}
                       className="text-xs font-bold text-indigo-950 cursor-pointer flex items-center gap-1 select-none"
                     >
-                      <span>귀임 교원 지정</span>
+                      <span>{t('c.settings.OrgSettingsTab.128')}</span>
                       {returningMode && (
                         <span className="text-[9px] text-amber-800 bg-amber-100 font-black px-1 py-0.2 rounded border border-amber-300 animate-pulse">
                           ON
@@ -1620,7 +1626,7 @@ export function OrgSettingsTab({
               {/* 우측: 새 부서 추가 인라인 폼 */}
               <div className="flex items-center gap-1.5 shrink-0 pt-1 sm:pt-0 sm:border-l sm:border-indigo-100 sm:pl-3">
                 <Input
-                  placeholder="새 부서명 (예: 교무기획부)"
+                  placeholder={t('c.settings.OrgSettingsTab.129')}
                   value={newDeptName}
                   onChange={e => setNewDeptName(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && addDepartment()}
@@ -1628,7 +1634,7 @@ export function OrgSettingsTab({
                 />
                 <Button onClick={addDepartment} size="sm" className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 px-2.5 shadow-2xs">
                   <PlusCircle className="w-3.5 h-3.5 mr-1" />
-                  부서 추가
+                  {t('c.settings.OrgSettingsTab.130')}
                 </Button>
               </div>
             </div>
@@ -1638,7 +1644,7 @@ export function OrgSettingsTab({
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <div className="flex items-center gap-1.5 shrink-0">
                   <HardDrive className="w-3.5 h-3.5 text-indigo-600" />
-                  <span className="text-xs font-bold text-slate-800">Google Drive 부서 폴더 동기화</span>
+                  <span className="text-xs font-bold text-slate-800">{t('c.settings.OrgSettingsTab.131')}</span>
                 </div>
 
                 {academicYearOptions && academicYearOptions.length > 0 && setSelectedAcademicYear && (
@@ -1646,22 +1652,22 @@ export function OrgSettingsTab({
                     value={activeSyncYear}
                     onChange={(e) => setSelectedAcademicYear(e.target.value)}
                     className="h-7 text-[11px] font-bold border border-indigo-200 rounded-lg px-2 bg-white text-indigo-900 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer"
-                    aria-label="동기화 대상 학년도"
+                    aria-label={t('c.settings.OrgSettingsTab.132')}
                   >
                     {academicYearOptions.map(yr => (
-                      <option key={yr} value={yr}>{yr}학년도</option>
+                      <option key={yr} value={yr}>{t('c.settings_modal.287', { yr })}</option>
                     ))}
                   </select>
                 )}
 
                 {!googleDriveConfig?.rootFolderId ? (
                   <Badge variant="outline" className="text-[10px] font-bold bg-amber-50 text-amber-800 border-amber-300 px-2 py-0.5">
-                    일반 탭에서 Drive 루트 폴더를 먼저 설정하세요
+                    {t('c.settings.OrgSettingsTab.133')}
                   </Badge>
                 ) : (
                   <>
                     <Badge variant="outline" className="text-[10px] font-bold bg-white text-indigo-700 border-indigo-200 px-2 py-0.5">
-                      연동된 부서 {Object.keys(currentYearDriveFolders?.departmentFolders || {}).length} / {plannedDeptFolders.length}개
+                      {t('c.settings.OrgSettingsTab.134', { length: Object.keys(currentYearDriveFolders?.departmentFolders || {}).length, length2: plannedDeptFolders.length })}
                     </Badge>
                     {currentYearDriveFolders?.yearFolderUrl && (
                       <a
@@ -1671,7 +1677,7 @@ export function OrgSettingsTab({
                         className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:text-indigo-800 bg-white border border-indigo-200 rounded-md px-2 py-0.5"
                       >
                         <Folder className="w-3 h-3" />
-                        <span>{activeSyncYear}학년도 Drive 열기</span>
+                        <span>{t('c.settings.OrgSettingsTab.135', { activeSyncYear })}</span>
                         <ExternalLink className="w-2.5 h-2.5" />
                       </a>
                     )}
@@ -1689,16 +1695,16 @@ export function OrgSettingsTab({
                   onValueChange={setDriveSyncScope}
                 >
                   <SelectTrigger className="h-8 w-48 sm:w-56 text-xs font-semibold bg-white border-slate-200 text-slate-800 shadow-2xs">
-                    <SelectValue placeholder="동기화 대상 선택" />
+                    <SelectValue placeholder={t('c.settings.OrgSettingsTab.136')} />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
                     <SelectItem value="__ALL__" className="text-xs font-bold text-indigo-700">
-                      전체 부서 동기화 ({plannedDeptFolders.length}개)
+                      {t('c.settings.OrgSettingsTab.137', { length: plannedDeptFolders.length })}
                     </SelectItem>
                     {plannedDeptFolders.length > 0 && <SelectSeparator />}
                     {plannedDeptFolders.map((plan) => (
                       <SelectItem key={plan.deptName} value={plan.deptName} className="text-xs font-medium">
-                        {plan.deptName}만 동기화 ({plan.tasks.length}개 업무){activeDept?.name === plan.deptName ? ' · 현재' : ''}
+                        {t('c.settings.OrgSettingsTab.138', { deptName: plan.deptName, length: plan.tasks.length })}{activeDept?.name === plan.deptName ? t('c.settings.OrgSettingsTab.139') : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1722,7 +1728,7 @@ export function OrgSettingsTab({
                   ) : (
                     <RefreshCw className="w-3.5 h-3.5" />
                   )}
-                  <span>드라이브 동기화</span>
+                  <span>{t('c.settings.OrgSettingsTab.140')}</span>
                 </Button>
               </div>
             </div>
@@ -1733,8 +1739,8 @@ export function OrgSettingsTab({
                 return (
                   <div className="p-6 text-center bg-slate-50 border border-dashed rounded-xl space-y-1">
                     <FolderKanban className="w-6 h-6 mx-auto text-slate-300" />
-                    <p className="text-xs font-bold text-slate-600">등록된 부서가 없습니다.</p>
-                    <p className="text-[11px] text-slate-400">상단에서 부서명을 입력하여 부서를 생성해 주세요.</p>
+                    <p className="text-xs font-bold text-slate-600">{t('c.settings.OrgSettingsTab.141')}</p>
+                    <p className="text-[11px] text-slate-400">{t('c.settings.OrgSettingsTab.142')}</p>
                   </div>
                 );
               }
@@ -1802,13 +1808,13 @@ export function OrgSettingsTab({
                       <FolderKanban className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                       <span className="text-xs font-bold text-slate-900">{dept.name}</span>
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-white text-indigo-700 border-indigo-200 font-bold">
-                        소속 부원 {dept.memberEmails.length}명
+                        {t('c.settings.OrgSettingsTab.145', { length: dept.memberEmails.length })}
                       </Badge>
 
                       {/* 소관 업무 배지 목록 */}
                       {deptDuties.length > 0 ? (
                         <div className="flex items-center gap-1 ml-1 flex-wrap">
-                          <span className="text-[10px] text-slate-400 font-semibold">소관:</span>
+                          <span className="text-[10px] text-slate-400 font-semibold">{t('c.settings.OrgSettingsTab.146')}</span>
                           {deptDuties.map(duty => (
                             <Badge key={duty.id} variant="outline" className="text-[9px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200 px-1.5 py-0">
                               {duty.name}
@@ -1816,7 +1822,7 @@ export function OrgSettingsTab({
                           ))}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-medium ml-1">소관 업무 미배속</span>
+                        <span className="text-[10px] text-slate-400 font-medium ml-1">{t('c.settings.OrgSettingsTab.147')}</span>
                       )}
                     </div>
 
@@ -1824,7 +1830,7 @@ export function OrgSettingsTab({
                       {/* 부서 소관 업무 추가/가져오기 드롭다운 */}
                       <Select onValueChange={(val) => {
                         if (val === '__CREATE_DEPT_DUTY__') {
-                          const customName = window.prompt('이 부서에 새로 등록할 소관 업무명을 입력해 주세요:');
+                          const customName = window.prompt(t('c.settings.OrgSettingsTab.148'));
                           if (customName?.trim()) {
                             createAndAssignCustomDuty(customName.trim(), dept.name);
                           }
@@ -1843,22 +1849,22 @@ export function OrgSettingsTab({
                         }
                       }}>
                         <SelectTrigger className="h-6 px-2 text-[10px] bg-white hover:bg-slate-100 border-slate-200 text-slate-700 font-bold">
-                          <SelectValue placeholder="+ 소관 업무 추가" />
+                          <SelectValue placeholder={t('c.settings.OrgSettingsTab.149')} />
                         </SelectTrigger>
                         <SelectContent>
                           {otherDuties.length > 0 && (
                             <SelectGroup>
-                              <SelectLabel className="text-[10px] text-slate-500 font-bold">학교 업무 직책 가져오기</SelectLabel>
+                              <SelectLabel className="text-[10px] text-slate-500 font-bold">{t('c.settings.OrgSettingsTab.150')}</SelectLabel>
                               {otherDuties.map(d => (
                                 <SelectItem key={d.id} value={d.id} className="text-xs">
-                                  {d.name} {d.deptName ? `(${d.deptName})` : '(미배속)'}
+                                  {d.name} {d.deptName ? `(${d.deptName})` : t('c.settings.OrgSettingsTab.151')}
                                 </SelectItem>
                               ))}
                             </SelectGroup>
                           )}
                           <SelectSeparator />
                           <SelectItem value="__CREATE_DEPT_DUTY__" className="text-xs font-bold text-indigo-600">
-                            + 새 소관 업무 직접 등록...
+                            {t('c.settings.OrgSettingsTab.152')}
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -1868,10 +1874,10 @@ export function OrgSettingsTab({
                         size="sm"
                         className="h-6 text-[11px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded px-1.5"
                         onClick={() => deleteDepartment(dept.id)}
-                        title="부서 삭제"
+                        title={t('c.settings.OrgSettingsTab.153')}
                       >
                         <Trash2 className="h-3 w-3 mr-1" />
-                        삭제
+                        {t('delete')}
                       </Button>
                     </div>
                   </div>
@@ -1888,7 +1894,7 @@ export function OrgSettingsTab({
                         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                           <span className="text-[10.5px] font-bold text-indigo-900 flex items-center gap-1 shrink-0">
                             <Folder className="w-3 h-3 text-indigo-600" />
-                            {activeSyncYear}학년도 Drive 하위 폴더:
+                            {t('c.settings.OrgSettingsTab.154', { activeSyncYear })}
                           </span>
                           {syncedDept?.folderUrl && (
                             <a
@@ -1897,12 +1903,12 @@ export function OrgSettingsTab({
                               rel="noreferrer"
                               className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-600 text-white hover:bg-indigo-700 shrink-0"
                             >
-                              <span>{dept.name} 폴더 열기</span>
+                              <span>{t('c.settings.OrgSettingsTab.155', { name: dept.name })}</span>
                               <ExternalLink className="w-2.5 h-2.5" />
                             </a>
                           )}
                           {planTasks.length === 0 ? (
-                            <span className="text-[10px] text-slate-400">생성 예정 하위 업무 폴더 없음 (부서 폴더만 생성됨)</span>
+                            <span className="text-[10px] text-slate-400">{t('c.settings.OrgSettingsTab.156')}</span>
                           ) : (
                             planTasks.map((pt) => {
                               const syncedTask = syncedTaskMap.get(pt.folderName);
@@ -1913,7 +1919,7 @@ export function OrgSettingsTab({
                                   target="_blank"
                                   rel="noreferrer"
                                   className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 shrink-0"
-                                  title="Google Drive 폴더 열기"
+                                  title={t('c.settings.OrgSettingsTab.157')}
                                 >
                                   <span>{pt.folderName}</span>
                                   <ExternalLink className="w-2.5 h-2.5 text-emerald-600" />
@@ -1922,7 +1928,7 @@ export function OrgSettingsTab({
                                 <span
                                   key={pt.folderName}
                                   className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.2 rounded bg-white text-slate-500 border border-dashed border-slate-300 shrink-0"
-                                  title="드라이브 동기화 실행 시 자동 생성됩니다"
+                                  title={t('c.settings.OrgSettingsTab.158')}
                                 >
                                   {pt.folderName}
                                 </span>
@@ -1940,7 +1946,7 @@ export function OrgSettingsTab({
                             className="h-6 px-2 text-[10px] font-bold text-indigo-700 bg-white border-indigo-200 hover:bg-indigo-50 shrink-0 gap-1"
                           >
                             {isSyncingFolders ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <RefreshCw className="w-2.5 h-2.5" />}
-                            <span>{dept.name}만 동기화</span>
+                            <span>{t('c.settings.OrgSettingsTab.159', { name: dept.name })}</span>
                           </Button>
                         )}
                       </div>
@@ -1956,7 +1962,7 @@ export function OrgSettingsTab({
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="flex items-center gap-1.5 shrink-0">
                               <Label className="text-xs font-bold text-slate-800 shrink-0 whitespace-nowrap">
-                                부장 교사
+                                {t('c.settings.OrgSettingsTab.160')}
                               </Label>
                               {renderReturningCheckbox(dept.headEmail, `head-${dept.id}`)}
                             </div>
@@ -1965,7 +1971,7 @@ export function OrgSettingsTab({
                             {dept.headEmail && (
                               <Select onValueChange={(val) => {
                                 if (val === '__CREATE_HEAD_DUTY__') {
-                                  const customName = window.prompt('부장 교사에게 새로 부여할 담당 업무명을 입력해 주세요:');
+                                  const customName = window.prompt(t('c.settings.OrgSettingsTab.161'));
                                   if (customName?.trim()) {
                                     createAndAssignCustomDuty(customName.trim(), dept.name, dept.headEmail!);
                                   }
@@ -1974,12 +1980,12 @@ export function OrgSettingsTab({
                                 }
                               }}>
                                 <SelectTrigger className="h-5 w-28 px-1.5 text-[10px] bg-indigo-50 hover:bg-indigo-100 border-indigo-200 rounded-md text-indigo-700 font-bold shrink-0">
-                                  <SelectValue placeholder="+ 업무 배정" />
+                                  <SelectValue placeholder={t('c.settings.OrgSettingsTab.162')} />
                                 </SelectTrigger>
                                 <SelectContent className="max-h-60">
                                   {deptDuties.length > 0 && (
                                     <SelectGroup>
-                                      <SelectLabel className="text-[10px] text-indigo-900 font-bold">부서 소관 업무</SelectLabel>
+                                      <SelectLabel className="text-[10px] text-indigo-900 font-bold">{t('c.settings.OrgSettingsTab.163')}</SelectLabel>
                                       {deptDuties.filter(d => !headDutyList.includes(d.name)).map(d => (
                                         <SelectItem key={d.id} value={d.id} className="text-xs font-semibold">
                                           {d.name}
@@ -1989,7 +1995,7 @@ export function OrgSettingsTab({
                                   )}
                                   {otherDuties.filter(d => !headDutyList.includes(d.name)).length > 0 && (
                                     <SelectGroup>
-                                      <SelectLabel className="text-[10px] text-slate-500 font-bold">학교 전체 업무</SelectLabel>
+                                      <SelectLabel className="text-[10px] text-slate-500 font-bold">{t('c.settings.OrgSettingsTab.164')}</SelectLabel>
                                       {otherDuties.filter(d => !headDutyList.includes(d.name)).map(d => (
                                         <SelectItem key={d.id} value={d.id} className="text-xs">
                                           {d.name} {d.deptName ? `(${d.deptName})` : ''}
@@ -1999,7 +2005,7 @@ export function OrgSettingsTab({
                                   )}
                                   <SelectSeparator />
                                   <SelectItem value="__CREATE_HEAD_DUTY__" className="text-xs font-bold text-indigo-600">
-                                    + 새 업무 직접 입력...
+                                    {t('c.settings.OrgSettingsTab.165')}
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
@@ -2010,9 +2016,9 @@ export function OrgSettingsTab({
                             users={facultyUsers}
                             value={dept.headEmail || ''}
                             onSelect={(val) => updateDeptHead(dept.id, val)}
-                            placeholder="부장 교사 선택"
+                            placeholder={t('c.settings.OrgSettingsTab.166')}
                             allowUnassign={true}
-                            unassignLabel="선택 안됨 (해제)"
+                            unassignLabel={t('c.settings.FacilitiesOrgTab.37')}
                             triggerClassName="h-7 text-xs bg-white font-medium border-slate-200 w-full"
                             panelWidthClass="w-64"
                           />
@@ -2027,7 +2033,7 @@ export function OrgSettingsTab({
                                     type="button"
                                     onClick={() => removeDutyFromMember(duty, dept.headEmail!)}
                                     className="text-indigo-500 hover:text-indigo-800 font-bold ml-0.5"
-                                    title="업무 해제"
+                                    title={t('c.settings.OrgSettingsTab.167')}
                                   >
                                     ×
                                   </button>
@@ -2044,12 +2050,12 @@ export function OrgSettingsTab({
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <Label className="text-xs font-bold text-slate-800 shrink-0">
-                              소속 부원 배정 ({dept.memberEmails.length}명)
+                              {t('c.settings.OrgSettingsTab.168', { length: dept.memberEmails.length })}
                             </Label>
                             <div className="w-48 sm:w-56">
                               <SearchableUserSelect
                                 users={facultyUsers}
-                                placeholder="부원 추가 선택..."
+                                placeholder={t('c.settings.OrgSettingsTab.169')}
                                 clearOnSelect={true}
                                 triggerClassName="h-7 text-xs bg-slate-50 border-slate-200"
                                 panelWidthClass="w-56"
@@ -2061,7 +2067,7 @@ export function OrgSettingsTab({
                           {/* 소속 부원 카드 목록 (2열 그리드) */}
                           {dept.memberEmails.length === 0 ? (
                             <div className="p-4 text-center bg-slate-50 rounded-lg border border-dashed text-slate-400 text-xs">
-                              소속된 부원이 없습니다. 우측 상단에서 부원을 추가해 주세요.
+                              {t('c.settings.OrgSettingsTab.170')}
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[340px] overflow-y-auto pr-0.5">
@@ -2090,14 +2096,14 @@ export function OrgSettingsTab({
                                                   type="button"
                                                   onClick={() => removeDutyFromMember(duty, email)}
                                                   className="text-indigo-500 hover:text-indigo-800 font-bold ml-0.5"
-                                                  title="업무 해제"
+                                                  title={t('c.settings.OrgSettingsTab.167')}
                                                 >
                                                   ×
                                                 </button>
                                               </span>
                                             ))
                                           ) : (
-                                            <span className="text-[10px] text-slate-400 font-normal">업무 미지정</span>
+                                            <span className="text-[10px] text-slate-400 font-normal">{t('ui.header.no_duty')}</span>
                                           )}
                                         </div>
                                       </div>
@@ -2115,12 +2121,12 @@ export function OrgSettingsTab({
                                           }
                                         }}>
                                           <SelectTrigger className="h-5.5 w-22 px-1 text-[9px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 rounded font-bold">
-                                            <SelectValue placeholder="+ 업무 배정" />
+                                            <SelectValue placeholder={t('c.settings.OrgSettingsTab.162')} />
                                           </SelectTrigger>
                                           <SelectContent className="max-h-60">
                                             {deptDuties.length > 0 && (
                                               <SelectGroup>
-                                                <SelectLabel className="text-[10px] text-indigo-900 font-bold">부서 소관 업무</SelectLabel>
+                                                <SelectLabel className="text-[10px] text-indigo-900 font-bold">{t('c.settings.OrgSettingsTab.163')}</SelectLabel>
                                                 {deptDuties.filter(d => !staffDuties.includes(d.name)).map(d => (
                                                   <SelectItem key={d.id} value={d.id} className="text-xs font-semibold">
                                                     {d.name}
@@ -2130,7 +2136,7 @@ export function OrgSettingsTab({
                                             )}
                                             {otherDuties.filter(d => !staffDuties.includes(d.name)).length > 0 && (
                                               <SelectGroup>
-                                                <SelectLabel className="text-[10px] text-slate-500 font-bold">학교 전체 업무 직책</SelectLabel>
+                                                <SelectLabel className="text-[10px] text-slate-500 font-bold">{t('c.settings.OrgSettingsTab.171')}</SelectLabel>
                                                 {otherDuties.filter(d => !staffDuties.includes(d.name)).map(d => (
                                                   <SelectItem key={d.id} value={d.id} className="text-xs">
                                                     {d.name} {d.deptName ? `(${d.deptName})` : ''}
@@ -2140,7 +2146,7 @@ export function OrgSettingsTab({
                                             )}
                                             <SelectSeparator />
                                             <SelectItem value="__CREATE_MEMBER_DUTY__" className="text-xs font-bold text-indigo-600">
-                                              + 새 업무 직접 입력...
+                                              {t('c.settings.OrgSettingsTab.165')}
                                             </SelectItem>
                                           </SelectContent>
                                         </Select>
@@ -2148,7 +2154,7 @@ export function OrgSettingsTab({
                                         <button
                                           onClick={() => removeDeptMember(dept.id, email)}
                                           className="text-slate-400 hover:text-rose-600 font-bold p-0.5 rounded hover:bg-white"
-                                          title="부원 제외"
+                                          title={t('c.settings.OrgSettingsTab.172')}
                                         >
                                           <X className="w-3.5 h-3.5" />
                                         </button>
@@ -2173,10 +2179,10 @@ export function OrgSettingsTab({
               <CardHeader className="p-4 pb-2">
                 <CardTitle className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-                  부서 엑셀 일괄 등록
+                  {t('c.settings.OrgSettingsTab.173')}
                 </CardTitle>
                 <CardDescription className="text-[11px]">
-                  엑셀 파일로 부서 목록과 부장/부원을 일괄 등록합니다. (부서명 / 이름 / 직책)
+                  {t('c.settings.OrgSettingsTab.174')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0 flex flex-col sm:flex-row items-center gap-2">
@@ -2184,11 +2190,11 @@ export function OrgSettingsTab({
                 <div className="flex gap-1.5 w-full sm:w-auto shrink-0">
                   <Button onClick={handleDownloadDeptTemplate} variant="outline" size="sm" className="h-8 text-xs font-semibold rounded-lg">
                     <Download className="mr-1.5 h-3.5 w-3.5"/>
-                    양식
+                    {t('c.settings.OrgSettingsTab.118')}
                   </Button>
                   <Button onClick={handleDeptUpload} disabled={isUploading || !selectedDeptFile} size="sm" className="h-8 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
                     {isUploading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin"/> : <FileUp className="mr-1.5 h-3.5 w-3.5"/>}
-                    업로드
+                    {t('c.settings_modal.396')}
                   </Button>
                 </div>
               </CardContent>
@@ -2207,7 +2213,7 @@ export function OrgSettingsTab({
       <div className="shrink-0 px-6 py-3.5 border-t flex justify-end bg-slate-50/70">
         <Button onClick={handleOrgSave} disabled={isSaving} className="h-9 px-4 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs">
           {isSaving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
-          조직도 저장
+          {t('c.settings.OrgSettingsTab.175')}
         </Button>
       </div>
 

@@ -663,16 +663,16 @@ export function HandoverPopupModal({
     <Dialog open={open} onOpenChange={onOpenChange} modal={!embedded}>
       <DialogContent 
         className={cn(
-          'max-w-2xl max-h-[88vh] overflow-y-auto p-5 bg-white border border-indigo-200 rounded-2xl shadow-2xl',
+          'w-[95vw] max-w-6xl max-h-[96vh] overflow-y-auto p-4 sm:p-5 gap-3 bg-white border border-indigo-200 rounded-2xl shadow-2xl',
           deadlineInfo?.urgent && 'border-2 border-[#C30D23] ring-4 ring-rose-300/70',
           // 메신저 작성 창: 창 너비에 맞춰 넓히고, grid 단일 열을 minmax(0,1fr) 로 고정해 가로 스크롤 차단
-          embedded && 'top-[64px] translate-y-0 max-h-[calc(100vh-76px)] z-[40] data-[state=open]:slide-in-from-top-0 w-[calc(100vw-24px)] max-w-5xl grid-cols-1 overflow-x-hidden'
+          embedded && 'top-[64px] translate-y-0 max-h-[calc(100vh-76px)] z-[40] data-[state=open]:slide-in-from-top-0 w-[calc(100vw-24px)] max-w-6xl grid-cols-1 overflow-x-hidden'
         )}
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={embedded ? (e) => e.preventDefault() : undefined}
         hideCloseButton={true}
       >
-        <DialogHeader className="space-y-1.5 pb-3 border-b">
+        <DialogHeader className="space-y-1 pb-2.5 border-b">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge className="bg-indigo-600 text-white font-bold text-xs gap-1 px-2.5 py-0.5">
               <BellRing className="w-3.5 h-3.5 animate-pulse" />
@@ -743,9 +743,9 @@ export function HandoverPopupModal({
           </div>
         )}
 
-        <div className="space-y-4 py-2 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 py-0.5 text-xs items-start">
           {/* 1. 기본 인계 정보 */}
-          <div className="space-y-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+          <div className="lg:col-span-5 space-y-2.5 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
             <div className="flex items-center justify-between">
               <h4 className="font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-indigo-600" />
@@ -919,7 +919,7 @@ export function HandoverPopupModal({
           </div>
 
           {/* 2. 시기별 인계 항목 목록 */}
-          <div className="space-y-2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+          <div className="lg:col-span-7 space-y-2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h4 className="font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-indigo-600" />
@@ -1033,7 +1033,7 @@ export function HandoverPopupModal({
                 {t('c.handover.HandoverPopupModal.38')}
               </div>
             ) : (
-              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-1.5">
                 {[...items].sort(compareHandoverItemsAsc).map((it, idx) => (
                   <HandoverTimelineItemCard
                     key={it.id || idx}

@@ -1047,7 +1047,7 @@ export const BusConfigurationTab = ({
                                                     batchZoneTab === 'weekday' ? "bg-blue-600 text-white shadow-sm" : "text-indigo-700 hover:bg-indigo-200/60"
                                                 )}
                                             >
-                                                평일
+                                                {t('ui.weekday')}
                                             </button>
                                             <button
                                                 type="button"

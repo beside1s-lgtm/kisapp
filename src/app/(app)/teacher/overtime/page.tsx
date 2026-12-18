@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,10 +22,10 @@ import { getUserProfileByEmail, getUsersDirectory } from '@/lib/services/userSer
 import { useTranslation } from '@/hooks/use-translation';
 
 const overtimeSchema = z.object({
-  date: z.string().min(1, '일자를 선택해주세요'),
-  startTime: z.string().min(1, '시작 시간을 선택해주세요'),
-  endTime: z.string().min(1, '종료 시간을 선택해주세요'),
-  reason: z.string().min(1, '사유를 입력해주세요'),
+  date: z.string().min(1, 'zod.overtime.date'),
+  startTime: z.string().min(1, 'zod.overtime.start_time'),
+  endTime: z.string().min(1, 'zod.overtime.end_time'),
+  reason: z.string().min(1, 'zod.overtime.reason'),
 });
 
 type OvertimeFormValues = z.infer<typeof overtimeSchema>;
@@ -57,7 +58,7 @@ function OvertimeForm() {
   const getUserByEmail = (email: string) => users.find(u => u.email === email);
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<OvertimeFormValues>({
-    resolver: zodResolver(overtimeSchema),
+    resolver: localizedZodResolver(overtimeSchema, (k) => t(k)),
     defaultValues: {
       date: new Date().toISOString().split('T')[0],
       startTime: '16:30',

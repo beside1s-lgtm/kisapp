@@ -40,6 +40,8 @@ import {
   ClipboardCheck,
   Languages,
   Lightbulb,
+  UserCheck,
+  Award,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -63,6 +65,8 @@ import {
   checkAfterschoolAccessPermission,
   checkBusAccessPermission,
   checkVolunteerAccessPermission,
+  checkAdmissionsAccessPermission,
+  checkScholarshipAccessPermission,
 } from '@/lib/services/permissionService';
 import { useKoreanSchoolMembership } from '@/hooks/use-korean-school';
 import { KOREAN_SCHOOL_INSTRUCTOR_ROLE } from '@/lib/korean-school/constants';
@@ -302,6 +306,18 @@ export default function AppSidebar() {
   const canAccessVolunteer = useMemo(() => {
     if (!user?.email || isParent) return false;
     return checkVolunteerAccessPermission(user.email, profile, orgStructure);
+  }, [user?.email, isParent, profile, orgStructure]);
+
+  // 신입생 인터뷰 접근 권한 판별
+  const canAccessAdmissions = useMemo(() => {
+    if (!user?.email || isParent) return false;
+    return checkAdmissionsAccessPermission(user.email, profile, orgStructure);
+  }, [user?.email, isParent, profile, orgStructure]);
+
+  // 장학금 관리 접근 권한 판별
+  const canAccessScholarship = useMemo(() => {
+    if (!user?.email || isParent) return false;
+    return checkScholarshipAccessPermission(user.email, profile, orgStructure);
   }, [user?.email, isParent, profile, orgStructure]);
 
   const [customWorkspacesMap, setCustomWorkspacesMap] = useState<Record<string, CustomDutyWorkspace>>({});
@@ -574,6 +590,8 @@ export default function AppSidebar() {
     '/teacher/health',
     '/teacher/safety',
     '/teacher/korean-school',
+    '/teacher/admissions',
+    '/teacher/scholarship',
     '/volunteer',
     '/admin/students',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -759,6 +777,12 @@ export default function AppSidebar() {
                   )}
                   {canAccessKoreanSchool && (
                     <NavItem href="/teacher/korean-school" label={t('ui.sidebar.korean_school')} icon={<Languages size={16} />} isSubItem />
+                  )}
+                  {canAccessAdmissions && (
+                    <NavItem href="/teacher/admissions" label={t('ui.sidebar.admissions')} icon={<UserCheck size={16} />} isSubItem />
+                  )}
+                  {canAccessScholarship && (
+                    <NavItem href="/teacher/scholarship" label={t('ui.sidebar.scholarship')} icon={<Award size={16} />} isSubItem />
                   )}
                   {canAccessVolunteer && (
                     <NavItem href="/volunteer" label={t('ui.feature.volunteer')} icon={<HeartHandshake size={16} />} isSubItem />

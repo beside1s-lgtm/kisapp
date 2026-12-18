@@ -86,6 +86,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
   * `src/app/(app)/teacher/graduation/page.tsx` : 졸업 업무 관리 페이지 (6학년 부장·담임 및 지정 담당자)
   * `src/app/(app)/teacher/level-groups/page.tsx` : 교육활동 > 수준별 수업 그룹 — 학년·과목별(기본 영어·베트남어, 과목 설정으로 추가) 수준별 그룹·담당 교사·학생 배정 (컴포넌트: `src/components/teacher/level-groups/` LevelGroupManager 그룹 카드, LevelGroupStudentTable 학생 배정 표, LevelSubjectSettingsDialog [과목 설정] 과목 추가·순서·삭제, LevelGroupTemplateButtons·levelGroupTemplate 학생 일괄 배정 엑셀 템플릿, LevelGroupSetupTemplateButtons·levelGroupSetupTemplate 전 학년·과목 그룹과 담당 교사 일괄 등록 템플릿)
+  * `src/app/(app)/teacher/admissions/page.tsx` : 신입생 인터뷰 관리 페이지 (신입생 모집·입학·인터뷰 담당자 및 관리자)
+  * `src/app/(app)/teacher/scholarship/page.tsx` : 장학금 관리 페이지 (장학 업무 담당자 및 관리자)
   * `src/app/(app)/teacher/student-records/page.tsx` : 학생출결/전출 업무 페이지 (학생출결·학적 담당자·시스템 설정 담당자, `?student={id}` 행 강조)
 * **특수 업무 및 교과**
   * `src/app/(app)/teacher/pe/page.tsx` : 체육 관리, PAPS, 팀 편성기
@@ -461,6 +463,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/lib/types/teams.ts` : 학급 팀 나누기 모델, 8대 테마 색상 팔레트 및 로컬 동기화 헬퍼
 * `src/lib/types/avatars.ts` : 학급 전용 학생 캐릭터 아바타(16종 프리셋) 및 직접 등록 사진(Base64) 모델, 로컬 스토리지 헬퍼
 * `src/lib/utils/imageOptimizer.ts` : 브라우저 Canvas 기반 학생 아바타 사진(1:1 중앙 크롭) 및 교직원 서명/도장(종횡비 보존 투명 PNG, <30KB) 자동 최적화 압축 유틸
+* `src/lib/zodI18nResolver.ts` : zod 검증 메시지 다국어화 resolver (`localizedZodResolver`) — 스키마 메시지는 `zod.*` 번역 키, 검증 결과 오류 메시지를 현재 언어로 변환
 * `src/lib/utils/zip.ts` : 다수 바이너리 파일을 UTF-8 파일명 보존 표준 ZIP(Store) Blob으로 묶는 경량 유틸
 * `src/lib/students/transferChecklist.ts` : 담임 전출 처리 체크리스트 항목(원서·생활기록부·건강기록부·인계·전출 후, 유형별 NEIS 항목 분기)과 진행률 계산
 * **`src/lib/students/transferFormHwpx.ts`** : 전출/면제 원서 한글 양식(`public/forms/transfer-exemption-form.hwpx`)에 학년·반·이름·성별·전출 예정일·제출일자를 채워 HWPX Blob 생성 (jszip)

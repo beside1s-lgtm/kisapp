@@ -751,3 +751,120 @@ export function checkKoreanSchoolAccessPermission(
     )
   );
 }
+
+/**
+ * 신입생 인터뷰(입학 전형) 업무 접근 권한 확인
+ * - 최고 관리자, 학교 리더십(교장·교감·교무부장),
+ *   '신입생'·'입학'·'인터뷰' 관련 커스텀 직책 및 부서 업무 배정자
+ */
+export function checkAdmissionsAccessPermission(
+  email?: string | null,
+  profile?: UserProfile | null,
+  org?: Partial<OrgStructure> | null
+): boolean {
+  if (profile?.role === '강사' || profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) return false;
+  if (!email) return false;
+  if (profile?.isAdmin) return true;
+  if (!org) return false;
+
+  const emailLower = email.trim().toLowerCase();
+
+  if (org.principal?.toLowerCase() === emailLower) return true;
+  if (org.vicePrincipal?.toLowerCase() === emailLower) return true;
+  if (org.academicHead?.toLowerCase() === emailLower) return true;
+
+  const matchesKeyword = (name?: string | null) => {
+    const n = (name || '').trim();
+    return n.includes('신입생') || n.includes('입학') || n.includes('인터뷰');
+  };
+
+  if (
+    org.customDutyRoles?.some(
+      (r) =>
+        (matchesKeyword(r.roleName) || r.permissions?.features?.includes('admissions_admin')) &&
+        r.teacherEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+    )
+  ) {
+    return true;
+  }
+
+  if (
+    org.departments?.some((dept) =>
+      dept.tasks?.some(
+        (task) =>
+          matchesKeyword(task.taskName) &&
+          task.assignedEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+      )
+    )
+  ) {
+    return true;
+  }
+
+  if (org.deptMemberDuties) {
+    for (const deptId in org.deptMemberDuties) {
+      const memberDuties = org.deptMemberDuties[deptId]?.[emailLower] || [];
+      if (memberDuties.some((d) => matchesKeyword(d) || d === 'admissions')) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * 장학금 관리 업무 접근 권한 확인
+ * - 최고 관리자, 학교 리더십(교장·교감·교무부장),
+ *   '장학'·'장학금' 관련 커스텀 직책 및 부서 업무 배정자
+ */
+export function checkScholarshipAccessPermission(
+  email?: string | null,
+  profile?: UserProfile | null,
+  org?: Partial<OrgStructure> | null
+): boolean {
+  if (profile?.role === '강사' || profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) return false;
+  if (!email) return false;
+  if (profile?.isAdmin) return true;
+  if (!org) return false;
+
+  const emailLower = email.trim().toLowerCase();
+
+  if (org.principal?.toLowerCase() === emailLower) return true;
+  if (org.vicePrincipal?.toLowerCase() === emailLower) return true;
+  if (org.academicHead?.toLowerCase() === emailLower) return true;
+
+  const matchesKeyword = (name?: string | null) => (name || '').trim().includes('장학');
+
+  if (
+    org.customDutyRoles?.some(
+      (r) =>
+        (matchesKeyword(r.roleName) || r.permissions?.features?.includes('scholarship_admin')) &&
+        r.teacherEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+    )
+  ) {
+    return true;
+  }
+
+  if (
+    org.departments?.some((dept) =>
+      dept.tasks?.some(
+        (task) =>
+          matchesKeyword(task.taskName) &&
+          task.assignedEmails?.some((e) => e && e.trim().toLowerCase() === emailLower)
+      )
+    )
+  ) {
+    return true;
+  }
+
+  if (org.deptMemberDuties) {
+    for (const deptId in org.deptMemberDuties) {
+      const memberDuties = org.deptMemberDuties[deptId]?.[emailLower] || [];
+      if (memberDuties.some((d) => matchesKeyword(d) || d === 'scholarship')) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}

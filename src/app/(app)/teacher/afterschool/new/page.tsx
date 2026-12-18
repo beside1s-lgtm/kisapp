@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,10 +23,10 @@ import UserSearch from '@/components/user-search';
 import { useTranslation } from '@/hooks/use-translation';
 
 const afterschoolSchema = z.object({
-  courseName: z.string().min(1, '강좌명을 입력해주세요'),
-  totalSessions: z.coerce.number().min(1, '1차시 이상이어야 합니다'),
-  minCapacity: z.coerce.number().min(1, '폐강 기준 인원을 1명 이상 입력해주세요'),
-  maxCapacity: z.coerce.number().min(1, '모집 정원을 1명 이상 입력해주세요'),
+  courseName: z.string().min(1, 'zod.afterschool.course_name'),
+  totalSessions: z.coerce.number().min(1, 'zod.afterschool.total_sessions'),
+  minCapacity: z.coerce.number().min(1, 'zod.afterschool.min_capacity'),
+  maxCapacity: z.coerce.number().min(1, 'zod.afterschool.max_capacity'),
   description: z.string().optional(),
 });
 
@@ -71,7 +72,7 @@ function AfterschoolForm() {
   }, []);
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
-    resolver: zodResolver(afterschoolSchema),
+    resolver: localizedZodResolver(afterschoolSchema, (k) => t(k)),
     defaultValues: {
       courseName: '',
       totalSessions: 10,

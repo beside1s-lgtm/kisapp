@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { ApprovalDoc, ApprovalDocPayload, Approver, DocConfig, UserProfile, DelegationRule, OrgStructure, GoogleDriveConfig } from '@/lib/types';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import * as z from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -81,8 +82,8 @@ const approverSchema = z.object({
 }).passthrough();
 
 const formSchema = z.object({
-  title: z.string().min(1, '제목은 필수입니다.'),
-  content: z.string().min(1, '내용은 필수입니다.'),
+  title: z.string().min(1, 'zod.doc.title'),
+  content: z.string().min(1, 'zod.doc.content'),
   approvers: z.array(approverSchema).optional().default([]),
   circulars: z.array(z.object({ name: z.string(), email: z.string(), role: z.string().optional() })).optional().default([]),
   attachments: z.array(z.object({ name: z.string(), size: z.number().optional().default(0), data: z.string() })).optional().default([]),
@@ -353,7 +354,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
   const afterschoolOverrideLockedRef = useRef<boolean>(false);
 
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: localizedZodResolver(formSchema, (k) => t(k)),
     defaultValues: {
       title: '', content: '',
       approvers: defaultApproversTemplate.map(ap => ({...ap, active: ap.role !== '협조'})),

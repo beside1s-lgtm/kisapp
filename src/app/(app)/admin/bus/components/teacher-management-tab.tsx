@@ -1741,7 +1741,7 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                                             )}>
                                                 {bus.name}
                                                 {isActive && !isOperational && (
-                                                    <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-red-300 text-red-700 bg-red-50">운행없음</Badge>
+                                                    <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-red-300 text-red-700 bg-red-50">{t('ui.bus.no_service')}</Badge>
                                                 )}
                                                 {isActive && isOperational && isUnassigned && (
                                                     <Badge variant="outline" className="ml-2 text-[10px] py-0 h-4 border-orange-300 text-orange-700 bg-orange-50">{t('p.admin.bus.components.teacher_management_tab.125')}</Badge>

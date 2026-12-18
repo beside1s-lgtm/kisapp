@@ -38,6 +38,8 @@ export function isTaskSubmittedBy(task: DepartmentTask, myEmail: string): boolea
  * 반복(루틴) 업무는 주기마다 다시 제출해야 하므로 항상 '나에게 할당된 업무'에 남긴다.
  */
 export function isTaskDoneForMe(task: DepartmentTask, myEmail: string): boolean {
+  // 전출 건강기록부 요청은 보건교사 중 한 명이 처리(출력 완료)하면 모두에게 끝난 업무
+  if (task.transferHealthRecord && task.status === 'completed') return true;
   return task.category !== 'routine' && isTaskSubmittedBy(task, myEmail);
 }
 

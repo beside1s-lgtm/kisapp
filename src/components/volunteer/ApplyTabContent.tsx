@@ -1,5 +1,7 @@
 'use client';
 
+import React, { useRef } from 'react';
+import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,9 +9,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
-import { Loader2, Send, Users, Search, Calendar, Building, MapPin } from 'lucide-react';
+import { Loader2, Send, Users, Search, Calendar, Building, MapPin, Download, Upload } from 'lucide-react';
 import type { VolunteerStudentItem } from '@/lib/types';
 import { useTranslation } from '@/hooks/use-translation';
+import { useToast } from '@/hooks/use-toast';
 
 interface GroupPlanForm {
   startDate: string;
@@ -46,6 +49,80 @@ export function ApplyTabContent({
   volunteerManagerName: string;
 }) {
   const { t } = useTranslation();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleDownloadTemplate = () => {
+    const ws = XLSX.utils.aoa_to_sheet([['학년', '반', '번호', '이름']]);
+    ws['!cols'] = [{ wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 18 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '참여학생명단');
+    XLSX.writeFile(wb, '봉사활동_참여학생_양식.xlsx');
+  };
+
+  const handleUploadExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = wb.SheetNames[0];
+      if (!firstSheet) {
+        toast({ title: '업로드 실패', description: '시트를 찾을 수 없습니다.', variant: 'destructive' });
+        return;
+      }
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[firstSheet], { defval: '' });
+      const parsed: VolunteerStudentItem[] = [];
+
+      for (const row of rows) {
+        const name = String(row['이름'] ?? row['성명'] ?? row['학생명'] ?? row['학생 이름'] ?? row['name'] ?? '').trim();
+        if (!name) continue;
+        const grade = String(row['학년'] ?? row['grade'] ?? row['Grade'] ?? '').trim();
+        const classNum = String(row['반'] ?? row['학급'] ?? row['class'] ?? row['classNum'] ?? '').trim();
+        const studentNum = String(row['번호'] ?? row['출석번호'] ?? row['number'] ?? row['studentNum'] ?? '').trim();
+        parsed.push({ grade, classNum, studentNum, name });
+      }
+
+      if (parsed.length === 0) {
+        toast({
+          title: '업로드된 학생이 없습니다',
+          description: '양식의 [학년, 반, 번호, 이름] 열에 학생 정보를 입력한 뒤 다시 업로드해 주세요.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const maxSlots = Math.max(20, groupPlanForm.students.length);
+      const sliced = parsed.slice(0, maxSlots);
+      const nextStudents: VolunteerStudentItem[] = Array.from({ length: maxSlots }, (_, idx) => (
+        sliced[idx] || { grade: '', classNum: '', studentNum: '', name: '' }
+      ));
+
+      setGroupPlanForm(prev => ({ ...prev, students: nextStudents }));
+
+      if (parsed.length > maxSlots) {
+        toast({
+          title: `최대 ${maxSlots}명까지 반영되었습니다`,
+          description: `업로드된 ${parsed.length}명 중 상위 ${maxSlots}명이 명단에 입력되었습니다.`,
+        });
+      } else {
+        toast({
+          title: '학생 명단 업로드 완료',
+          description: `총 ${sliced.length}명의 학생이 참여 명단에 일괄 입력되었습니다.`,
+        });
+      }
+    } catch (err: any) {
+      console.error('Excel upload error:', err);
+      toast({
+        title: '파일 읽기 오류',
+        description: err?.message || '엑셀 파일을 읽는 중 문제가 발생했습니다.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <TabsContent value="apply">
       <Card className="border shadow-xs">
@@ -81,16 +158,45 @@ export function ApplyTabContent({
                   </Badge>
                 </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs font-bold"
-                  onClick={() => setIsStudentSearchOpen(true)}
-                >
-                  <Search className="w-3.5 h-3.5 mr-1" />
-                  {t('c.volunteer.ApplyTabContent.7')}
-                </Button>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    onChange={handleUploadExcel}
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs font-bold"
+                    onClick={handleDownloadTemplate}
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1" />
+                    양식 다운로드
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="w-3.5 h-3.5 mr-1" />
+                    명단 업로드
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs font-bold"
+                    onClick={() => setIsStudentSearchOpen(true)}
+                  >
+                    <Search className="w-3.5 h-3.5 mr-1" />
+                    {t('c.volunteer.ApplyTabContent.7')}
+                  </Button>
+                </div>
               </div>
 
               {/* 2열 20명 슬롯 그리드 */}
