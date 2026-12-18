@@ -2389,7 +2389,8 @@ export async function triggerHandoverNotice(
     requestedByName: senderProfile.name,
     requestedAt: new Date().toISOString(),
     eligibleEmails,
-    ...(recipientEmails.length > 0 ? { recipientEmails } : {}),
+    // 수신자를 직접 골라 보내도 공지 대상(웹 팝업·메신저 재알림)은 전체 대상 그대로 둔다.
+    // 고른 수신자는 이번 메신저 팝업 발송 대상에만 쓴다 (한 명에게 재발송해도 나머지 대상이 빠지지 않게)
   };
 
   await setDoc(doc(db, SETTINGS_COL, 'handover_notice'), payload);

@@ -224,8 +224,12 @@
     const open = () => window.kis.openFromPopup(target());
     const goBtn = () => [entries.length > 1 ? GROUP[group].go : item.link ? item.linkLabel || '바로가기' : '열기', canQuick ? '' : 'primary', open];
 
+    // 바로가기가 여러 개인 알림(예: 업무·비품 인계서 둘 다 미제출): 기본 버튼 옆에 바로가기를 더 단다
+    const extraBtns = () => (entries.length > 1 ? [] : (item.extraLinks || []).filter((x) => x && x.link).map((x) =>
+      [x.label || '바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup({ ...target(), link: x.link })]));
+
     function collapsedView() {
-      const btns = [['확인', '', () => { window.kis.ackFromPopup(target()); window.kis.closePopup(); }], goBtn()];
+      const btns = [['확인', '', () => { window.kis.ackFromPopup(target()); window.kis.closePopup(); }], goBtn(), ...extraBtns()];
       if (canQuick) btns.push([item.survey ? '바로 응답' : '바로 처리', 'go', expand]);
       footer(btns);
       $('content').onclick = canQuick ? expand : open;

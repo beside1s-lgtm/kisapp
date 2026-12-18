@@ -64,7 +64,7 @@ export function HandoverPopupWatcher() {
   const successorDismissedRef = useRef(false);
   const fixtureDismissedRef = useRef(false);
 
-  const checkPendingHandovers = async (activeNotice?: HandoverNotice | null) => {
+  const checkPendingHandovers = async (activeNotice?: HandoverNotice | null, continueChain = false) => {
     if (!user?.email || !profile) return false;
 
     // 0. [인수인계 잠금 확인] 해당 학년도 인수인계가 잠김(마감) 상태인 경우 모든 로그인 팝업 차단
@@ -99,6 +99,22 @@ export function HandoverPopupWatcher() {
     // 2. [차선] 전 교원 인수인계 작성 요청 공지 팝업 확인
     // 메신저에서 연 웹앱 창에서는 작성 팝업을 띄우지 않는다 (메신저 팝업 → 학년 말 인수인계 페이지에서 업무 선택 후 작성)
     if (isOpenedFromMessenger()) return false;
+    // 작성 요청 팝업은 하루 한 번만 (임시저장 상태 등에서 새로고침·재접속할 때마다 작성 창이 다시 뜨지 않게)
+    const dayKey = `kis_handover_write_popup_day_${user.email.trim().toLowerCase()}`;
+    const today = new Date().toLocaleDateString('sv-SE');
+    try {
+      // 방금 제출한 뒤 남은 업무를 이어 쓰는 경우(continueChain)는 막지 않는다
+      if (!continueChain && localStorage.getItem(dayKey) === today) return false;
+    } catch {
+      /* 저장소 사용 불가 시 기존처럼 표시 */
+    }
+    const markShownToday = () => {
+      try {
+        localStorage.setItem(dayKey, today);
+      } catch {
+        /* noop */
+      }
+    };
     const n = activeNotice ?? await getHandoverNotice();
     if (!n || !n.active) return false;
     // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만
@@ -123,6 +139,7 @@ export function HandoverPopupWatcher() {
     );
 
     if (editableDoc) {
+      markShownToday();
       setNotice(n);
       setUserDoc(editableDoc);
       setTargetDuty(editableDoc.primaryDuty || unsubmittedAssigned[0] || null);
@@ -133,6 +150,7 @@ export function HandoverPopupWatcher() {
 
     // 배정 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니므로 팝업을 띄우지 않는다
     if (unsubmittedAssigned.length > 0) {
+      markShownToday();
       setNotice(n);
       setUserDoc(null);
       setTargetDuty(unsubmittedAssigned[0] || assignedDuties[0] || null);
@@ -259,7 +277,7 @@ export function HandoverPopupWatcher() {
           defaultDuty={targetDuty}
           remainingDuties={remainingDuties}
           onSubmittedSuccess={async () => {
-            const hasMore = await checkPendingHandovers(notice).catch(() => false);
+            const hasMore = await checkPendingHandovers(notice, true).catch(() => false);
             if (!hasMore) {
               setIsOpen(false);
             }

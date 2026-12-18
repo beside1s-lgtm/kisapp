@@ -305,18 +305,46 @@ async function getMyPendingHandoverWrite() {
   return {
     notice: duty || fixture,
     label: duty && fixture ? '업무 인수인계서 · 비품 인계서' : duty ? '업무 인수인계서' : '비품 인계서',
+    statusText: await myHandoverStatusText((duty || fixture).year, !!duty, !!fixture).catch(() => ''),
     // 작성 창을 바로 열지 않고 학년 말 인수인계 페이지(업무 선택 화면)로 이동
-    link: duty ? '/teacher/handover?mainTab=duty&tab=my' : '/teacher/handover?mainTab=fixture',
+    // 미제출 인계서마다 바로가기 버튼: 첫 번째는 기본 버튼, 나머지는 extraLinks 로 팝업에 함께 표시
+    link: duty ? HANDOVER_LINK_DUTY : HANDOVER_LINK_FIXTURE,
+    linkLabel: duty ? '업무 인계서로' : '비품 인계서로',
+    extraLinks: duty && fixture ? [{ label: '비품 인계서로', link: HANDOVER_LINK_FIXTURE }] : [],
   };
 }
 
+const HANDOVER_LINK_DUTY = '/teacher/handover?mainTab=duty&tab=my';
+const HANDOVER_LINK_FIXTURE = '/teacher/handover?mainTab=fixture';
+// 내 인계서 상태를 종류별로 풀어 쓴다: 임시저장만 하고 '작성했다'고 여기거나, 업무만 내고 비품을 잊은 경우를 바로 알 수 있게
+async function myHandoverStatusText(year, dutyPending, fixturePending) {
+  const ds = await getDocs(query(collection(db, 'handover_documents'), where('authorEmail', '==', S.me.email)));
+  const mine = ds.docs.map((d) => d.data()).filter((d) => d.year === year);
+  const line = (label, list, editable, pending) => {
+    // 팝업 본문은 4줄까지만 보이므로 한 줄에 들어가게 짧게 쓴다
+    if (!pending) return list.some((d) => d.status && !editable.includes(d.status)) ? `✅ ${label}: 제출 완료` : null;
+    if (list.some((d) => d.status === 'DRAFT')) return `📝 ${label}: 임시저장만 됨 (제출 필요)`;
+    if (list.some((d) => d.status === 'REJECTED' || d.status === 'REVISION_REQUESTED')) return `↩️ ${label}: 반려됨 (다시 제출)`;
+    return `⬜ ${label}: 미제출`;
+  };
+  return [
+    line('업무 인수인계서', mine.filter((d) => !d.isFixture), HANDOVER_EDITABLE, dutyPending),
+    // 비품 인계서가 따로 있다는 것을 모르는 교원이 많아 무엇인지 함께 적는다
+    line('비품 인계서(학급·특별실)', mine.filter((d) => d.isFixture), FIXTURE_EDITABLE, fixturePending),
+  ].filter(Boolean).join('\n');
+}
+
+// 작성 요청 재알림은 하루 한 번만 (메신저를 다시 켜거나 재로그인할 때마다 뜨지 않게). 새로 보낸 작성 요청 팝업은 따로 뜬다.
+const handoverRemindDayKey = () => `kis_handover_remind_day_${S.me?.email || ''}`;
 async function remindPendingHandover() {
   remindSuccessorHandover().catch((e) => console.warn('인수 확인 알림 실패:', e));
   setTimeout(() => remindFixtureHandover().catch((e) => console.warn('비품 인수인계 알림 실패:', e)), 600);
   if (handoverPopupShownThisSession) return;
+  if (localStorage.getItem(handoverRemindDayKey()) === ymdLocal(new Date())) return;
   const w = await getMyPendingHandoverWrite();
   if (!w || handoverPopupShownThisSession) return;
   handoverPopupShownThisSession = true;
+  localStorage.setItem(handoverRemindDayKey(), ymdLocal(new Date()));
   const dl = handoverDeadlineInfo(w.notice.deadline);
   showPopup({
     type: 'popup',
@@ -324,10 +352,12 @@ async function remindPendingHandover() {
     kindLabel: dl?.urgent ? '🚨 인수인계서 마감 임박' : '⏰ 인수인계서 미제출',
     title: `[${dl?.urgent ? (dl.daysLeft > 0 ? `마감 임박 ${dl.label}` : dl.label) : '미제출'}] ${w.notice.title || '학년 말 인수인계서 작성 요청'}`,
     urgent: !!dl?.urgent,
-    body: `${w.notice.message || ''}\n\n미제출: ${w.label}${dl ? `\n제출 기한: ${w.notice.deadline} (${dl.label})` : ''}\n요청: ${w.notice.requestedByName || '교무부장'} · 모두 제출할 때까지 메신저를 켤 때마다 알려 드립니다.`,
+    // 제출 현황을 맨 앞에 (본문은 4줄까지만 보임)
+    body: `${w.statusText || `미제출: ${w.label}`}${dl ? `\n제출 기한: ${w.notice.deadline} (${dl.label})` : ''}\n${w.notice.message || ''}\n요청: ${w.notice.requestedByName || '교무부장'} · 모두 제출할 때까지 하루 한 번 알려 드립니다.`,
     fromName: w.notice.requestedByName || '',
     link: w.link,
-    linkLabel: '인수인계 페이지 열기',
+    linkLabel: w.linkLabel,
+    extraLinks: w.extraLinks,
     at: new Date().toISOString(),
   });
 }
@@ -903,10 +933,16 @@ async function buildPopupItem(it) {
       else {
         handoverPopupShownThisSession = true;
         if (handoverDeadlineInfo(w.notice.deadline)?.urgent) p.urgent = true; // 기한 임박 → 깜빡임 경고
+        // 보낸 시점 안내 대신 지금 내 제출 현황(무엇이 미제출인지)을 보여 준다
+        if (w.statusText) {
+          const dl = handoverDeadlineInfo(w.notice.deadline);
+          p.body = `${w.statusText}${dl ? `\n제출 기한: ${w.notice.deadline} (${dl.label})` : ''}\n${w.notice.message || ''}`;
+        }
       }
-      // 학년 말 인수인계 페이지(업무 선택 화면)로 이동 (예전에 보낸 /handover-write 링크도 전환)
-      p.link = w?.link || '/teacher/handover?mainTab=duty&tab=my';
-      p.linkLabel = '인수인계 페이지 열기';
+      // 미제출 인계서로 바로 이동 (예전에 보낸 /handover-write 링크도 전환)
+      p.link = w?.link || HANDOVER_LINK_DUTY;
+      p.linkLabel = w?.linkLabel || '인수인계 페이지 열기';
+      p.extraLinks = w?.extraLinks || [];
     }
     if (it.source === 'fixture_handover_successor') {
       if (!(await getMyUncheckedFixtures()).length) p.skip = true;
