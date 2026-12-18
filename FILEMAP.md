@@ -334,6 +334,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * **`src/components/handover/next-year-roster/`** : 교무부장 총괄 관리 [차년도 업무분장표] (`NextYearDutyRosterEditor` 분장표 편집·저장 및 인계서 재연결, `RosterRoleRow` 차년도 업무명·담당자·넘겨받을 올해 업무 한 줄, `AssigneePicker` 담당 교사 선택, `SourceDutyPicker` 올해 업무 다중 선택)
 * `src/app/(app)/teacher/handover/page.tsx` : 학년 말 인수인계 통합 메인 페이지 (업무 인수인계 vs 비품 인수인계 2대 메인 모드 탭, 교무부장/관리자 전용 상단 인수인계 제어 토글 `[열림(잠그기)] / [잠김(열기)]`, 전역 마감 배너 및 잠금 상태 하위 전파)
 * `src/components/handover/admin/HandoverNoticeSendDialog.tsx` : 교무부장 학년 말 인수인계 알림 팝업 발송 창 (업무·비품 인수인계 탭 공용, 업무+비품 인계서 통합 작성 요청 / 통합 인수 확인 요청) ([작성 요청]/[인수 확인 요청] 종류 선택, 수신자 대상 전체 또는 직접 선택, 이미 제출·확인한 사람 제외 — 웹앱·KIS 메신저 동시 발송)
+* `src/components/handover/popup/HandoverPendingStatusDialog.tsx` : 웹 로그인 시 미제출 인계서 안내 팝업 (업무·비품 인계서별 제출 현황, 아직 제출하지 않은 인계서로만 [작성하기]/[비품 인계서로] 바로가기, 하루 한 번)
 * `src/components/handover/admin/HandoverExcludeDialog.tsx` : 교무부장 명렬표 [제외] — 업무 인수인계서 작성 대상 제외 사유 입력 창 (원어민 교사·베트남어 강사 등 빠른 선택)
 * `src/components/handover/admin/ExcludedFacultySection.tsx` : 명렬표 하단 「작성 대상에서 제외된 교원」 접이식 목록 및 [다시 포함]
 * **`src/components/handover/fixture/` (학급・특별실 비품 인수인계 모듈)**:
@@ -397,6 +398,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `fixtureHandoverService.ts` : 학급・특별실 비품 인수인계 CRUD, 문서 회수(recallFixtureDocument), 품목 지속 템플릿 학습, 전자서명/직인도장 자동 날인, 교감 최종 입회 및 Google Drive 완결 PDF 자동 아카이빙 연동, A4 인쇄 HTML 생성
 * `fixtureSuccessorClaimService.ts` : 비품 인계서 인수자 연결 (후임자 직접 인수·인수 취소, 인수인계 관리자 인수자 지정·해제, 인수 불필요(폐실·통합) 처리 후 교감 결재 대기 전환, 트랜잭션 중복 인수 방지, 전임자·관리자 메신저 알림)
 * `fixtureHandoverNoticeService.ts` : 업무·비품 인수인계서 통합 작성 요청(triggerCombinedHandoverNotice: handover_notice·fixture_handover_notice 동시 활성, 미제출 대상만 메신저 1건)·비품 인수 확인 요청 메신저 팝업
+* `handoverPendingStatusService.ts` : 웹 로그인 팝업용 내 비품 인계서 미제출 상태 판정 (제출했으면 null → 다시 알리지 않음, 임시저장·반려·미작성 구분)
 * `handoverExclusionService.ts` : 학년도별 업무 인수인계서 작성 대상 제외 명단 (settings/handover_exclusions_{year}, 제외·다시 포함) — 명렬표·작성 요청 대상에서 제외 (비품 인계서 무관)
 * `handoverSuccessorNotify.ts` : 인수자 연결 즉시 인수자에게 인수 확인 메신저 팝업 자동 발송 (업무 제출·[인수자 연결]·비품 제출 시)
 * `src/lib/handover/handoverDeadline.ts` : 학년 말 인수인계서 제출 기한 D-n 판정 (D-1부터 임박 → 웹 배지·메신저 팝업 깜빡임, 메신저 app.js handoverDeadlineInfo 와 동일 기준)

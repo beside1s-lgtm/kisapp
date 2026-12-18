@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { HandoverNotice, HandoverDocument } from '@/lib/types/handover';
 import {
   getHandoverNotice,
@@ -24,6 +24,9 @@ import { FixtureHandoverDocument } from '@/lib/types/fixtureHandover';
 import { getHandoverLockStatus } from '@/lib/services/handoverLockService';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { getDb } from '@/lib/firebase';
+import { getMyFixtureWriteState, type HandoverPendingState } from '@/lib/services/handoverPendingStatusService';
+import { getHandoverDeadlineInfo } from '@/lib/handover/handoverDeadline';
+import { HandoverPendingStatusDialog } from './popup/HandoverPendingStatusDialog';
 
 /**
  * KIS 메신저(데스크톱)가 연 웹앱 창인지 판별.
@@ -58,6 +61,17 @@ export function HandoverPopupWatcher() {
   // 차년도 비품 인수자 확인·서명 모달 상태
   const [fixtureDocs, setFixtureDocs] = useState<FixtureHandoverDocument[]>([]);
   const [isFixtureOpen, setIsFixtureOpen] = useState(false);
+
+  // 미제출 인계서 안내 팝업 (업무·비품 현황 + 미제출 인계서로 바로가기)
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [pending, setPending] = useState<{
+    duty: HandoverPendingState | null;
+    fixture: HandoverPendingState | null;
+    title?: string;
+    deadline?: string;
+  } | null>(null);
+  const pendingDutyRef = useRef<{ doc: HandoverDocument | null; target: string | null; remaining: string[] } | null>(null);
+  const router = useRouter();
 
   const checkedRef = useRef(false);
   // 사용자가 닫은 인수자 팝업은 이번 화면 세션 동안 다시 띄우지 않는다 (닫기 → 재검사 → 재오픈 반복 방지)
@@ -115,52 +129,93 @@ export function HandoverPopupWatcher() {
         /* noop */
       }
     };
-    const n = activeNotice ?? await getHandoverNotice();
-    if (!n || !n.active) return false;
-    // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만
     const myEmail = user.email.trim().toLowerCase();
-    if (n.recipientEmails?.length && !n.recipientEmails.includes(myEmail)) return false;
-    if (n.eligibleEmails?.length && !n.eligibleEmails.includes(myEmail)) return false;
-
-    const year = n.year || CURRENT_SCHOOL_YEAR;
-    const [myDocs, org] = await Promise.all([
-      getHandoversByAuthor(user.email, year),
-      getOrgStructure().catch(() => null),
+    const [dutyNotice, fixtureWrite] = await Promise.all([
+      activeNotice !== undefined ? Promise.resolve(activeNotice) : getHandoverNotice(),
+      continueChain ? Promise.resolve(null) : getMyFixtureWriteState(myEmail).catch(() => null),
     ]);
 
-    const assignedDuties = resolveTeacherAssignedDutiesList(user.email, org, profile.dept);
-    const editableDoc = myDocs.find(d => isHandoverEditableByAuthor(d.status)) || null;
-    const submittedDuties = myDocs
-      .filter(d => !isHandoverEditableByAuthor(d.status))
-      .flatMap(d => [d.primaryDuty, ...(d.subDuties || [])]);
+    // ── 업무 인수인계서 ──
+    let dutyState: HandoverPendingState | null = null;
+    let dutyDraft: { doc: HandoverDocument | null; target: string | null; remaining: string[] } | null = null;
+    const n = dutyNotice && dutyNotice.active ? dutyNotice : null;
+    // 수신자를 직접 선택해 보냈으면 그 계정만, 아니면 발송 시점의 대상 교원('담당' 등 비대상 제외)만
+    const dutyTarget =
+      !!n &&
+      !(n.recipientEmails?.length && !n.recipientEmails.includes(myEmail)) &&
+      !(n.eligibleEmails?.length && !n.eligibleEmails.includes(myEmail));
+    if (n && dutyTarget) {
+      const year = n.year || CURRENT_SCHOOL_YEAR;
+      const [myDocs, org] = await Promise.all([
+        getHandoversByAuthor(user.email, year),
+        getOrgStructure().catch(() => null),
+      ]);
+      const assignedDuties = resolveTeacherAssignedDutiesList(user.email, org, profile.dept);
+      const editableDoc = myDocs.find(d => isHandoverEditableByAuthor(d.status)) || null;
+      const submittedDocs = myDocs.filter(d => !isHandoverEditableByAuthor(d.status));
+      const submittedDuties = submittedDocs.flatMap(d => [d.primaryDuty, ...(d.subDuties || [])]);
+      const unsubmittedAssigned = assignedDuties.filter(
+        duty => !submittedDuties.some(sd => isSameHandoverDuty(sd, duty))
+      );
 
-    const unsubmittedAssigned = assignedDuties.filter(
-      duty => !submittedDuties.some(sd => isSameHandoverDuty(sd, duty))
-    );
+      // 방금 제출한 뒤 남은 업무를 이어 쓰는 흐름: 작성 창을 그대로 이어서 연다
+      if (continueChain) {
+        if (unsubmittedAssigned.length === 0 && !editableDoc) return false;
+        setNotice(n);
+        setUserDoc(editableDoc);
+        setTargetDuty(editableDoc?.primaryDuty || unsubmittedAssigned[0] || null);
+        setRemainingDuties(unsubmittedAssigned);
+        setIsOpen(true);
+        return true;
+      }
 
-    if (editableDoc) {
-      markShownToday();
-      setNotice(n);
-      setUserDoc(editableDoc);
-      setTargetDuty(editableDoc.primaryDuty || unsubmittedAssigned[0] || null);
-      setRemainingDuties(unsubmittedAssigned);
-      setIsOpen(true);
-      return true;
+      // 업무 인수인계서를 1건이라도 제출했으면 '제출함' (명렬표·메신저와 같은 기준) → 절대 다시 알리지 않음
+      // 배정 업무가 없는 교원·강사도 작성 대상이 아니므로 알리지 않음
+      if (submittedDocs.length === 0 && (editableDoc || unsubmittedAssigned.length > 0)) {
+        dutyState = editableDoc ? (editableDoc.status === 'DRAFT' ? 'draft' : 'rejected') : 'none';
+        dutyDraft = {
+          doc: editableDoc,
+          target: editableDoc?.primaryDuty || unsubmittedAssigned[0] || assignedDuties[0] || null,
+          remaining: unsubmittedAssigned,
+        };
+        setNotice(n);
+      }
     }
+    if (continueChain) return false;
 
-    // 배정 업무가 없는 교원·강사는 업무 인수인계서 작성 대상이 아니므로 팝업을 띄우지 않는다
-    if (unsubmittedAssigned.length > 0) {
-      markShownToday();
-      setNotice(n);
-      setUserDoc(null);
-      setTargetDuty(unsubmittedAssigned[0] || assignedDuties[0] || null);
-      setRemainingDuties(unsubmittedAssigned);
-      setIsOpen(true);
-      return true;
+    // ── 비품 인계서 (이미 제출했으면 null) ──
+    const fixtureState = fixtureWrite?.state ?? null;
+
+    if (!dutyState && !fixtureState) {
+      setStatusOpen(false);
+      return false;
     }
+    markShownToday();
+    pendingDutyRef.current = dutyDraft;
+    setPending({
+      duty: dutyState,
+      fixture: fixtureState,
+      title: n?.title,
+      deadline: n?.deadline || fixtureWrite?.deadline,
+    });
+    setStatusOpen(true);
+    return true;
+  };
 
-    setIsOpen(false);
-    return false;
+  // 안내 팝업 → [작성하기]: 기존 작성 창(간이 작성기)을 연다
+  const openDutyWriter = () => {
+    const d = pendingDutyRef.current;
+    setStatusOpen(false);
+    if (!d) return;
+    setUserDoc(d.doc);
+    setTargetDuty(d.target);
+    setRemainingDuties(d.remaining);
+    setIsOpen(true);
+  };
+  // 안내 팝업 → [비품 인계서로]: 비품 인수인계 페이지로 이동
+  const openFixturePage = () => {
+    setStatusOpen(false);
+    router.push('/teacher/handover?mainTab=fixture');
   };
 
   useEffect(() => {
@@ -220,7 +275,8 @@ export function HandoverPopupWatcher() {
   const wantsPopup = Boolean(
     (isSuccessorOpen && successorDocs.length > 0) ||
       (isFixtureOpen && fixtureDocs.length > 0) ||
-      (notice && isOpen && !isOpenedFromMessenger())
+      (notice && isOpen && !isOpenedFromMessenger()) ||
+      (statusOpen && !!pending && !isOpenedFromMessenger())
   );
   const canShowPopup = usePopupSlot('handover', wantsPopup);
   if (!canShowPopup) return null;
@@ -265,7 +321,22 @@ export function HandoverPopupWatcher() {
         />
       )}
 
-      {/* 2. 전 교원 인수인계서 작성 공지 및 간이 작성기 팝업 모달 */}
+      {/* 2. 미제출 인계서 안내 (업무·비품 현황, 아직 제출하지 않은 인계서로만 바로가기) */}
+      {!isSuccessorOpen && !isFixtureOpen && !isOpen && statusOpen && pending && !isOpenedFromMessenger() && (
+        <HandoverPendingStatusDialog
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+          title={pending.title}
+          deadline={pending.deadline}
+          deadlineInfo={getHandoverDeadlineInfo(pending.deadline)}
+          duty={pending.duty}
+          fixture={pending.fixture}
+          onOpenDuty={openDutyWriter}
+          onOpenFixture={openFixturePage}
+        />
+      )}
+
+      {/* 3. 업무 인수인계서 간이 작성기 팝업 모달 ([작성하기]로 열림) */}
       {!isSuccessorOpen && !isFixtureOpen && notice && isOpen && !isOpenedFromMessenger() && user?.email && profile && (
         <HandoverPopupModal
           key={userDoc?.id || targetDuty || 'new_popup'}
