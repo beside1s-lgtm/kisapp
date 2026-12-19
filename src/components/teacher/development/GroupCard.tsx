@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { StaffDevGroup } from '@/lib/types/staffDevelopment';
 import { attendedHours } from '@/lib/services/staffDevelopmentService';
+import { formatMoney } from '@/lib/services/staffDevBudgetService';
 import { KIND_META, STATUS_META, formatPeriod } from './constants';
 
 interface Props {
@@ -103,6 +104,11 @@ export function GroupCard({ group, myEmail, busy, onOpen, onJoin }: Props) {
           <span className="whitespace-nowrap">
             {meta.activityLabel} {group.activities.length}회
           </span>
+          {group.budget && (
+            <span className="whitespace-nowrap text-[#7a5d16]">
+              활동비 {formatMoney(group.budget.totalAmount, group.budget.currency)}
+            </span>
+          )}
           {isMember && (
             <span className="whitespace-nowrap text-primary">
               내 참석 {myHours}시간

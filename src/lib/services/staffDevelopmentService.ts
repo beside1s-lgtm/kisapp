@@ -72,6 +72,7 @@ function normalize(id: string, data: Record<string, any>): StaffDevGroup {
     members,
     memberEmails: Array.isArray(data.memberEmails) ? data.memberEmails : members.map((m) => m.email),
     activities: Array.isArray(data.activities) ? data.activities : [],
+    budget: data.budget && typeof data.budget === 'object' ? (data.budget as StaffDevGroup['budget']) : null,
     createdBy: data.createdBy || '',
     createdAt: Number(data.createdAt) || 0,
     updatedAt: Number(data.updatedAt) || 0,

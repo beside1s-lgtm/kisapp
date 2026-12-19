@@ -27,6 +27,7 @@ import {
 } from '@/lib/services/staffDevelopmentService';
 import type { StaffDevActivity, StaffDevGroup } from '@/lib/types/staffDevelopment';
 import { ActivitiesPanel } from './ActivitiesPanel';
+import { BudgetSummary } from './BudgetSummary';
 import { ActivityFormDialog } from './ActivityFormDialog';
 import { InviteMembersDialog } from './InviteMembersDialog';
 import { MembersPanel } from './MembersPanel';
@@ -37,11 +38,14 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   me: { email: string; name: string; dept?: string; isAdmin?: boolean };
   onEdit: (group: StaffDevGroup) => void;
+  /** 연수/자기계발 담당자 또는 관리자 — 활동비 배정 가능 */
+  canAllocate: boolean;
+  onAllocate: (group: StaffDevGroup) => void;
 }
 
 type Confirm = { title: string; description: string; actionLabel: string; run: () => Promise<void> } | null;
 
-export function GroupDetailDialog({ group, onOpenChange, me, onEdit }: Props) {
+export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate, onAllocate }: Props) {
   const { toast } = useToast();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -114,6 +118,9 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit }: Props) {
             </div>
             {group.description && (
               <p className="whitespace-pre-wrap break-keep rounded-lg bg-slate-50 p-3 text-sm text-slate-800">{group.description}</p>
+            )}
+            {(group.budget || canAllocate) && (
+              <BudgetSummary group={group} canAllocate={canAllocate} onAllocate={() => onAllocate(group)} />
             )}
 
             <div className="flex flex-wrap gap-2">

@@ -429,16 +429,26 @@ service cloud.firestore {
       allow read, write: if request.auth != null && getEmail() == email;
     }
     // 교원 서비스 > 연수/자기계발 (교직원 연수·동아리·연구회)
-    // 읽기: 로그인 교직원 / 생성: 본인이 운영자 / 수정: 운영자·개설자·관리자, 그 외에는 본인 참여·탈퇴만
+    // 읽기: 로그인 교직원 / 생성: 본인이 운영자 / 수정: 운영자·개설자(활동비 제외)·관리자, 그 외에는 본인 참여·탈퇴만
+    // 활동비(budget): 조직도 연수 업무 담당자(연수/수업나눔 등 — customDutyRoles라 규칙에서 탐색 불가)를 화면에서 판정하고,
+    //   규칙은 budget 필드만, 본인 명의(allocatedBy)로 배정·취소하는 변경만 허용한다.
+    function isOwnBudgetChange() {
+      return isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['budget', 'updatedAt'])
+        && (request.resource.data.get('budget', null) == null
+            || request.resource.data.budget.allocatedBy == getEmail());
+    }
     match /staff_development/{groupId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.createdBy == getEmail()
-        && request.resource.data.leaderEmail == getEmail();
+        && request.resource.data.leaderEmail == getEmail()
+        && !('budget' in request.resource.data);
       allow update: if isSignedIn() && (
-        resource.data.leaderEmail == getEmail()
-        || resource.data.createdBy == getEmail()
-        || isAdmin()
+        isAdmin()
+        || ((resource.data.leaderEmail == getEmail() || resource.data.createdBy == getEmail())
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['budget']))
+        || isOwnBudgetChange()
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberEmails', 'updatedAt'])
             && ((getEmail() in request.resource.data.memberEmails) != (getEmail() in resource.data.memberEmails))
             && (request.resource.data.memberEmails.size() - resource.data.memberEmails.size()) in [1, -1]));

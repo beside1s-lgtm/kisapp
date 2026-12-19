@@ -14,16 +14,24 @@ import {
   subscribeStaffDevGroups,
   updateStaffDevGroup,
 } from '@/lib/services/staffDevelopmentService';
+import {
+  clearStaffDevBudget,
+  saveStaffDevBudget,
+  getStaffDevManagerEmails,
+} from '@/lib/services/staffDevBudgetService';
+import { onOrgStructureUpdate } from '@/lib/services/settingsService';
 import type { StaffDevGroup, StaffDevGroupInput, StaffDevKind } from '@/lib/types/staffDevelopment';
+import { BudgetDialog } from '@/components/teacher/development/BudgetDialog';
+import { BudgetOverview } from '@/components/teacher/development/BudgetOverview';
 import { GroupDetailDialog } from '@/components/teacher/development/GroupDetailDialog';
 import { GroupFormDialog } from '@/components/teacher/development/GroupFormDialog';
 import { GroupList } from '@/components/teacher/development/GroupList';
 import { MyDevelopmentSummary } from '@/components/teacher/development/MyDevelopmentSummary';
-import { KIND_META } from '@/components/teacher/development/constants';
+import { KIND_META, SUPER_ADMIN_EMAIL } from '@/components/teacher/development/constants';
 
-type TabKey = StaffDevKind | 'mine';
-const TABS: TabKey[] = ['training', 'club', 'research', 'mine'];
-const TAB_LABEL: Record<TabKey, string> = { training: '연수', club: '동아리', research: '연구회', mine: '나의 이력' };
+type TabKey = StaffDevKind | 'mine' | 'budget';
+const TABS: TabKey[] = ['training', 'club', 'research', 'mine', 'budget'];
+const TAB_LABEL: Record<TabKey, string> = { training: '연수', club: '동아리', research: '연구회', mine: '나의 이력', budget: '활동비' };
 
 /** 교원 서비스 > 연수/자기계발 : 교직원 연수 · 교직원 동아리 · 연구회 조직과 활동 관리 */
 function DevelopmentContent() {
@@ -43,8 +51,15 @@ function DevelopmentContent() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StaffDevGroup | null>(null);
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  /** 조직도 연수 업무(연수/수업나눔 등) 담당자 */
+  const [managerEmails, setManagerEmails] = useState<string[]>([]);
+  const [budgetTargetId, setBudgetTargetId] = useState<string | null>(null);
 
   const myEmail = (profile?.email || user?.email || '').toLowerCase();
+  const isAdmin = !!profile?.isAdmin || myEmail === SUPER_ADMIN_EMAIL;
+  /** 조직도 연수 업무 담당자 또는 관리자 — 활동비 배정 권한 */
+  const isBudgetManager = isAdmin || managerEmails.includes(myEmail);
+  const visibleTabs = TABS.filter((k) => k !== 'budget' || isBudgetManager);
   const me = useMemo(
     () => ({
       email: myEmail,
@@ -71,7 +86,22 @@ function DevelopmentContent() {
     );
   }, [schoolYear, myEmail, toast]);
 
-  // ?id= 로 들어온 경우(메신저 바로가기) 해당 모임의 탭으로 이동
+  useEffect(() => {
+    if (!myEmail) return;
+    return onOrgStructureUpdate((org) => setManagerEmails(getStaffDevManagerEmails(org)));
+  }, [myEmail]);
+
+  // 담당자 권한이 없는데 활동비 탭에 있으면 연수 탭으로
+  useEffect(() => {
+    if (tab === 'budget' && !isBudgetManager) setTab('training');
+  }, [tab, isBudgetManager]);
+
+  const budgetTarget = useMemo(() => groups.find((g) => g.id === budgetTargetId) || null, [groups, budgetTargetId]);
+
+  const fail = (title: string, e: unknown) =>
+    toast({ variant: 'destructive', title, description: e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.' });
+
+  // ?id=로 들어온 경우(메신저 바로가기) 해당 모임의 탭으로 이동
   useEffect(() => {
     if (!queryId) return;
     const g = groups.find((x) => x.id === queryId);
@@ -151,8 +181,8 @@ function DevelopmentContent() {
         </div>
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="flex flex-col gap-4">
-          <TabsList className="grid h-11 w-full grid-cols-4 sm:w-[480px]">
-            {TABS.map((k) => (
+          <TabsList className={`grid h-11 w-full ${visibleTabs.length === 5 ? 'grid-cols-5 sm:w-[600px]' : 'grid-cols-4 sm:w-[480px]'}`}>
+            {visibleTabs.map((k) => (
               <TabsTrigger key={k} value={k} className="h-9 px-1 font-bold">
                 {TAB_LABEL[k]}
               </TabsTrigger>
@@ -181,13 +211,25 @@ function DevelopmentContent() {
           <TabsContent value="mine" className="m-0 data-[state=inactive]:hidden">
             <MyDevelopmentSummary groups={groups} myEmail={myEmail} schoolYear={schoolYear} onOpen={openDetail} />
           </TabsContent>
+
+          {isBudgetManager && (
+            <TabsContent value="budget" className="m-0 data-[state=inactive]:hidden">
+              <BudgetOverview
+                groups={groups}
+                schoolYear={schoolYear}
+                managerEmails={managerEmails}
+                onAllocate={(g) => setBudgetTargetId(g.id)}
+                onOpen={openDetail}
+              />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
 
       <GroupFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
-        kind={tab === 'mine' ? 'training' : tab}
+        kind={tab === 'mine' || tab === 'budget' ? 'training' : tab}
         schoolYear={schoolYear}
         editing={editing}
         onSubmit={handleSubmit}
@@ -200,6 +242,33 @@ function DevelopmentContent() {
         onEdit={(g) => {
           setEditing(g);
           setFormOpen(true);
+        }}
+        canAllocate={isBudgetManager}
+        onAllocate={(g) => setBudgetTargetId(g.id)}
+      />
+
+      <BudgetDialog
+        group={budgetTarget}
+        onOpenChange={(o) => !o && setBudgetTargetId(null)}
+        onSubmit={async (budget) => {
+          if (!budgetTarget) return;
+          try {
+            await saveStaffDevBudget(budgetTarget, budget, me, KIND_META[budgetTarget.kind].label);
+            toast({ title: '활동비를 배정했습니다.', description: `${budgetTarget.title} — 운영자에게 메신저로 알렸습니다.` });
+          } catch (e) {
+            fail('활동비를 저장하지 못했습니다', e);
+            throw e;
+          }
+        }}
+        onClear={async () => {
+          if (!budgetTarget) return;
+          try {
+            await clearStaffDevBudget(budgetTarget.id);
+            toast({ title: '활동비 배정을 취소했습니다.' });
+          } catch (e) {
+            fail('배정을 취소하지 못했습니다', e);
+            throw e;
+          }
         }}
       />
     </div>

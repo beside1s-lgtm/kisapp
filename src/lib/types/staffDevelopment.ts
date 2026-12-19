@@ -34,6 +34,31 @@ export interface StaffDevActivity {
   createdAt: number;
 }
 
+/**
+ * 활동비 배정 (연수/자기계발 담당자만 입력)
+ * - per_member: 1인당 금액 × 인원 (인원 = 현재 회원 수 또는 정회원 수 등 직접 입력)
+ * - lump_sum: 총 운영비 한 번에 배정
+ */
+export type StaffDevBudgetMode = 'per_member' | 'lump_sum';
+export type StaffDevCurrency = 'VND' | 'KRW';
+
+export interface StaffDevBudget {
+  mode: StaffDevBudgetMode;
+  currency: StaffDevCurrency;
+  /** per_member: 1인당 금액 */
+  perMemberAmount?: number;
+  /** per_member: 인원 산정 기준 — members(배정 시점 회원 수) / manual(정회원 수 등 직접 입력) */
+  headcountBasis?: 'members' | 'manual';
+  /** per_member: 산정 인원 */
+  headcount?: number;
+  /** 배정 총액 (per_member면 1인당 × 인원) */
+  totalAmount: number;
+  note?: string;
+  allocatedBy: string;
+  allocatedByName: string;
+  allocatedAt: number;
+}
+
 export interface StaffDevGroup {
   id: string;
   kind: StaffDevKind;
@@ -63,6 +88,8 @@ export interface StaffDevGroup {
   /** 규칙 · 조회용 이메일 목록 (members와 동기) */
   memberEmails: string[];
   activities: StaffDevActivity[];
+  /** 담당자가 배정한 활동비 (없으면 미배정) */
+  budget?: StaffDevBudget | null;
   createdBy: string;
   createdAt: number;
   updatedAt: number;
