@@ -363,6 +363,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 ### 차-2. 학년도 전환 준비 (`src/components/year-transition/`)
 * `YearTransitionHeader.tsx` : 상단 요약(현재→차년도, 점검 결과 배지) 및 [학년도 전환] 버튼 (관리자·시스템 설정 담당자만)
 * `TransitionChecklist.tsx` : 전환 전 점검표 (오류/확인/완료/준비 중, 항목 클릭 시 해당 탭 이동)
+* **`staff-moves/`** : [교원 이동] 탭 (`StaffMovesTab` 하위 탭 전환, `ReturningTeachersSection` 귀임 교원 명단(orgStructure.returningTeacherEmails 추가·해제), `NewTeachersSection` 신임 교원 등록(이름·직책·이메일) — 귀임 교원은 차년도 학급·담임/조직도 후보에서 빠지고 신임 교원은 "(신임)"으로 후보에 추가)
 * `HomeroomDraftTab.tsx` : 차년도 학년별 학급 수·학급 담임·학년부장·교과전담 초안 (올해 조직도 불러오기, 담임 중복 경고, 학급별 배정 학생 수)
 * **`homeroom-draft/`** : [학급·담임] 탭 하위 (`SubjectGroupsSection` 차년도 교과전담 과목·교사 지정, `RoomTeachersSection` 특별실 차년도 담당 자동 배정 결과·직접 지정)
 * `LinksTab.tsx` : [업무분장표·시설] 탭 — 인수인계 차년도 업무분장표·설정 시설 차년도 매핑 읽기 전용 요약 (떠나는 교원·미지정·담임 초안 불일치 표시)
@@ -420,6 +421,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `handoverSuccessorNotify.ts` : 인수자 연결 즉시 인수자에게 인수 확인 메신저 팝업 자동 발송 (업무 제출·[인수자 연결]·비품 제출 시)
 * `src/lib/handover/handoverDeadline.ts` : 학년 말 인수인계서 제출 기한 D-n 판정 (D-1부터 임박 → 웹 배지·메신저 팝업 깜빡임, 메신저 app.js handoverDeadlineInfo 와 동일 기준)
 * `handoverRosterService.ts` : 차년도 업무분장표(`settings/handover_next_year_roster_{학년도}`) 조회·저장(저장 시 제출 인계서 인수자 재연결)·올해 업무 목록 생성
+* `yearTransitionStaffService.ts` : 학년도 전환 준비 신임 교원 명단 (`settings/year_transition_new_teachers_{차년도}` = {teachers:[{name, role, email}]})
 * `yearTransitionService.ts` : 학년도 전환 준비 초안 저장소 (`settings/year_transition_{차년도}` 학급 수·담임·학년부장, `settings/year_transition_{차년도}_placements` 학생 진급·반편성, `settings/year_transition_{차년도}_org` 조직도 초안, 업무분장표·시설 차년도 매핑 읽기) — 현재 학년도 데이터는 쓰지 않음
 * `yearTransitionRunService.ts` : [학년도 전환] 실행·되돌리기 — 보관(`settings/year_transition_{차년도}_snapshot`, `_snapshot_students`) → 조직도 → 시설 → 학생 진급 → 시스템 학년도·학사일정·방과후 학년도 순서, 실행 기록 `settings/year_transition_{차년도}_run` (실패 시 이어서 실행, 동시 실행 차단)
 * `src/lib/year-transition/` : 학년도 전환 순수 로직 (`transitionPlan.ts` 최종 조직도·학생 진급 목록·시설 변경 계산, `facilityPlan.ts` 시설 차년도 담당 계산(직접 지정 → 담임 → 시설 설정 → 교과전담 → 올해 유지), `types.ts` 초안 모델, `placement.ts` 기본 진급안·번호 자동 매기기·엑셀 반영, `rosterExcel.ts` 신학반 명부(반별 시트) 파싱·이전학적+이름 매칭·템플릿 시트 생성, `checklist.ts` 학급·학생 점검표, `orgDraft.ts` 조직도 초안 시작·업무분장표 반영·배정 교원 목록, `orgChecklist.ts` 조직도·업무분장표·시설 점검표)
