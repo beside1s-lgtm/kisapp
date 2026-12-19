@@ -80,6 +80,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/duty/page.tsx` : 교원 복무(휴가, 출장, 41조 연수) 신청
   * `src/app/(app)/teacher/disease/page.tsx` : 교직원 건강/질병 신고 및 본인 내역 조회
   * `src/app/(app)/teacher/inspection/page.tsx` : 교원 서비스 > 검사검수 — 물품 검수조서 작성·내 검수조서 탭 (`?cloneId=` 반려/복사 건 불러오기)
+  * `src/app/(app)/teacher/development/page.tsx` : 교원 서비스 > 연수/자기계발 — 연수·동아리·연구회·나의 이력 탭, 학년도 선택 (`?id=` 메신저 바로가기로 상세 열기, `?tab=`)
   * `src/app/(app)/teacher/overtime/page.tsx` : 초과근무 신청
   * `src/app/(app)/teacher/substitution/page.tsx` : 보강/대결 신청
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
@@ -256,6 +257,15 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `InspectionFormView.tsx` : 결재 상세(document-view)용 검수조서 보기
   * `InspectionFieldBits.tsx` : 인라인 오류·사진 고르기 버튼·썸네일 공용 조각
 * **`record-management/` 서브 모듈**:
+* **`src/components/teacher/development/` (연수/자기계발 — 교직원 연수·동아리·연구회)**:
+  * `constants.ts` : 구분별 명칭·분류·운영자 호칭, 상태 배지, 관리 권한 판정, 기간·누적 시간 도우미
+  * `GroupList.tsx` : 구분별 목록 (검색, 전체/내 참여/모집중/운영중/종료 필터, 만들기)
+  * `GroupCard.tsx` : 모임 카드 (상태·분류·역할 배지, 일정·기간·장소, 인원/정원, 내 참석 시간, [참여 신청])
+  * `GroupFormDialog.tsx` : 만들기/수정 모달 (이름 필수 인라인 오류, 분류·상태, 강사·장소·일정·기간·정원·이수 기준 시간)
+  * `GroupDetailDialog.tsx` : 상세 모달 조율 (참여/탈퇴, 정보 수정·삭제, 활동 기록·회원 탭, 확인 대화상자)
+  * `ActivitiesPanel.tsx` · `ActivityFormDialog.tsx` : 활동 기록(연수 차시·모임·협의회) 목록과 작성 모달 (날짜·인정 시간·내용·참석자 체크)
+  * `MembersPanel.tsx` · `InviteMembersDialog.tsx` : 회원 명단(참석 시간·이수 여부·제외)과 교직원 검색 추가 모달 (메신저 알림)
+  * `MyDevelopmentSummary.tsx` : 나의 이력 (구분별 참여 수·인정 시간, 참여 목록과 이수 여부)
   * `InputTabContent.tsx` : 신체검사 및 건강기록 측정치 입력 탭
   * `OutputTabContent.tsx` : 학급/학년별 통계 및 결과 통지표 출력 탭
   * `HealthConfigPanel.tsx` : 검사 항목 및 정상 범위 설정 패널
@@ -434,6 +444,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `peService.ts` : PAPS 측정 기록 및 체육 통계 CRUD
 * `seatingService.ts` : 학급 랜덤 자리 배치 CRUD (Firestore `homeroom_classes/{classKey}/seating_plans` SSOT), 사전 고정 좌석 보존 알고리즘, 성별 짝꿍 매칭(이성/동성/랜덤), 이전 짝꿍 중복 방지
 * `healthService.ts` : 보건실 건강기록부 및 신체검사 데이터 CRUD
+* `staffDevelopmentService.ts` : 연수/자기계발 — `staff_development/{id}` 학년도 구독, 만들기·수정·삭제, 참여/탈퇴·회원 추가(트랜잭션 정원 검증, 메신저 팝업 `source: 'staff_development'`), 활동 기록 저장·삭제, 회원별 참석 시간
+* `src/lib/types/staffDevelopment.ts` : 연수·동아리·연구회 공통 모델 (회원, 활동 기록, 정원·이수 기준 시간)
 * `notificationService.ts` : 결재/출결/버스 알림 전송 (새 결재 문서 브라우저 알림은 같은 tag 하나에 건수만 올림·결재 화면에서 작업 중이면 생략, 미결재 문서 평일 08:30 이후 하루 1회 재알림 — 메신저 실행 중이면 메신저가 알림)
 * `messengerService.ts` : KIS 메신저 팝업 발송(`messenger_inbox`), 메신저 실행 여부, '결재 중' 화면 판정(`isApprovalActivityPath`)·표시(`setApprovalActivity`)
 * `src/lib/types/teams.ts` : 학급 팀 나누기 모델, 8대 테마 색상 팔레트 및 로컬 동기화 헬퍼

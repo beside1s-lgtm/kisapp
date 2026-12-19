@@ -39,6 +39,7 @@ import {
   ClipboardCheck,
   Languages,
 } from 'lucide-react';
+  Lightbulb,
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -446,6 +447,7 @@ export default function AppSidebar() {
       '/teacher/disease',
       '/teacher/inspection',
       '/teacher/handover',
+      '/teacher/development',
       '/admin/year-transition',
       '/teacher/registry',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -555,6 +557,7 @@ export default function AppSidebar() {
     '/teacher/disease',
     '/teacher/inspection',
     '/teacher/handover',
+    '/teacher/development',
     '/admin/year-transition',
     '/teacher/registry',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -700,6 +703,7 @@ export default function AppSidebar() {
                   <NavItem href="/teacher/inspection" label={t('ui.feature.teacher-inspection')} icon={<ClipboardCheck size={16} />} isSubItem />
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label={t('ui.feature.teacher-handover')} icon={<ArrowRightLeft size={16} />} isSubItem />
+                  <NavItem href="/teacher/development" label={t('ui.feature.teacher-development')} icon={<Lightbulb size={16} />} isSubItem />
                   )}
                   {canAccessStudentAdmin && (
                     <NavItem href="/admin/year-transition" label={t('ui.sidebar.year_transition')} icon={<CalendarRange size={16} />} isSubItem />

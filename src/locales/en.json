@@ -951,6 +951,8 @@
     "ui.feature_desc.teacher-disease": "Report your own illness (flu, COVID-19, etc.) and view history",
     "ui.feature.teacher-inspection": "Goods Inspection",
     "ui.feature_desc.teacher-inspection": "Write inspection reports, get approval, print reports, receipts and photos",
+    "ui.feature.teacher-development": "Training & Growth",
+    "ui.feature_desc.teacher-development": "Organize staff training, clubs and research groups; track members, activities and hours",
     "ui.feature.teacher-handover": "Year-end Handover",
     "ui.feature_desc.teacher-handover": "Load the year's drafts, build task timelines and assign next year's successor",
     "ui.feature.teacher-registry": "My Requests",

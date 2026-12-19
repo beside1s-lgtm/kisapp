@@ -26,6 +26,7 @@ import {
   ArrowRightLeft,
   ClipboardCheck,
   Languages,
+  Lightbulb,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -311,6 +312,16 @@ export const ALL_FEATURES: FeatureItem[] = [
     keywords: ['검수', '검수조서', '물품', '영수증', '예산', '지출', '행정실', '품의'],
   },
   {
+    id: 'teacher-development',
+    label: '연수/자기계발',
+    href: '/teacher/development',
+    iconName: 'Lightbulb',
+    category: 'teacher',
+    categoryLabel: '교원 서비스',
+    description: '교직원 연수 · 교직원 동아리 · 연구회 조직, 회원 모집, 활동·이수 시간 관리',
+    keywords: ['연수', '자율연수', '직무연수', '동아리', '연구회', '전문적학습공동체', '전학공', '자기계발'],
+  },
+  {
     id: 'teacher-handover',
     label: '학년 말 인수인계',
     href: '/teacher/handover',
@@ -398,6 +409,7 @@ const FEATURE_ICON_MAP: Record<string, LucideIcon> = {
   ArrowRightLeft,
   ClipboardCheck,
   Languages,
+  Lightbulb,
 };
 
 export function getFeatureIcon(iconName: string, className = 'w-3.5 h-3.5'): React.ReactElement {

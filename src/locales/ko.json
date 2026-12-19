@@ -951,6 +951,8 @@
     "ui.feature_desc.teacher-disease": "교직원 감염병 및 질병(독감, 코로나, 장염 등) 직접 신고 및 이력 조회",
     "ui.feature.teacher-inspection": "검사검수",
     "ui.feature_desc.teacher-inspection": "물품 검수조서 작성, 교감 입회 결재, 검수조서·영수증·검수사진 한 번에 출력",
+    "ui.feature.teacher-development": "연수/자기계발",
+    "ui.feature_desc.teacher-development": "교직원 연수 · 교직원 동아리 · 연구회 조직, 회원 모집, 활동·이수 시간 관리",
     "ui.feature.teacher-handover": "학년 말 인수인계",
     "ui.feature_desc.teacher-handover": "1년간 기안 문서 자동 로드, 업무별 타임라인 정리, 전년도 업무 폴더 연동 및 차년도 인수자 자동 배정",
     "ui.feature.teacher-registry": "교원 서비스 조회",

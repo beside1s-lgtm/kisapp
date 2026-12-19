@@ -1,0 +1,86 @@
+/**
+ * 교원 서비스 > 연수/자기계발
+ * 교직원 연수 · 교직원 동아리 · 연구회를 하나의 모델(StaffDevGroup)로 관리한다.
+ * Firestore: staff_development/{groupId}
+ */
+
+export type StaffDevKind = 'training' | 'club' | 'research';
+
+/** recruiting: 모집중, active: 운영중, closed: 종료 */
+export type StaffDevStatus = 'recruiting' | 'active' | 'closed';
+
+export interface StaffDevMember {
+  email: string;
+  name: string;
+  /** 소속 부서 (선택) */
+  dept?: string;
+  /** leader: 운영자(회장/강사/대표), member: 일반 참여자 */
+  role: 'leader' | 'member';
+  joinedAt: number;
+}
+
+/** 활동 기록(연수 차시 · 동아리 모임 · 연구회 협의회) */
+export interface StaffDevActivity {
+  id: string;
+  /** yyyy-MM-dd */
+  date: string;
+  title: string;
+  content?: string;
+  /** 인정 시간(연수 이수 시간 / 활동 시간) */
+  hours: number;
+  /** 참석자 이메일 */
+  attendees: string[];
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface StaffDevGroup {
+  id: string;
+  kind: StaffDevKind;
+  /** 학년도 (3월 시작) */
+  schoolYear: number;
+  title: string;
+  /** 세부 분류: 연수(직무연수/자율연수/원격연수…), 동아리(운동/문화…), 연구회(교과/수업…) */
+  category: string;
+  description: string;
+  status: StaffDevStatus;
+  /** 운영자 */
+  leaderEmail: string;
+  leaderName: string;
+  /** 강사 · 연수기관 (연수 전용, 선택) */
+  instructor?: string;
+  location?: string;
+  /** 정기 일정 안내 (예: 매주 수요일 15:30) */
+  schedule?: string;
+  /** yyyy-MM-dd */
+  startDate?: string;
+  endDate?: string;
+  /** 정원 (0 = 제한 없음) */
+  capacity: number;
+  /** 연수 이수 기준 시간 (연수 전용, 0 = 미지정) */
+  requiredHours: number;
+  members: StaffDevMember[];
+  /** 규칙 · 조회용 이메일 목록 (members와 동기) */
+  memberEmails: string[];
+  activities: StaffDevActivity[];
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type StaffDevGroupInput = Pick<
+  StaffDevGroup,
+  | 'kind'
+  | 'schoolYear'
+  | 'title'
+  | 'category'
+  | 'description'
+  | 'status'
+  | 'instructor'
+  | 'location'
+  | 'schedule'
+  | 'startDate'
+  | 'endDate'
+  | 'capacity'
+  | 'requiredHours'
+>;

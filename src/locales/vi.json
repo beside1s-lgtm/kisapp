@@ -951,6 +951,8 @@
     "ui.feature_desc.teacher-disease": "Tự khai báo bệnh (cúm, COVID-19...) và xem lịch sử",
     "ui.feature.teacher-inspection": "Kiểm tra nghiệm thu",
     "ui.feature_desc.teacher-inspection": "Lập biên bản nghiệm thu, duyệt, in biên bản, hóa đơn và ảnh",
+    "ui.feature.teacher-development": "Bồi dưỡng & Phát triển",
+    "ui.feature_desc.teacher-development": "Tổ chức bồi dưỡng, câu lạc bộ và nhóm nghiên cứu giáo viên; quản lý thành viên, hoạt động và số giờ",
     "ui.feature.teacher-handover": "Bàn giao cuối năm",
     "ui.feature_desc.teacher-handover": "Tải văn bản trong năm, sắp xếp theo công việc và giao cho người nhận năm sau",
     "ui.feature.teacher-registry": "Tra cứu dịch vụ GV",
