@@ -12,6 +12,9 @@ import { HomeroomDraftTab } from '@/components/year-transition/HomeroomDraftTab'
 import { StudentPlacementTab } from '@/components/year-transition/student-placement/StudentPlacementTab';
 import { OrgDraftTab } from '@/components/year-transition/org-draft/OrgDraftTab';
 import { LinksTab } from '@/components/year-transition/LinksTab';
+import { StaffMovesTab } from '@/components/year-transition/staff-moves/StaffMovesTab';
+import { onNewTeachersUpdate, type NewTeacher } from '@/lib/services/yearTransitionStaffService';
+import type { UserProfile } from '@/lib/types';
 import { useYearTransitionOrg } from '@/hooks/use-year-transition-org';
 import { buildOrgChecklist } from '@/lib/year-transition/orgChecklist';
 import { useYearTransitionRun } from '@/hooks/use-year-transition-run';
@@ -22,7 +25,7 @@ import { isStayingGrade } from '@/lib/year-transition/placement';
 import { useTranslation } from '@/hooks/use-translation';
 import i18n from '@/lib/i18n';
 
-type TabKey = 'checklist' | 'homeroom' | 'students' | 'org' | 'links';
+type TabKey = 'checklist' | 'staff' | 'homeroom' | 'students' | 'org' | 'links';
 const lc = (e?: string | null) => (e || '').trim().toLowerCase();
 
 /**
@@ -42,8 +45,34 @@ export default function YearTransitionPage() {
   const [restoreWhich, setRestoreWhich] = useState<'last' | 'next' | null>(null);
   const restoreRun = restoreWhich === 'last' ? r.lastRun : restoreWhich === 'next' ? r.nextRun : null;
 
-  const facultyEmails = useMemo(() => new Set(t.faculty.map((u) => lc(u.email)).filter(Boolean)), [t.faculty]);
   const leaving = useMemo(() => new Set((t.org?.returningTeacherEmails || []).map(lc).filter(Boolean)), [t.org]);
+
+  // 교원 이동: 신임 교원 명단 (차년도 초안 배정 후보에 추가, 귀임 교원은 후보에서 제외)
+  const [newTeachers, setNewTeachers] = useState<NewTeacher[]>([]);
+  useEffect(() => {
+    if (!t.targetYear) return;
+    return onNewTeachersUpdate(t.targetYear, setNewTeachers);
+  }, [t.targetYear]);
+  const nextFaculty = useMemo<UserProfile[]>(() => {
+    const base = t.faculty.filter((u) => !leaving.has(lc(u.email)));
+    const have = new Set(base.map((u) => lc(u.email)));
+    const added = newTeachers
+      .filter((n) => !have.has(n.email))
+      .map((n) => ({ uid: `new:${n.email}`, email: n.email, name: `${n.name} (신임)`, role: n.role || '교사' }) as UserProfile);
+    return [...base, ...added];
+  }, [t.faculty, leaving, newTeachers]);
+  // 점검표: 신임 교원 이메일도 "알려진 교직원"으로 취급
+  const facultyEmails = useMemo(
+    () => new Set([...t.faculty.map((u) => lc(u.email)), ...newTeachers.map((n) => n.email)].filter(Boolean)),
+    [t.faculty, newTeachers],
+  );
+  const nextNameOf = useCallback(
+    (email: string) => {
+      const n = newTeachers.find((x) => x.email === lc(email));
+      return n ? `${n.name} (신임)` : t.nameOf(email);
+    },
+    [newTeachers, t.nameOf],
+  );
 
   const checklist = useMemo(() => {
     if (!t.draft) return [];
@@ -175,6 +204,9 @@ export default function YearTransitionPage() {
               {i18n.t('p.admin.year_transition.19')}
               {summary.error > 0 && <span className="ml-1 rounded-full bg-destructive text-white text-[10px] px-1.5">{summary.error}</span>}
             </TabsTrigger>
+            <TabsTrigger value="staff" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
+              교원 이동
+            </TabsTrigger>
             <TabsTrigger value="homeroom" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
               {i18n.t('p.admin.year_transition.20', { v: homeroomDirty ? ' •' : '' })}
             </TabsTrigger>
@@ -193,6 +225,16 @@ export default function YearTransitionPage() {
         <TabsContent value="checklist" className="m-0 data-[state=inactive]:hidden">
           <TransitionChecklist items={checklist} onGoTab={(k) => setTab(k as TabKey)} />
         </TabsContent>
+        <TabsContent value="staff" className="m-0 data-[state=inactive]:hidden">
+          <StaffMovesTab
+            targetYear={t.targetYear}
+            currentOrg={t.org}
+            faculty={t.faculty}
+            newTeachers={newTeachers}
+            userEmail={t.userEmail}
+            canEdit={t.canManage}
+          />
+        </TabsContent>
         {/* 편집 중 상태 보존을 위해 비활성 탭도 마운트 유지 */}
         <TabsContent value="homeroom" forceMount className="m-0 data-[state=inactive]:hidden">
           <HomeroomDraftTab
@@ -201,7 +243,7 @@ export default function YearTransitionPage() {
             orgDraft={o.orgDraft}
             facilities={o.facilities}
             leaving={leaving}
-            faculty={t.faculty}
+            faculty={nextFaculty}
             rows={t.rows}
             userEmail={t.userEmail}
             onDirtyChange={onHomeroomDirty}
@@ -226,8 +268,8 @@ export default function YearTransitionPage() {
             orgDraft={o.orgDraft}
             loaded={o.orgDraftLoaded}
             roster={o.roster}
-            faculty={t.faculty}
-            nameOf={t.nameOf}
+            faculty={nextFaculty}
+            nameOf={nextNameOf}
             onSave={o.saveOrg}
             onDirtyChange={onOrgDirty}
           />

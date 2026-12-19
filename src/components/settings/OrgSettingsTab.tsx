@@ -235,6 +235,9 @@ export function OrgSettingsTab({
 
   // ─── 부서 관리: 귀임 교원 지정 모드 (부장·부원 카드에 [귀임] 체크 노출) ───
   const [returningMode, setReturningMode] = useState(false);
+  // 이미 지정된 귀임 교원이 있으면 체크 칸을 바로 보여 준다
+  const hasReturning = (org.returningTeacherEmails || []).length > 0;
+  useEffect(() => { if (hasReturning) setReturningMode(true); }, [hasReturning]);
 
   // ─── 부서 관리: Google Drive 동기화 범위 선택 상태 ('__ALL__' = 전체 부서, 그 외 = 특정 부서명) ───
   const [driveSyncScope, setDriveSyncScope] = useState<string>('__ALL__');

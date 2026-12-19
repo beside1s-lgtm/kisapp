@@ -1372,7 +1372,9 @@ export function SettingsModal() {
           subjectTeacherGroups: data.subjectTeacherGroups || [],
           customDutyRoles: data.customDutyRoles || [],
           dutyRoleDepts: data.dutyRoleDepts || {},
-          dutyRolePermissions: data.dutyRolePermissions || {}
+          dutyRolePermissions: data.dutyRolePermissions || {},
+          // 귀임 교원 목록은 불러올 때 빠지면 다시 열었을 때 체크가 사라져 보임
+          returningTeacherEmails: data.returningTeacherEmails || []
         });
       }
     } catch (e) {

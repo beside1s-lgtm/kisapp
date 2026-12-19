@@ -1,10 +1,11 @@
-# 작업 인수인계 (최종 갱신 2026-12-19)
+# 작업 인수인계 (최종 갱신 2026-12-19 저녁)
 
-> **다른 컴퓨터에서 이어가기:** `git pull origin main` → `npm install` → `npm run dev`(포트 9002) → 이 문서 0절부터 읽기.
+> **다른 컴퓨터에서 이어가기:** `git checkout work` → `git pull --ff-only origin work` → `npm install` → `npm run dev`(포트 9002) → 이 문서 0절부터 읽기.
 > 저장소: `https://github.com/beside1s-lgtm/kisapp` (작업 브랜치 `work`, 배포 브랜치 `main` — main 푸시 = App Hosting 자동 배포).
 > Firebase 프로젝트: `studio-9153973571-7837c`. Node 22 필요.
 
 ## 0. 다음 작업일에 먼저 할 일 (12-19 기준)
+0. **미배포 작업 있음:** 아래 1-6(귀임 교원 저장 오류 수정, 교원 이동 탭)은 `work` 브랜치에만 푸시됨(운영 main 미배포). 다른 PC에서 `git checkout work; git pull --ff-only origin work`로 받고, 확인 후 "배포해"로 배포.
 1. **메신저 0.1.16 릴리스:** 12-19에 `messenger/renderer/app.js`·`popup.html`을 고쳤으나(보건 출력 완료·PAPS 요청·교과 평가 요청 팝업 처리) 설치본은 아직 0.1.15입니다. `cd messenger; npm run dist` 후 릴리스해야 메신저 팝업에서 [출력 완료]/[입력 완료]가 동작합니다. 그 전까지는 웹앱 하단 팝업에서 처리됩니다.
 2. **운영 확인(실사용 데이터로):**
    - 교육활동 > **수준별 수업 그룹**: [그룹 템플릿 내려받기]로 학년·과목별 그룹·담당 교사를 채워 [그룹 일괄 등록] → 학년·과목 선택 후 학생 배정 템플릿으로 학생 배정.
@@ -38,6 +39,16 @@
 ### 1-4. 연수/자기계발 활동비 (다른 세션 "교원 서비스 연수/자기계발 메뉴")
 - 커밋 `ca038e1`(메뉴 추가)에 이어 활동비(budget) 배정 UI: `BudgetDialog.tsx`·`BudgetOverview.tsx`·`BudgetSummary.tsx`, `staffDevBudgetService.ts`, `teacher/development/page.tsx`.
 - `firestore.rules`: `staff_development`의 budget 필드는 관리자 또는 본인 명의(allocatedBy) 배정·취소만 허용 → **규칙 배포 필요**(아래 1-5).
+
+### 1-6. 귀임 교원 저장 오류 수정 + 학년도 전환 준비 [교원 이동] 탭 (**work 브랜치에만 푸시, main 미배포**, 1-5 배포 이후 작업)
+- 귀임 교원 "저장 안 됨" 원인: 저장은 정상(운영 DB에 귀임 10명 있음). 시스템 설정 창이 조직도를 불러올 때 `returningTeacherEmails`를 빼고 읽어 다시 열면 체크가 풀린 것처럼 보였음. 이 상태에서 다시 저장하면 명단이 덮어써질 수 있었음.
+  - 수정: `settings-modal.tsx` fetchOrgStructure에 `returningTeacherEmails` 포함. `OrgSettingsTab.tsx`는 귀임 교원이 있으면 [귀임 교원 지정] 체크 칸을 자동으로 켬.
+- 학년도 전환 준비에 [교원 이동] 탭 추가(`components/year-transition/staff-moves/`):
+  - **귀임 교원 명단**: 이름·직책·이메일·소속 부서. 추가(+ 귀임 교원 추가)·해제 → 조직도 설정과 같은 `orgStructure.returningTeacherEmails`에 저장.
+  - **신임 교원 등록**: 이름(필수)·직책(기본 교사)·이메일(필수). 저장: `settings/year_transition_new_teachers_{차년도}` (`yearTransitionStaffService.ts`). 이미 계정 있는 이메일·중복은 인라인 오류.
+- 차년도 [학급·담임]·[조직도] 초안의 교원 후보: 귀임 교원 제외, 신임 교원은 "이름 (신임)"으로 추가(`page.tsx` nextFaculty/nextNameOf). 점검표도 신임 이메일을 알려진 교직원으로 취급. 초안에 이미 배정된 귀임 교원은 기존처럼 경고 표시만 함(자동 삭제 안 함).
+- 확인: tsc 오류 0, 화면에서 교원 이동 탭·귀임 명단(10명)·신임 등록 입력 검증 확인. **신임 교원 실제 등록·초안 배정·학년도 전환 후 표시는 시험하지 않음.**
+- 남은 점: 신임 교원은 계정이 없어 전환 후 조직도에 이메일로만 보일 수 있음 — 첫 로그인 시 계정이 생기면 이름이 나옴. 필요하면 전환 실행 때 신임 교원 이름을 조직도 표시용으로 넘기는 작업 검토.
 
 ### 1-5. 배포 기록
 - 배포 전 `tsc --noEmit` 오류 0.
