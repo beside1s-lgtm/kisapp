@@ -18,6 +18,8 @@ import { HandoverPopupWatcher } from '@/components/handover/HandoverPopupWatcher
 import { CustomFeatureRequestWatcher } from '@/components/custom-duty/CustomFeatureRequestWatcher';
 import { DepartmentTaskRequestWatcher } from '@/components/tasks/DepartmentTaskRequestWatcher';
 import { TransferHealthRecordUploadWatcher } from '@/components/tasks/TransferHealthRecordUploadWatcher';
+import { TransferPapsRequestWatcher } from '@/components/tasks/TransferPapsRequestWatcher';
+import { TransferEvalRequestWatcher } from '@/components/tasks/TransferEvalRequestWatcher';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, profile, profileLoading, isParent } = useAuth();
@@ -115,6 +117,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <CustomFeatureRequestWatcher />
       <DepartmentTaskRequestWatcher />
       <TransferHealthRecordUploadWatcher />
+      <TransferPapsRequestWatcher />
+      <TransferEvalRequestWatcher />
     </SidebarProvider>
   );
 }

@@ -395,8 +395,9 @@ function isTaskSubmittedByMe(task) {
 // 지금도 내가 처리해야 하는 업무인가: 대상자에 포함 + 미제출 + 마감(closed)·요청자 완료 확인 전
 // 웹앱 '나의 업무'에서 내 목록에서 숨긴 완료 업무 (hiddenBy) — 메신저 업무 탭에서도 제외
 const isHiddenByMe = (task) => (task.hiddenBy || []).some((e) => lc(e) === S.me.email);
-// 전출 건강기록부 요청: 보건교사 중 누구든 파일을 올리면 끝난 업무 (웹앱 transferHealthRecordService 와 같은 기준)
-const isHealthRecordUploaded = (task) => !!task.transferHealthRecord && Object.values(task.submissions || {}).some((x) => x?.fileUrl);
+// 전출 건강기록부 요청: 보건교사 중 누구든 [출력 완료](또는 예전 방식의 파일 제출)를 하면 끝난 업무
+// (웹앱 transferHealthRecordService.isHealthRecordReady 와 같은 기준 — 개인정보 보호로 파일은 올리지 않는다)
+const isHealthRecordUploaded = (task) => !!task.transferHealthRecord && Object.values(task.submissions || {}).some((x) => x?.submittedAt || x?.fileUrl);
 function isTaskStillMine(task) {
   const assigned = (task.targetEmails || []).some((e) => lc(e) === S.me.email);
   return assigned && task.status !== 'closed' && !task.requesterConfirmedAt && !isTaskSubmittedByMe(task) && !isHealthRecordUploaded(task);
@@ -806,6 +807,8 @@ function showTab(t) {
 
 // ── 웹앱 바로가기: 웹앱 해당 페이지를 메신저 창으로 연다 (메신저 로그인 이어받기) ──
 async function openWebLink(link) {
+  // 외부 사이트(예: 전출자 평가 요청의 NEIS)는 자동 로그인 없이 기본 브라우저로 연다
+  if (/^https?:\/\//i.test(link)) { window.kis.openExternal(link); return; }
   const base = appUrl().replace(/\/$/, '');
   const path = link.startsWith('/') ? link : '/' + link;
   try {
@@ -957,6 +960,23 @@ async function buildPopupItem(it) {
       p.link = '/handover-write?type=receive';
       p.linkLabel = '인수 확인하기';
     }
+    // 전출자 평가 입력 요청 (웹앱 transferEvalService): 이미 [입력 완료]했으면(웹·메신저 어디서든) 다시 띄우지 않는다
+    if (it.source === 'transfer_eval_request') {
+      const s = it.refId ? await getDoc(doc(db, 'master_students', it.refId)) : null;
+      const pending = s?.exists() ? (s.data().transferEvalRequest?.pendingEmails || []) : [];
+      if (!pending.some((e) => lc(e) === S.me.email)) p.skip = true;
+      else p.evalReq = { masterId: it.refId };
+      p.linkLabel = '입력하러 가기';
+    }
+    // 전출 학생 PAPS 기록 확인 요청 (웹앱 transferPapsService): 이미 누가 답했으면 띄우지 않는다. 팝업에서 바로 답할 수 있다.
+    if (it.source === 'transfer_paps_request') {
+      const masterId = decodeURIComponent((it.link || '').match(/[?&]student=([^&]+)/)?.[1] || '');
+      const s = masterId ? await getDoc(doc(db, 'master_students', masterId)) : null;
+      const req = s?.exists() ? s.data().transferPapsRequest : null;
+      if (!req || req.status !== 'requested') p.skip = true;
+      else p.papsReq = { masterId, missing: (req.missingFactors || []).map((f) => (f === '체질량지수(BMI)' ? 'BMI(키/몸무게)' : f)) };
+      p.linkLabel = '입력하러 가기';
+    }
     const taskId = (it.link || '').match(/[?&]task=([^&]+)/)?.[1];
     if (taskId) {
       const t = await getDoc(doc(db, 'department_tasks', decodeURIComponent(taskId)));
@@ -971,6 +991,8 @@ async function buildPopupItem(it) {
         const byGrade = Object.values(task.targetNames || {}).some((n) => /[1-6]학년/.test(String(n)));
         if (QUICK_TASK_TYPES.includes(task.taskType) && task.status !== 'closed' && !byGrade) {
           p.task = { id: t.id, taskType: task.taskType, description: task.description || '', deadline: task.deadline || '', submitted: !!task.submissions?.[S.me.email] };
+          // 전출 건강기록부: 파일 없이 [출력 완료]만 누른다 (예전 파일 제출형 요청도 같게)
+          if (task.transferHealthRecord) { p.task.taskType = 'simple_check'; p.task.btnLabel = '출력 완료'; }
         }
       }
     }
@@ -989,6 +1011,10 @@ window.kis.onPopupAction(async (a) => {
     await saveSurveyResponse(a.surveyId, sv, a.answers);
   } else if (a.kind === 'task') {
     await submitWebTask(a.taskId, a.note || '', a.file || null);
+  } else if (a.kind === 'eval') {
+    await completeEvalRequest(a.masterId);
+  } else if (a.kind === 'paps') {
+    await respondPapsRequest(a.masterId, a.status);
   } else {
     throw new Error('알 수 없는 요청입니다.');
   }
@@ -996,6 +1022,61 @@ window.kis.onPopupAction(async (a) => {
   if (S.workMode === 'todo') renderWork();
   return {};
 });
+
+// 전출자 평가 입력 요청: [입력 완료] (웹앱 transferEvalService.completeTransferEval 과 같은 형식)
+async function completeEvalRequest(masterId) {
+  const ref = doc(db, 'master_students', masterId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('학생 계정이 없습니다 (이미 전학 처리됨).');
+  const s = snap.data();
+  const cur = s.transferEvalRequest;
+  if (!cur) throw new Error('평가 입력 요청을 찾지 못했습니다.');
+  const nowIso = new Date().toISOString();
+  const targets = (cur.targets || []).map((x) => (lc(x.email) === S.me.email ? { ...x, status: 'done', doneAt: nowIso } : x));
+  await updateDoc(ref, { transferEvalRequest: { ...cur, targets, pendingEmails: (cur.pendingEmails || []).filter((e) => lc(e) !== S.me.email) } });
+  const g = String(s.grade || '').replace(/[^0-9]/g, ''), c = String(s.classNum || '').replace(/반$/, '');
+  const label = [g ? `${g}학년` : '', c ? `${c}반` : '', s.studentNum ? `${s.studentNum}번` : '', s.nameKo || s.name || ''].filter(Boolean).join(' ');
+  if (cur.requestedBy) {
+    deliver([cur.requestedBy], {
+      type: 'popup',
+      title: `전출자 평가 입력 완료: ${label}`,
+      body: `${S.me.name} 선생님이 ${label}의 교과 평가를 NEIS에 입력했습니다.`,
+      link: '/teacher/homeroom?transfer=checklist',
+      fromEmail: S.me.email,
+      fromName: S.me.name,
+      source: 'transfer_eval_done',
+    }).catch((e) => console.warn('담임 알림 실패:', e));
+  }
+}
+
+// 전출 학생 PAPS 기록 확인 요청에 답한다 (웹앱 transferPapsService.respondTransferPapsRequest 와 같은 형식)
+// status: 'entered'(입력 완료) | 'not_measured'(PAPS 측정 미실시). 답하면 요청한 담임에게 알림을 보낸다.
+async function respondPapsRequest(masterId, status) {
+  if (!['entered', 'not_measured'].includes(status)) throw new Error('알 수 없는 응답입니다.');
+  const ref = doc(db, 'master_students', masterId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('학생 계정이 없습니다 (이미 전학 처리됨).');
+  const s = snap.data();
+  const cur = s.transferPapsRequest;
+  if (!cur) throw new Error('확인 요청을 찾지 못했습니다.');
+  const nowIso = new Date().toISOString();
+  await updateDoc(ref, { transferPapsRequest: { ...cur, status, respondedAt: nowIso, responderEmail: S.me.email, responderName: S.me.name } });
+  const g = String(s.grade || '').replace(/학년$/, ''), c = String(s.classNum || '').replace(/반$/, '');
+  const label = [g ? `${g}학년` : '', c ? `${c}반` : '', s.studentNum ? `${s.studentNum}번` : '', s.nameKo || s.name || ''].filter(Boolean).join(' ');
+  if (cur.requestedBy) {
+    deliver([cur.requestedBy], {
+      type: 'popup',
+      title: status === 'entered' ? `PAPS 기록 입력 완료: ${label}` : `PAPS 측정 미실시: ${label}`,
+      body: status === 'entered'
+        ? `${S.me.name} 선생님이 ${label}의 PAPS 기록을 입력했습니다. 전출 체크리스트에서 [PAPS 기록 내려받기]로 받으세요.`
+        : `${S.me.name} 선생님이 ${label}은(는) 아직 PAPS 측정을 하지 않았다고 답했습니다. 보낼 PAPS 기록이 없으니 건강기록부만 인계하면 됩니다.`,
+      link: '/teacher/homeroom?transfer=checklist',
+      fromEmail: S.me.email,
+      fromName: S.me.name,
+      source: 'transfer_paps_response',
+    }).catch((e) => console.warn('담임 알림 실패:', e));
+  }
+}
 
 // 웹앱 업무 요청 제출 (웹앱 submitDepartmentTaskResponse 와 같은 형식, 확인·체크·의견 작성·파일 제출형)
 // file: { name, type, data(Uint8Array) } — 팝업에서 넘어온 파일 1개 (웹앱도 제출당 파일 1개)
@@ -1014,18 +1095,35 @@ async function submitWebTask(taskId, note, file = null) {
     fileUrl = await getDownloadURL(fref);
     fileName = file.name;
   }
-  if (task.taskType === 'file_submission' && !fileUrl) throw new Error('제출할 파일을 선택해 주세요.');
+  const healthRecord = !!task.transferHealthRecord;
+  if (task.taskType === 'file_submission' && !fileUrl && !healthRecord) throw new Error('제출할 파일을 선택해 주세요.');
   const nowIso = new Date().toISOString();
   const submission = { submitterEmail: S.me.email, submitterName: S.me.name, submittedAt: nowIso, status: 'submitted' };
   if (note) submission.note = note;
+  else if (healthRecord) submission.note = '출력 완료';
   if (fileUrl) { submission.fileUrl = fileUrl; submission.fileName = fileName || '첨부파일'; }
   const subs = { ...(task.submissions || {}), [S.me.email]: submission };
   const targets = [...new Set((task.targetEmails || []).map(lc).filter(Boolean))];
-  const allDone = (task.transferHealthRecord && !!fileUrl) || (task.category !== 'routine' && targets.length > 0 &&
+  const allDone = healthRecord || (task.category !== 'routine' && targets.length > 0 &&
     targets.every((e) => subs[e] || Object.values(subs).some((x) => lc(x?.submitterEmail) === e)));
   const updates = { submissions: subs, updatedAt: nowIso };
   if (allDone) { updates.status = 'completed'; updates.completedAt = task.completedAt || nowIso; }
   await setDoc(ref, updates, { merge: true });
+  // 전출 건강기록부 출력 완료 → 담임에게 '보건실에서 받아 가세요' (웹앱 notifyHomeroomPrinted 와 같은 내용, 실패해도 처리는 유지)
+  if (healthRecord && task.creatorEmail) {
+    const info = task.transferHealthRecord || {};
+    const [g, c] = String(info.gradeClass || '').split('-');
+    const label = [g ? `${g}학년` : '', c ? `${c}반` : '', info.studentNum ? `${info.studentNum}번` : '', info.studentName || ''].filter(Boolean).join(' ');
+    deliver([task.creatorEmail], {
+      type: 'popup',
+      title: `건강기록부 출력 완료: ${label}`,
+      body: `${S.me.name} 선생님이 ${label} 학생의 건강기록부를 출력했습니다. 보건실에 가서 출력물을 받아 오세요. 받은 뒤 전출 체크리스트의 [보건실에서 건강기록부 출력물 받기]를 체크해 주세요.`,
+      link: '/teacher/homeroom?transfer=checklist',
+      fromEmail: S.me.email,
+      fromName: S.me.name,
+      source: 'transfer_health_record_printed',
+    }).catch((e) => console.warn('담임 알림 실패:', e));
+  }
 }
 
 // 묶음 팝업의 [확인]·[바로가기]: 묶인 알림을 모두 읽음 처리

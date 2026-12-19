@@ -16,6 +16,8 @@ export interface MessengerPopupInput {
   fromName?: string;
   /** 발송 출처 구분용 (예: 'handover') */
   source?: string;
+  /** 팝업 안 바로 처리용 대상 문서 id (예: 전출자 평가 요청의 통합 학생 id). 없으면 저장하지 않는다. */
+  refId?: string;
 }
 
 /**
@@ -136,6 +138,7 @@ export async function sendMessengerPopup(toEmails: string[], input: MessengerPop
         fromEmail: input.fromEmail || null,
         fromName: input.fromName || 'KIS 웹앱',
         source: input.source || null,
+        ...(input.refId ? { refId: input.refId } : {}),
         read: false,
         popped: false,
         createdAt: serverTimestamp(),

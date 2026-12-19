@@ -2,7 +2,8 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { MeasurementItem, MeasurementRecord, Student } from '@/lib/pe/types';
-import { buildStudentRecordSummary } from '@/components/pe/student-record-lookup/studentRecordSummary';
+import { buildStudentRecordSummary, type StudentRecordSummary } from '@/components/pe/student-record-lookup/studentRecordSummary';
+import { PAPS_REQUIRED_FACTORS } from '@/lib/services/transferPapsService';
 import { exportStudentRecordXlsx } from '@/components/pe/student-record-lookup/exportStudentRecordXlsx';
 
 /** 체육 페이지와 같은 학교 키 */
@@ -40,12 +41,19 @@ const toPeStudent = (s: MasterStudent, masterId: string): Student => {
   } as Student;
 };
 
+export type TransferPapsCheck = {
+  peStudent: Student;
+  summary: StudentRecordSummary;
+  /** 기록이 하나도 없는 체력요인 (PAPS_REQUIRED_FACTORS 기준) */
+  missingFactors: string[];
+};
+
 /**
- * 전출 학생 PAPS 기록을 체육 [학생 기록 조회]의 [PAPS 기록 추출]과 같은 엑셀 파일로 내려받는다.
+ * 전출 학생 PAPS 기록을 읽어 5대 체력요인별로 기록이 있는지 판정한다.
+ * 요인마다 해당 종목 기록이 하나라도 있으면 된다 (예: 순발력 = 50m 달리기 또는 제자리 멀리뛰기).
  * 전교 기록을 다 읽지 않고 이 학생의 기록만 읽는다 (studentId 단일 필드 in 쿼리).
- * @returns false = PAPS 기록이 없어 파일을 만들지 않음
  */
-export async function downloadTransferPapsXlsx(student: MasterStudent): Promise<boolean> {
+export async function checkTransferPaps(student: MasterStudent): Promise<TransferPapsCheck> {
   const masterId = student.studentId || student.id || '';
   if (!masterId) throw new Error('학생 계정을 찾지 못했습니다.');
   const peStudentId = String((student as any).peStudentId || '');
@@ -61,6 +69,17 @@ export async function downloadTransferPapsXlsx(student: MasterStudent): Promise<
 
   const peStudent = toPeStudent(student, masterId);
   const summary = buildStudentRecordSummary(peStudent, records, items, 'all');
+  const have = new Set(summary.papsRows.map((r) => r.factor));
+  const missingFactors = PAPS_REQUIRED_FACTORS.filter((f) => !have.has(f));
+  return { peStudent, summary, missingFactors };
+}
+
+/**
+ * 전출 학생 PAPS 기록을 체육 [학생 기록 조회]의 [PAPS 기록 추출]과 같은 엑셀 파일로 내려받는다.
+ * @returns false = PAPS 기록이 없어 파일을 만들지 않음
+ */
+export async function downloadTransferPapsXlsx(student: MasterStudent, checked?: TransferPapsCheck): Promise<boolean> {
+  const { peStudent, summary } = checked || (await checkTransferPaps(student));
   if (summary.papsRows.length === 0) return false;
 
   await exportStudentRecordXlsx({

@@ -19,7 +19,7 @@ import { HealthRecordManagement } from '@/components/health/HealthRecordManageme
 import { DiseaseSurveillanceManagement } from '@/components/health/DiseaseSurveillanceManagement';
 import { ClipboardList, Activity, PlaneTakeoff } from 'lucide-react';
 import { TransferHealthRecordTab } from '@/components/health/transfer-health-record/TransferHealthRecordTab';
-import { getHealthRecordFile, onTransferHealthRecordTasks } from '@/lib/services/transferHealthRecordService';
+import { isHealthRecordReady, onTransferHealthRecordTasks } from '@/lib/services/transferHealthRecordService';
 import type { DepartmentTask } from '@/lib/types';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -53,7 +53,7 @@ export default function TeacherHealthPage() {
   // 전출생 건강기록부 업로드 요청 (탭 이름에 올릴 건수 표시)
   const [transferTasks, setTransferTasks] = useState<DepartmentTask[]>([]);
   useEffect(() => onTransferHealthRecordTasks(setTransferTasks), []);
-  const transferPendingCount = transferTasks.filter((t) => t.status === 'active' && !getHealthRecordFile(t)).length;
+  const transferPendingCount = transferTasks.filter((t) => t.status === 'active' && !isHealthRecordReady(t)).length;
 
   const [org, setOrg] = useState<Partial<OrgStructure> | null>(null);
   const [isOrgLoading, setIsOrgLoading] = useState(true);

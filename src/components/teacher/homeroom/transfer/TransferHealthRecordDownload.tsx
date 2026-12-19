@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Clock, FileDown, Loader2, Send } from 'lucide-react';
+import { CheckCircle2, Clock, FileDown, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { openFileInNewTab } from '@/lib/utils';
@@ -10,15 +10,25 @@ import type { DepartmentTask } from '@/lib/types';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import {
   getHealthRecordFile,
+  getHealthRecordPrinted,
   onTransferHealthRecordTask,
   requestTransferHealthRecord,
 } from '@/lib/services/transferHealthRecordService';
 import { useTranslation } from '@/hooks/use-translation';
 
+const fmtAt = (iso?: string) => {
+  try {
+    return iso ? format(new Date(iso), 'M/d HH:mm') : '';
+  } catch {
+    return '';
+  }
+};
+
 /**
- * 체크리스트 '건강기록부' 단계: 보건교사가 올린 건강기록부를 받는다.
- * - 올라왔으면 [건강기록부 내려받기], 아직이면 '아직 준비되지 않음'.
- * - 이 기능 전에 신청한 학생처럼 요청이 없으면 [보건교사에게 업로드 요청]으로 보낼 수 있다.
+ * 체크리스트 '건강기록부' 단계: 보건교사가 출력을 마쳤는지 보여 준다.
+ * - 개인정보 보호를 위해 파일은 주고받지 않는다. 보건교사가 [출력 완료]를 누르면 '출력 완료 — 보건실에서 받아 가세요'.
+ * - 아직이면 '보건실 출력 대기'. 이 기능 전에 신청한 학생처럼 요청이 없으면 [보건교사에게 출력 요청]으로 보낼 수 있다.
+ * - 예전 방식으로 파일이 올라온 건은 [건강기록부 내려받기]를 그대로 보여 준다.
  */
 export function TransferHealthRecordDownload({ student }: { student: MasterStudent }) {
   const { t } = useTranslation();
@@ -37,6 +47,7 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
   }, [taskId]);
 
   const file = getHealthRecordFile(task);
+  const printed = getHealthRecordPrinted(task);
   const masterId = student.studentId || student.id;
 
   const request = async () => {
@@ -57,6 +68,18 @@ export function TransferHealthRecordDownload({ student }: { student: MasterStude
         <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> {' '}{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.4')}
         </p>
+      ) : printed ? (
+        <>
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 break-keep">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> {' '}{t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.12')}
+          </span>
+          <p className="mt-1 text-[11px] text-slate-500 break-keep">
+            {t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.13', {
+              name: printed.printerName || t('c.teacher.homeroom.transfer.TransferHealthRecordDownload.14'),
+              at: fmtAt(printed.printedAt),
+            })}
+          </p>
+        </>
       ) : file ? (
         <>
           <Button

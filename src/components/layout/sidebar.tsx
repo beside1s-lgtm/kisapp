@@ -23,6 +23,7 @@ import {
   ChevronDown,
   FileSignature,
   GraduationCap,
+  Layers,
   Calendar,
   Download,
   Smartphone,
@@ -38,8 +39,8 @@ import {
   CalendarRange,
   ClipboardCheck,
   Languages,
-} from 'lucide-react';
   Lightbulb,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -446,8 +447,8 @@ export default function AppSidebar() {
       '/teacher/substitution',
       '/teacher/disease',
       '/teacher/inspection',
-      '/teacher/handover',
       '/teacher/development',
+      '/teacher/handover',
       '/admin/year-transition',
       '/teacher/registry',
     ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -556,8 +557,8 @@ export default function AppSidebar() {
     '/teacher/substitution',
     '/teacher/disease',
     '/teacher/inspection',
-    '/teacher/handover',
     '/teacher/development',
+    '/teacher/handover',
     '/admin/year-transition',
     '/teacher/registry',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -566,6 +567,7 @@ export default function AppSidebar() {
     '/teacher/homeroom',
     '/teacher/student-records',
     '/teacher/graduation',
+    '/teacher/level-groups',
     '/teacher/afterschool',
     '/teacher/bus',
     '/teacher/pe',
@@ -701,9 +703,9 @@ export default function AppSidebar() {
                   <NavItem href="/teacher/substitution" label={t('ui.feature.teacher-substitution')} icon={<UserPlus size={16} />} isSubItem />
                   <NavItem href="/teacher/disease" label={t('ui.feature.teacher-disease')} icon={<Activity size={16} />} isSubItem />
                   <NavItem href="/teacher/inspection" label={t('ui.feature.teacher-inspection')} icon={<ClipboardCheck size={16} />} isSubItem />
+                  <NavItem href="/teacher/development" label={t('ui.feature.teacher-development')} icon={<Lightbulb size={16} />} isSubItem />
                   {canAccessHandover && (
                     <NavItem href="/teacher/handover" label={t('ui.feature.teacher-handover')} icon={<ArrowRightLeft size={16} />} isSubItem />
-                  <NavItem href="/teacher/development" label={t('ui.feature.teacher-development')} icon={<Lightbulb size={16} />} isSubItem />
                   )}
                   {canAccessStudentAdmin && (
                     <NavItem href="/admin/year-transition" label={t('ui.sidebar.year_transition')} icon={<CalendarRange size={16} />} isSubItem />
@@ -730,6 +732,10 @@ export default function AppSidebar() {
                   )}
                   {canAccessGraduation && (
                     <NavItem href="/teacher/graduation" label={t('ui.sidebar.graduation')} icon={<GraduationCap size={16} />} isSubItem />
+                  )}
+                  {/* 수준별 수업 그룹: 교직원 누구나 조회 (편집 권한은 화면에서 판정) */}
+                  {!isInstructor && profile?.role !== '담당' && (
+                    <NavItem href="/teacher/level-groups" label={t('ui.sidebar.level_groups')} icon={<Layers size={16} />} isSubItem />
                   )}
                   {canAccessAfterschool && (
                     <NavItem 

@@ -80,11 +80,12 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/duty/page.tsx` : 교원 복무(휴가, 출장, 41조 연수) 신청
   * `src/app/(app)/teacher/disease/page.tsx` : 교직원 건강/질병 신고 및 본인 내역 조회
   * `src/app/(app)/teacher/inspection/page.tsx` : 교원 서비스 > 검사검수 — 물품 검수조서 작성·내 검수조서 탭 (`?cloneId=` 반려/복사 건 불러오기)
-  * `src/app/(app)/teacher/development/page.tsx` : 교원 서비스 > 연수/자기계발 — 연수·동아리·연구회·나의 이력 탭, 학년도 선택 (`?id=` 메신저 바로가기로 상세 열기, `?tab=`)
+  * `src/app/(app)/teacher/development/page.tsx` : 교원 서비스 > 연수/자기계발 — 연수·동아리·연구회·나의 이력 탭(+ 담당자·관리자 전용 활동비 탭), 학년도 선택 (`?id=` 메신저 바로가기로 상세 열기, `?tab=`)
   * `src/app/(app)/teacher/overtime/page.tsx` : 초과근무 신청
   * `src/app/(app)/teacher/substitution/page.tsx` : 보강/대결 신청
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
   * `src/app/(app)/teacher/graduation/page.tsx` : 졸업 업무 관리 페이지 (6학년 부장·담임 및 지정 담당자)
+  * `src/app/(app)/teacher/level-groups/page.tsx` : 교육활동 > 수준별 수업 그룹 — 학년·과목별(기본 영어·베트남어, 과목 설정으로 추가) 수준별 그룹·담당 교사·학생 배정 (컴포넌트: `src/components/teacher/level-groups/` LevelGroupManager 그룹 카드, LevelGroupStudentTable 학생 배정 표, LevelSubjectSettingsDialog [과목 설정] 과목 추가·순서·삭제, LevelGroupTemplateButtons·levelGroupTemplate 학생 일괄 배정 엑셀 템플릿, LevelGroupSetupTemplateButtons·levelGroupSetupTemplate 전 학년·과목 그룹과 담당 교사 일괄 등록 템플릿)
   * `src/app/(app)/teacher/student-records/page.tsx` : 학생출결/전출 업무 페이지 (학생출결·학적 담당자·시스템 설정 담당자, `?student={id}` 행 강조)
 * **특수 업무 및 교과**
   * `src/app/(app)/teacher/pe/page.tsx` : 체육 관리, PAPS, 팀 편성기
@@ -256,7 +257,6 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `InspectionSheets.tsx` : 출력물 미리보기 (인쇄 팝업과 같은 HTML)
   * `InspectionFormView.tsx` : 결재 상세(document-view)용 검수조서 보기
   * `InspectionFieldBits.tsx` : 인라인 오류·사진 고르기 버튼·썸네일 공용 조각
-* **`record-management/` 서브 모듈**:
 * **`src/components/teacher/development/` (연수/자기계발 — 교직원 연수·동아리·연구회)**:
   * `constants.ts` : 구분별 명칭·분류·운영자 호칭, 상태 배지, 관리 권한 판정, 기간·누적 시간 도우미
   * `GroupList.tsx` : 구분별 목록 (검색, 전체/내 참여/모집중/운영중/종료 필터, 만들기)
@@ -266,6 +266,10 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `ActivitiesPanel.tsx` · `ActivityFormDialog.tsx` : 활동 기록(연수 차시·모임·협의회) 목록과 작성 모달 (날짜·인정 시간·내용·참석자 체크)
   * `MembersPanel.tsx` · `InviteMembersDialog.tsx` : 회원 명단(참석 시간·이수 여부·제외)과 교직원 검색 추가 모달 (메신저 알림)
   * `MyDevelopmentSummary.tsx` : 나의 이력 (구분별 참여 수·인정 시간, 참여 목록과 이수 여부)
+  * `BudgetOverview.tsx` : 활동비 탭 (담당자 표시·[담당자 지정], 구분별 배정 합계, 모임별 산정·배정액·[배정/변경])
+  * `BudgetDialog.tsx` : 활동비 배정 모달 (인원 기준 1인당×인원[현재 회원 수/직접 입력] 또는 총 운영비, VND/KRW, 비고, 배정 취소)
+  * `BudgetSummary.tsx` : 상세 모달의 활동비 블록 (배정 내역, 회원 수 변동 경고, 담당자 [활동비 배정/변경])
+* **`record-management/` 서브 모듈**:
   * `InputTabContent.tsx` : 신체검사 및 건강기록 측정치 입력 탭
   * `OutputTabContent.tsx` : 학급/학년별 통계 및 결과 통지표 출력 탭
   * `HealthConfigPanel.tsx` : 검사 항목 및 정상 범위 설정 패널
@@ -316,7 +320,9 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `create-department-task-dialog.tsx` : 부서 업무 기안 다이얼로그
 * `TaskTypeConfigSection.tsx` : 업무 유형 및 결재선 설정 섹션
 * `EventDetailsSection.tsx` : 행사/일정 세부 사항 입력 섹션
-* `TransferHealthRecordUploadWatcher.tsx` : 보건교사 화면 왼쪽 아래 '전출자 건강기록부를 업로드하세요' 카드 — 카드에서 바로 파일 업로드, 미업로드 시 접속할 때마다 표시 ((app)/layout.tsx 에 장착)
+* `TransferHealthRecordUploadWatcher.tsx` : 보건교사 화면 왼쪽 아래 '전출자 건강기록부를 출력해 주세요' 카드 — [출력 완료] 시 담임에게 보건실 수령 알림, 미처리 시 접속할 때마다 표시 ((app)/layout.tsx 에 장착)
+* `TransferEvalRequestWatcher.tsx` : 교과 담당 화면 가운데 아래 '전출자 평가 입력 요청' 카드 — [입력하러 가기](NEIS)·[입력 완료](담임 알림, 완료 후 다시 뜨지 않음) ((app)/layout.tsx 에 장착)
+* `TransferPapsRequestWatcher.tsx` : 체육 담당 화면 오른쪽 아래 '전출 학생 PAPS 기록 확인' 카드 — [입력하러 가기](해당 학생 개별 입력창)·[입력 완료](5대 요인 재확인)·[PAPS 측정 미실시] ((app)/layout.tsx 에 장착)
 * `submit-department-task-dialog.tsx` : 업무 제출 다이얼로그 (확인형 / 취합 표형 / 행사 학년별 세부계획형 / 일반 업무형 분기, 업무 위임)
 * `GeneralTaskSubmitSection.tsx` : 일반 업무(파일 제출·의견 작성) 단순 제출 화면 (파일 1개·웹 링크·의견, 필수 항목 인라인 오류)
 * `EditDepartmentTaskDialog.tsx` : 요청한 업무 수정 창 (제목·요청 내용·마감일, 미제출 대상자에게 메신저 변경 알림 `department_task_update`)
@@ -335,7 +341,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
 * `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
 * `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
-* **`src/components/teacher/homeroom/transfer/`** : 담임 전출 처리 진행 (`TransferProgressButton` 담임 업무 상단 바 학급 배지 옆 [전출 처리 진행 n/N] 버튼 — 학급에 전출 신청 학생이 있을 때만, `TransferChecklistDialog` 학생별 단계형 체크리스트 팝업(지금 할 일·단계 기한·진행률, 체크 즉시 저장), `TransferReadyPanel` 전출 전 단계 완료 시 학적 담당자에게 [준비 완료 보내기], `TransferEvalGuide` 전출 시기별 평가 기준표; `TransferFormDownloadButton` 원서 작성 항목의 [원서 양식 내려받기] — 학생 정보를 채운 HWPX; `TransferPapsDownloadButton`·`exportTransferPaps` 건강기록부 항목의 [PAPS 기록 내려받기] — 그 학생 기록만 읽어 체육 [PAPS 기록 추출]과 같은 엑셀; `TransferFollowupButton` 학적 담당자가 [전학 처리]를 마친 학생의 [전출 후 확인 n] 버튼·팝업(체크리스트 마지막 단계, NEIS 학적 확인); `TransferCancelButton` 체크리스트 하단 [전출 신청 취소](한 번 더 확인); `TransferHealthRecordDownload` 건강기록부 항목에서 보건교사가 올린 건강기록부 내려받기(없으면 '아직 준비되지 않음'·업로드 요청 버튼); `useTransferRequestActions` 전출 신청·수정·취소 공용 훅 — 자리배치도·출석부 오늘 출결 드롭다운 공용)
+* **`src/components/teacher/homeroom/transfer/`** : 담임 전출 처리 진행 (`TransferProgressButton` 담임 업무 상단 바 학급 배지 옆 [전출 처리 진행 n/N] 버튼 — 학급에 전출 신청 학생이 있을 때만, `TransferChecklistDialog` 학생별 단계형 체크리스트 팝업(지금 할 일·단계 기한·진행률, 체크 즉시 저장), `TransferReadyPanel` 전출 전 단계 완료 시 학적 담당자에게 [준비 완료 보내기], `TransferEvalGuide` 전출 시기별 평가 기준표; `TransferFormDownloadButton` 원서 작성 항목의 [원서 양식 내려받기] — 학생 정보를 채운 HWPX; `TransferPapsDownloadButton`·`exportTransferPaps` 건강기록부 항목의 PAPS 기록(5·6학년만) — 5대 체력요인 판정, 모두 있으면 [PAPS 기록 내려받기], 모자라면 체육 담당 확인 요청·응답 상태; `TransferEvalRequestButton` 교과학습발달상황 항목의 [교과 평가 요청] — 학생을 가르친 교과 담당 선택·교사별 입력 완료 상태; `TransferFollowupButton` 학적 담당자가 [전학 처리]를 마친 학생의 [전출 후 확인 n] 버튼·팝업(체크리스트 마지막 단계, NEIS 학적 확인); `TransferCancelButton` 체크리스트 하단 [전출 신청 취소](한 번 더 확인); `TransferHealthRecordDownload` 건강기록부 항목에서 보건교사가 올린 건강기록부 내려받기(없으면 '아직 준비되지 않음'·업로드 요청 버튼); `useTransferRequestActions` 전출 신청·수정·취소 공용 훅 — 자리배치도·출석부 오늘 출결 드롭다운 공용)
 * `src/components/student-records/TransferRequestsTable.tsx` : 전출 신청 학생 표 — 유형·예정일(D-day)·확정일·가는 학교·명단 유지 여부, [전학 처리](purge) 확정·[되돌리기], 학생별 [체크리스트 n/N]
 * `src/components/student-records/TransferManagerChecklistDialog.tsx` : 학적(전출) 담당자 체크리스트 팝업 — 서류 받기·확인 → 결재·행정실 이관 → NEIS 전출/면제 처리(문구 복사), 항목 정의는 `src/lib/students/transferManagerChecklist.ts`
 * `src/components/student-records/TransferConfirmedDateCell.tsx` : 전출 표 '확정일' 칸 (날짜 입력 + [저장] → setTransferConfirmedDate)
@@ -428,7 +434,10 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `studentTransferService.ts` : 담임 '전출' 신청(transferPending·유형·예정일 저장, 학적 담당자 메신저 팝업), 확정일 기입(setTransferConfirmedDate), isRemovedFromRoster(확정일/예정일 다음 날부터 명단 제외, 예전 status='transferred'는 즉시 제외), D-day 계산, 전출 되돌리기, 전학 처리 확정
 * `transferFollowupService.ts` : 전출 후 확인 기록(student_transfer_followups) — [전학 처리] 직전 생성, 담임 [확인 완료] 시 done
-* `transferHealthRecordService.ts` : 전출 학생 건강기록부 — 전출 신청 시 보건교사에게 파일 제출형 업무 요청(department_tasks, 메신저 팝업에서 바로 업로드·미제출 시 메신저 켤 때마다 재알림), 웹앱 업로드, 전출자 정보(번호·구분·예정일·가는 곳·담임) 안내문, 보건 관리 탭 목록 구독·예전 요청 정보 보강, 담임 체크리스트 구독, 전출 취소·전학 처리 시 요청 마감
+* `transferHealthRecordService.ts` : 전출 학생 건강기록부 — 전출 신청 시 보건교사에게 출력 요청(department_tasks, 개인정보 보호로 파일 없음), [출력 완료]·담임 보건실 수령 알림, 예전 파일 업로드 건 호환, 보건 관리 탭 목록 구독(전학 처리 끝난 건 제외)·예전 요청 정보 보강, 담임 체크리스트 구독, 전출 취소 시 마감·전학 처리 시 완료 표시
+* `transferEvalService.ts` : 전출자 교과 평가 입력 요청 — 대상 교사 판정(조직도 학년 교과 담당 + 수준별 그룹 담당), 요청·입력 완료(master_students.transferEvalRequest, pendingEmails), 메신저 팝업·담임 알림
+* `levelGroupService.ts` : 수준별 수업 그룹 (settings/levelGroups: groups·subjects) — 그룹·과목 구독·저장, 학년 학생 구독, 편집 권한 판정
+* `transferPapsService.ts` : 전출 학생(5·6학년) PAPS 기록 확인 요청 — 5대 체력요인 누락 시 학년 체육 담당에게 요청(master_students.transferPapsRequest, 메신저 팝업), 입력 완료/측정 미실시 응답·담임 알림, 학년 체육 담당 판정
 * `transferChecklistService.ts` : 담임 전출 체크리스트 항목 저장(`updateTransferChecklistItem`, 해제 시 준비 완료 표시 삭제)과 [준비 완료] 기록·학적 담당자 메신저 알림(`sendTransferReadyReport`)
 * `homeroomClassService.ts` : 담임 학급 배정 및 학생 목록 서비스
 * `homeroomAttendanceSync.ts` : 출석부와 학부모 신청서 실시간 연동
@@ -438,14 +447,15 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/lib/inspection/inspectionRules.ts` : 검수조서 순수 규칙 (200만동 이상 사진 필수, 합계, 날짜·필수값 검증, 사진 격자 배치, 금액 형식)
 * `src/lib/inspection/inspectionDrafts.ts` : 검수조서 임시 저장본 목록 (서버 Firestore `inspection_drafts/{email}/items`, 본인 전용 — 예전 기기 localStorage 보관분은 목록 조회 시 서버로 이전, 서버 실패 시 기기 임시 보관) — 저장·목록·삭제, [내 검수조서]에서 이어 쓰기
 * `src/lib/inspection/inspectionPrint.ts` : 검수조서 출력물 HTML (1쪽 물품검수조서·2쪽 영수증 서식·3쪽 검수사진, 검수자·입회자 서명 날인, 독립 팝업 한 번에 인쇄)
+* `staffDevelopmentService.ts` : 연수/자기계발 — `staff_development/{id}` 학년도 구독, 만들기·수정·삭제, 참여/탈퇴·회원 추가(트랜잭션 정원 검증, 메신저 팝업 `source: 'staff_development'`), 활동 기록 저장·삭제, 회원별 참석 시간
+* `staffDevBudgetService.ts` : 연수/자기계발 활동비 — 담당자 = 조직도 `customDutyRoles` 중 직책명에 '연수'가 든 업무(예: 연수/수업나눔)의 배정 교원(`getStaffDevManagerEmails`), 모임 `budget` 배정·취소(운영자 메신저 알림 `source: 'staff_development_budget'`), 총액 계산·금액 표기
+* `src/lib/types/staffDevelopment.ts` : 연수·동아리·연구회 공통 모델 (회원, 활동 기록, 정원·이수 기준 시간)
 * `departmentTaskService.ts` : 부서 업무 및 결재 진행
 * `weeklyEducationPlanService.ts` : 주간 교육계획안 관리
 * `monthlyEducationPlanService.ts` : 월간 교육계획안 관리
 * `peService.ts` : PAPS 측정 기록 및 체육 통계 CRUD
 * `seatingService.ts` : 학급 랜덤 자리 배치 CRUD (Firestore `homeroom_classes/{classKey}/seating_plans` SSOT), 사전 고정 좌석 보존 알고리즘, 성별 짝꿍 매칭(이성/동성/랜덤), 이전 짝꿍 중복 방지
 * `healthService.ts` : 보건실 건강기록부 및 신체검사 데이터 CRUD
-* `staffDevelopmentService.ts` : 연수/자기계발 — `staff_development/{id}` 학년도 구독, 만들기·수정·삭제, 참여/탈퇴·회원 추가(트랜잭션 정원 검증, 메신저 팝업 `source: 'staff_development'`), 활동 기록 저장·삭제, 회원별 참석 시간
-* `src/lib/types/staffDevelopment.ts` : 연수·동아리·연구회 공통 모델 (회원, 활동 기록, 정원·이수 기준 시간)
 * `notificationService.ts` : 결재/출결/버스 알림 전송 (새 결재 문서 브라우저 알림은 같은 tag 하나에 건수만 올림·결재 화면에서 작업 중이면 생략, 미결재 문서 평일 08:30 이후 하루 1회 재알림 — 메신저 실행 중이면 메신저가 알림)
 * `messengerService.ts` : KIS 메신저 팝업 발송(`messenger_inbox`), 메신저 실행 여부, '결재 중' 화면 판정(`isApprovalActivityPath`)·표시(`setApprovalActivity`)
 * `src/lib/types/teams.ts` : 학급 팀 나누기 모델, 8대 테마 색상 팔레트 및 로컬 동기화 헬퍼

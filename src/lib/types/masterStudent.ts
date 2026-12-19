@@ -39,7 +39,27 @@ export type MasterStudent = {
   transferReadyBy?: string | null;
   transferReadyByName?: string | null;
   transferManagerChecklist?: Record<string, boolean>; // 학적 담당자 체크리스트 (transferManagerChecklist.ts)
-  transferHealthRecordTaskId?: string | null; // 보건교사 건강기록부 업로드 요청 업무(department_tasks) id
+  transferHealthRecordTaskId?: string | null; // 보건교사 건강기록부 출력 요청 업무(department_tasks) id
+  /** 전출자 교과 평가 입력 요청 (transferEvalService) — 학생을 가르친 교과 담당 교사별 상태 */
+  transferEvalRequest?: {
+    requestedAt: string;
+    requestedBy: string; // 담임 이메일
+    requestedByName?: string | null;
+    pendingEmails: string[]; // 아직 '입력 완료'를 누르지 않은 교사 (팝업·카드 표시 조건)
+    targets: { email: string; name: string; subjects: string[]; status: 'requested' | 'done'; requestedAt: string; doneAt?: string | null }[];
+  } | null;
+  /** 5·6학년 전출: PAPS 기록이 모자랄 때 체육 담당에게 보낸 확인 요청 (transferPapsService) */
+  transferPapsRequest?: {
+    status: 'requested' | 'not_measured' | 'entered';
+    missingFactors: string[];
+    targets: string[]; // 체육 담당 이메일
+    requestedAt: string;
+    requestedBy: string; // 담임 이메일
+    requestedByName?: string | null;
+    respondedAt?: string | null;
+    responderEmail?: string | null;
+    responderName?: string | null;
+  } | null;
   siblingGroupId?: string | null; // 형제·자매 그룹 식별자 (가족 묶음)
 
   // [학적 이력 아카이브] 과거 학학년도별 학년/반/번호 아카이브 기록

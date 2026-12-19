@@ -2,28 +2,41 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { CheckCircle2, Clock, Download, FileSpreadsheet, Loader2, Paperclip, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Download, ExternalLink, Loader2, Paperclip, Printer, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { DepartmentTask } from '@/lib/types';
 import {
   getHealthRecordFile,
+  getHealthRecordPrinted,
+  isHealthRecordReady,
+  markTransferHealthRecordPrinted,
   refreshTransferHealthRecordInfo,
+  TRANSFER_HEALTH_INFO_VERSION,
   transferHealthTypeLabel,
   transferStudentLabel,
-  uploadTransferHealthRecord,
 } from '@/lib/services/transferHealthRecordService';
 import { openFileInNewTab } from '@/lib/utils';
 import { useTranslation } from '@/hooks/use-translation';
 import i18n from '@/lib/i18n';
 
-const MAX_BYTES = 50 * 1024 * 1024;
-/** 건강기록부는 엑셀로 받는다 (스캔본 PDF도 허용) */
-const ACCEPT = '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf';
 
 type Filter = 'pending' | 'all';
+
+/** 건강기록부 원본은 학교 로컬 보관소(교내망)에 있다. 이 시스템에서는 받을 수 없으므로 바로 접속해 출력한다. */
+const LOCAL_HEALTH_RECORD_URL = 'http://192.168.10.250:8080/eapprove/system/login.gw';
 
 const fmtAt = (iso?: string) => {
   try {
@@ -35,8 +48,10 @@ const fmtAt = (iso?: string) => {
 
 /**
  * 보건 관리 > 전출생 건강기록부
- * 담임이 전출을 신청하면 업로드 요청이 여기에 쌓인다. 엑셀 파일을 올리면 담임 전출 체크리스트에서 바로 내려받는다.
- * 메신저 팝업에서 올려도 같은 요청에 저장되어 여기서도 '제출 완료'로 바뀐다.
+ * 담임이 전출을 신청하면 출력 요청이 여기에 쌓인다. 개인정보 보호를 위해 파일은 올리지 않는다.
+ * 학부모 신청 부수 +1부를 출력하고 [출력 완료]를 누르면 담임에게 '보건실에서 받아 가세요' 알림이 간다.
+ * 메신저 팝업에서 눌러도 같은 요청에 저장되어 여기서도 '출력 완료'로 바뀐다.
+ * 예전에 파일로 올린 건은 [내려받기]를 그대로 보여 준다.
  */
 export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) {
   const { t } = useTranslation();
@@ -44,7 +59,6 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
   const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const refreshed = useRef<Set<string>>(new Set());
 
   const myEmail = (profile?.email || user?.email || '').trim().toLowerCase();
@@ -53,14 +67,14 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
   // 예전 요청(학생 정보 부족)은 한 번씩 지금 학생 정보로 보강 — 메신저 팝업 안내문도 함께 바뀐다
   useEffect(() => {
     tasks.forEach((t) => {
-      if (t.status === 'active' && (t.transferHealthRecord?.infoVersion || 0) < 2 && !refreshed.current.has(t.id)) {
+      if (t.status === 'active' && (t.transferHealthRecord?.infoVersion || 0) < TRANSFER_HEALTH_INFO_VERSION && !refreshed.current.has(t.id)) {
         refreshed.current.add(t.id);
         refreshTransferHealthRecordInfo(t);
       }
     });
   }, [tasks]);
 
-  const isPending = (t: DepartmentTask) => t.status === 'active' && !getHealthRecordFile(t);
+  const isPending = (t: DepartmentTask) => t.status === 'active' && !isHealthRecordReady(t);
   const pendingCount = tasks.filter(isPending).length;
   const shown = useMemo(
     () =>
@@ -73,16 +87,43 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
     [tasks, filter]
   );
 
-  const upload = async (t: DepartmentTask, file: File | undefined) => {
-    if (!file) return;
-    if (file.size > MAX_BYTES) {
-      toast({ variant: 'destructive', title: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.2'), description: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.3') });
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const pendingTasks = tasks.filter(isPending);
+
+  /** [전체 완료]: 출력 대기 중인 요청을 모두 출력 완료로 바꾸고 담임마다 알림을 보낸다 */
+  const markAllPrinted = async () => {
+    if (bulkBusy || busyId) return;
+    setBulkBusy(true);
+    const targets = pendingTasks;
+    let ok = 0;
+    const failed: string[] = [];
+    for (const task of targets) {
+      const res = await markTransferHealthRecordPrinted(task, { email: myEmail, name: myName });
+      if (res.success) ok += 1;
+      else failed.push(transferStudentLabel(task.transferHealthRecord) || task.title);
+    }
+    setBulkBusy(false);
+    setConfirmAll(false);
+    if (failed.length) {
+      toast({
+        variant: 'destructive',
+        title: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.33', { ok, fail: failed.length }),
+        description: failed.join(', '),
+      });
       return;
     }
+    toast({
+      title: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.4'),
+      description: i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.34', { n: ok }),
+    });
+  };
+
+  const markPrinted = async (t: DepartmentTask) => {
+    if (busyId || bulkBusy) return;
     setBusyId(t.id);
-    const res = await uploadTransferHealthRecord(t.id, file, { email: myEmail, name: myName });
+    const res = await markTransferHealthRecordPrinted(t, { email: myEmail, name: myName });
     setBusyId(null);
-    if (inputs.current[t.id]) inputs.current[t.id]!.value = '';
     if (!res.success) {
       toast({ variant: 'destructive', title: i18n.t('c.document_form.97'), description: res.error || i18n.t('p.teacher.inspection.9') });
       return;
@@ -125,6 +166,65 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
         </div>
       </div>
 
+      {/* 상단 일괄 작업: 로컬 보관소에서 한꺼번에 출력 → [전체 완료] 한 번 */}
+      {pendingCount > 0 && (
+        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-[#2471B2]/20 bg-sky-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-slate-700 break-keep">
+            {t('c.health.transfer_health_record.TransferHealthRecordTab.29', { n: pendingCount })}
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <Button asChild variant="outline" className="h-11 flex-1 gap-1.5 bg-white font-bold sm:flex-none">
+              <a href={LOCAL_HEALTH_RECORD_URL} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" /> {' '}{t('c.health.transfer_health_record.TransferHealthRecordTab.28')}
+              </a>
+            </Button>
+            <Button
+              type="button"
+              className="h-11 flex-1 gap-1.5 font-bold sm:flex-none"
+              disabled={bulkBusy || !!busyId}
+              onClick={() => setConfirmAll(true)}
+            >
+              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {t('c.health.transfer_health_record.TransferHealthRecordTab.30', { n: pendingCount })}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog open={confirmAll} onOpenChange={(o) => !bulkBusy && setConfirmAll(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('c.health.transfer_health_record.TransferHealthRecordTab.31', { n: pendingTasks.length })}</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-slate-600">
+                <p className="break-keep">{t('c.health.transfer_health_record.TransferHealthRecordTab.32')}</p>
+                <ul className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-800">
+                  {pendingTasks.map((task) => (
+                    <li key={task.id} className="py-0.5">
+                      · {transferStudentLabel(task.transferHealthRecord) || task.title}
+                      <span className="text-slate-500"> ({i18n.t('ui.role.담임')} {task.transferHealthRecord?.homeroomName || task.creatorName || '-'})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>{i18n.t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={bulkBusy}
+              onClick={(e) => {
+                e.preventDefault();
+                markAllPrinted();
+              }}
+            >
+              {bulkBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+              {bulkBusy ? t('c.health.transfer_health_record.TransferHealthRecordTab.26') : t('c.health.transfer_health_record.TransferHealthRecordTab.30', { n: pendingTasks.length })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {shown.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 py-14 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
@@ -137,6 +237,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
           {shown.map((t) => {
             const info = t.transferHealthRecord;
             const file = getHealthRecordFile(t);
+            const printed = getHealthRecordPrinted(t);
             const closed = t.status === 'closed';
             const pending = isPending(t);
             const busy = busyId === t.id;
@@ -153,9 +254,10 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                         <Badge variant="outline" className="whitespace-nowrap border-slate-300 bg-slate-100 text-slate-600">
                           <XCircle className="mr-1 h-3 w-3" /> {' '}{i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.14')}
                         </Badge>
-                      ) : file ? (
+                      ) : printed || file ? (
                         <Badge variant="outline" className="whitespace-nowrap border-emerald-300 bg-emerald-50 text-emerald-800">
-                          <CheckCircle2 className="mr-1 h-3 w-3" /> {' '}{i18n.t('p.parents.apply.51')}
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> {' '}
+                          {printed ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.23') : i18n.t('p.parents.apply.51')}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="whitespace-nowrap border-red-300 bg-red-100 text-[#B01E23]">
@@ -188,6 +290,12 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                         </dd>
                       </div>
                     </dl>
+                    {printed && (
+                      <p className="text-xs text-slate-600">
+                        <Printer className="mr-1 inline h-3 w-3" />
+                        {i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.24', { name: printed.printerName, at: fmtAt(printed.printedAt) })}
+                      </p>
+                    )}
                     {file && (
                       <p className="text-xs text-slate-600">
                         <Paperclip className="mr-1 inline h-3 w-3" />
@@ -198,16 +306,7 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
 
                   {!closed && (
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <input
-                        ref={(el) => {
-                          inputs.current[t.id] = el;
-                        }}
-                        type="file"
-                        accept={ACCEPT}
-                        className="hidden"
-                        aria-label={i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.19', { v: info?.studentName || '' })}
-                        onChange={(e) => upload(t, e.target.files?.[0])}
-                      />
+
                       {file && (
                         <Button
                           type="button"
@@ -218,22 +317,19 @@ export function TransferHealthRecordTab({ tasks }: { tasks: DepartmentTask[] }) 
                           <Download className="h-4 w-4" /> {' '}{i18n.t('c.document_form.DriveFilingHandoverCard.7')}
                         </Button>
                       )}
-                      <Button
-                        type="button"
-                        variant={file ? 'outline' : 'default'}
-                        className="h-11 gap-1.5 font-bold"
-                        disabled={busy}
-                        onClick={() => inputs.current[t.id]?.click()}
-                      >
-                        {busy ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : file ? (
-                          <Upload className="h-4 w-4" />
-                        ) : (
-                          <FileSpreadsheet className="h-4 w-4" />
-                        )}
-                        {busy ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.20') : file ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.21') : i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.22')}
-                      </Button>
+                      {pending && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-11 gap-1.5 font-semibold"
+                          disabled={busy || bulkBusy}
+                          aria-label={i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.27', { v: info?.studentName || '' })}
+                          onClick={() => markPrinted(t)}
+                        >
+                          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+                          {busy ? i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.26') : i18n.t('c.health.transfer_health_record.TransferHealthRecordTab.25')}
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>

@@ -1,6 +1,52 @@
-# 작업 인수인계 (최종 갱신 2026-12-10 저녁)
+# 작업 인수인계 (최종 갱신 2026-12-19)
 
-## 0. 다음 작업일에 먼저 할 일
+> **다른 컴퓨터에서 이어가기:** `git pull origin main` → `npm install` → `npm run dev`(포트 9002) → 이 문서 0절부터 읽기.
+> 저장소: `https://github.com/beside1s-lgtm/kisapp` (작업 브랜치 `work`, 배포 브랜치 `main` — main 푸시 = App Hosting 자동 배포).
+> Firebase 프로젝트: `studio-9153973571-7837c`. Node 22 필요.
+
+## 0. 다음 작업일에 먼저 할 일 (12-19 기준)
+1. **메신저 0.1.16 릴리스:** 12-19에 `messenger/renderer/app.js`·`popup.html`을 고쳤으나(보건 출력 완료·PAPS 요청·교과 평가 요청 팝업 처리) 설치본은 아직 0.1.15입니다. `cd messenger; npm run dist` 후 릴리스해야 메신저 팝업에서 [출력 완료]/[입력 완료]가 동작합니다. 그 전까지는 웹앱 하단 팝업에서 처리됩니다.
+2. **운영 확인(실사용 데이터로):**
+   - 교육활동 > **수준별 수업 그룹**: [그룹 템플릿 내려받기]로 학년·과목별 그룹·담당 교사를 채워 [그룹 일괄 등록] → 학년·과목 선택 후 학생 배정 템플릿으로 학생 배정.
+   - 전출 체크리스트 `교과 기록` 항목의 [교과 평가 요청] → 교과 교사에게 팝업 → [입력 완료] 시 담임에게 알림, 같은 팝업 재노출 없음. (실제 교사에게 가는 알림이라 개발 중 끝까지 눌러보지 않았음)
+   - 보건실 > 전출 건강기록부: [출력 완료]/[전체 완료]/[출력하러 가기](교내 로컬 http://192.168.10.250:8080/eapprove/system/login.gw).
+   - 5·6학년 전출 PAPS 5요인 누락 시 체육 교사 요청 → [PAPS 측정 미실시]/[입력 완료]/[입력하러 가기].
+   - 연수/자기계발 활동비(예산) 배정 — 다른 세션 작업, 아래 1-4.
+3. 이전 할 일(12-10 기준, 아래 "이전 할 일")은 대부분 완료·진행됨. 필요 시 참고.
+
+## 1. 2026-12-19 작업 내용 (배포됨)
+
+### 1-1. 전출 건강기록부: 파일 업로드 → 출력 완료 방식
+- 개인정보 보호 때문에 보건교사가 건기부 파일을 올리지 않고 [출력 완료]를 누르면 담임이 출력물을 찾으러 가는 흐름.
+- 보건실 탭 상단 한 줄에 [출력하러 가기](로컬 보관소 링크)·[전체 완료] 일괄 버튼. 전출이 최종 완료된 학생은 목록에서 사라짐.
+- 파일: `transferHealthRecordService.ts`, `components/health/transfer-health-record/TransferHealthRecordTab.tsx`, `teacher/health/page.tsx`, `tasks/TransferHealthRecordUploadWatcher.tsx`, `homeroom/transfer/TransferHealthRecordDownload.tsx`, 메신저 app.js/popup.html.
+
+### 1-2. 전출 PAPS 점검 (5·6학년만)
+- 5요인 중 누락이 있으면 해당 학년 체육 교사에게 요청(`master_students.transferPapsRequest`). 체육 교사는 [PAPS 측정 미실시] 또는 [입력 완료], [입력하러 가기](`/teacher/pe/...?student=` 딥링크, `RecordInput.tsx`).
+- 파일: `lib/services/transferPapsService.ts`(신규), `tasks/TransferPapsRequestWatcher.tsx`(신규), `exportTransferPaps.ts`, `TransferPapsDownloadButton.tsx`.
+
+### 1-3. 수준별 수업 그룹 + 전출 교과 평가 요청
+- 메뉴: 교육활동 > **수준별 수업 그룹** (`/teacher/level-groups`, 강사·담당 숨김). 데이터: `settings/levelGroups` = `{groups, subjects}`.
+- [과목 설정]: 영어·베트남어 외 과목 추가·이름 변경·순서·삭제(그룹 있는 과목은 삭제 불가).
+- 템플릿 2종:
+  - **그룹 일괄 등록** `수준별수업그룹_일괄등록.xlsx` (학년·과목·그룹 이름·담당 교사[이름/이메일, 쉼표 구분]). 같은 그룹은 교사만 교체, 없으면 생성, 시트에 없는 그룹은 유지, 모르는 과목은 새 과목으로 추가, 동명이인은 이메일 요구.
+  - **학생 배정** `{학년}학년_{과목}_수준별그룹_배정.xlsx` (학생ID·반·번호·이름·그룹). 엑셀에 있는 학생만 반영, 빈칸=미배정.
+- 전출 체크리스트 `recordSubjects` 항목에 [교과 평가 요청] → 학년 교과 담당(+학생이 속한 수준별 그룹 교사) 선택 → 팝업(source `transfer_eval_request`, NEIS 링크 https://oke.neis.go.kr/jsp/main.jsp) → [입력 완료] 시 `pendingEmails`에서 제거하고 담임에게 `transfer_eval_done` 알림.
+- `sendMessengerPopup`에 선택 필드 `refId` 추가(있을 때만 저장, 하위 호환).
+- 파일: `lib/services/levelGroupService.ts`, `lib/services/transferEvalService.ts`, `app/(app)/teacher/level-groups/page.tsx`, `components/teacher/level-groups/*`, `homeroom/transfer/TransferEvalRequestButton.tsx`, `tasks/TransferEvalRequestWatcher.tsx`(`(app)/layout.tsx`에 마운트), `layout/sidebar.tsx`, locales(`ui.sidebar.level_groups`).
+
+### 1-4. 연수/자기계발 활동비 (다른 세션 "교원 서비스 연수/자기계발 메뉴")
+- 커밋 `ca038e1`(메뉴 추가)에 이어 활동비(budget) 배정 UI: `BudgetDialog.tsx`·`BudgetOverview.tsx`·`BudgetSummary.tsx`, `staffDevBudgetService.ts`, `teacher/development/page.tsx`.
+- `firestore.rules`: `staff_development`의 budget 필드는 관리자 또는 본인 명의(allocatedBy) 배정·취소만 허용 → **규칙 배포 필요**(아래 1-5).
+
+### 1-5. 배포 기록
+- 배포 전 `tsc --noEmit` 오류 0.
+- 웹앱: `work` 커밋을 `main`에 푸시 → App Hosting 자동 빌드.
+- **Firestore 규칙: 미배포.** 이 PC(C:\dev\kisapp)에는 firebase CLI가 없어 배포하지 못함. 규칙 배포가 가능한 PC에서 `firebase deploy --only firestore:rules --project studio-9153973571-7837c` 실행 필요(연수 활동비 배정이 규칙 배포 전에는 권한 오류 날 수 있음).
+
+---
+
+## 이전 할 일 (2026-12-10 기준)
 1. **메신저 수동 설치(마지막 1회):** 업데이트 기능이 없는 0.1.0을 쓰는 교직원 PC에는 최신 설치 파일(`KIS-Messenger-Setup-0.1.2.exe`)을 한 번 설치합니다. 그 뒤로는 자동 업데이트됩니다(아래 2-2).
 2. ~~메신저 연결 오류 재확인~~ → 12-09 해결 확인(아래 3). `route.ts` 에러 표시 개선분은 12-10 배포 완료.
 2-1. **스마트 앱 컨트롤 차단:** 서명 없는 설치 파일은 스마트 앱 컨트롤이 켜진 PC(주로 Win11 새로 설치)에서 설치가 차단됩니다. 노트북은 SAC를 끄고 설치했습니다. 막히는 교직원 PC가 많으면 Microsoft Store(MSIX, 개발자 등록 무료, 스토어가 서명) 배포를 검토합니다.

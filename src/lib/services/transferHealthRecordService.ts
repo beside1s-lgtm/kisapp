@@ -7,16 +7,19 @@ import {
   uploadTaskSubmissionFile,
   submitDepartmentTaskResponse,
 } from '@/lib/services/departmentTaskService';
+import { sendMessengerPopup } from '@/lib/services/messengerService';
 
 /**
- * 전출 학생 건강기록부: 보건교사가 올리고 담임이 받는다.
+ * 전출 학생 건강기록부: 보건교사가 출력하고 담임이 보건실에서 받아 간다.
  *
- * - 전출 신청이 들어오면 보건교사(조직도 healthTeachers)에게 '파일 제출형' 업무 요청(department_tasks)을 만든다.
- *   createDepartmentTask 가 메신저 팝업을 보내고, 메신저는 팝업 안에서 바로 파일을 올릴 수 있다.
- *   올리지 않으면 메신저가 켜질 때마다 '미처리 업무'로 다시 띄운다.
- * - 웹앱에서는 TransferHealthRecordUploadWatcher 카드에서 바로 올린다. 어느 쪽에서 올려도 같은 업무 문서에 저장된다.
- * - 보건교사가 여러 명이어도 한 사람이 올리면 끝난 업무로 본다 (status 'completed').
- * - 담임은 체크리스트 '건강기록부' 단계에서 올라온 파일을 받는다 (TransferHealthRecordDownload).
+ * - 개인정보 보호 방침에 따라 건강기록부 파일은 시스템에 올리지 않는다.
+ *   보건교사가 학부모 신청 부수 +1부를 출력한 뒤 [출력 완료]를 누르면 담임에게 메신저 팝업이 간다.
+ * - 전출 신청이 들어오면 보건교사(조직도 healthTeachers)에게 '완료 체크형'(simple_check) 업무 요청을 만든다.
+ *   메신저 팝업의 [출력 완료]로도 처리할 수 있다. 처리 전에는 메신저가 켜질 때마다 '미처리 업무'로 다시 띄운다.
+ * - 웹앱에서는 TransferHealthRecordUploadWatcher 카드나 보건 관리 [전출생 건강기록부] 탭에서 처리한다.
+ * - 보건교사가 여러 명이어도 한 사람이 처리하면 끝난 업무로 본다 (status 'completed').
+ * - 담임은 체크리스트 '건강기록부' 단계에서 출력 완료 여부를 본다 (TransferHealthRecordDownload).
+ * - 예전에 파일로 올린 건(file_submission)도 '준비됨'으로 보고 파일을 그대로 내려받을 수 있다.
  * - 전출 신청을 취소하면 업무를 마감(closed)해 팝업이 더 뜨지 않게 한다.
  */
 
@@ -42,9 +45,27 @@ export function getHealthRecordFile(task: Partial<DepartmentTask> | null | undef
   };
 }
 
-/** 아직 올리지 않은 건강기록부 요청인가 (웹 팝업 표시 조건) */
+export interface TransferHealthRecordPrinted {
+  printedAt: string;
+  printerName: string;
+}
+
+/** 보건교사가 출력 완료를 알린 기록 (파일 없이 제출된 응답). 예전 파일 업로드 건은 getHealthRecordFile 로 본다. */
+export function getHealthRecordPrinted(task: Partial<DepartmentTask> | null | undefined): TransferHealthRecordPrinted | null {
+  const subs = Object.values(task?.submissions || {}).filter((s) => s && !s.fileUrl && s.submittedAt);
+  if (subs.length === 0) return null;
+  const last = subs.sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')))[0];
+  return { printedAt: last.submittedAt || '', printerName: last.submitterName || '' };
+}
+
+/** 보건교사 쪽 처리(출력 완료 또는 예전 파일 업로드)가 끝났는가 */
+export function isHealthRecordReady(task: Partial<DepartmentTask> | null | undefined): boolean {
+  return !!getHealthRecordPrinted(task) || !!getHealthRecordFile(task);
+}
+
+/** 아직 출력 완료하지 않은 건강기록부 요청인가 (웹 팝업 표시 조건) */
 export function isHealthRecordUploadPending(task: DepartmentTask): boolean {
-  return !!task.transferHealthRecord && task.status === 'active' && !getHealthRecordFile(task);
+  return !!task.transferHealthRecord && task.status === 'active' && !isHealthRecordReady(task);
 }
 
 async function resolveHealthTeachers(): Promise<{ emails: string[]; names: Record<string, string> }> {
@@ -75,7 +96,16 @@ export function transferStudentLabel(info: Partial<TransferHealthRecordInfo> | n
   return parts.filter(Boolean).join(' ');
 }
 
-const INFO_VERSION = 2;
+/** 3: 파일 업로드 → 출력 완료 방식으로 안내문·제목 변경 */
+export const TRANSFER_HEALTH_INFO_VERSION = 3;
+const INFO_VERSION = TRANSFER_HEALTH_INFO_VERSION;
+
+/** 업무 제목 (메신저 팝업·업무 목록) */
+function buildTransferTitle(info: TransferHealthRecordInfo): string {
+  const [g, c] = String(info.gradeClass || '').split('-');
+  const classLabel = g && c ? `${g}-${c} ` : '';
+  return `전출자 건강기록부를 출력해 주세요: ${classLabel}${info.studentName}`;
+}
 
 /** 교직원 이름: users/{email}.name (계정 표시 이름의 '초등교사' 같은 앞말 없이) */
 async function resolveUserName(email: string, fallback?: string | null): Promise<string | null> {
@@ -116,9 +146,9 @@ function buildTransferDescription(info: TransferHealthRecordInfo): string {
     `· 가는 곳: ${info.destination || '미기재'}`,
     `· 담임: ${info.homeroomName || '-'}`,
     '',
-    '이 학생의 건강기록부를 엑셀 파일로 올려 주세요.',
-    '메신저 이 팝업에서 바로 올리거나, 웹앱 [보건 관리 > 전출생 건강기록부]에서 올릴 수 있습니다.',
-    '올리면 담임이 전출 체크리스트에서 내려받아 출력합니다.',
+    '이 학생의 건강기록부를 학부모 신청 부수 +1부 출력해 주세요. (개인정보 보호를 위해 파일은 올리지 않습니다)',
+    '출력했으면 메신저 이 팝업이나 웹앱 [보건 관리 > 전출생 건강기록부]에서 [출력 완료]를 눌러 주세요.',
+    '누르면 담임에게 알림이 가고, 담임이 보건실에 와서 출력물을 받아 갑니다.',
   ].join('\n');
 }
 
@@ -167,7 +197,7 @@ export async function requestTransferHealthRecord(
     const classLabel = g && c ? `${g}-${c} ` : '';
 
     const res = await createDepartmentTask({
-      title: `전출자 건강기록부를 업로드하세요: ${classLabel}${info.studentName}`,
+      title: buildTransferTitle(info),
       description: buildTransferDescription(info),
       creatorEmail: byEmail,
       creatorName: byName,
@@ -175,18 +205,18 @@ export async function requestTransferHealthRecord(
       targetType: 'custom',
       targetEmails: emails,
       targetNames: names,
-      taskType: 'file_submission',
+      taskType: 'simple_check',
       deadline: healthRecordDeadline(s),
       status: 'active',
       category: 'general',
       transferHealthRecord: info,
     } as any);
-    if (!res.success || !res.id) return { success: false, error: res.error || '업로드 요청을 만들지 못했습니다.' };
+    if (!res.success || !res.id) return { success: false, error: res.error || '출력 요청을 만들지 못했습니다.' };
 
     await updateDoc(ref, { transferHealthRecordTaskId: res.id });
     return { success: true, taskId: res.id, created: true };
   } catch (e: any) {
-    return { success: false, error: e?.message || '건강기록부 업로드 요청 중 오류가 발생했습니다.' };
+    return { success: false, error: e?.message || '건강기록부 출력 요청 중 오류가 발생했습니다.' };
   }
 }
 
@@ -200,7 +230,48 @@ export async function closeTransferHealthRecordTask(taskId?: string | null): Pro
   }
 }
 
-/** 보건교사(웹앱): 건강기록부 파일을 올린다. 한 사람이 올리면 끝난 업무로 처리한다. */
+/**
+ * 보건교사(웹앱): 건강기록부를 출력했다고 알린다. 한 사람이 처리하면 끝난 업무로 보고,
+ * 담임에게 '보건실에서 출력물을 받아 가세요' 메신저 팝업을 보낸다 (팝업 실패는 처리 결과에 영향 없음).
+ */
+export async function markTransferHealthRecordPrinted(
+  task: DepartmentTask,
+  by: { email: string; name: string }
+): Promise<{ success: boolean; error?: string }> {
+  const email = lc(by.email);
+  if (!task?.id || !email) return { success: false, error: '로그인 정보가 없습니다.' };
+  const nowIso = new Date().toISOString();
+  const sub = await submitDepartmentTaskResponse(task.id, {
+    submitterEmail: email,
+    submitterName: by.name || email,
+    submittedAt: nowIso,
+    status: 'submitted',
+    note: '출력 완료',
+  });
+  if (!sub.success) return sub;
+  try {
+    await updateDoc(doc(getDb(), 'department_tasks', task.id), { status: 'completed', completedAt: nowIso });
+  } catch {}
+  notifyHomeroomPrinted(task, by.name || email, email);
+  return { success: true };
+}
+
+/** 담임에게: 건강기록부 출력 완료 → 보건실에서 받아 가기 (메신저 팝업) */
+function notifyHomeroomPrinted(task: DepartmentTask, printerName: string, fromEmail: string): void {
+  const to = lc(task.creatorEmail);
+  if (!to) return;
+  const label = transferStudentLabel(task.transferHealthRecord) || task.transferHealthRecord?.studentName || '';
+  sendMessengerPopup([to], {
+    title: `건강기록부 출력 완료: ${label}`,
+    body: `${printerName} 선생님이 ${label} 학생의 건강기록부를 출력했습니다. 보건실에 가서 출력물을 받아 오세요. 받은 뒤 전출 체크리스트의 [보건실에서 건강기록부 출력물 받기]를 체크해 주세요.`,
+    link: '/teacher/homeroom?transfer=checklist',
+    fromEmail,
+    fromName: printerName,
+    source: 'transfer_health_record_printed',
+  }).catch((e) => console.warn('[transferHealthRecordService] 담임 알림 실패:', e));
+}
+
+/** (예전 방식) 보건교사(웹앱): 건강기록부 파일을 올린다. 한 사람이 올리면 끝난 업무로 처리한다. */
 export async function uploadTransferHealthRecord(
   taskId: string,
   file: File,
@@ -226,7 +297,47 @@ export async function uploadTransferHealthRecord(
   return { success: true };
 }
 
-/** 담임 체크리스트: 업로드 요청 업무를 실시간으로 본다 */
+/**
+ * 전학 처리(최종 확정)가 끝난 요청 표시: 보건 관리 [전출생 건강기록부] 목록에서 빠진다.
+ * 아직 출력 전이던 요청은 마감(closed)도 함께 한다 (실패해도 전학 처리는 유지).
+ */
+export async function markTransferHealthRecordFinalized(taskId?: string | null): Promise<void> {
+  if (!taskId) return;
+  try {
+    const ref = doc(getDb(), 'department_tasks', taskId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return;
+    const nowIso = new Date().toISOString();
+    const updates: Record<string, any> = { transferFinalizedAt: nowIso, updatedAt: nowIso };
+    if ((snap.data() as DepartmentTask).status === 'active') updates.status = 'closed';
+    await updateDoc(ref, updates);
+  } catch (e) {
+    console.warn('[transferHealthRecordService] 전학 처리 완료 표시 실패:', e);
+  }
+}
+
+/** 전학 처리가 끝나 목록에서 뺄 요청인가 */
+export const isTransferFinalized = (task: Partial<DepartmentTask> | null | undefined) => !!(task as any)?.transferFinalizedAt;
+
+/**
+ * 이 기능 전에 전학 처리된 요청 보정: 학생 계정이 파기(전학 처리)되어 없으면 완료 표시를 채운다.
+ * 전출 취소는 계정이 남으므로 해당하지 않는다. 세션마다 요청당 한 번만 확인한다.
+ */
+const finalizeChecked = new Set<string>();
+function backfillTransferFinalized(tasks: DepartmentTask[]): void {
+  tasks.forEach((t) => {
+    const masterId = t.transferHealthRecord?.masterId;
+    if (!masterId || isTransferFinalized(t) || finalizeChecked.has(t.id)) return;
+    finalizeChecked.add(t.id);
+    getDoc(doc(getDb(), 'master_students', masterId))
+      .then((s) => {
+        if (!s.exists()) return markTransferHealthRecordFinalized(t.id);
+      })
+      .catch(() => {});
+  });
+}
+
+/** 담임 체크리스트: 출력 요청 업무를 실시간으로 본다 */
 export function onTransferHealthRecordTask(
   taskId: string,
   callback: (task: DepartmentTask | null) => void
@@ -238,15 +349,18 @@ export function onTransferHealthRecordTask(
   );
 }
 
-/** 보건 관리 [전출생 건강기록부]: 전출생 건강기록부 업로드 요청 전체 (최근 순) */
+/** 보건 관리 [전출생 건강기록부]: 전출생 건강기록부 요청 (최근 순, 예전 파일 제출형 포함, 전학 처리 끝난 건 제외) */
 export function onTransferHealthRecordTasks(callback: (tasks: DepartmentTask[]) => void): () => void {
-  const q = query(collection(getDb(), 'department_tasks'), where('taskType', '==', 'file_submission'));
+  const q = query(collection(getDb(), 'department_tasks'), where('taskType', 'in', ['simple_check', 'file_submission']));
   return onSnapshot(
     q,
     (snap) => {
-      const list = snap.docs
+      const all = snap.docs
         .map((d) => ({ id: d.id, submissions: {}, ...(d.data() as any) }) as DepartmentTask)
-        .filter((t) => !!t.transferHealthRecord)
+        .filter((t) => !!t.transferHealthRecord);
+      backfillTransferFinalized(all);
+      const list = all
+        .filter((t) => !isTransferFinalized(t))
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       callback(list);
     },
@@ -269,6 +383,7 @@ export async function refreshTransferHealthRecordInfo(task: DepartmentTask): Pro
     const info = buildTransferInfo(cur.masterId, s, homeroom || undefined);
     await updateDoc(doc(getDb(), 'department_tasks', task.id), {
       transferHealthRecord: info,
+      title: buildTransferTitle(info),
       description: buildTransferDescription(info),
       updatedAt: new Date().toISOString(),
     });

@@ -34,6 +34,7 @@ import { TransferEvalGuide } from './TransferEvalGuide';
 import { TransferReadyPanel } from './TransferReadyPanel';
 import { TransferFormDownloadButton } from './TransferFormDownloadButton';
 import { TransferPapsDownloadButton } from './TransferPapsDownloadButton';
+import { TransferEvalRequestButton } from './TransferEvalRequestButton';
 import { TransferHealthRecordDownload } from './TransferHealthRecordDownload';
 import { TransferCancelButton } from './TransferCancelButton';
 import { useTranslation } from '@/hooks/use-translation';
@@ -298,6 +299,7 @@ export function TransferChecklistDialog({ open, onOpenChange, students, userEmai
                           </span>
                         </label>
                         {item.key === 'form' && <TransferFormDownloadButton student={student} />}
+                        {item.key === 'recordSubjects' && <TransferEvalRequestButton student={student} />}
                         {item.key === 'healthRecord' && (
                           <>
                             <TransferHealthRecordDownload student={student} />

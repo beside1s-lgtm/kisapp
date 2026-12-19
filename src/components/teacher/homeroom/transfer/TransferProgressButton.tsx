@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { MasterStudent } from '@/lib/types/masterStudent';
@@ -39,6 +39,7 @@ function inClass(s: Pick<MasterStudent, 'grade' | 'classNum'>, classKey: string)
 export function TransferProgressButton({ allStudents, classKey, userEmail }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const autoOpened = useRef(false);
 
   const students = useMemo(
     () =>
@@ -47,6 +48,18 @@ export function TransferProgressButton({ allStudents, classKey, userEmail }: Pro
         .sort((a, b) => (getTransferEffectiveDate(a) || '9999').localeCompare(getTransferEffectiveDate(b) || '9999')),
     [allStudents, classKey]
   );
+
+  // 메신저 알림 [바로가기] (/teacher/homeroom?transfer=checklist): 학급에 전출 신청 학생이 있으면 체크리스트를 바로 연다
+  useEffect(() => {
+    if (autoOpened.current || students.length === 0) return;
+    try {
+      if (new URLSearchParams(window.location.search).get('transfer') !== 'checklist') return;
+    } catch {
+      return;
+    }
+    autoOpened.current = true;
+    setOpen(true);
+  }, [students.length]);
 
   const followupInClass = useCallback(
     (grade: string, classNum: string) => !!classKey && inClass({ grade, classNum } as any, classKey),

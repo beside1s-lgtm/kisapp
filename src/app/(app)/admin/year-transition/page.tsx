@@ -176,13 +176,13 @@ export default function YearTransitionPage() {
               {summary.error > 0 && <span className="ml-1 rounded-full bg-destructive text-white text-[10px] px-1.5">{summary.error}</span>}
             </TabsTrigger>
             <TabsTrigger value="homeroom" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
-              {i18n.t('p.admin.year_transition.20', { v: homeroomDirty && ' •' })}
+              {i18n.t('p.admin.year_transition.20', { v: homeroomDirty ? ' •' : '' })}
             </TabsTrigger>
             <TabsTrigger value="students" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
-              {i18n.t('p.admin.year_transition.21', { v: t.rowsDirty && ' •' })}
+              {i18n.t('p.admin.year_transition.21', { v: t.rowsDirty ? ' •' : '' })}
             </TabsTrigger>
             <TabsTrigger value="org" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
-              {i18n.t('p.admin.year_transition.22', { v: orgDirty && ' •' })}
+              {i18n.t('p.admin.year_transition.22', { v: orgDirty ? ' •' : '' })}
             </TabsTrigger>
             <TabsTrigger value="links" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
               {i18n.t('p.admin.year_transition.23')}

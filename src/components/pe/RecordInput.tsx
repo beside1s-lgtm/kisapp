@@ -182,6 +182,20 @@ export default function RecordInput({
   const excelUploadRef = useRef<HTMLInputElement>(null);
   const [isExcelImporting, setIsExcelImporting] = useState(false);
 
+  // 전출 PAPS 확인 요청 [입력하러 가기] (?student=통합학생ID): 그 학생 개별 입력창을 바로 연다
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (deepLinked.current || allStudents.length === 0 || typeof window === 'undefined') return;
+    const target = new URLSearchParams(window.location.search).get('student');
+    if (!target) return;
+    const s = allStudents.find((x) => x.id === target || (x as any).peStudentId === target);
+    if (!s) return;
+    deepLinked.current = true;
+    setSelectedGrade(String(s.grade || ''));
+    setActiveTab('individual');
+    setSelectedStudent(s);
+  }, [allStudents]);
+
   // 초기값 자동 설정
   useEffect(() => {
     if (grades.length > 0 && !selectedGrade && !selectedGroupId) {

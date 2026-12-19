@@ -2,7 +2,11 @@ import { doc, getDoc, updateDoc, serverTimestamp, deleteField } from 'firebase/f
 import { getDb, auth } from '@/lib/firebase';
 import type { OrgStructure } from '@/lib/types';
 import { getOrgRecipients, sendMessengerPopup } from '@/lib/services/messengerService';
-import { requestTransferHealthRecord, closeTransferHealthRecordTask } from '@/lib/services/transferHealthRecordService';
+import {
+  requestTransferHealthRecord,
+  closeTransferHealthRecordTask,
+  markTransferHealthRecordFinalized,
+} from '@/lib/services/transferHealthRecordService';
 import { createTransferFollowup } from '@/lib/services/transferFollowupService';
 import { getTransferChecklist } from '@/lib/students/transferChecklist';
 
@@ -12,7 +16,7 @@ import { getTransferChecklist } from '@/lib/students/transferChecklist';
  * - 담임이 유형(전출/면제/기타)·전출 예정일·가는 학교를 입력한다.
  * - 담임은 담임 업무 상단 [전출 처리 진행] 체크리스트로 원서·생기부·건기부 준비와 인계를 관리하고 (transferChecklist),
  *   다 마치면 [준비 완료 보내기]로 학적 담당자에게 알린다 (transferReadyAt) — transferChecklistService.ts
- * - 신청과 동시에 보건교사에게 건강기록부 업로드를 요청한다 — transferHealthRecordService.ts
+ * - 신청과 동시에 보건교사에게 건강기록부 출력을 요청한다 — transferHealthRecordService.ts
  * - 출석은 전출하는 날까지 입력해야 하므로, 학생은 예정일(확정일이 있으면 확정일)까지 학급 명단에 남는다.
  *   그 다음 날부터 담임 출석부·자리배치도 명단에서 빠진다 (isRemovedFromRoster).
  * - 학적 담당자가 확정일을 기입하고 [전학 처리](purgeMasterStudent)로 스쿨버스 좌석 해제·방과후 취소·계정 정리를 확정한다.
@@ -194,10 +198,10 @@ export async function requestStudentTransfer(input: StudentTransferRequestInput)
     return { success: false, error: e?.message || '전출 신청 저장 중 오류가 발생했습니다.', notified: 0 };
   }
 
-  // 보건교사에게 건강기록부 업로드 요청 (이미 진행 중이면 그대로, 실패해도 신청은 유지)
+  // 보건교사에게 건강기록부 출력 요청 (이미 진행 중이면 그대로, 실패해도 신청은 유지)
   requestTransferHealthRecord(masterId, requesterEmail)
-    .then((r) => { if (!r.success) console.warn('[studentTransferService] 건강기록부 업로드 요청 실패:', r.error); })
-    .catch((e) => console.warn('[studentTransferService] 건강기록부 업로드 요청 실패:', e));
+    .then((r) => { if (!r.success) console.warn('[studentTransferService] 건강기록부 출력 요청 실패:', r.error); })
+    .catch((e) => console.warn('[studentTransferService] 건강기록부 출력 요청 실패:', e));
 
   // 학적 담당자에게 처리 요청 (실패해도 신청은 유지)
   let notified = 0;
@@ -328,7 +332,7 @@ export async function cancelStudentTransfer(
     return { success: false, error: e?.message || '전출 되돌리기 중 오류가 발생했습니다.' };
   }
 
-  // 보건교사 건강기록부 업로드 요청 마감 (팝업이 더 뜨지 않게)
+  // 보건교사 건강기록부 출력 요청 마감 (팝업이 더 뜨지 않게)
   closeTransferHealthRecordTask(healthTaskId);
 
   // 요청했던 담임과 학적 담당자에게 취소 알림 (되돌린 본인 제외, 실패해도 되돌리기는 유지)
@@ -369,7 +373,8 @@ export async function confirmStudentTransfer(
   const byName = auth.currentUser?.displayName || byEmail || '담당자';
   const requester = lc(student.transferRequestedBy);
 
-  // 계정을 파기하기 전에: ① 담임의 '전출 후 확인' 기록을 남기고 ② 아직 올리지 않은 건강기록부 요청은 마감한다
+  // 계정을 파기하기 전에: ① 담임의 '전출 후 확인' 기록을 남기고 ② 건강기록부 요청에 전학 처리 완료를 표시한다
+  //   (보건 관리 [전출생 건강기록부] 목록에서 빠지고, 아직 출력 전이던 요청은 마감된다)
   let hasFollowup = false;
   try {
     const ms = await getDoc(doc(getDb(), 'master_students', key));
@@ -393,11 +398,7 @@ export async function confirmStudentTransfer(
         console.warn('[studentTransferService] 전출 후 확인 기록 실패 (전학 처리는 계속):', e);
       }
     }
-    const taskId = m.transferHealthRecordTaskId;
-    if (taskId) {
-      const t = await getDoc(doc(getDb(), 'department_tasks', taskId));
-      if (t.exists() && t.data().status === 'active') await closeTransferHealthRecordTask(taskId);
-    }
+    await markTransferHealthRecordFinalized(m.transferHealthRecordTaskId);
   } catch (e) {
     console.warn('[studentTransferService] 건강기록부 요청 정리 실패 (전학 처리는 계속):', e);
   }

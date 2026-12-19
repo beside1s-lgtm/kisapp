@@ -168,7 +168,7 @@
         const show = entries.slice(0, n > 4 ? 3 : 4);
         $('body').textContent = show.map((e) => `· ${e.short || e.title}`).join('\n') + (n > show.length ? `\n· 외 ${n - show.length}건` : '');
       }
-      canQuick = n <= 1 && !!(item.survey || (item.task && !item.task.submitted));
+      canQuick = n <= 1 && !!(item.survey || item.papsReq || (item.task && !item.task.submitted));
       renderHead();
       collapsedView();
     }
@@ -229,6 +229,12 @@
       [x.label || '바로가기', canQuick ? '' : 'primary', () => window.kis.openFromPopup({ ...target(), link: x.link })]));
 
     function collapsedView() {
+      // 전출자 평가 입력 요청: [입력하러 가기](NEIS) · [입력 완료]를 바로 보여 준다
+      if (item.evalReq && entries.length <= 1) {
+        footer([['나중에', '', () => window.kis.closePopup()], [item.linkLabel || '입력하러 가기', '', open], ['입력 완료', 'go', submitEval]]);
+        $('content').onclick = null;
+        return;
+      }
       const btns = [['확인', '', () => { window.kis.ackFromPopup(target()); window.kis.closePopup(); }], goBtn(), ...extraBtns()];
       if (canQuick) btns.push([item.survey ? '바로 응답' : '바로 처리', 'go', expand]);
       footer(btns);
@@ -241,8 +247,10 @@
       $('content').onclick = null;
       $('box').classList.add('expanded');
       if (item.survey) renderSurveyForm();
+      else if (item.papsReq) renderPapsForm();
       else renderTaskForm();
-      footer([goBtn(), [item.task ? (TASK_BTN[item.task.taskType] || '제출') : '제출', 'go', submit]]);
+      if (item.papsReq) footer([goBtn(), ['PAPS 측정 미실시', '', () => submitPaps('not_measured')], ['입력 완료', 'go', () => submitPaps('entered')]]);
+      else footer([goBtn(), [item.task ? (item.task.btnLabel || TASK_BTN[item.task.taskType] || '제출') : '제출', 'go', submit]]);
       requestAnimationFrame(() => {
         const need = $('content').scrollHeight + 34 + 44 + 4;
         window.kis.resizePopup(Math.min(need, 560));
@@ -258,6 +266,40 @@
           ? '<textarea rows="3"></textarea>'
           : q.options.map((o) => `<label><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="${esc(q.id)}" value="${esc(o)}" /> ${esc(o)}</label>`).join('')}
         </div>`).join('') + '<div class="err" id="err"></div></form>';
+    }
+
+    async function submitEval() {
+      document.querySelectorAll('#foot button').forEach((b) => (b.disabled = true));
+      const res = await window.kis.popupAction({ kind: 'eval', itemId: item.id, masterId: item.evalReq.masterId });
+      if (res?.ok) {
+        $('body').textContent = '✓ 입력 완료로 처리했습니다. 담임에게 알림을 보냈습니다.';
+        footer([['닫기', 'go', () => window.kis.closePopup()]]);
+        setTimeout(() => window.kis.closePopup(), 2000);
+      } else {
+        $('body').textContent = '처리 실패: ' + (res?.error || '알 수 없는 오류');
+        document.querySelectorAll('#foot button').forEach((b) => (b.disabled = false));
+      }
+    }
+
+    // 전출 학생 PAPS 기록 확인 요청: [입력 완료] / [PAPS 측정 미실시]로 바로 답한다
+    function renderPapsForm() {
+      const r = item.papsReq;
+      $('formArea').innerHTML = `<form id="f">
+        <div class="meta">빠진 요인: ${esc((r.missing || []).join(', '))}</div>
+        <div class="meta">측정 결과를 입력했으면 [입력 완료], 아직 측정하지 않았으면 [PAPS 측정 미실시]를 누르세요. 입력은 [입력하러 가기]에서 할 수 있습니다.</div>
+        <div class="err" id="err"></div></form>`;
+    }
+    async function submitPaps(status) {
+      $('err').textContent = '';
+      document.querySelectorAll('#foot button').forEach((b) => (b.disabled = true));
+      const res = await window.kis.popupAction({ kind: 'paps', itemId: item.id, masterId: item.papsReq.masterId, status });
+      if (res?.ok) {
+        $('formArea').innerHTML = `<div class="done">✓ ${status === 'entered' ? '입력 완료' : 'PAPS 측정 미실시'}로 답했습니다</div>`;
+        footer([['닫기', 'go', () => window.kis.closePopup()]]);
+      } else {
+        $('err').textContent = res?.error || '처리하지 못했습니다.';
+        document.querySelectorAll('#foot button').forEach((b) => (b.disabled = false));
+      }
     }
 
     function renderTaskForm() {
