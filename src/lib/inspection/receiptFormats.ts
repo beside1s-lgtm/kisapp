@@ -201,6 +201,20 @@ export function parseVatInvoice(rawLines: string[]): ParsedReceipt | null {
       tax = v[1] - v[0] > 0 ? v[1] - v[0] : 0;
     } else total = v[0] || 0;
   }
+  if (!total) {
+    // '총계' 줄이 워터마크에 깨졌을 때: 세율별 줄 'Tiền chịu thuế suất 8%: 세전 세액 합계'에서 읽는다
+    const rateLine = [...lines].reverse().find((l) => {
+      const m = l.match(/thu[ếe]\s*su[ấa]t\s*\d+\s*%\s*:?(.*)$/i);
+      if (!m) return false;
+      const v = moneyTokens(m[1]).map((t) => t.value);
+      return v.length >= 3 && v[v.length - 1] > 0;
+    });
+    if (rateLine) {
+      const v = moneyTokens(rateLine.replace(/^.*?thu[ếe]\s*su[ấa]t\s*\d+\s*%\s*:?/i, '')).map((t) => t.value);
+      tax = v[v.length - 2];
+      total = v[v.length - 1];
+    }
+  }
 
   return { vendorName, date, items, total, tax, taxId, kind: 'invoice' };
 }
