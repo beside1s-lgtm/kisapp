@@ -22,10 +22,12 @@ export function ReceiptCard({
   no,
   receipt,
   onChange,
+  onRemove,
 }: {
   no: number;
   receipt: ReceiptDraft;
   onChange: (patch: Partial<ReceiptDraft>) => void;
+  onRemove: () => void;
 }) {
   const [showText, setShowText] = useState(false);
   const setItem = (id: string, patch: Partial<ReceiptDraftItem>) =>
@@ -63,10 +65,17 @@ export function ReceiptCard({
             중복 의심: {receipt.duplicateOf}
           </span>
         )}
-        <label className="ml-auto flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-700">
-          <Checkbox checked={!receipt.skip} onCheckedChange={(v) => onChange({ skip: !v })} aria-label={`영수증 #${no} 반영`} />
-          반영
-        </label>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {receipt.skip && (
+            <Button type="button" variant="outline" className="h-11 px-3 text-sm" onClick={() => onChange({ skip: false })}>
+              그래도 반영
+            </Button>
+          )}
+          <Button type="button" variant="ghost" className="h-11 gap-1.5 px-3 text-sm text-slate-600 hover:text-destructive" onClick={onRemove} aria-label={`영수증 #${no} 빼기`}>
+            <Trash2 className="h-4 w-4" />
+            <span className="hidden sm:inline">이 영수증 빼기</span>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">

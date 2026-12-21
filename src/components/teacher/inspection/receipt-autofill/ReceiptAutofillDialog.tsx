@@ -102,7 +102,11 @@ export function ReceiptAutofillDialog({
         if (key) seenKey.add(key);
         return draft;
       });
-      setReceipts(next);
+      // 읽는 동안 [이 영수증 빼기]로 뺀 장은 다시 넣지 않는다
+      setReceipts((prev) => {
+        const kept = new Set(prev.map((p) => p.id));
+        return next.filter((d) => kept.has(d.id));
+      });
       setProgress(null);
     })();
 
@@ -157,7 +161,17 @@ export function ReceiptAutofillDialog({
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
           {receipts.map((r, i) => (
-            <ReceiptCard key={r.id} no={i + 1} receipt={r} onChange={(p) => setReceipts((list) => list.map((x) => (x.id === r.id ? { ...x, ...p } : x)))} />
+            <ReceiptCard
+              key={r.id}
+              no={i + 1}
+              receipt={r}
+              onChange={(p) => setReceipts((list) => list.map((x) => (x.id === r.id ? { ...x, ...p } : x)))}
+              onRemove={() => {
+                // 마지막 한 장까지 빼면 빈 창을 남기지 않고 닫는다
+                if (receipts.length <= 1) onClose();
+                else setReceipts((list) => list.filter((x) => x.id !== r.id));
+              }}
+            />
           ))}
         </div>
 
