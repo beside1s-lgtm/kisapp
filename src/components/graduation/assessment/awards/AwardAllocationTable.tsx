@@ -12,10 +12,12 @@ export function AwardAllocationTable({ allocation, rowById }: { allocation: Awar
     const r = rowById.get(id);
     return r ? `6-${r.classNum} ${r.studentNum}번 ${r.student.name}` : '명단에 없는 학생';
   };
+  // 점수가 비어 있으면 전원이 같은 등위라 이름을 다 늘어놓지 않는다
+  const names = (ids: string[], max = 6) => ids.slice(0, max).map(who).join(', ') + (ids.length > max ? ` 외 ${ids.length - max}명` : '');
   const shortage = allocation.perAward.filter((p) => p.shortage > 0);
   const issues: string[] = [
     ...allocation.tieGroups.map(
-      (t) => `학년 ${t.gradeRank}위 동점(총점·동점자 기준까지 같음): ${t.studentIds.map(who).join(', ')} — 서로 다른 결과로 나뉘었으니 위원회에서 정해 주세요.`
+      (t) => `학년 ${t.gradeRank}위 동점 ${t.studentIds.length}명(총점·동점자 기준까지 같음): ${names(t.studentIds)} — 서로 다른 결과로 나뉘었으니 위원회에서 정해 주세요.`
     ),
     ...allocation.designationErrors.map((e) => {
       const a = allocation.perAward.find((p) => p.award.id === e.awardId)?.award.name || '';
@@ -23,7 +25,7 @@ export function AwardAllocationTable({ allocation, rowById }: { allocation: Awar
     }),
     ...shortage.map((p) => `${p.award.name}: 대상 학생이 모자라 ${p.shortage}명을 채우지 못했습니다.`),
     ...(allocation.incompleteWinners.length
-      ? [`미입력 항목이 있는 수상자 ${allocation.incompleteWinners.map(who).join(', ')} — 입력이 끝나면 순위가 바뀔 수 있습니다.`]
+      ? [`미입력 항목이 있는 수상자 ${names(allocation.incompleteWinners)} — 입력이 끝나면 순위가 바뀔 수 있습니다.`]
       : []),
   ];
 

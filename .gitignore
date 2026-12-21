@@ -49,3 +49,6 @@ scratch/
 
 # KIS 메신저 휴대폰(웹) 버전 — scripts/sync-messenger-web.mjs 생성물 (원본: messenger/renderer, messenger/web)
 /public/messenger/
+
+# 학생 명단·개인정보 데이터 정정 백업 (원격 저장소에 올리지 않음)
+/docs/data-fix/
