@@ -101,7 +101,9 @@ export function subscribeStaffDevGroups(
 
 export async function createStaffDevGroup(
   input: StaffDevGroupInput,
-  leader: { email: string; name: string; dept?: string }
+  leader: { email: string; name: string; dept?: string },
+  /** 만든 사람 (엑셀 일괄 등록에서 운영자를 다른 교직원으로 지정한 경우). 비우면 운영자 */
+  createdByEmail?: string
 ): Promise<string> {
   const id = newStaffDevId();
   const now = Date.now();
@@ -114,7 +116,7 @@ export async function createStaffDevGroup(
     members: [leaderMember],
     memberEmails: [email],
     activities: [],
-    createdBy: email,
+    createdBy: (createdByEmail || email).toLowerCase(),
     createdAt: now,
     updatedAt: now,
   };

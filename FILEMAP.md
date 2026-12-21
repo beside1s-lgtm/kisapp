@@ -269,6 +269,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `ActivitiesPanel.tsx` · `ActivityFormDialog.tsx` : 활동 기록(연수 차시·모임·협의회) 목록과 작성 모달 (날짜·인정 시간·내용·참석자 체크)
   * `MembersPanel.tsx` · `InviteMembersDialog.tsx` : 회원 명단(참석 시간·이수 여부·제외)과 교직원 검색 추가 모달 (메신저 알림)
   * `MyDevelopmentSummary.tsx` : 나의 이력 (구분별 참여 수·인정 시간, 참여 목록과 이수 여부)
+  * `bulk-import/groupExcel.ts` : 연수·동아리·연구회 엑셀 일괄 등록 양식 만들기(작성 안내 시트 포함)와 읽기 — 운영자·회원은 교직원 이름 또는 이메일로 찾고, 같은 학년도 같은 이름·날짜·상태·정원 오류를 줄별로 표시
+  * `bulk-import/GroupBulkImport.tsx` : 목록 툴바 [양식] [올리기] 버튼과 올리기 미리보기(정상·오류 줄) → 정상 줄만 등록, 회원은 메신저 팝업으로 알림
   * `BudgetOverview.tsx` : 활동비 탭 (담당자 표시·[담당자 지정], 구분별 배정 합계, 모임별 산정·배정액·[배정/변경])
   * `BudgetDialog.tsx` : 활동비 배정 모달 (인원 기준 1인당×인원[현재 회원 수/직접 입력] 또는 총 운영비, VND/KRW, 비고, 배정 취소)
   * `BudgetSummary.tsx` : 상세 모달의 활동비 블록 (배정 내역, 회원 수 변동 경고, 담당자 [활동비 배정/변경])
