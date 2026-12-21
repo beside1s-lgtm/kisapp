@@ -204,6 +204,8 @@ function DevelopmentContent() {
                 }}
                 onOpen={openDetail}
                 onJoin={handleJoin}
+                schoolYear={schoolYear}
+                me={me}
               />
             </TabsContent>
           ))}

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { StaffDevGroup, StaffDevKind, StaffDevStatus } from '@/lib/types/staffDevelopment';
 import { GroupCard } from './GroupCard';
 import { KIND_META, STATUS_META } from './constants';
+import { GroupBulkImport } from './bulk-import/GroupBulkImport';
 
 interface Props {
   kind: StaffDevKind;
@@ -19,11 +20,14 @@ interface Props {
   onCreate: () => void;
   onOpen: (group: StaffDevGroup) => void;
   onJoin: (group: StaffDevGroup) => void;
+  /** 엑셀 일괄 등록용 (없으면 양식·올리기 버튼을 숨김) */
+  schoolYear?: number;
+  me?: { email: string; name: string; dept?: string };
 }
 
 type StatusFilter = 'all' | 'mine' | StaffDevStatus;
 
-export function GroupList({ kind, groups, loading, myEmail, joiningId, canCreate, onCreate, onOpen, onJoin }: Props) {
+export function GroupList({ kind, groups, loading, myEmail, joiningId, canCreate, onCreate, onOpen, onJoin, schoolYear, me }: Props) {
   const meta = KIND_META[kind];
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [keyword, setKeyword] = useState('');
@@ -59,6 +63,7 @@ export function GroupList({ kind, groups, loading, myEmail, joiningId, canCreate
             onChange={(e) => setKeyword(e.target.value)}
           />
         </div>
+        {canCreate && schoolYear && me && <GroupBulkImport kind={kind} schoolYear={schoolYear} groups={groups} me={me} />}
         {canCreate && (
           <Button className="h-11 shrink-0 px-3 sm:px-4" onClick={onCreate}>
             <Plus className="h-4 w-4 sm:mr-1.5" />
