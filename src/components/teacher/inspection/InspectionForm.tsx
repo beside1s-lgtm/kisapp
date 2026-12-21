@@ -37,6 +37,7 @@ import { InspectionItemsSection } from './InspectionItemsSection';
 import { InspectionReceiptSection } from './InspectionReceiptSection';
 import { InspectionSheets } from './InspectionSheets';
 import { FieldError } from './InspectionFieldBits';
+import { ReceiptAutofill } from './receipt-autofill/ReceiptAutofill';
 import { useTranslation } from '@/hooks/use-translation';
 import i18n from '@/lib/i18n';
 
@@ -251,6 +252,12 @@ export function InspectionForm({
     <div className="space-y-4">
       <Card className="border-slate-200 shadow-xs">
         <CardContent className="space-y-8 p-4 sm:p-6">
+          <ReceiptAutofill
+            receiptCount={data.receiptPhotos.length}
+            disabled={busy}
+            onApplyData={(updater) => setData(updater)}
+            onUploadReceipts={(files) => uploadFiles(files, 'receipt')}
+          />
           <div>
             <SectionTitle no={1} title={t('c.teacher.inspection.InspectionForm.15')} />
             <InspectionBasicSection data={data} errors={errors} onChange={patch} />
