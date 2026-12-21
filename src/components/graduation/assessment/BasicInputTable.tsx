@@ -4,16 +4,16 @@ import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
 import type { InputTableProps } from './rowTypes';
-import { NumberCell, ScoreBadge } from './ScoreCells';
+import { NumberCell, ScoreBadge, SuggestHint } from './ScoreCells';
 
 /** 평가 외 기초 자료 입력 — 재학 연수 · 공로(임원) · 수상 · 봉사 · 팝스 */
-export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }: InputTableProps) {
+export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, suggestions }: InputTableProps) {
   const disabled = !editable || pastDeadline;
   const th = 'text-center text-xs font-bold text-slate-700 whitespace-nowrap px-1.5';
 
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <Table className="min-w-[1100px] [&_td]:py-1">
+      <Table className="min-w-[1180px] [&_td]:py-1">
         <TableHeader className="bg-slate-100">
           <TableRow>
             <TableHead className={th} rowSpan={2}>번호</TableHead>
@@ -21,7 +21,7 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }:
             <TableHead className={th} colSpan={2}>재학 연수 (5)</TableHead>
             <TableHead className={th} colSpan={OFFICER_ROLES.length + 1}>공로 — 임원 횟수 (20)</TableHead>
             <TableHead className={th} colSpan={2}>수상 (15)</TableHead>
-            <TableHead className={th} colSpan={2}>봉사 (15)</TableHead>
+            <TableHead className={th} colSpan={3}>봉사 (15)</TableHead>
             <TableHead className={th} colSpan={2}>팝스 (5)</TableHead>
           </TableRow>
           <TableRow>
@@ -36,7 +36,14 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }:
             <TableHead className={th}>점수</TableHead>
             <TableHead className={th}>상장 수</TableHead>
             <TableHead className={th}>점수</TableHead>
-            <TableHead className={th}>시간</TableHead>
+            <TableHead className={th}>
+              교내 시간
+              <span className="block text-[10px] font-medium text-slate-500">봉사활동 대장</span>
+            </TableHead>
+            <TableHead className={th}>
+              추가 시간
+              <span className="block text-[10px] font-medium text-slate-500">전입 전 학교 등</span>
+            </TableHead>
             <TableHead className={th}>점수</TableHead>
             <TableHead className={th}>
               2등급↑ 종목
@@ -48,6 +55,7 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }:
         <TableBody>
           {rows.map((r) => {
             const missing = new Set(r.result.missing);
+            const sug = suggestions?.[r.id];
             return (
               <TableRow key={r.id} className="hover:bg-slate-50">
                 <TableCell className="text-center text-xs text-slate-600 px-1.5">{r.studentNum}</TableCell>
@@ -102,6 +110,24 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }:
                     className="w-16"
                     onSave={(v) => onSave(r.id, { volunteerHours: v })}
                   />
+                  {sug?.volunteer && (
+                    <SuggestHint
+                      label={`시스템 ${sug.volunteer.matched.length}건`}
+                      value={sug.volunteer.matched.length ? `${sug.volunteer.hours}h` : null}
+                      current={r.input.volunteerHours != null ? `${r.input.volunteerHours}h` : null}
+                    />
+                  )}
+                </TableCell>
+                <TableCell className="text-center px-1">
+                  <NumberCell
+                    ariaLabel={`${r.student.name} 추가 봉사 시간`}
+                    value={r.input.volunteerExtraHours}
+                    step={0.5}
+                    max={999}
+                    disabled={disabled}
+                    className="w-16"
+                    onSave={(v) => onSave(r.id, { volunteerExtraHours: v })}
+                  />
                 </TableCell>
                 <TableCell className="text-center px-1">
                   <ScoreBadge value={r.result.categories.volunteer} muted={missing.has('봉사 시간')} />
@@ -114,6 +140,14 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave }:
                     disabled={disabled}
                     onSave={(v) => onSave(r.id, { papsHighCount: v })}
                   />
+                  {sug?.paps && (
+                    <SuggestHint
+                      label={`시스템(${sug.paps.measured}/4 측정)`}
+                      value={sug.paps.highCount}
+                      current={r.input.papsHighCount}
+                    />
+                  )}
+                  {sug?.papsNoGender && <span className="mt-0.5 block whitespace-nowrap text-[10px] font-semibold text-amber-700">성별 미등록 — 판정 불가</span>}
                 </TableCell>
                 <TableCell className="text-center px-1">
                   <ScoreBadge value={r.result.papsPoints} muted={missing.has('팝스')} />

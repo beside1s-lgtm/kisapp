@@ -1,5 +1,8 @@
 import type { AssessmentRules, CategoryKey, OfficerRoleKey } from './types';
 
+/** 규정 제5조 1항 다목 4)사 — 6학년 팝스 4종목 (체육 기록 종목 이름) */
+export const PAPS_RULE_EVENTS = ['왕복오래달리기', '앉아윗몸앞으로굽히기', '악력', '제자리 멀리뛰기'] as const;
+
 /** 2026학년도 초등 졸업사정위원회 시상 규정(2026. 3. 18.) 기준 기본값 */
 export const DEFAULT_ASSESSMENT_RULES: AssessmentRules = {
   officer: {
@@ -10,6 +13,7 @@ export const DEFAULT_ASSESSMENT_RULES: AssessmentRules = {
     overHours: [15, 30, 45, 60],
     points: [3, 6, 9, 12, 15],
     max: 15,
+    minGrade: 3,
   },
   award: { perAward: 1, max: 15 },
   evaluation: {
@@ -28,7 +32,8 @@ export const DEFAULT_ASSESSMENT_RULES: AssessmentRules = {
       { label: 'D', points: 2 },
       { label: 'E', points: 2.5 },
     ],
-    paps: { minHighEvents: 2, high: 5, low: 4 },
+    vietGroupLevels: {},
+    paps: { events: [...PAPS_RULE_EVENTS], minHighEvents: 2, high: 5, low: 4 },
   },
   enrollment: { pointsByYears: [0, 1, 2, 3, 4, 5] },
   behavior: {
@@ -76,7 +81,12 @@ export function normalizeRules(saved?: Partial<AssessmentRules> | null): Assessm
       ...saved.evaluation,
       subjects: saved.evaluation?.subjects?.length ? saved.evaluation.subjects : d.evaluation.subjects,
       vietLevels: saved.evaluation?.vietLevels?.length ? saved.evaluation.vietLevels : d.evaluation.vietLevels,
-      paps: { ...d.evaluation.paps, ...saved.evaluation?.paps },
+      vietGroupLevels: { ...saved.evaluation?.vietGroupLevels },
+      paps: {
+        ...d.evaluation.paps,
+        ...saved.evaluation?.paps,
+        events: saved.evaluation?.paps?.events?.length ? saved.evaluation.paps.events : d.evaluation.paps.events,
+      },
     },
     enrollment: {
       pointsByYears: saved.enrollment?.pointsByYears?.length ? saved.enrollment.pointsByYears : d.enrollment.pointsByYears,

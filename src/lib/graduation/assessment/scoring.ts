@@ -53,9 +53,12 @@ export function computeStudentAssessment(
   const officer = Math.min(officerRaw, rules.officer.max);
 
   // 2. 봉사
+  // 교내(시스템) 시간 + 전입 전 학교 등 추가 시간
   let volunteer = 0;
-  if (isNum(s.volunteerHours)) volunteer = volunteerPoints(s.volunteerHours, rules.volunteer);
-  else missing.push('봉사 시간');
+  if (isNum(s.volunteerHours) || isNum(s.volunteerExtraHours)) {
+    const hours = (isNum(s.volunteerHours) ? s.volunteerHours : 0) + (isNum(s.volunteerExtraHours) ? s.volunteerExtraHours : 0);
+    volunteer = volunteerPoints(hours, rules.volunteer);
+  } else missing.push('봉사 시간');
 
   // 3. 수상 — 0개도 입력값이므로 빈칸이면 0점
   const award = Math.min((isNum(s.awardCount) ? s.awardCount : 0) * rules.award.perAward, rules.award.max);

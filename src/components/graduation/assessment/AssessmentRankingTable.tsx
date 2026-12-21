@@ -29,9 +29,12 @@ export function AssessmentRankingTable({
   const [filter, setFilter] = useState<string>('all');
   const visible = useMemo(() => {
     const list = filter === 'all' ? rows : rows.filter((r) => r.classNum === filter);
-    return [...list].sort((a, b) => (filter === 'all' ? a.gradeRank - b.gradeRank : a.classRank - b.classRank));
+    // 전출 예정 학생(순위 0)은 맨 아래
+    const key = (r: AssessmentRow) => (r.transferring ? Number.MAX_SAFE_INTEGER : filter === 'all' ? r.gradeRank : r.classRank);
+    return [...list].sort((a, b) => key(a) - key(b));
   }, [rows, filter]);
-  const incomplete = visible.filter((r) => r.result.missing.length > 0).length;
+  const incomplete = visible.filter((r) => !r.transferring && r.result.missing.length > 0).length;
+  const transferring = visible.filter((r) => r.transferring).length;
   const th = 'text-center text-xs font-bold text-slate-700 whitespace-nowrap px-1.5';
 
   const download = () => {
@@ -69,6 +72,11 @@ export function AssessmentRankingTable({
       <p className="text-xs text-slate-600 break-keep">
         동점이면 {TIEBREAK_ORDER.map((k) => CATEGORY_LABELS[k]).join(' → ')} 점수가 높은 학생이 앞섭니다. 모두 같을 때만 같은 등수입니다.
         {incomplete > 0 && <span className="ml-1 font-bold text-destructive">미입력 항목이 있는 학생 {incomplete}명 — 순위가 바뀔 수 있습니다.</span>}
+        {transferring > 0 && (
+          <span className="ml-1 font-semibold text-slate-700">
+            전출 신청 학생 {transferring}명은 졸업일 전 전학으로 순위에서 빠지고 차순위 학생이 승계합니다(규정 제5조).
+          </span>
+        )}
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -93,9 +101,17 @@ export function AssessmentRankingTable({
               const primary = filter === 'all' ? r.gradeRank : r.classRank;
               const secondary = filter === 'all' ? r.classRank : r.gradeRank;
               return (
-                <TableRow key={r.id} className="hover:bg-slate-50">
-                  <TableCell className="text-center text-sm font-black tabular-nums px-1.5">{primary}</TableCell>
-                  <TableCell className="text-center text-xs text-slate-600 tabular-nums px-1.5">{secondary}</TableCell>
+                <TableRow key={r.id} className={cn('hover:bg-slate-50', r.transferring && 'bg-slate-50 text-slate-500')}>
+                  <TableCell className="text-center text-sm font-black tabular-nums px-1.5" colSpan={r.transferring ? 2 : 1}>
+                    {r.transferring ? (
+                      <span className="whitespace-nowrap rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
+                        전출 예정 · 순위 제외
+                      </span>
+                    ) : (
+                      primary
+                    )}
+                  </TableCell>
+                  {!r.transferring && <TableCell className="text-center text-xs text-slate-600 tabular-nums px-1.5">{secondary}</TableCell>}
                   <TableCell className="text-center text-xs text-slate-600 whitespace-nowrap px-1.5">
                     6-{r.classNum} {r.studentNum}번
                   </TableCell>

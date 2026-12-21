@@ -111,6 +111,24 @@ export function ChoiceCell({
   );
 }
 
+/** 시스템 자료 제안값 — 입력값과 같으면 초록, 다르면 주황으로 표시 (title 대신 화면에 바로 보이게) */
+export function SuggestHint({ label, value, current }: { label: string; value: string | number | null | undefined; current?: string | number | null }) {
+  if (value === undefined) return null;
+  const shown = value === null || value === '' ? '없음' : String(value);
+  const same = value !== null && value !== '' && String(value) === String(current ?? '');
+  return (
+    <span
+      className={cn(
+        'mt-0.5 block whitespace-nowrap text-[10px] font-semibold leading-tight',
+        same ? 'text-emerald-700' : 'text-amber-700'
+      )}
+    >
+      {same ? '✓ ' : ''}
+      {label} {shown}
+    </span>
+  );
+}
+
 /** 계산된 점수 표시 칸 */
 export function ScoreBadge({ value, max, muted }: { value: number; max?: number; muted?: boolean }) {
   return (

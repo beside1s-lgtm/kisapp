@@ -9,6 +9,8 @@ import type { AssessmentRow } from './rowTypes';
 import { BasicInputTable } from './BasicInputTable';
 import { SubjectInputTable } from './SubjectInputTable';
 import { BehaviorInputTable } from './BehaviorInputTable';
+import { AutoFillBar } from './AutoFillBar';
+import type { AssessmentSources } from './useAssessmentSources';
 
 type Section = 'basic' | 'behavior' | SubjectKey;
 
@@ -20,6 +22,8 @@ export function AssessmentInputPanel({
   access,
   pastDeadline,
   onSave,
+  sources,
+  onApplyMany,
 }: {
   rows: AssessmentRow[];
   classNums: string[];
@@ -27,6 +31,8 @@ export function AssessmentInputPanel({
   access: AssessmentAccess;
   pastDeadline: boolean;
   onSave: (studentId: string, patch: Partial<StudentAssessmentInput>) => Promise<void>;
+  sources: AssessmentSources;
+  onApplyMany: (patches: Record<string, Partial<StudentAssessmentInput>>) => Promise<void>;
 }) {
   const defaultClass = access.editableClasses === 'all' ? classNums[0] : access.editableClasses[0];
   const [classNum, setClassNum] = useState<string>(defaultClass || '');
@@ -43,7 +49,8 @@ export function AssessmentInputPanel({
     ...rules.evaluation.subjects.map((s) => ({ key: s.key as Section, label: s.label })),
     { key: 'behavior', label: '행동발달' },
   ];
-  const tableProps = { rows: classRows, rules, editable, pastDeadline, onSave };
+  const tableProps = { rows: classRows, rules, editable, pastDeadline, onSave, suggestions: sources.suggestions };
+  const showAutoFill = section === 'basic' || section === 'vietnamese';
 
   return (
     <div className="space-y-3">
@@ -85,6 +92,16 @@ export function AssessmentInputPanel({
           </button>
         ))}
       </div>
+
+      {showAutoFill && classRows.length > 0 && (
+        <AutoFillBar
+          rows={classRows}
+          classLabel={`6-${classNum}`}
+          sources={sources}
+          canApply={editable && !pastDeadline}
+          onApply={onApplyMany}
+        />
+      )}
 
       {classRows.length === 0 ? (
         <p className="py-10 text-center text-sm text-slate-500">이 반에 6학년 졸업 대상 학생이 없습니다.</p>

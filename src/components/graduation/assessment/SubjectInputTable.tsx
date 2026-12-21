@@ -4,7 +4,7 @@ import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { SubjectKey } from '@/lib/graduation/assessment/types';
 import type { AssessmentRow, InputTableProps } from './rowTypes';
-import { ChoiceCell, NumberCell, ScoreBadge } from './ScoreCells';
+import { ChoiceCell, NumberCell, ScoreBadge, SuggestHint } from './ScoreCells';
 
 /** 교과 수행평가 입력 — 과목 하나씩 1·2학기 항목 점수를 넣는다 (베트남어는 레벨도) */
 export function SubjectInputTable({
@@ -14,6 +14,7 @@ export function SubjectInputTable({
   pastDeadline,
   onSave,
   subjectKey,
+  suggestions,
 }: InputTableProps & { subjectKey: SubjectKey }) {
   const ev = rules.evaluation;
   const subject = ev.subjects.find((s) => s.key === subjectKey);
@@ -83,6 +84,9 @@ export function SubjectInputTable({
                           options={ev.vietLevels.map((l) => ({ value: l.label, label: l.label }))}
                           onSave={(v) => onSave(r.id, { vietLevel: v })}
                         />
+                        {suggestions?.[r.id]?.vietLevel && (
+                          <SuggestHint label="수준별 그룹" value={suggestions[r.id].vietLevel} current={r.input.vietLevel} />
+                        )}
                       </TableCell>
                       <TableCell className="text-center px-1">
                         <ScoreBadge value={r.result.vietLevelPoints} muted={!r.input.vietLevel} />

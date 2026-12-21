@@ -14,6 +14,7 @@ export function AssessmentRulesPanel({
   data,
   rules,
   committee,
+  vietGroups,
   nameOf,
   canManage,
   defaultDeadline,
@@ -25,6 +26,7 @@ export function AssessmentRulesPanel({
   data: AssessmentYearDoc;
   rules: AssessmentRules;
   committee: CommitteeMember[];
+  vietGroups: { id: string; name: string; studentIds: string[] }[];
   nameOf: (email: string) => string;
   canManage: boolean;
   defaultDeadline: string;
@@ -156,7 +158,7 @@ export function AssessmentRulesPanel({
         )}
       </section>
 
-      <AssessmentRulesEditor rules={rules} locked={confirmed || !canManage} onSave={onSaveRules} />
+      <AssessmentRulesEditor rules={rules} vietGroups={vietGroups} locked={confirmed || !canManage} onSave={onSaveRules} />
     </div>
   );
 }

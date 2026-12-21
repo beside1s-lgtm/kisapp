@@ -61,10 +61,30 @@ export async function saveStudentAssessmentInput(
   );
 }
 
-/** 규정(배점표) 저장 — 배열·표 전체를 통째로 바꾸므로 rules 필드는 덮어쓴다 */
+/** 규정(배점표) 저장 — rules 필드는 통째로 바꾼다 (mergeFields: 지운 레벨 대응 등 맵 키도 사라지게) */
 export async function saveAssessmentRules(academicYear: number, rules: AssessmentRules, updatedBy?: string) {
   const now = new Date().toISOString();
-  await setDoc(refOf(academicYear), { rules: clean(rules), updatedAt: now, ...(updatedBy ? { updatedBy } : {}) }, { merge: true });
+  await setDoc(
+    refOf(academicYear),
+    { rules: clean(rules), updatedAt: now, updatedBy: updatedBy || '' },
+    { mergeFields: ['rules', 'updatedAt', 'updatedBy'] }
+  );
+}
+
+/** 여러 학생 입력값을 한 번에 저장 (시스템 자료 일괄 반영) */
+export async function saveManyStudentInputs(
+  academicYear: number,
+  patches: Record<string, Partial<StudentAssessmentInput>>,
+  updatedBy?: string
+) {
+  const ids = Object.keys(patches);
+  if (ids.length === 0) return;
+  const now = new Date().toISOString();
+  const scores: Record<string, Partial<StudentAssessmentInput>> = {};
+  ids.forEach((id) => {
+    scores[id] = { ...patches[id], updatedAt: now, ...(updatedBy ? { updatedBy } : {}) };
+  });
+  await setDoc(refOf(academicYear), clean({ scores, updatedAt: now }), { merge: true });
 }
 
 /** 위원회 기록·마감일·규정 확정 상태 저장 */

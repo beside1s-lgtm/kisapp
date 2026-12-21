@@ -10,6 +10,7 @@ export interface AssessmentExportRow {
   result: StudentAssessmentResult;
   gradeRank: number;
   classRank: number;
+  transferring?: boolean;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -65,9 +66,9 @@ export function exportAssessmentExcel(rows: AssessmentExportRow[], rules: Assess
     '재학(5)', '봉사(15)', '수상(15)', '공로(20)', '행발(10)', '평가 외 최종(65)', '최종 합계', '미입력 항목',
   ];
   const sumRows = [...rows]
-    .sort((a, b) => a.gradeRank - b.gradeRank)
+    .sort((a, b) => (a.transferring ? 1e9 : a.gradeRank) - (b.transferring ? 1e9 : b.gradeRank))
     .map((r) => [
-      r.gradeRank, r.classRank, classNo(r), r.name,
+      r.transferring ? '전출 예정(제외)' : r.gradeRank, r.transferring ? '' : r.classRank, classNo(r), r.name,
       ...r.result.subjects.map((s) => r2(s.score)), r.result.vietLevelPoints, r.result.papsPoints, r2(r.result.evaluationTotal),
       r.result.categories.enrollment, r.result.categories.volunteer, r.result.categories.award,
       r.result.categories.officer, r.result.categories.behavior, r2(r.result.nonEvaluationTotal),

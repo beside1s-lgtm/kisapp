@@ -49,10 +49,12 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 /** 배점표 편집 (규정 확정 후에는 잠김) */
 export function AssessmentRulesEditor({
   rules,
+  vietGroups,
   locked,
   onSave,
 }: {
   rules: AssessmentRules;
+  vietGroups: { id: string; name: string; studentIds: string[] }[];
   locked: boolean;
   onSave: (rules: AssessmentRules) => Promise<void>;
 }) {
@@ -169,7 +171,43 @@ export function AssessmentRulesEditor({
         )}
       </Block>
 
-      <Block title="평가 — 팝스 (4종목 중 2등급 이상 종목 수)">
+      <Block title="베트남어 레벨 대응표 — 6학년 수준별 수업 그룹 → 레벨 (자동 연동)">
+        {vietGroups.length === 0 ? (
+          <p className="text-xs text-slate-500 break-keep">
+            교육활동 &gt; 수준별 수업 그룹에 6학년 베트남어 그룹을 만들면 여기서 레벨을 정할 수 있습니다.
+          </p>
+        ) : (
+          vietGroups.map((g) => (
+            <label key={g.id} className="flex flex-col gap-1 rounded-lg bg-slate-50 p-2 text-xs font-semibold text-slate-700">
+              <span className="whitespace-nowrap">
+                {g.name} <span className="font-medium text-slate-500">({g.studentIds.length}명)</span>
+              </span>
+              <select
+                value={ev.vietGroupLevels?.[g.id] || ''}
+                disabled={d}
+                onChange={(e) =>
+                  set((x) => {
+                    const map = { ...(x.evaluation.vietGroupLevels || {}) };
+                    if (e.target.value) map[g.id] = e.target.value;
+                    else delete map[g.id];
+                    x.evaluation.vietGroupLevels = map;
+                  })
+                }
+                className="h-10 min-w-[6rem] rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-100"
+              >
+                <option value="">미지정</option>
+                {ev.vietLevels.filter((l) => l.label).map((l) => (
+                  <option key={l.label} value={l.label}>
+                    {l.label} ({l.points}점)
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))
+        )}
+      </Block>
+
+      <Block title={`평가 — 팝스 (${(ev.paps.events || []).join(' · ')} 중 2등급 이상 종목 수)`}>
         <Num label="기준 종목 수" value={ev.paps.minHighEvents} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.minHighEvents = v; })} />
         <Num label="기준 이상" value={ev.paps.high} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.high = v; })} />
         <Num label="기준 미만" value={ev.paps.low} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.low = v; })} />

@@ -15,6 +15,7 @@ import type { AssessmentRules, AssessmentYearDoc, StudentAssessmentInput } from 
 import {
   onGraduationAssessmentUpdate,
   saveAssessmentMeta,
+  saveManyStudentInputs,
   saveAssessmentRules,
   saveStudentAssessmentInput,
 } from '@/lib/services/graduationAssessmentService';
@@ -22,6 +23,8 @@ import type { AssessmentRow } from './rowTypes';
 import { AssessmentInputPanel } from './AssessmentInputPanel';
 import { AssessmentRankingTable } from './AssessmentRankingTable';
 import { AssessmentRulesPanel } from './AssessmentRulesPanel';
+import { useAssessmentSources, useGrade6VietGroups } from './useAssessmentSources';
+import { isTransferPending } from '@/lib/services/studentTransferService';
 
 type View = 'input' | 'ranking' | 'rules';
 
@@ -95,14 +98,29 @@ export function GraduationAssessmentTab({
           result: computeStudentAssessment(input, rules),
           gradeRank: 0,
           classRank: 0,
+          transferring: isTransferPending(s),
         };
       })
       .filter((r) => r.id);
-    const gradeRanks = rankResults(base);
+    // 전출 신청 학생은 졸업일 전 전학 → 시상 순위에서 빼고 차순위가 승계 (규정 제5조 1항 나목 7호)
+    const ranked = base.filter((r) => !r.transferring);
+    const gradeRanks = rankResults(ranked);
     const classRanks: Record<string, number> = {};
-    classNums.forEach((c) => Object.assign(classRanks, rankResults(base.filter((r) => r.classNum === c))));
-    return base.map((r) => ({ ...r, gradeRank: gradeRanks[r.id], classRank: classRanks[r.id] || 0 }));
+    classNums.forEach((c) => Object.assign(classRanks, rankResults(ranked.filter((r) => r.classNum === c))));
+    return base.map((r) => ({ ...r, gradeRank: gradeRanks[r.id] || 0, classRank: classRanks[r.id] || 0 }));
   }, [students, data.scores, rules, classNums]);
+
+  const vietGroups = useGrade6VietGroups();
+  const sources = useAssessmentSources(students, academicYear, deadline, rules, vietGroups);
+
+  const applyMany = async (patches: Record<string, Partial<StudentAssessmentInput>>) => {
+    try {
+      await saveManyStudentInputs(academicYear, patches, userEmail);
+      toast({ title: `${Object.keys(patches).length}명에게 시스템 값을 반영했습니다` });
+    } catch (err) {
+      fail(err);
+    }
+  };
 
   const fail = (err: unknown) => {
     console.error('[GraduationAssessmentTab] save failed:', err);
@@ -218,6 +236,8 @@ export function GraduationAssessmentTab({
           access={access}
           pastDeadline={pastDeadline}
           onSave={saveInput}
+          sources={sources}
+          onApplyMany={applyMany}
         />
       )}
       {view === 'ranking' && <AssessmentRankingTable rows={rows} classNums={classNums} rules={rules} academicYear={academicYear} />}
@@ -226,6 +246,7 @@ export function GraduationAssessmentTab({
           data={data}
           rules={rules}
           committee={committee}
+          vietGroups={vietGroups}
           nameOf={nameOf}
           canManage={access.canManage}
           defaultDeadline={defaultDeadline(academicYear)}

@@ -47,6 +47,8 @@ export interface AssessmentRules {
     overHours: number[];
     points: number[];
     max: number;
+    /** 자동 합산 시작 학년 (규정: 3학년부터) */
+    minGrade?: number;
   };
   award: { perAward: number; max: number };
   evaluation: {
@@ -56,7 +58,11 @@ export interface AssessmentRules {
     /** perSemester: 학기별 평균의 평균(규정 '학기별 각각 반영') / allItems: 전체 항목 평균(기존 엑셀) */
     averaging: 'perSemester' | 'allItems';
     vietLevels: VietLevelRule[];
+    /** 수준별 수업 그룹 id → 베트남어 레벨 이름 (자동 연동) */
+    vietGroupLevels?: Record<string, string>;
     paps: {
+      /** 판정 종목 (체육 기록 종목 이름) */
+      events?: string[];
       /** 2등급 이상 종목이 이 수 이상이면 높은 점수 */
       minHighEvents: number;
       high: number;
@@ -86,7 +92,10 @@ export interface SubjectScoresInput {
 /** 학생 1명의 입력값 (계산 결과는 저장하지 않고 화면에서 매번 계산) */
 export interface StudentAssessmentInput {
   officerCounts?: Partial<Record<OfficerRoleKey, number | null>>;
+  /** 교내 봉사 시간 (봉사활동 대장에서 자동으로 채우거나 직접 입력) */
   volunteerHours?: number | null;
+  /** 전입 전 학교 등 시스템 밖 봉사 시간 (NEIS 기준, 직접 입력) */
+  volunteerExtraHours?: number | null;
   awardCount?: number | null;
   subjects?: Partial<Record<SubjectKey, SubjectScoresInput>>;
   vietLevel?: string | null;
