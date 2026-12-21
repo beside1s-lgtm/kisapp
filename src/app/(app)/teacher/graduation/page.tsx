@@ -74,6 +74,11 @@ export default function TeacherGraduationPage() {
     [user?.email, orgStructure, profile?.isAdmin]
   );
 
+  // 메신저 [바로가기] ?tab=assessment — 위원 확인이 끝난 뒤 졸업사정 탭으로 연다
+  useEffect(() => {
+    if (canViewAssessment && new URLSearchParams(window.location.search).get('tab') === 'assessment') setActiveTab('assessment');
+  }, [canViewAssessment]);
+
   // 6학년 졸업 대상자 추출 (전출·이미 졸업 처리 제외, 반→번호 순 정렬)
   const grade6Students = useMemo(() => {
     return allStudents

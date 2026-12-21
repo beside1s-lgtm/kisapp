@@ -1,8 +1,10 @@
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type {
   AssessmentRules,
   AssessmentYearDoc,
+  AwardDef,
+  SpecialtyAward,
   StudentAssessmentInput,
 } from '@/lib/graduation/assessment/types';
 
@@ -85,6 +87,40 @@ export async function saveManyStudentInputs(
     scores[id] = { ...patches[id], updatedAt: now, ...(updatedBy ? { updatedBy } : {}) };
   });
   await setDoc(refOf(academicYear), clean({ scores, updatedAt: now }), { merge: true });
+}
+
+/** 시상 목록(KIS대상·대외상 순서·인원·지정 수상자) — 배열은 통째로 바꾼다 */
+export async function saveAwardList(academicYear: number, awards: AwardDef[], updatedBy?: string) {
+  const now = new Date().toISOString();
+  await setDoc(refOf(academicYear), clean({ awards, updatedAt: now, ...(updatedBy ? { updatedBy } : {}) }), { merge: true });
+}
+
+/** 학생 1명 특기상 저장 (부문을 비우면 삭제) */
+export async function saveSpecialty(academicYear: number, studentId: string, value: SpecialtyAward | null, updatedBy?: string) {
+  const now = new Date().toISOString();
+  const entry = value?.category ? clean({ ...value, updatedAt: now, ...(updatedBy ? { updatedBy } : {}) }) : deleteField();
+  // set+merge 는 문서가 아직 없어도 되고, 중첩 맵 안의 deleteField 도 받는다
+  await setDoc(refOf(academicYear), { specialties: { [studentId]: entry }, updatedAt: now }, { merge: true });
+}
+
+/** 6년 개근상 체크 */
+export async function savePerfectAttendance(academicYear: number, studentId: string, on: boolean, updatedBy?: string) {
+  const now = new Date().toISOString();
+  await setDoc(
+    refOf(academicYear),
+    { perfectAttendance: { [studentId]: on ? true : deleteField() }, updatedAt: now, ...(updatedBy ? { updatedBy } : {}) },
+    { merge: true }
+  );
+}
+
+/** 시상 확정·결과 보고 기안 기록 */
+export async function saveAwardsMeta(
+  academicYear: number,
+  patch: Pick<AssessmentYearDoc, 'awardsStatus' | 'awardsConfirmedAt' | 'awardsConfirmedBy' | 'reportDraftedAt'>,
+  updatedBy?: string
+) {
+  const now = new Date().toISOString();
+  await setDoc(refOf(academicYear), clean({ ...patch, updatedAt: now, ...(updatedBy ? { updatedBy } : {}) }), { merge: true });
 }
 
 /** 위원회 기록·마감일·규정 확정 상태 저장 */
