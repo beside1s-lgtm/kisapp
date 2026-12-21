@@ -1,0 +1,226 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DEFAULT_ASSESSMENT_RULES, OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
+import type { AssessmentRules, BehaviorGrade } from '@/lib/graduation/assessment/types';
+
+const GRADES: BehaviorGrade[] = ['상', '중', '하'];
+const clone = (r: AssessmentRules) => JSON.parse(JSON.stringify(r)) as AssessmentRules;
+
+function Num({
+  label,
+  value,
+  onChange,
+  disabled,
+  step = 1,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+  step?: number;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+      <span className="whitespace-nowrap">{label}</span>
+      <input
+        type="number"
+        step={step}
+        value={Number.isFinite(value) ? value : ''}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+        className="h-10 w-20 rounded-md border border-slate-300 bg-white px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-slate-100"
+      />
+    </label>
+  );
+}
+
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+      <h4 className="text-sm font-bold text-slate-900">{title}</h4>
+      <div className="flex flex-wrap gap-3">{children}</div>
+    </section>
+  );
+}
+
+/** 배점표 편집 (규정 확정 후에는 잠김) */
+export function AssessmentRulesEditor({
+  rules,
+  locked,
+  onSave,
+}: {
+  rules: AssessmentRules;
+  locked: boolean;
+  onSave: (rules: AssessmentRules) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState<AssessmentRules>(() => clone(rules));
+  const [saving, setSaving] = useState(false);
+  const rulesKey = JSON.stringify(rules);
+  const dirty = JSON.stringify(draft) !== rulesKey;
+
+  useEffect(() => setDraft(JSON.parse(rulesKey)), [rulesKey]);
+
+  const set = (fn: (d: AssessmentRules) => void) =>
+    setDraft((prev) => {
+      const next = clone(prev);
+      fn(next);
+      return next;
+    });
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave(draft);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const ev = draft.evaluation;
+  const bh = draft.behavior;
+  const d = locked;
+
+  return (
+    <div className="space-y-3">
+      <Block title={`공로 — 임원 직별 점수 (최대 ${draft.officer.max}점)`}>
+        {OFFICER_ROLES.map((o) => (
+          <Num key={o.key} label={o.label} value={draft.officer.points[o.key]} disabled={d} onChange={(v) => set((x) => { x.officer.points[o.key] = v; })} />
+        ))}
+        <Num label="최대 점수" value={draft.officer.max} disabled={d} onChange={(v) => set((x) => { x.officer.max = v; })} />
+      </Block>
+
+      <Block title="봉사 — 'N시간 초과' 경계와 단계별 점수">
+        {draft.volunteer.points.map((p, i) => (
+          <Num
+            key={`vp-${i}`}
+            label={i === 0 ? `${draft.volunteer.overHours[0]}시간 이하` : `${draft.volunteer.overHours[i - 1]}시간 초과`}
+            value={p}
+            disabled={d}
+            onChange={(v) => set((x) => { x.volunteer.points[i] = v; })}
+          />
+        ))}
+        {draft.volunteer.overHours.map((h, i) => (
+          <Num key={`vh-${i}`} label={`경계 ${i + 1} (시간)`} value={h} disabled={d} onChange={(v) => set((x) => { x.volunteer.overHours[i] = v; })} />
+        ))}
+        <Num label="최대 점수" value={draft.volunteer.max} disabled={d} onChange={(v) => set((x) => { x.volunteer.max = v; })} />
+      </Block>
+
+      <Block title="수상 · 재학 연수">
+        <Num label="상장 1개당" value={draft.award.perAward} step={0.5} disabled={d} onChange={(v) => set((x) => { x.award.perAward = v; })} />
+        <Num label="수상 최대" value={draft.award.max} disabled={d} onChange={(v) => set((x) => { x.award.max = v; })} />
+        {draft.enrollment.pointsByYears.map((p, i) => (
+          <Num key={`en-${i}`} label={`재학 ${i + 1}년`} value={p} disabled={d} onChange={(v) => set((x) => { x.enrollment.pointsByYears[i] = v; })} />
+        ))}
+      </Block>
+
+      <Block title="평가 — 교과 수행평가">
+        <Num label="항목 만점" value={ev.scaleMax} disabled={d} onChange={(v) => set((x) => { x.evaluation.scaleMax = v; })} />
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+          <span>평균 방식</span>
+          <select
+            value={ev.averaging}
+            disabled={d}
+            onChange={(e) => set((x) => { x.evaluation.averaging = e.target.value as AssessmentRules['evaluation']['averaging']; })}
+            className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-100"
+          >
+            <option value="perSemester">학기별 평균 → 두 학기 평균 (규정)</option>
+            <option value="allItems">전체 항목 평균 (기존 엑셀)</option>
+          </select>
+        </label>
+        <div className="w-full grid gap-2 sm:grid-cols-2">
+          {ev.subjects.map((s, i) => (
+            <div key={s.key} className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">
+              <span className="w-16 pb-2 text-sm font-bold text-slate-800">{s.label}</span>
+              <Num label={s.key === 'vietnamese' ? '평가 점수' : '반영 점수'} value={s.weight} step={0.5} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].weight = v; })} />
+              <Num label="1학기 항목" value={s.itemCounts[0]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[0] = Math.max(0, Math.min(10, Math.round(v))); })} />
+              <Num label="2학기 항목" value={s.itemCounts[1]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[1] = Math.max(0, Math.min(10, Math.round(v))); })} />
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="평가 — 베트남어 레벨 점수">
+        {ev.vietLevels.map((l, i) => (
+          <div key={`lv-${i}`} className="flex items-end gap-1 rounded-lg bg-slate-50 p-2">
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              <span>레벨 이름</span>
+              <input
+                value={l.label}
+                disabled={d}
+                onChange={(e) => set((x) => { x.evaluation.vietLevels[i].label = e.target.value; })}
+                className="h-10 w-20 rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-100"
+              />
+            </label>
+            <Num label="점수" value={l.points} step={0.5} disabled={d} onChange={(v) => set((x) => { x.evaluation.vietLevels[i].points = v; })} />
+            {!d && ev.vietLevels.length > 1 && (
+              <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label={`${l.label} 레벨 삭제`} onClick={() => set((x) => { x.evaluation.vietLevels.splice(i, 1); })}>
+                <Trash2 className="w-4 h-4 text-slate-500" />
+              </Button>
+            )}
+          </div>
+        ))}
+        {!d && (
+          <Button type="button" variant="outline" className="h-10 self-end" onClick={() => set((x) => { x.evaluation.vietLevels.push({ label: '', points: 0 }); })}>
+            <Plus className="w-4 h-4 mr-1" /> 레벨 추가
+          </Button>
+        )}
+      </Block>
+
+      <Block title="평가 — 팝스 (4종목 중 2등급 이상 종목 수)">
+        <Num label="기준 종목 수" value={ev.paps.minHighEvents} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.minHighEvents = v; })} />
+        <Num label="기준 이상" value={ev.paps.high} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.high = v; })} />
+        <Num label="기준 미만" value={ev.paps.low} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.low = v; })} />
+      </Block>
+
+      <Block title="행동발달 — 급간 점수 · 학급 비율 · 감점">
+        {GRADES.map((g) => (
+          <Num key={`bp-${g}`} label={`${g} 점수`} value={bh.points[g]} disabled={d} onChange={(v) => set((x) => { x.behavior.points[g] = v; })} />
+        ))}
+        {GRADES.map((g) => (
+          <Num key={`br-${g}`} label={`${g} 비율(%)`} value={bh.ratio[g]} disabled={d} onChange={(v) => set((x) => { x.behavior.ratio[g] = v; })} />
+        ))}
+        <div className="w-full space-y-1.5">
+          {bh.deductions.map((dd, i) => (
+            <div key={dd.key} className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-semibold text-slate-700">
+                <span>감점 사유</span>
+                <input
+                  value={dd.label}
+                  disabled={d}
+                  onChange={(e) => set((x) => { x.behavior.deductions[i].label = e.target.value; })}
+                  className="h-10 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-100"
+                />
+              </label>
+              <Num label="감점" value={dd.points} disabled={d} onChange={(v) => set((x) => { x.behavior.deductions[i].points = v; })} />
+              <label className="inline-flex h-10 items-center gap-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={dd.repeatable}
+                  disabled={d}
+                  onChange={(e) => set((x) => { x.behavior.deductions[i].repeatable = e.target.checked; })}
+                />
+                횟수만큼
+              </label>
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      {!locked && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" className="h-11" onClick={() => setDraft(clone(DEFAULT_ASSESSMENT_RULES))}>
+            <RotateCcw className="w-4 h-4 mr-1.5" /> 규정 기본값으로
+          </Button>
+          <Button type="button" className="h-11" disabled={!dirty || saving} onClick={save}>
+            {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+            배점표 저장
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

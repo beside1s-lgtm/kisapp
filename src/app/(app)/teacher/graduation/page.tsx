@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { GraduationCap, ShieldAlert, Users, ListChecks, Loader2 } from 'lucide-react';
+import { GraduationCap, ShieldAlert, Users, ListChecks, Loader2, Trophy } from 'lucide-react';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -19,8 +19,12 @@ import {
 import { GraduationOverviewCards } from '@/components/graduation/GraduationOverviewCards';
 import { GraduationRosterTab } from '@/components/graduation/GraduationRosterTab';
 import { GraduationChecklistTab } from '@/components/graduation/GraduationChecklistTab';
+import { GraduationAssessmentTab } from '@/components/graduation/assessment/GraduationAssessmentTab';
+import { getAssessmentAccess } from '@/lib/graduation/assessment/permission';
 import type { OrgStructure } from '@/lib/types';
 import type { MasterStudent } from '@/lib/types/masterStudent';
+
+type GraduationTab = 'roster' | 'checklist' | 'assessment';
 
 export default function TeacherGraduationPage() {
   const { user, profile } = useAuth();
@@ -32,7 +36,7 @@ export default function TeacherGraduationPage() {
   const [recordsMap, setRecordsMap] = useState<Record<string, GraduationStudentRecord>>({});
   const [tasks, setTasks] = useState<GraduationTaskItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'roster' | 'checklist'>('roster');
+  const [activeTab, setActiveTab] = useState<GraduationTab>('roster');
 
   useEffect(() => {
     const unsubOrg = onOrgStructureUpdate((org) => {
@@ -63,6 +67,11 @@ export default function TeacherGraduationPage() {
   const perm = useMemo(
     () => checkGraduationAccessPermission(profile, orgStructure),
     [profile, orgStructure]
+  );
+  // 졸업사정은 위원회 위원만 (규정상 비공개)
+  const canViewAssessment = useMemo(
+    () => getAssessmentAccess(user?.email, orgStructure, Boolean(profile?.isAdmin)).canView,
+    [user?.email, orgStructure, profile?.isAdmin]
   );
 
   // 6학년 졸업 대상자 추출 (전출·이미 졸업 처리 제외, 반→번호 순 정렬)
@@ -139,10 +148,10 @@ export default function TeacherGraduationPage() {
           {/* 2대 핵심 탭: 졸업 대상자 관리 / 졸업 준비 체크리스트 */}
           <Tabs
             value={activeTab}
-            onValueChange={(v) => setActiveTab(v as 'roster' | 'checklist')}
+            onValueChange={(v) => setActiveTab(v as GraduationTab)}
             className="w-full space-y-3"
           >
-            <TabsList className="grid grid-cols-2 w-full sm:w-auto sm:inline-grid bg-slate-100 p-1 rounded-xl gap-1 h-auto shadow-2xs">
+            <TabsList className={`${canViewAssessment ? 'flex justify-start overflow-x-auto overscroll-x-contain no-scrollbar sm:grid-cols-3 [&>button]:shrink-0' : 'grid grid-cols-2'} w-full sm:w-auto sm:inline-grid bg-slate-100 p-1 rounded-xl gap-1 h-auto shadow-2xs`}>
               <TabsTrigger
                 value="roster"
                 className="flex items-center justify-center gap-1.5 py-2 px-4 text-xs sm:text-sm font-bold rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs cursor-pointer"
@@ -157,6 +166,15 @@ export default function TeacherGraduationPage() {
                 <ListChecks className="w-4 h-4 shrink-0" />
                 <span>졸업 준비 체크리스트 ({stats.completedTasks}/{stats.totalTasks})</span>
               </TabsTrigger>
+              {canViewAssessment && (
+                <TabsTrigger
+                  value="assessment"
+                  className="flex items-center justify-center gap-1.5 py-2 px-4 text-xs sm:text-sm font-bold rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4 shrink-0" />
+                  <span>졸업사정</span>
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent
@@ -181,6 +199,21 @@ export default function TeacherGraduationPage() {
                 userEmail={user?.email || undefined}
               />
             </TabsContent>
+
+            {canViewAssessment && (
+              <TabsContent
+                value="assessment"
+                className="data-[state=active]:block data-[state=inactive]:hidden m-0"
+              >
+                <GraduationAssessmentTab
+                  academicYear={academicYear}
+                  students={grade6Students}
+                  orgStructure={orgStructure}
+                  userEmail={user?.email || undefined}
+                  isAdmin={Boolean(profile?.isAdmin)}
+                />
+              </TabsContent>
+            )}
           </Tabs>
         </div>
       )}

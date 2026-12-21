@@ -111,6 +111,31 @@ service cloud.firestore {
       allow read, write: if isHealthRecordAuthorized();
     }
 
+    // 졸업사정위원회 위원 확인 (규정 제3조: 위원장 교감, 부위원장 교무부장, 간사 6학년 부장, 위원 6학년 담임 + 보고 대상 교장)
+    // 조직도 이메일은 대소문자가 섞일 수 있어 lower()로 비교한다.
+    function isGraduationCommittee() {
+      let org = get(/databases/$(database)/documents/settings/orgStructure).data;
+      let me = getEmail();
+      let hr = org.get('homerooms', {});
+      return isSignedIn() && me != '' && (
+        isAdmin() ||
+        string(org.get('vicePrincipal', '')).lower() == me ||
+        string(org.get('academicHead', '')).lower() == me ||
+        string(org.get('principal', '')).lower() == me ||
+        string(org.get('gradeHeads', {}).get('6', '')).lower() == me ||
+        string(hr.get('6-1', '')).lower() == me || string(hr.get('6-2', '')).lower() == me ||
+        string(hr.get('6-3', '')).lower() == me || string(hr.get('6-4', '')).lower() == me ||
+        string(hr.get('6-5', '')).lower() == me || string(hr.get('6-6', '')).lower() == me ||
+        string(hr.get('6-7', '')).lower() == me || string(hr.get('6-8', '')).lower() == me ||
+        string(hr.get('6-9', '')).lower() == me || string(hr.get('6-10', '')).lower() == me
+      );
+    }
+
+    // 졸업사정 기초 자료 (행동발달 감점 등 비공개 자료 — 위원회 위원·관리자만)
+    match /graduation_assessments/{year} {
+      allow read, write: if isGraduationCommittee();
+    }
+
     // health_disease_surveillance 학생 감염병 및 질병 현황 관리 보안 규칙 (전체 하위 문서 포괄)
     match /health_disease_surveillance/{document=**} {
       allow read, write: if true;

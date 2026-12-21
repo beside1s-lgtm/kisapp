@@ -1,0 +1,240 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { AlertTriangle, ClipboardEdit, Lock, ScrollText, Trophy } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import type { OrgStructure } from '@/lib/types';
+import type { MasterStudent } from '@/lib/types/masterStudent';
+import { defaultDeadline, normalizeRules } from '@/lib/graduation/assessment/defaultRules';
+import { getAssessmentAccess, getCommitteeMembers } from '@/lib/graduation/assessment/permission';
+import { computeStudentAssessment, rankResults } from '@/lib/graduation/assessment/scoring';
+import type { AssessmentRules, AssessmentYearDoc, StudentAssessmentInput } from '@/lib/graduation/assessment/types';
+import {
+  onGraduationAssessmentUpdate,
+  saveAssessmentMeta,
+  saveAssessmentRules,
+  saveStudentAssessmentInput,
+} from '@/lib/services/graduationAssessmentService';
+import type { AssessmentRow } from './rowTypes';
+import { AssessmentInputPanel } from './AssessmentInputPanel';
+import { AssessmentRankingTable } from './AssessmentRankingTable';
+import { AssessmentRulesPanel } from './AssessmentRulesPanel';
+
+type View = 'input' | 'ranking' | 'rules';
+
+/** 졸업 업무 > [졸업사정] — 규정 설정 · 점수 입력 · 자동 계산 · 순위 (졸업사정위원회 위원만) */
+export function GraduationAssessmentTab({
+  academicYear,
+  students,
+  orgStructure,
+  userEmail,
+  isAdmin,
+}: {
+  academicYear: number;
+  students: MasterStudent[];
+  orgStructure: Partial<OrgStructure> | null;
+  userEmail?: string;
+  isAdmin?: boolean;
+}) {
+  const { toast } = useToast();
+  const [data, setData] = useState<AssessmentYearDoc>({});
+  const [view, setView] = useState<View>('input');
+  const [names, setNames] = useState<Record<string, string>>({});
+
+  const access = useMemo(() => getAssessmentAccess(userEmail, orgStructure, isAdmin), [userEmail, orgStructure, isAdmin]);
+  const committee = useMemo(() => getCommitteeMembers(orgStructure), [orgStructure]);
+
+  useEffect(() => {
+    if (!access.canView) return;
+    return onGraduationAssessmentUpdate(academicYear, setData);
+  }, [academicYear, access.canView]);
+
+  // 위원 이름 (users/{email})
+  const emailsKey = [...new Set([...committee.map((m) => m.email), data.confirmedBy || ''].filter(Boolean))].join(',');
+  useEffect(() => {
+    if (!emailsKey) return;
+    let alive = true;
+    Promise.all(
+      emailsKey.split(',').map(async (email) => {
+        const snap = await getDoc(doc(db, 'users', email)).catch(() => null);
+        return [email, (snap?.exists() && (snap.data().name as string)) || ''] as const;
+      })
+    ).then((list) => {
+      if (alive) setNames(Object.fromEntries(list.filter(([, n]) => n)));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [emailsKey]);
+  const nameOf = useCallback((email: string) => names[email] || email.split('@')[0] || '-', [names]);
+
+  const rules = useMemo(() => normalizeRules(data.rules), [data.rules]);
+  const deadline = data.deadline || defaultDeadline(academicYear);
+  const today = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD (현지 시각)
+  const pastDeadline = today > deadline;
+
+  const classNums = useMemo(
+    () => [...new Set(students.map((s) => String(s.classNum || '').trim()).filter(Boolean))].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)),
+    [students]
+  );
+
+  const rows: AssessmentRow[] = useMemo(() => {
+    const base = students
+      .map((s) => {
+        const id = s.studentId || s.id || '';
+        const input = data.scores?.[id] || {};
+        return {
+          id,
+          student: s,
+          classNum: String(s.classNum || '').trim(),
+          studentNum: String(s.studentNum || '').trim(),
+          input,
+          result: computeStudentAssessment(input, rules),
+          gradeRank: 0,
+          classRank: 0,
+        };
+      })
+      .filter((r) => r.id);
+    const gradeRanks = rankResults(base);
+    const classRanks: Record<string, number> = {};
+    classNums.forEach((c) => Object.assign(classRanks, rankResults(base.filter((r) => r.classNum === c))));
+    return base.map((r) => ({ ...r, gradeRank: gradeRanks[r.id], classRank: classRanks[r.id] || 0 }));
+  }, [students, data.scores, rules, classNums]);
+
+  const fail = (err: unknown) => {
+    console.error('[GraduationAssessmentTab] save failed:', err);
+    toast({ variant: 'destructive', title: '저장하지 못했습니다', description: '네트워크 상태를 확인하고 다시 입력해 주세요.' });
+  };
+
+  const saveInput = useCallback(
+    async (studentId: string, patch: Partial<StudentAssessmentInput>) => {
+      try {
+        await saveStudentAssessmentInput(academicYear, studentId, patch, userEmail);
+      } catch (err) {
+        fail(err);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [academicYear, userEmail]
+  );
+
+  const handleSaveRules = async (next: AssessmentRules) => {
+    try {
+      await saveAssessmentRules(academicYear, next, userEmail);
+      toast({ title: '배점표를 저장했습니다' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleConfirm = async () => {
+    try {
+      if (!data.rules) await saveAssessmentRules(academicYear, rules, userEmail);
+      await saveAssessmentMeta(academicYear, { rulesStatus: 'confirmed', confirmedAt: new Date().toISOString(), confirmedBy: userEmail }, userEmail);
+      toast({ title: '규정을 확정했습니다', description: '배점표가 잠겨 11월 순위표까지 그대로 쓰입니다.' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleUnlock = async () => {
+    try {
+      await saveAssessmentMeta(academicYear, { rulesStatus: 'draft' }, userEmail);
+      toast({ title: '규정 확정을 풀었습니다', description: '배점표를 고친 뒤 다시 확정해 주세요.' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleSaveMeta = async (patch: Pick<AssessmentYearDoc, 'meetingDate' | 'meetingNote' | 'deadline'>) => {
+    try {
+      await saveAssessmentMeta(academicYear, patch, userEmail);
+      toast({ title: '회의 기록과 마감일을 저장했습니다' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  if (!access.canView) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2">
+        <Lock className="mx-auto h-8 w-8 text-slate-400" />
+        <p className="text-sm font-bold text-slate-800">졸업사정위원회 위원만 볼 수 있습니다</p>
+        <p className="text-xs text-slate-600 break-keep">
+          규정상 위원회 내부 협의 결과는 비공개입니다. 위원: 교감(위원장), 교무부장(부위원장), 6학년 부장(간사), 6학년 담임.
+        </p>
+      </div>
+    );
+  }
+
+  const views: { key: View; label: string; icon: React.ElementType }[] = [
+    { key: 'input', label: '점수 입력', icon: ClipboardEdit },
+    { key: 'ranking', label: '순위', icon: Trophy },
+    { key: 'rules', label: '규정·위원회', icon: ScrollText },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {views.map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            onClick={() => setView(v.key)}
+            className={cn(
+              'inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-bold whitespace-nowrap',
+              v.key === view ? 'border-primary bg-blue-50 text-primary' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            )}
+          >
+            <v.icon className="w-4 h-4" /> {v.label}
+          </button>
+        ))}
+        <span className="ml-auto text-xs text-slate-600 whitespace-nowrap">
+          {access.roleTitle} · 산정 마감 {deadline}
+        </span>
+      </div>
+
+      {data.rulesStatus !== 'confirmed' && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 break-keep">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          아직 위원회에서 규정을 확정하지 않았습니다. 점수는 입력할 수 있지만, 배점표가 바뀌면 점수와 순위도 다시 계산됩니다.
+        </p>
+      )}
+      {pastDeadline && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-[#b01e23] break-keep">
+          <Lock className="w-4 h-4 shrink-0" />
+          산정 마감일({deadline})이 지나 점수 입력이 잠겼습니다. 규정 제6조 2항에 따라 행동발달 감점만 고칠 수 있습니다.
+        </p>
+      )}
+
+      {view === 'input' && (
+        <AssessmentInputPanel
+          rows={rows}
+          classNums={classNums}
+          rules={rules}
+          access={access}
+          pastDeadline={pastDeadline}
+          onSave={saveInput}
+        />
+      )}
+      {view === 'ranking' && <AssessmentRankingTable rows={rows} classNums={classNums} rules={rules} academicYear={academicYear} />}
+      {view === 'rules' && (
+        <AssessmentRulesPanel
+          data={data}
+          rules={rules}
+          committee={committee}
+          nameOf={nameOf}
+          canManage={access.canManage}
+          defaultDeadline={defaultDeadline(academicYear)}
+          onSaveRules={handleSaveRules}
+          onSaveMeta={handleSaveMeta}
+          onConfirm={handleConfirm}
+          onUnlock={handleUnlock}
+        />
+      )}
+    </div>
+  );
+}

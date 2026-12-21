@@ -84,7 +84,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/overtime/page.tsx` : 초과근무 신청
   * `src/app/(app)/teacher/substitution/page.tsx` : 보강/대결 신청
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
-  * `src/app/(app)/teacher/graduation/page.tsx` : 졸업 업무 관리 페이지 (6학년 부장·담임 및 지정 담당자)
+  * `src/app/(app)/teacher/graduation/page.tsx` : 졸업 업무 관리 페이지 (6학년 부장·담임 및 지정 담당자; [졸업사정] 탭은 졸업사정위원회 위원만)
   * `src/app/(app)/teacher/level-groups/page.tsx` : 교육활동 > 수준별 수업 그룹 — 학년·과목별(기본 영어·베트남어, 과목 설정으로 추가) 수준별 그룹·담당 교사·학생 배정 (컴포넌트: `src/components/teacher/level-groups/` LevelGroupManager 그룹 카드, LevelGroupStudentTable 학생 배정 표, LevelSubjectSettingsDialog [과목 설정] 과목 추가·순서·삭제, LevelGroupTemplateButtons·levelGroupTemplate 학생 일괄 배정 엑셀 템플릿, LevelGroupSetupTemplateButtons·levelGroupSetupTemplate 전 학년·과목 그룹과 담당 교사 일괄 등록 템플릿)
   * `src/app/(app)/teacher/admissions/page.tsx` : 신입생 인터뷰 관리 페이지 (신입생 모집·입학·인터뷰 담당자 및 관리자)
   * `src/app/(app)/teacher/scholarship/page.tsx` : 장학금 관리 페이지 (장학 업무 담당자 및 관리자)
@@ -343,6 +343,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
 * `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
 * `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
+* **`src/components/graduation/assessment/`** : [졸업사정] 탭 — KIS대상·대외상 선정 기초 자료 (`GraduationAssessmentTab` 위원 권한·구독·순위 계산 조율, `AssessmentInputPanel` 반·입력 영역 선택, `BasicInputTable` 재학·공로·수상·봉사·팝스, `SubjectInputTable` 과목별 1·2학기 수행평가·베트남어 레벨, `BehaviorInputTable` 행동발달 상·중·하 비율 확인·감점, `AssessmentRankingTable` 학년/반 순위·동점자 처리·순위명부 엑셀, `AssessmentRulesPanel` 위원 명단·회의 기록·산정 마감일·규정 확정, `AssessmentRulesEditor` 배점표 편집, `ScoreCells` 칸 입력·점수 표시, `rowTypes`)
+* `src/lib/graduation/assessment/` : 졸업사정 순수 로직 (`types.ts` 모델, `defaultRules.ts` 2026 규정 기본 배점·동점자 순서·normalizeRules, `scoring.ts` 항목별 점수·총점·순위(rankResults)·행발 비율, `permission.ts` 위원회 구성·권한, `exportExcel.ts` 3시트 순위명부)
 * **`src/components/teacher/homeroom/transfer/`** : 담임 전출 처리 진행 (`TransferProgressButton` 담임 업무 상단 바 학급 배지 옆 [전출 처리 진행 n/N] 버튼 — 학급에 전출 신청 학생이 있을 때만, `TransferChecklistDialog` 학생별 단계형 체크리스트 팝업(지금 할 일·단계 기한·진행률, 체크 즉시 저장), `TransferReadyPanel` 전출 전 단계 완료 시 학적 담당자에게 [준비 완료 보내기], `TransferEvalGuide` 전출 시기별 평가 기준표; `TransferFormDownloadButton` 원서 작성 항목의 [원서 양식 내려받기] — 학생 정보를 채운 HWPX; `TransferPapsDownloadButton`·`exportTransferPaps` 건강기록부 항목의 PAPS 기록(5·6학년만) — 5대 체력요인 판정, 모두 있으면 [PAPS 기록 내려받기], 모자라면 체육 담당 확인 요청·응답 상태; `TransferEvalRequestButton` 교과학습발달상황 항목의 [교과 평가 요청] — 학생을 가르친 교과 담당 선택·교사별 입력 완료 상태; `TransferFollowupButton` 학적 담당자가 [전학 처리]를 마친 학생의 [전출 후 확인 n] 버튼·팝업(체크리스트 마지막 단계, NEIS 학적 확인); `TransferCancelButton` 체크리스트 하단 [전출 신청 취소](한 번 더 확인); `TransferHealthRecordDownload` 건강기록부 항목에서 보건교사가 올린 건강기록부 내려받기(없으면 '아직 준비되지 않음'·업로드 요청 버튼); `useTransferRequestActions` 전출 신청·수정·취소 공용 훅 — 자리배치도·출석부 오늘 출결 드롭다운 공용)
 * `src/components/student-records/TransferRequestsTable.tsx` : 전출 신청 학생 표 — 유형·예정일(D-day)·확정일·가는 학교·명단 유지 여부, [전학 처리](purge) 확정·[되돌리기], 학생별 [체크리스트 n/N]
 * `src/components/student-records/TransferManagerChecklistDialog.tsx` : 학적(전출) 담당자 체크리스트 팝업 — 서류 받기·확인 → 결재·행정실 이관 → NEIS 전출/면제 처리(문구 복사), 항목 정의는 `src/lib/students/transferManagerChecklist.ts`
@@ -435,6 +437,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `handoverLockService.ts` : 학년 말 인수인계 전역 잠금/해제(Firestore `settings/handover_lock_{year}` SSOT) 관리, 교감 최종 결재 완료 시 자동 잠금 및 교무부장(관리자) 재오픈 토글 제어 서비스
 * `handoverService.ts` : 교원 업무 인수인계 기안문서 자동 연동, 후임자 자동 라우팅, 교무부장 일괄 상신, 교감 최종 결재 및 Google Drive 완결 PDF 자동 아카이빙 연동, 작성 요청 팝업(triggerHandoverNotice: 미제출 대상만·수신자 지정)·인수 확인 요청 메신저 팝업(sendSuccessorConfirmReminder)
 * `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)
+* `graduationAssessmentService.ts` : 졸업사정 기초 자료 `graduation_assessments/{학년도}`(firestore.rules isGraduationCommittee — 위원·관리자만) 구독·학생 입력값 칸 단위 merge 저장·배점표·위원회 기록/확정 저장
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `studentTransferService.ts` : 담임 '전출' 신청(transferPending·유형·예정일 저장, 학적 담당자 메신저 팝업), 확정일 기입(setTransferConfirmedDate), isRemovedFromRoster(확정일/예정일 다음 날부터 명단 제외, 예전 status='transferred'는 즉시 제외), D-day 계산, 전출 되돌리기, 전학 처리 확정
 * `transferFollowupService.ts` : 전출 후 확인 기록(student_transfer_followups) — [전학 처리] 직전 생성, 담임 [확인 완료] 시 done
