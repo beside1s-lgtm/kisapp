@@ -258,6 +258,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `InspectionHistory.tsx` : 내 검수조서 목록 (임시 저장본 [이어 쓰기]·[삭제], 상신 문서 [재사용]·결재 완료 [출력]·반려/회수 [삭제])
   * `InspectionSheets.tsx` : 출력물 미리보기 (인쇄 팝업과 같은 HTML)
   * `InspectionFormView.tsx` : 결재 상세(document-view)용 검수조서 보기
+  * `receipt-autofill/` : 영수증 사진으로 자동 작성 — `ReceiptAutofill`(상단 [영수증 사진 고르기] 배너, 결과를 납품처·품목·세율에 병합 + 사진을 영수증 칸에 첨부), `ReceiptAutofillDialog`(장별 인식 진행·중복 의심 표시·반영 확인), `ReceiptCard`(사진 ↔ 납품처·날짜·품목 표 수정, 단가×수량≠금액·합계 불일치 강조), `types.ts`
   * `InspectionFieldBits.tsx` : 인라인 오류·사진 고르기 버튼·썸네일 공용 조각
 * **`src/components/teacher/development/` (연수/자기계발 — 교직원 연수·동아리·연구회)**:
   * `constants.ts` : 구분별 명칭·분류·운영자 호칭, 상태 배지, 관리 권한 판정, 기간·누적 시간 도우미
@@ -452,6 +453,9 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `documentService.ts` : 전자결재 기안, 승인, 반려, 회수 라이프사이클
 * `inspectionService.ts` : 물품 검수조서 — 사진 축소 후 Storage(`inspection/{uid}/`) 업로드, 입회자(조직도 교감) 조회, approvals `docType: 'inspection'` 상신(문서번호 `Kish-{학년도}-검수-{n}`), 내 검수조서 실시간 구독
 * `src/lib/types/inspection.ts` : 물품 검수조서 데이터 모델 (납품처·품목·검수사진·영수증·결제 내역)
+* `src/lib/inspection/receiptOcr.ts` : 영수증 사진 글자 읽기 — Tesseract.js(vie·kor·eng)를 브라우저 안에서 실행(사진 서버 전송 없음), 사진마다 엔진 새로 시작, 회색조·명암 펴기 전처리, 파일 해시(중복 첨부 확인)
+* `src/lib/inspection/receiptFormats.ts` : 영수증 형식별 전용 규칙 — 쇼핑몰 주문 상세 화면 캡처(판매자·배송 완료일·상품 xN·결제액), 베트남 전자 부가세 계산서(판매자·MST·날짜·품목 표·세전/세액/합계)
+* `src/lib/inspection/receiptParse.ts` : 영수증 글자 → 납품처·날짜·품목(수량·단가·금액)·합계·부가세·사업자번호 추출 순수 규칙, 합계 검증·중복 키
 * `src/lib/inspection/inspectionRules.ts` : 검수조서 순수 규칙 (200만동 이상 사진 필수, 합계, 날짜·필수값 검증, 사진 격자 배치, 금액 형식)
 * `src/lib/inspection/inspectionDrafts.ts` : 검수조서 임시 저장본 목록 (서버 Firestore `inspection_drafts/{email}/items`, 본인 전용 — 예전 기기 localStorage 보관분은 목록 조회 시 서버로 이전, 서버 실패 시 기기 임시 보관) — 저장·목록·삭제, [내 검수조서]에서 이어 쓰기
 * `src/lib/inspection/inspectionPrint.ts` : 검수조서 출력물 HTML (1쪽 물품검수조서·2쪽 영수증 서식·3쪽 검수사진, 검수자·입회자 서명 날인, 독립 팝업 한 번에 인쇄)
