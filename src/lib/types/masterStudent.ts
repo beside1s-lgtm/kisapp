@@ -17,7 +17,7 @@ export type MasterStudent = {
   grade: string;               // 학년 (예: "3")
   classNum: string;            // 반 (예: "2")
   studentNum?: string | null;  // 번호 (예: "5")
-  gender: 'Male' | 'Female';
+  gender?: 'Male' | 'Female'; // 미등록이면 없음 (추측값으로 채우지 않는다)
   contact: string;             // 본인/보호자 연락처
   emergencyContact?: string;   // 비상 연락처
   parentName?: string;         // 학부모 이름

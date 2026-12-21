@@ -373,7 +373,11 @@ export default function AdminMasterStudentsPage() {
   const handleStartEditStudent = (student: MasterStudent) => {
     const defaultEnName = student.nameEn || extractEnglishNameFromEmail(student.studentEmail || '');
     const rawG = String(student.gender || '').trim().toLowerCase();
-    const normalizedGender: 'Male' | 'Female' = (rawG === 'female' || rawG === '여' || rawG === '여학생' || rawG === '여자' || rawG === 'f') ? 'Female' : 'Male';
+    // 미등록 성별은 '남'으로 채우지 않고 비워 두어 담당자가 직접 고르게 한다 (GEMINI.md 14절)
+    const normalizedGender: 'Male' | 'Female' | undefined =
+      (rawG === 'female' || rawG === '여' || rawG === '여학생' || rawG === '여자' || rawG === 'f' || rawG === 'w') ? 'Female'
+      : (rawG === 'male' || rawG === '남' || rawG === '남학생' || rawG === '남자' || rawG === 'm') ? 'Male'
+      : undefined;
     setEditStudentForm({
       ...student,
       gender: normalizedGender,
@@ -384,7 +388,11 @@ export default function AdminMasterStudentsPage() {
 
   const handleSaveEditStudent = async () => {
     if (!editStudentForm.studentId || !editStudentForm.name) return;
-    const finalGender: 'Male' | 'Female' = editStudentForm.gender === 'Female' ? 'Female' : 'Male';
+    if (editStudentForm.gender !== 'Male' && editStudentForm.gender !== 'Female') {
+      toast({ title: t('error'), description: t('student.select_gender'), variant: 'destructive' });
+      return;
+    }
+    const finalGender: 'Male' | 'Female' = editStudentForm.gender;
     const payloadToSave = {
       name: editStudentForm.name,
       nameEn: editStudentForm.nameEn || '',

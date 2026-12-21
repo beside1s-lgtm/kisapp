@@ -112,7 +112,8 @@ export const getAllMasterStudents = async (): Promise<MasterStudent[]> => {
       return null;
     };
 
-    const resolveGender = (rawGender: any, busStudent?: any, studentNum?: string): 'Male' | 'Female' => {
+    // 성별을 알 수 없으면 undefined(미등록) — 출석번호 등으로 추측하지 않는다 (GEMINI.md 14절)
+    const resolveGender = (rawGender: any, busStudent?: any): 'Male' | 'Female' | undefined => {
       if (rawGender) {
         const g = String(rawGender).trim().toLowerCase();
         if (g === 'female' || g === '여' || g === '여자' || g === 'f' || g === 'w') return 'Female';
@@ -123,9 +124,7 @@ export const getAllMasterStudents = async (): Promise<MasterStudent[]> => {
         if (bg === 'female' || bg === '여' || bg === '여자' || bg === 'f' || bg === 'w') return 'Female';
         if (bg === 'male' || bg === '남' || bg === '남자' || bg === 'm') return 'Male';
       }
-      const n = parseInt(studentNum || '0', 10);
-      if (n >= 21 && n <= 50) return 'Female';
-      return 'Male';
+      return undefined;
     };
 
     const map = new Map<string, MasterStudent>();
@@ -147,7 +146,7 @@ export const getAllMasterStudents = async (): Promise<MasterStudent[]> => {
 
         const sNum = String(u.studentNum || u.number || u.studentNumber || '');
         const matchedBus = findBusStudent(u, email);
-        const resolvedGen = resolveGender(u.gender, matchedBus, sNum);
+        const resolvedGen = resolveGender(u.gender, matchedBus);
 
         map.set(email, {
           studentEmail: email,
@@ -176,7 +175,7 @@ export const getAllMasterStudents = async (): Promise<MasterStudent[]> => {
       const studentName = s.nameKo || s.name || s.studentName || existing?.nameKo || existing?.name || '';
       const sNum = String(s.studentNum || s.number || s.studentNumber || existing?.studentNum || '');
       const matchedBus = findBusStudent(s, email, doc.id) || (existing ? findBusStudent(existing, email) : null);
-      const resolvedGen = resolveGender(s.gender || existing?.gender, matchedBus, sNum);
+      const resolvedGen = resolveGender(s.gender || existing?.gender, matchedBus);
       
       map.set(key, {
         ...existing,

@@ -147,7 +147,7 @@ export default function TeacherPePage() {
     }
   }, [profile]);
 
-  const CACHE_KEY = `pe_dash_cache_v4_${school}`;
+  const CACHE_KEY = `pe_dash_cache_v5_${school}`;
 
   // 마스터 학생 및 체육 데이터 초고속 단계적 로드 (Progressive SWR Loading)
   const loadData = useCallback(async (force = false) => {
@@ -183,7 +183,8 @@ export default function TeacherPePage() {
 
       const mappedStudents: Student[] = masterList.map(s => {
         const rawG = String(s.gender || '').trim().toLowerCase();
-        const isFemale = rawG === 'female' || rawG === '여' || rawG === '여자' || rawG === 'f' || rawG === 'w';
+        const isFemale = rawG === 'female' || rawG === '여' || rawG === '여자' || rawG === '여학생' || rawG === 'f' || rawG === 'w';
+        const isMale = rawG === 'male' || rawG === '남' || rawG === '남자' || rawG === '남학생' || rawG === 'm';
         return {
           id: s.id || s.studentId,
           school: '호치민시한국국제학교',
@@ -191,7 +192,7 @@ export default function TeacherPePage() {
           classNum: String(s.classNum || (s as any).class || ''),
           studentNum: String(s.studentNum || (s as any).number || ''),
           name: s.nameKo || s.name,
-          gender: isFemale ? '여' : '남',
+          gender: isFemale ? '여' : isMale ? '남' : undefined, // 미등록은 추측하지 않음
           accessCode: (s as any).studentCode || '',
           personalCode: (s as any).studentCode || '',
           photoUrl: s.photoUrl || (s as any).photo || '',

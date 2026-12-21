@@ -30,7 +30,7 @@ export type Student = {
   classNum: string;
   studentNum: string;
   name: string;
-  gender: '남' | '여';
+  gender?: '남' | '여'; // 미등록이면 없음
   accessCode?: string;
   personalCode?: string;
   photoUrl?: string;

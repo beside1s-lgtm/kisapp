@@ -161,12 +161,12 @@ export function EditStudentDialog({
               <Input value={editStudentForm.studentNum || ''} onChange={e => setEditStudentForm(prev => ({ ...prev, studentNum: e.target.value }))} className="h-8 text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-slate-600">{t('student.gender')}</Label>
+              <Label className="text-xs text-slate-600">{t('student.gender')} <span className="text-destructive" aria-hidden="true">*</span></Label>
               <Select
-                value={editStudentForm.gender === 'Female' ? 'Female' : 'Male'}
+                value={editStudentForm.gender === 'Female' || editStudentForm.gender === 'Male' ? editStudentForm.gender : ''}
                 onValueChange={(val: 'Male' | 'Female') => setEditStudentForm(prev => ({ ...prev, gender: val }))}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className={`h-8 text-xs ${editStudentForm.gender ? '' : 'border-destructive'}`} aria-required="true">
                   <SelectValue placeholder={t('student.select_gender')} />
                 </SelectTrigger>
                 <SelectContent>

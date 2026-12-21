@@ -1317,7 +1317,7 @@ export default function RecordInput({
                               <div className="flex items-center gap-1">
                                 <span className="font-black text-xs sm:text-sm text-slate-900 leading-tight truncate">{s.name}</span>
                                 <span className={cn("text-[9px] font-bold px-1 rounded-full shrink-0", isMale ? "bg-blue-100 text-blue-700" : "bg-rose-100 text-rose-700")}>
-                                  {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.parents.bus.apply.21')}
+                                  {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.admin.students.StudentDetailDialog.23')}
                                 </span>
                               </div>
                               <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">{t('c.pe.RecordInput.46', { grade: s.grade, classNum: s.classNum, studentNum: s.studentNum })}</p>
@@ -1460,7 +1460,7 @@ export default function RecordInput({
                               "text-[9px] font-bold px-1 py-0.2 rounded-full shrink-0",
                               isMale ? "bg-blue-100 text-blue-700" : "bg-rose-100 text-rose-700"
                             )}>
-                              {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.parents.bus.apply.21')}
+                              {s.gender ? t(`ui.gender_short.${s.gender}`, { defaultValue: s.gender }) : t('p.admin.students.StudentDetailDialog.23')}
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-400 font-medium leading-tight mt-0.5 truncate">
