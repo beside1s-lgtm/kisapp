@@ -2,23 +2,29 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { AlertTriangle, ClipboardEdit, Lock, ScrollText, Trophy } from 'lucide-react';
+import { AlertTriangle, Award, ClipboardEdit, Lock, ScrollText, Trophy } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { OrgStructure } from '@/lib/types';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { defaultDeadline, normalizeRules } from '@/lib/graduation/assessment/defaultRules';
-import { getAssessmentAccess, getCommitteeMembers } from '@/lib/graduation/assessment/permission';
+import { getAssessmentAccess, getCommitteeMembers, grade6Homerooms } from '@/lib/graduation/assessment/permission';
 import { computeStudentAssessment, rankResults } from '@/lib/graduation/assessment/scoring';
-import type { AssessmentRules, AssessmentYearDoc, StudentAssessmentInput } from '@/lib/graduation/assessment/types';
+import type { AssessmentRules, AssessmentYearDoc, AwardDef, SpecialtyAward, StudentAssessmentInput } from '@/lib/graduation/assessment/types';
+import { sendMessengerPopup } from '@/lib/services/messengerService';
 import {
   onGraduationAssessmentUpdate,
   saveAssessmentMeta,
   saveManyStudentInputs,
   saveAssessmentRules,
   saveStudentAssessmentInput,
+  saveAwardList,
+  saveAwardsMeta,
+  savePerfectAttendance,
+  saveSpecialty,
 } from '@/lib/services/graduationAssessmentService';
+import { AwardsPanel } from './awards/AwardsPanel';
 import type { AssessmentRow } from './rowTypes';
 import { AssessmentInputPanel } from './AssessmentInputPanel';
 import { AssessmentRankingTable } from './AssessmentRankingTable';
@@ -26,7 +32,8 @@ import { AssessmentRulesPanel } from './AssessmentRulesPanel';
 import { useAssessmentSources, useGrade6VietGroups } from './useAssessmentSources';
 import { isTransferPending } from '@/lib/services/studentTransferService';
 
-type View = 'input' | 'ranking' | 'rules';
+type View = 'input' | 'ranking' | 'awards' | 'rules';
+const VIEWS: View[] = ['input', 'ranking', 'awards', 'rules'];
 
 /** 졸업 업무 > [졸업사정] — 규정 설정 · 점수 입력 · 자동 계산 · 순위 (졸업사정위원회 위원만) */
 export function GraduationAssessmentTab({
@@ -45,6 +52,15 @@ export function GraduationAssessmentTab({
   const { toast } = useToast();
   const [data, setData] = useState<AssessmentYearDoc>({});
   const [view, setView] = useState<View>('input');
+  const [linkClass, setLinkClass] = useState<string | undefined>();
+
+  // 메신저 [바로가기] 딥링크: ?tab=assessment&view=awards&class=3
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get('view') as View | null;
+    if (v && VIEWS.includes(v)) setView(v);
+    if (q.get('class')) setLinkClass(q.get('class') || undefined);
+  }, []);
   const [names, setNames] = useState<Record<string, string>>({});
 
   const access = useMemo(() => getAssessmentAccess(userEmail, orgStructure, isAdmin), [userEmail, orgStructure, isAdmin]);
@@ -176,6 +192,73 @@ export function GraduationAssessmentTab({
     }
   };
 
+  const handleSaveAwards = async (next: AwardDef[]) => {
+    try {
+      await saveAwardList(academicYear, next, userEmail);
+      toast({ title: '시상 목록을 저장했습니다' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleSaveSpecialty = async (studentId: string, value: SpecialtyAward | null) => {
+    try {
+      await saveSpecialty(academicYear, studentId, value, userEmail);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleSaveAttendance = async (studentId: string, on: boolean) => {
+    try {
+      await savePerfectAttendance(academicYear, studentId, on, userEmail);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleAwardsConfirmed = async (on: boolean) => {
+    try {
+      await saveAwardsMeta(
+        academicYear,
+        on ? { awardsStatus: 'confirmed', awardsConfirmedAt: new Date().toISOString(), awardsConfirmedBy: userEmail } : { awardsStatus: 'draft' },
+        userEmail
+      );
+      toast({ title: on ? '시상을 확정했습니다' : '시상 확정을 풀었습니다' });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  /** 특기상 미정 반 담임에게 메신저 팝업 (GEMINI.md 16절) — 실패해도 화면 작업은 막지 않는다 */
+  const handleRequestSpecialty = async (targetClasses: string[]) => {
+    const homerooms = grade6Homerooms(orgStructure).filter((h) => targetClasses.includes(h.classNum) && h.email !== (userEmail || '').toLowerCase());
+    if (homerooms.length === 0) {
+      toast({ variant: 'destructive', title: '보낼 담임이 없습니다', description: '조직도에 6학년 담임이 등록되어 있는지 확인해 주세요.' });
+      return 0;
+    }
+    try {
+      await Promise.all(
+        homerooms.map((h) =>
+          sendMessengerPopup([h.email], {
+            title: `[졸업사정] 6-${h.classNum} 특기상·6년 개근상 입력 요청`,
+            body: `${academicYear}학년도 졸업생 특기상 부문(1인 1수상)과 6년 개근상을 정해 주세요. 공로 부문은 전교 임원만 받을 수 있습니다.`,
+            link: `/teacher/graduation?tab=assessment&view=awards&class=${h.classNum}`,
+            fromEmail: userEmail,
+            fromName: userEmail ? nameOf(userEmail) : undefined,
+            source: 'graduation_specialty',
+          })
+        )
+      );
+      toast({ title: `담임 ${homerooms.length}명에게 입력 요청을 보냈습니다` });
+      return homerooms.length;
+    } catch (err) {
+      console.error('[GraduationAssessmentTab] specialty request failed:', err);
+      toast({ variant: 'destructive', title: '입력 요청을 보내지 못했습니다', description: '잠시 후 다시 시도해 주세요.' });
+      return 0;
+    }
+  };
+
   if (!access.canView) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2">
@@ -191,6 +274,7 @@ export function GraduationAssessmentTab({
   const views: { key: View; label: string; icon: React.ElementType }[] = [
     { key: 'input', label: '점수 입력', icon: ClipboardEdit },
     { key: 'ranking', label: '순위', icon: Trophy },
+    { key: 'awards', label: '시상', icon: Award },
     { key: 'rules', label: '규정·위원회', icon: ScrollText },
   ];
 
@@ -241,6 +325,22 @@ export function GraduationAssessmentTab({
         />
       )}
       {view === 'ranking' && <AssessmentRankingTable rows={rows} classNums={classNums} rules={rules} academicYear={academicYear} />}
+      {view === 'awards' && (
+        <AwardsPanel
+          rows={rows}
+          classNums={classNums}
+          data={data}
+          access={access}
+          academicYear={academicYear}
+          initialClass={linkClass}
+          onSaveAwards={handleSaveAwards}
+          onSaveSpecialty={handleSaveSpecialty}
+          onSaveAttendance={handleSaveAttendance}
+          onSetConfirmed={handleAwardsConfirmed}
+          onRequestSpecialty={handleRequestSpecialty}
+          onDrafted={() => saveAwardsMeta(academicYear, { reportDraftedAt: new Date().toISOString() }, userEmail)}
+        />
+      )}
       {view === 'rules' && (
         <AssessmentRulesPanel
           data={data}

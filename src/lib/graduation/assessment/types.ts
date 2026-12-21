@@ -110,6 +110,31 @@ export interface StudentAssessmentInput {
   updatedBy?: string;
 }
 
+/** KIS대상·대외상 (규정 제5조 1항) — 목록 순서 = 시상 순서 */
+export interface AwardDef {
+  id: string;
+  name: string;
+  kind: 'kis' | 'external';
+  count: number;
+  /**
+   * 위원회가 수상자를 정한 상 (외부기관 지정·한베가족협회장상 등 특정 학생 대상, 제5조 1항 나목 6·9호)
+   * 지정된 학생은 순위 배정에서 빠지고 차순위 학생이 다음 상을 받는다.
+   */
+  designatedIds?: string[];
+  note?: string;
+}
+
+/** 학교장상(특기상) — 졸업생 1인 1수상 (제5조 2항) */
+export interface SpecialtyAward {
+  category: string;
+  /** 상장에 쓸 구체적 특기 사항 (선택) */
+  note?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export type AwardsStatus = 'draft' | 'confirmed';
+
 export interface AssessmentYearDoc {
   rules?: AssessmentRules;
   rulesStatus?: RulesStatus;
@@ -121,6 +146,16 @@ export interface AssessmentYearDoc {
   /** 산정 마감일 (기본 11월 30일) — 이후에는 행동발달 감점만 고칠 수 있다 */
   deadline?: string;
   scores?: Record<string, StudentAssessmentInput>;
+  /** 3단계 — 시상 */
+  awards?: AwardDef[];
+  specialties?: Record<string, SpecialtyAward>;
+  /** 6년 개근상 (NEIS 확인 후 담임 체크) */
+  perfectAttendance?: Record<string, boolean>;
+  awardsStatus?: AwardsStatus;
+  awardsConfirmedAt?: string;
+  awardsConfirmedBy?: string;
+  /** 결과 보고 기안으로 넘긴 시각 */
+  reportDraftedAt?: string;
   updatedAt?: string;
   updatedBy?: string;
 }
