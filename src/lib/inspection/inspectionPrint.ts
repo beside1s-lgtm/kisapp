@@ -1,6 +1,6 @@
 /**
  * 물품 검수조서 출력물 생성 (화면 미리보기 · 독립 팝업 인쇄 공용 단일 원천)
- * 1쪽 물품 검수 조서(서식 2) / 2쪽 영수증 등 지출 증빙서(서식 1) / 3쪽 검수 사진(사진이 있을 때만)
+ * 1쪽 물품 검수 조서(서식 2) / 2쪽 영수증 등 지출 증빙서(서식 1, 사진 3장째부터 2장씩 쪽 추가) / 끝 쪽 검수 사진(사진이 있을 때만)
  * - 표 테두리는 인쇄·PDF 변환 시 유실되지 않도록 모두 인라인 스타일로 넣는다.
  * - 검수자·입회자 서명 이미지는 "(서명)" 위에 도장처럼 겹쳐 찍는다.
  */
@@ -11,7 +11,6 @@ import {
   formatKoreanDate,
   formatVnd,
   photoGridLayout,
-  receiptGridLayout,
   spacedName,
   computeInvoice,
   displayUnitPrice,
@@ -183,7 +182,24 @@ function inspectionReportPage(input: InspectionPrintInput): string {
   </div>`;
 }
 
-function receiptPage(input: InspectionPrintInput): string {
+/** 영수증 사진은 한 쪽에 최대 2장 — 작게 줄어 안 보이는 일이 없도록 */
+const RECEIPTS_PER_PAGE = 2;
+
+/** 사진 1~2장을 나란히 담는 칸 (높이 h mm) */
+function receiptPhotoArea(photos: { url: string }[], h: number): string {
+  const cols = Math.max(1, photos.length);
+  const cellH = h - 6;
+  const cells = photos
+    .map(
+      (p) => `<div style="height:${cellH}mm;display:flex;align-items:center;justify-content:center;padding:1.5mm;">
+          <img class="insp-cell-img" src="${safeSrc(p.url)}" style="max-height:${cellH - 3}mm;" alt="영수증" /></div>`
+    )
+    .join('');
+  return `<div style="height:${h}mm;padding:3mm 2mm;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));align-content:start;">${cells}</div>`;
+}
+
+/** 영수증 쪽: 첫 쪽(결제 표 + 사진 2장) + 사진이 남으면 2장씩 이어지는 쪽 */
+function receiptPages(input: InspectionPrintInput): string[] {
   const { data } = input;
   const payments = data.payments;
   const payTotal = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -197,17 +213,7 @@ function receiptPage(input: InspectionPrintInput): string {
   let area = `<div style="height:${areaH}mm;display:flex;align-items:center;justify-content:center;">
     <span class="insp-guide">(영수증 부착)</span></div>`;
   const photos = data.receiptMode === 'photo' ? data.receiptPhotos.filter((p) => safeSrc(p.url)) : [];
-  if (photos.length > 0) {
-    const { cols, rows } = receiptGridLayout(photos.length);
-    const cellH = (areaH - 6) / rows;
-    const cells = photos
-      .map(
-        (p) => `<div style="height:${cellH}mm;display:flex;align-items:center;justify-content:center;padding:1.5mm;">
-          <img class="insp-cell-img" src="${safeSrc(p.url)}" style="max-height:${cellH - 3}mm;" alt="영수증" /></div>`
-      )
-      .join('');
-    area = `<div style="height:${areaH}mm;padding:3mm 2mm;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));align-content:start;">${cells}</div>`;
-  }
+  if (photos.length > 0) area = receiptPhotoArea(photos.slice(0, RECEIPTS_PER_PAGE), areaH);
 
   const payRows = payments
     .map(
@@ -219,9 +225,24 @@ function receiptPage(input: InspectionPrintInput): string {
     )
     .join('');
 
-  return `<div class="insp-sheet insp-fixed">
+  const title = (suffix = '') =>
+    `<div style="height:${titleH}mm;display:flex;align-items:center;justify-content:center;font-size:20pt;font-weight:800;letter-spacing:0.6em;text-indent:0.6em;">영수증${suffix}</div>`;
+
+  // 3장째부터는 2장씩 이어지는 쪽 (결제 표 없이 사진만 크게)
+  const more: string[] = [];
+  for (let i = RECEIPTS_PER_PAGE; i < photos.length; i += RECEIPTS_PER_PAGE) {
+    const pageNo = i / RECEIPTS_PER_PAGE + 1;
+    more.push(`<div class="insp-sheet insp-fixed">
     <div style="${B}display:flex;flex-direction:column;height:${SHEET_INNER_H}mm;padding:0 3mm;">
-      <div style="height:${titleH}mm;display:flex;align-items:center;justify-content:center;font-size:20pt;font-weight:800;letter-spacing:0.6em;text-indent:0.6em;">영수증</div>
+      ${title(`<span style="font-size:12pt;font-weight:600;letter-spacing:0;margin-left:2mm;">(${pageNo})</span>`)}
+      ${receiptPhotoArea(photos.slice(i, i + RECEIPTS_PER_PAGE), SHEET_INNER_H - titleH)}
+    </div>
+  </div>`);
+  }
+
+  const first = `<div class="insp-sheet insp-fixed">
+    <div style="${B}display:flex;flex-direction:column;height:${SHEET_INNER_H}mm;padding:0 3mm;">
+      ${title()}
       <div style="height:${noteH}mm;font-size:10.5pt;">※ 품의서 출력 후 함께 제출</div>
       <table style="${TABLE}">
         <colgroup><col style="width:28%" /><col style="width:47%" /><col style="width:25%" /></colgroup>
@@ -237,6 +258,7 @@ function receiptPage(input: InspectionPrintInput): string {
       ${area}
     </div>
   </div>`;
+  return [first, ...more];
 }
 
 function photoPage(input: InspectionPrintInput): string {
@@ -279,7 +301,7 @@ function photoPage(input: InspectionPrintInput): string {
 
 /** 출력할 쪽(HTML) 목록: 검수조서 → 영수증 → 검수 사진(있을 때만) */
 export function buildInspectionPages(input: InspectionPrintInput): string[] {
-  const pages = [inspectionReportPage(input), receiptPage(input)];
+  const pages = [inspectionReportPage(input), ...receiptPages(input)];
   if (input.data.photos.some((p) => safeSrc(p.url))) pages.push(photoPage(input));
   return pages;
 }
