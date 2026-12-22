@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { Bell, BellRing, ChevronDown, Loader2, Pencil, QrCode, Trash2, UserPlus } from 'lucide-react';
+import { Bell, BellRing, ChevronDown, Loader2, Pencil, QrCode, Send, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/services/staffDevBudgetService';
@@ -22,7 +22,7 @@ const Badge = ({ status }: { status: StaffDevDuesStatus }) => (
 const when = (ms?: number) => (ms ? format(new Date(ms), 'M/d HH:mm') : '');
 
 /** 회비 걷기 1회 — 회원은 본인 납부 상태, 운영자는 전체 명단과 알림·독촉 */
-export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPay, onNotice, onRemind, onAddMembers, onEdit, onDelete }: {
+export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPay, onTest, onNotice, onRemind, onAddMembers, onEdit, onDelete }: {
   round: StaffDevDuesRound;
   group: StaffDevGroup;
   canManage: boolean;
@@ -30,6 +30,8 @@ export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPa
   onStatus: (email: string, status: StaffDevDuesStatus) => Promise<void>;
   /** 입금 QR이 등록된 회비만 */
   onPay?: () => void;
+  /** 본인에게만 시험 발송 */
+  onTest: () => Promise<void>;
   onNotice: () => void;
   onRemind: () => void;
   onAddMembers: () => void;
@@ -38,6 +40,7 @@ export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPa
 }) {
   const [open, setOpen] = useState(false);
   const [busyEmail, setBusyEmail] = useState('');
+  const [testing, setTesting] = useState(false);
   const paid = round.payers.filter((p) => p.status === 'paid').length;
   const unpaid = round.payers.filter((p) => p.status === 'unpaid');
   const target = paid + unpaid.length;
@@ -89,6 +92,18 @@ export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPa
           <div className="flex flex-wrap items-center gap-1.5">
             <Button variant="outline" size="sm" className="h-11" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
               납부 명단 <ChevronDown className={cn('ml-1 h-4 w-4 transition-transform', open && 'rotate-180')} />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-11"
+              disabled={testing}
+              onClick={async () => {
+                setTesting(true);
+                await onTest().finally(() => setTesting(false));
+              }}
+            >
+              {testing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />} 나에게 시험 보내기
             </Button>
             {canMessage && (
               <>

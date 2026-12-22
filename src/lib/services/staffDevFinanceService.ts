@@ -248,11 +248,12 @@ export async function makeDuesPayQr(r: Pick<StaffDevDuesRound, 'amount' | 'curre
 /**
  * 미납 회원에게 메신저 팝업을 보낸다 (notice: 납부 안내, remind: 독촉).
  * 발송 실패는 그대로 던져 화면에 알린다. 보낸 사람 본인은 제외한다.
+ * test: 납부 안내와 같은 팝업을 보낸 사람 본인에게만 보내고, 발송 기록은 남기지 않는다.
  */
 export async function sendStaffDevDuesMessage(
   group: StaffDevGroup,
   round: StaffDevDuesRound,
-  kind: 'notice' | 'remind',
+  kind: 'notice' | 'remind' | 'test',
   by: Actor,
   kindLabel: string
 ): Promise<number> {
@@ -261,12 +262,13 @@ export async function sendStaffDevDuesMessage(
   const snap = await getDoc(ref);
   if (!snap.exists()) throw new Error('삭제된 회비입니다.');
   const r = { ...snap.data(), id: round.id } as StaffDevDuesRound;
-  const to = r.payers.filter((p) => p.status === 'unpaid' && p.email !== by.email).map((p) => p.email);
+  const isTest = kind === 'test';
+  const to = isTest ? [by.email] : r.payers.filter((p) => p.status === 'unpaid' && p.email !== by.email).map((p) => p.email);
   if (to.length === 0) return 0;
 
   const qr = await makeDuesPayQr(r);
   const lines = [
-    kind === 'notice'
+    kind !== 'remind'
       ? `'${group.title}' 회비 납부를 안내드립니다.`
       : `'${group.title}' 회비가 아직 납부 확인되지 않았습니다. 확인 부탁드립니다.`,
     `${r.title}: ${formatMoney(r.amount, r.currency)}`,
@@ -275,15 +277,16 @@ export async function sendStaffDevDuesMessage(
     r.note || '',
   ].filter(Boolean);
   const sent = await sendMessengerPopup(to, {
-    title: `[${kindLabel}] ${group.title} ${kind === 'notice' ? '회비 납부 안내' : '회비 미납 안내'}`,
+    title: `${isTest ? '[시험] ' : ''}[${kindLabel}] ${group.title} ${kind === 'remind' ? '회비 미납 안내' : '회비 납부 안내'}`,
     body: lines.join('\n'),
-    link: `/teacher/development?id=${group.id}&panel=dues${qr ? `&pay=${r.id}` : ''}`,
+    link: `/teacher/development?id=${group.id}&panel=dues${qr ? `&pay=${r.id}${isTest ? '&test=1' : ''}` : ''}`,
     refId: `${group.id}/${r.id}`,
     ...(qr ? { pay: { image: qr.image, amount: formatMoney(r.amount, r.currency), account: qr.accountText || r.account || '', amountInQr: qr.amountInQr } } : {}),
     fromEmail: by.email,
     fromName: by.name,
-    source: kind === 'notice' ? 'staff_development_dues' : 'staff_development_dues_remind',
+    source: kind === 'remind' ? 'staff_development_dues_remind' : 'staff_development_dues',
   });
+  if (isTest) return sent;
   await updateDoc(
     ref,
     kind === 'notice' ? { lastNoticeAt: Date.now() } : { lastRemindAt: Date.now(), remindCount: (r.remindCount || 0) + 1 }

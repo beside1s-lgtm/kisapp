@@ -42,13 +42,14 @@ export function DuesPanel({ group, me }: { group: StaffDevGroup; me: { email: st
   // 메신저의 [입금하기]로 들어오면 그 회비의 입금 창을 한 번 연다
   const params = useSearchParams();
   const linkedPayId = params.get('id') === group.id ? params.get('pay') : null;
+  const isTestLink = params.get('test') === '1'; // [나에게 시험 보내기]로 받은 팝업
   const payOpened = useRef(false);
   useEffect(() => {
     if (!linkedPayId || loading || payOpened.current) return;
     payOpened.current = true;
     const r = rounds.find((x) => x.id === linkedPayId);
-    if (r?.payQr && r.payers.some((p) => p.email === me.email && p.status === 'unpaid')) setPayId(r.id);
-  }, [linkedPayId, loading, rounds, me.email]);
+    if (r?.payQr && (isTestLink || r.payers.some((p) => p.email === me.email && p.status === 'unpaid'))) setPayId(r.id);
+  }, [linkedPayId, isTestLink, loading, rounds, me.email]);
 
   const canManage = canManageGroup(group, me.email, me.isAdmin);
   const kindLabel = KIND_META[group.kind].label;
@@ -79,6 +80,15 @@ export function DuesPanel({ group, me }: { group: StaffDevGroup; me: { email: st
         toast({ title: sent > 0 ? `${sent}명에게 보냈습니다.` : '보낼 미납 회원이 없습니다.' });
       },
     });
+  };
+
+  const sendTest = async (round: StaffDevDuesRound) => {
+    try {
+      await sendStaffDevDuesMessage(group, round, 'test', me, kindLabel);
+      toast({ title: '나에게 시험 알림을 보냈습니다.', description: '회원에게는 보내지 않았습니다. KIS 메신저를 확인해 주세요.' });
+    } catch (e) {
+      fail(e, '시험 알림을 보내지 못했습니다');
+    }
   };
 
   if (loading || error) return <PanelState loading={loading} error={error} />;
@@ -125,6 +135,7 @@ export function DuesPanel({ group, me }: { group: StaffDevGroup; me: { email: st
                 })
               }
               onPay={r.payQr ? () => setPayId(r.id) : undefined}
+              onTest={() => sendTest(r)}
               onNotice={() => askMessage(r, 'notice')}
               onRemind={() => askMessage(r, 'remind')}
               onAddMembers={() => addNewMembersToDues(group, r.id).then(() => { toast({ title: '새 회원을 납부 대상에 추가했습니다.' }); }).catch((e) => fail(e))}

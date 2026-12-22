@@ -5,6 +5,8 @@
 > Firebase 프로젝트: `studio-9153973571-7837c`. Node 22 필요.
 
 ## 0. 다음 작업일에 먼저 할 일 (12-22 기준)
+> **12-22 — 확인 창을 누르면 앱이 먹통되던 문제 수정:** 상세 창(Dialog) 위의 확인 창(AlertDialog)을 누르면 상세 창이 닫히고 클릭 잠금이 남던 문제. 두 부품의 버전이 달라 생김 → `@radix-ui/react-alert-dialog`를 `@radix-ui/react-dialog`와 같은 1.1.15로 고정. **둘 중 하나를 올릴 때는 반드시 같은 버전 계열로 함께 올릴 것.** 다른 PC는 pull 후 `npm install` 필요.
+> **12-22 — 회비 [나에게 시험 보내기]:** 회비 카드에서 운영자 본인에게만 납부 알림(QR) 팝업을 보냄. 회원에게는 가지 않고 알림·독촉 기록도 남지 않음 (`staffDevFinanceService.sendStaffDevDuesMessage` kind `test`).
 > **12-22 — Firestore 규칙·색인 자동 배포 인증 변경:** main에 `firestore.rules`·`firestore.indexes.json`을 푸시하면 GitHub Actions(`.github/workflows/firebase-deploy.yml`)가 배포함. 인증은 전용 서비스 계정 키(저장소 비밀 `FIREBASE_DEPLOY_KEY`). 운영 규칙을 통째로 바꾸므로, 직접 배포한 규칙도 반드시 main에 올릴 것.
 > **12-22 추가 — 회비 입금 QR 남은 일:**
 > - **실제 휴대폰 확인 필요:** (1) 신한은행 베트남 앱으로 금액 든 QR을 찍어 금액이 입력되는지, (2) 앱에서 저장한 QR 사진을 불러올 수 있는지, (3) 휴대폰 메신저의 [입금하기]로 신한 앱이 열리는지(안드로이드·아이폰). 이체는 하지 않고 확인만 하면 됨.
