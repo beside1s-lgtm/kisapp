@@ -2,13 +2,15 @@
 
 import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
+import { OFFICER_ROLES, gradeRangeLabel } from '@/lib/graduation/assessment/defaultRules';
+import { fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
 import type { InputTableProps } from './rowTypes';
 import { NumberCell, ScoreBadge, SuggestHint } from './ScoreCells';
 
 /** 평가 외 기초 자료 입력 — 재학 연수 · 공로(임원) · 수상 · 봉사 · 팝스 */
 export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, suggestions }: InputTableProps) {
   const disabled = !editable || pastDeadline;
+  const max = maxScores(rules);
   const th = 'text-center text-xs font-bold text-slate-700 whitespace-nowrap px-1.5';
 
   return (
@@ -18,11 +20,11 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
           <TableRow>
             <TableHead className={th} rowSpan={2}>번호</TableHead>
             <TableHead className={`${th} text-left`} rowSpan={2}>이름</TableHead>
-            <TableHead className={th} colSpan={2}>재학 연수 (5)</TableHead>
-            <TableHead className={th} colSpan={OFFICER_ROLES.length + 1}>공로 — 임원 횟수 (20)</TableHead>
-            <TableHead className={th} colSpan={2}>수상 (15)</TableHead>
-            <TableHead className={th} colSpan={3}>봉사 (15)</TableHead>
-            <TableHead className={th} colSpan={2}>팝스 (5)</TableHead>
+            <TableHead className={th} colSpan={2}>재학 연수 ({fmtScore(max.categories.enrollment)})</TableHead>
+            <TableHead className={th} colSpan={OFFICER_ROLES.length + 1}>공로 — 임원 횟수 ({fmtScore(max.categories.officer)})</TableHead>
+            <TableHead className={th} colSpan={2}>수상 ({fmtScore(max.categories.award)})</TableHead>
+            <TableHead className={th} colSpan={3}>봉사 ({fmtScore(max.categories.volunteer)})</TableHead>
+            <TableHead className={th} colSpan={2}>팝스 ({fmtScore(max.paps)})</TableHead>
           </TableRow>
           <TableRow>
             <TableHead className={th}>년</TableHead>
@@ -34,11 +36,14 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
               </TableHead>
             ))}
             <TableHead className={th}>점수</TableHead>
-            <TableHead className={th}>상장 수</TableHead>
+            <TableHead className={th}>
+              상장 수
+              <span className="block text-[10px] font-medium text-slate-500">나이스 {gradeRangeLabel(rules.award.fromGrade ?? 3)}</span>
+            </TableHead>
             <TableHead className={th}>점수</TableHead>
             <TableHead className={th}>
-              교내 시간
-              <span className="block text-[10px] font-medium text-slate-500">봉사활동 대장</span>
+              봉사 시간
+              <span className="block text-[10px] font-medium text-slate-500">{gradeRangeLabel(rules.volunteer.minGrade ?? 3)} · 비우면 자동</span>
             </TableHead>
             <TableHead className={th}>
               추가 시간
@@ -83,6 +88,9 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
                       className="w-12"
                       onSave={(v) => onSave(r.id, { officerCounts: { [o.key]: v } })}
                     />
+                    {!!sug?.officer?.counts[o.key] && (
+                      <SuggestHint label="자치" value={sug.officer.counts[o.key]} current={r.input.officerCounts?.[o.key] ?? null} />
+                    )}
                   </TableCell>
                 ))}
                 <TableCell className="text-center px-1">
@@ -114,7 +122,7 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
                     <SuggestHint
                       label={`시스템 ${sug.volunteer.matched.length}건`}
                       value={sug.volunteer.matched.length ? `${sug.volunteer.hours}h` : null}
-                      current={r.input.volunteerHours != null ? `${r.input.volunteerHours}h` : null}
+                      current={`${r.input.volunteerHours ?? sug.volunteer.hours}h`}
                     />
                   )}
                 </TableCell>

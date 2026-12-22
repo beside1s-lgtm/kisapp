@@ -38,6 +38,7 @@ import { getDocConfig, getGoogleDriveConfig, getOrgStructure } from '@/lib/servi
 import { pickYearFoldersForLookup, resolveSpecialDutyDepartment } from '@/lib/drive/deptFolderMapping';
 import { syncCompletedApprovalToHandoverTimeline } from '@/lib/services/handoverService';
 import { systemAcademicYearOf } from '@/lib/academicYear';
+import { linkVolunteerStudents } from '@/lib/services/volunteerRecordService';
 
 function toIsoStringSafe(timestamp: any): string | null {
   if (!timestamp) return null;
@@ -2131,8 +2132,12 @@ export async function submitVolunteerReport(
       submittedDate: new Date().toISOString().substring(0, 10),
     };
 
+    // 학생 ID 없이 만들어진 계획서면 이때 연결한다 (재학기간 누적 시간·졸업사정)
+    const link = docData.volunteerStudentIds?.length ? null : await linkVolunteerStudents(updatedVolunteerData);
+
     await firestoreUpdateDoc(docRef, {
-      volunteerFormData: updatedVolunteerData,
+      volunteerFormData: link ? link.data : updatedVolunteerData,
+      ...(link?.ids.length ? { volunteerStudentIds: link.ids } : {}),
       reportSubmitted: true,
       reportSubmittedAt: new Date().toISOString(),
       updatedAt: serverTimestamp(),
@@ -2164,11 +2169,10 @@ export async function submitVolunteerReport(
  */
 export async function getVolunteerDocuments(userEmail?: string, isAdmin?: boolean, isVolunteerManager?: boolean) {
   try {
-    const q1 = query(getApprovalsCol(), where('docType', '==', 'volunteer'), limit(300));
-    const snap1 = await getDocs(q1);
-
-    const q2 = query(getApprovalsCol(), where('docType', '==', 'parent'), limit(500));
-    const snap2 = await getDocs(q2);
+    // 재학기간 내내 쌓이는 기록이라 건수를 자르지 않는다 (자르면 오래된 봉사 시간이 누적에서 빠짐)
+    const q1 = query(getApprovalsCol(), where('docType', '==', 'volunteer'));
+    const q2 = query(getApprovalsCol(), where('parentFormData.type', 'in', ['volunteer-plan', 'volunteer-report']));
+    const [snap1, snap2] = await Promise.all([getDocs(q1), getDocs(q2)]);
 
     const docs1 = serializeDocs(snap1.docs, 'createdAt');
     const docs2 = serializeDocs(snap2.docs, 'createdAt').filter(d => {

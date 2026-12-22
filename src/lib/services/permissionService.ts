@@ -813,6 +813,36 @@ export function checkAdmissionsAccessPermission(
 }
 
 /**
+ * 학생 자치(전교어린이회 구성) 접근 권한
+ * - 관리자·교장·교감·교무부장, 조직도에서 이름에 '자치'가 든 업무(직책·부서 세부 업무·부원 업무)를 맡은 교원
+ * - 6학년 부장: 졸업사정 공로 확인용으로 열람·편집 가능
+ */
+export function checkStudentCouncilAccessPermission(
+  email?: string | null,
+  profile?: UserProfile | null,
+  org?: Partial<OrgStructure> | null
+): boolean {
+  if (profile?.role === '강사' || profile?.role === KOREAN_SCHOOL_INSTRUCTOR_ROLE) return false;
+  if (!email) return false;
+  if (profile?.isAdmin) return true;
+  if (!org) return false;
+
+  const me = email.trim().toLowerCase();
+  const isMe = (e?: string | null) => !!e && e.trim().toLowerCase() === me;
+  const matches = (name?: string | null) => (name || '').replace(/\s+/g, '').includes('자치');
+
+  if (isMe(org.principal) || isMe(org.vicePrincipal) || isMe(org.academicHead) || isMe(org.gradeHeads?.['6'])) return true;
+  if (org.customDutyRoles?.some((r) => (matches(r.roleName) || r.permissions?.features?.includes('student_council')) && r.teacherEmails?.some(isMe))) return true;
+  if (org.departments?.some((d) => d.tasks?.some((t) => matches(t.taskName) && t.assignedEmails?.some(isMe)))) return true;
+  if (org.deptMemberDuties) {
+    for (const deptId in org.deptMemberDuties) {
+      if ((org.deptMemberDuties[deptId]?.[me] || []).some(matches)) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * 장학금 관리 업무 접근 권한 확인
  * - 최고 관리자, 학교 리더십(교장·교감·교무부장),
  *   '장학'·'장학금' 관련 커스텀 직책 및 부서 업무 배정자

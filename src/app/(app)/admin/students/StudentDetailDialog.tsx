@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { linkMasterStudentSiblings, unlinkMasterStudentSibling } from '@/lib/services/masterStudentService';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import { TransferPendingBanner } from './TransferPendingBanner';
+import { CouncilHistoryList } from '@/components/student-council/CouncilHistoryList';
 import { useTranslation } from '@/hooks/use-translation';
 
 /**
@@ -145,11 +146,12 @@ export function StudentDetailDialog({
 
         {/* 5개 탭 메인 메뉴 */}
         <Tabs defaultValue="profile" className="w-full mt-3">
-          <TabsList className="grid grid-cols-5 w-full bg-slate-100 p-1 rounded-xl">
+          <TabsList className="grid grid-cols-3 sm:grid-cols-6 h-auto gap-1 w-full bg-slate-100 p-1 rounded-xl">
             <TabsTrigger value="profile" className="text-xs font-bold whitespace-nowrap">{t('p.admin.students.StudentDetailDialog.18')}</TabsTrigger>
             <TabsTrigger value="afterschool" className="text-xs font-bold whitespace-nowrap">{t('p.admin.students.StudentDetailDialog.19')}</TabsTrigger>
             <TabsTrigger value="bus" className="text-xs font-bold whitespace-nowrap">{t('c.teacher.homeroom.HomeroomAttendanceTab.12')}</TabsTrigger>
             <TabsTrigger value="attendance" className="text-xs font-bold whitespace-nowrap">{t('p.admin.students.StudentDetailDialog.20')}</TabsTrigger>
+            <TabsTrigger value="council" className="text-xs font-bold whitespace-nowrap">학생 자치 ({(selectedStudent.councilHistory || []).length})</TabsTrigger>
             <TabsTrigger value="history" className="text-xs font-bold whitespace-nowrap text-purple-700">{t('p.admin.students.StudentDetailDialog.21', { length: historyList.length })}</TabsTrigger>
           </TabsList>
 
@@ -362,6 +364,11 @@ export function StudentDetailDialog({
                 {t('p.admin.students.StudentDetailDialog.56')}
               </p>
             </div>
+          </TabsContent>
+
+          {/* 학생 자치 임원 이력 */}
+          <TabsContent value="council" className="space-y-3 pt-4">
+            <CouncilHistoryList history={selectedStudent.councilHistory} />
           </TabsContent>
         </Tabs>
       </DialogContent>

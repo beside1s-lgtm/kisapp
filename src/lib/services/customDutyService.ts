@@ -67,6 +67,7 @@ const BUILTIN_DUTY_KEYWORDS = [
   '인터뷰',
   '장학',
   '장학금',
+  '학생자치', // 교육활동 > 학생 자치 전용 페이지(/teacher/student-council)
 ];
 
 const LEADERSHIP_ONLY_REGEX = /^(교장|교감|행정실장|.*부장|.*총괄\s*업무|(유치원|초등|중등)\(.*|전임강사.*|원어민.*)$/;

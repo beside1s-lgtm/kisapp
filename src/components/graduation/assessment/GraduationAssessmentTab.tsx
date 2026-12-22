@@ -30,6 +30,9 @@ import { AssessmentInputPanel } from './AssessmentInputPanel';
 import { AssessmentRankingTable } from './AssessmentRankingTable';
 import { AssessmentRulesPanel } from './AssessmentRulesPanel';
 import { useAssessmentSources, useGrade6VietGroups } from './useAssessmentSources';
+import { onGuidanceUntilYearUpdate } from '@/lib/services/busGuidanceService';
+import { issuedCountByStudent } from '@/lib/bus-guidance/logic';
+import { withScopedDeductions } from '@/lib/graduation/assessment/scoring';
 import { isTransferPending } from '@/lib/services/studentTransferService';
 
 type View = 'input' | 'ranking' | 'awards' | 'rules';
@@ -71,6 +74,15 @@ export function GraduationAssessmentTab({
     return onGraduationAssessmentUpdate(academicYear, setData);
   }, [academicYear, access.canView]);
 
+  // 스쿨버스 지도요청서 → 행동발달 '통학버스 서면경고' 감점에 자동 반영
+  const [busNotices, setBusNotices] = useState<Record<string, Record<string, number>>>({});
+  const [busNoticeError, setBusNoticeError] = useState(false);
+  useEffect(() => {
+    if (!access.canView) return;
+    setBusNoticeError(false);
+    return onGuidanceUntilYearUpdate(academicYear, (list) => setBusNotices(issuedCountByStudent(list)), () => setBusNoticeError(true));
+  }, [academicYear, access.canView]);
+
   // 위원 이름 (users/{email})
   const emailsKey = [...new Set([...committee.map((m) => m.email), data.confirmedBy || ''].filter(Boolean))].join(',');
   useEffect(() => {
@@ -100,18 +112,27 @@ export function GraduationAssessmentTab({
     [students]
   );
 
+  const vietGroups = useGrade6VietGroups();
+  const sources = useAssessmentSources(students, academicYear, deadline, rules, vietGroups, access.canView);
+
   const rows: AssessmentRow[] = useMemo(() => {
     const base = students
       .map((s) => {
         const id = s.studentId || s.id || '';
         const input = data.scores?.[id] || {};
+        // 봉사 시간을 직접 적지 않았으면 봉사활동 대장의 재학기간 누적 시간을 그대로 쓴다
+        const auto = sources.suggestions[id]?.volunteer;
+        const volunteerHours = input.volunteerHours ?? (auto?.matched.length ? auto.hours : null);
+        const extra = input.volunteerExtraHours ?? null;
         return {
           id,
           student: s,
           classNum: String(s.classNum || '').trim(),
           studentNum: String(s.studentNum || '').trim(),
           input,
-          result: computeStudentAssessment(input, rules),
+          result: computeStudentAssessment(withScopedDeductions({ ...input, volunteerHours }, rules, busNotices[id]), rules),
+          volunteerTotal: volunteerHours === null && extra === null ? null : (volunteerHours || 0) + (extra || 0),
+          busNotices: busNotices[id] || {},
           gradeRank: 0,
           classRank: 0,
           transferring: isTransferPending(s),
@@ -124,10 +145,7 @@ export function GraduationAssessmentTab({
     const classRanks: Record<string, number> = {};
     classNums.forEach((c) => Object.assign(classRanks, rankResults(ranked.filter((r) => r.classNum === c))));
     return base.map((r) => ({ ...r, gradeRank: gradeRanks[r.id] || 0, classRank: classRanks[r.id] || 0 }));
-  }, [students, data.scores, rules, classNums]);
-
-  const vietGroups = useGrade6VietGroups();
-  const sources = useAssessmentSources(students, academicYear, deadline, rules, vietGroups);
+  }, [students, data.scores, rules, classNums, busNotices, sources.suggestions]);
 
   const applyMany = async (patches: Record<string, Partial<StudentAssessmentInput>>) => {
     try {
@@ -309,6 +327,20 @@ export function GraduationAssessmentTab({
         <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-[#b01e23] break-keep">
           <Lock className="w-4 h-4 shrink-0" />
           산정 마감일({deadline})이 지나 점수 입력이 잠겼습니다. 규정 제6조 2항에 따라 행동발달 감점만 고칠 수 있습니다.
+        </p>
+      )}
+
+      {busNoticeError && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-destructive break-keep" role="alert">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          스쿨버스 지도요청서를 불러오지 못했습니다. 지도요청서 감점이 점수와 순위에서 빠져 있을 수 있으니 새로고침해 주세요.
+        </p>
+      )}
+
+      {sources.volunteerError && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-destructive break-keep" role="alert">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          봉사활동 기록을 불러오지 못했습니다. 봉사 시간이 점수와 순위에서 빠져 있을 수 있으니 새로고침해 주세요.
         </p>
       )}
 

@@ -12,6 +12,9 @@ export type SubjectKey = 'korean' | 'math' | 'english' | 'vietnamese';
 
 export type BehaviorGrade = '상' | '중' | '하';
 
+/** 감점 사유 반영 기간 — 이 학년 때 받은 것만 감점한다 (기본: 6학년만) */
+export type DeductionScope = 'grade6' | 'grade56' | 'all';
+
 /** 동점자 우선 평가 항목 (규정 7항 순서) */
 export type CategoryKey = 'officer' | 'volunteer' | 'award' | 'enrollment' | 'evaluation' | 'behavior';
 
@@ -47,10 +50,11 @@ export interface AssessmentRules {
     overHours: number[];
     points: number[];
     max: number;
-    /** 자동 합산 시작 학년 (규정: 3학년부터) */
+    /** 자동 합산 시작 학년 (1 = 재학기간 전체) */
     minGrade?: number;
   };
-  award: { perAward: number; max: number };
+  /** fromGrade: 상장을 세는 시작 학년 (나이스 기록을 보고 직접 입력하는 기준) */
+  award: { perAward: number; max: number; fromGrade: number };
   evaluation: {
     subjects: SubjectRule[];
     /** 수행평가 점수 만점 (3단계 성취도면 3, 백분율이면 100) */
@@ -78,6 +82,7 @@ export interface AssessmentRules {
     /** 학급 내 상·중·하 비율 (%) */
     ratio: Record<BehaviorGrade, number>;
     deductions: DeductionRule[];
+    deductionScope: DeductionScope;
     min: number;
   };
 }
@@ -103,8 +108,10 @@ export interface StudentAssessmentInput {
   papsHighCount?: number | null;
   enrollmentYears?: number | null;
   behaviorGrade?: BehaviorGrade | null;
-  /** 감점 항목별 횟수 */
+  /** 감점 항목별 횟수 (6학년 때 받은 것) */
   deductions?: Record<string, number | null>;
+  /** 1~5학년 때 받은 감점: 학년 → 항목별 횟수. 배점표의 반영 기간에 든 학년만 계산한다 */
+  earlierDeductions?: Record<string, Record<string, number | null>>;
   memo?: string;
   updatedAt?: string;
   updatedBy?: string;

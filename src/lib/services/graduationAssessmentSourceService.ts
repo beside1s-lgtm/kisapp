@@ -3,12 +3,16 @@ import { db } from '@/lib/firebase';
 import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { MeasurementItem, MeasurementRecord, Student } from '@/lib/pe/types';
 import { buildStudentRecordSummary } from '@/components/pe/student-record-lookup/studentRecordSummary';
-import { papsSuggestionFromGrades, type PapsSuggestion, type VolunteerEntry } from '@/lib/graduation/assessment/autofill';
+import { papsSuggestionFromGrades, type PapsSuggestion } from '@/lib/graduation/assessment/autofill';
+import { loadSchoolRosters } from '@/lib/services/schoolVolunteerService';
+import { loadVolunteerDocsOf } from '@/lib/services/volunteerRecordService';
+import { rosterParts } from '@/lib/volunteer/schoolRoster';
+import { isCompletedVolunteer, volunteerParts, type VolunteerPart } from '@/lib/volunteer/records';
 
 /**
  * 졸업사정 2단계 — 시스템 자료 읽기 (쓰기 없음)
  * - 체육 기록 `pe_schools/KISH/records` (학생 ID in 쿼리 30개씩)
- * - 봉사활동 결재 문서 `approvals` (docType == 'volunteer' 단일 조건 → 메모리 필터)
+ * - 봉사활동 결재 문서 `approvals` (volunteerStudentIds 로 해당 학생 문서만)
  */
 const PE_SCHOOL = 'KISH';
 const sid = (s: MasterStudent) => s.studentId || s.id || '';
@@ -100,39 +104,9 @@ export async function loadPapsSuggestions(
   return { map, noGender };
 }
 
-const gradeClassFrom = (v: { grade?: string; classNum?: string; gradeClassNumber?: string }) => {
-  if (v.grade && v.classNum) return { grade: String(v.grade), classNum: String(v.classNum) };
-  const parts = String(v.gradeClassNumber || '').match(/\d+/g) || [];
-  return { grade: String(v.grade || parts[0] || ''), classNum: String(v.classNum || parts[1] || '') };
-};
-
-/**
- * 결재 완료된 봉사활동 문서 → 학생 1명 = 1건으로 펼친 목록
- * 결재 완료 = 계획서 승인(approved) + 확인서 제출(reportSubmitted) (규정 제6조: 봉사 보고서 결재 완료)
- * 담당자 일괄 수합 기안 문서(isVolunteerBatch)는 개별 문서와 시간이 겹치므로 뺀다.
- */
-export async function loadVolunteerEntries(): Promise<VolunteerEntry[]> {
-  const snap = await getDocs(query(collection(db, 'approvals'), where('docType', '==', 'volunteer')));
-  const entries: VolunteerEntry[] = [];
-  snap.docs.forEach((d) => {
-    const doc = d.data() as Record<string, any>;
-    if (doc.status !== 'approved' || doc.isVolunteerBatch === true) return;
-    const v = (doc.volunteerFormData || doc.parentFormData || {}) as Record<string, any>;
-    if (!(doc.reportSubmitted || v.reportSubmitted)) return;
-    if (Array.isArray(v.aggregatedDocIds) && v.aggregatedDocIds.length) return;
-    const endDate = String(v.period?.endDate || v.period?.startDate || '');
-    const hours = Number(v.period?.totalHours) || 0;
-    const title = String(doc.title || v.content || '봉사활동');
-    const isGroup = v.category === 'group' || String(v.type || '').startsWith('volunteer-group');
-    if (isGroup) {
-      (v.groupStudents || []).forEach((g: Record<string, any>) => {
-        if (!g?.name) return;
-        entries.push({ docId: d.id, name: String(g.name), grade: String(g.grade || ''), classNum: String(g.classNum || ''), studentId: g.id ? String(g.id) : undefined, endDate, hours, title });
-      });
-    } else if (v.studentName) {
-      const gc = gradeClassFrom(v);
-      entries.push({ docId: d.id, name: String(v.studentName), ...gc, endDate, hours, title });
-    }
-  });
-  return entries;
+/** 학생들의 인정된 봉사 기록 — 승인 + 확인서 제출된 신청 봉사 + 학기별 교내 봉사 명단 */
+export async function loadVolunteerParts(studentIds: string[]): Promise<VolunteerPart[]> {
+  const [docs, rosters] = await Promise.all([loadVolunteerDocsOf(studentIds), loadSchoolRosters()]);
+  const ids = new Set(studentIds);
+  return [...docs.filter(isCompletedVolunteer).flatMap(volunteerParts), ...rosters.flatMap(rosterParts).filter((p) => ids.has(p.studentId))];
 }

@@ -7,7 +7,7 @@ import { useTranslation } from '@/hooks/use-translation';
 
 interface SafetyStatsCardsProps {
   activeTab?: string;
-  onSelectTab?: (tab: 'education' | 'inspection' | 'violence-prevention') => void;
+  onSelectTab?: (tab: 'education' | 'inspection' | 'guidance') => void;
 }
 
 export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsProps) {
@@ -60,11 +60,11 @@ export function SafetyStatsCards({ activeTab, onSelectTab }: SafetyStatsCardsPro
         </CardContent>
       </Card>
 
-      {/* 3. 학교폭력예방교육 카드 */}
+      {/* 3. 학생 생활지도 카드 */}
       <Card
-        onClick={() => onSelectTab?.('violence-prevention')}
+        onClick={() => onSelectTab?.('guidance')}
         className={`border shadow-2xs transition-all cursor-pointer relative overflow-hidden ${
-          activeTab === 'violence-prevention'
+          activeTab === 'guidance'
             ? 'border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-200 shadow-xs'
             : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50/60'
         }`}

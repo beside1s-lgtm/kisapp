@@ -5,6 +5,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { format, addDays } from 'date-fns';
 import { createDocument, getDocumentById, getSentDocuments, submitVolunteerReport } from '@/lib/services/documentService';
+import { compressCertificateImage } from '@/lib/imageResize';
+import { linkVolunteerStudents } from '@/lib/services/volunteerRecordService';
 import { getVolunteerApprovers } from '@/lib/services/userService';
 import { ApprovalDoc, VolunteerFormData } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -198,16 +200,14 @@ function VolunteerPortalContent() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    // 휴대폰 원본 사진은 문서 1MB 한도를 넘으므로 줄이거나 저장소에 올린다
     Array.from(files).slice(0, 2).forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setReportForm(prev => ({
+      compressCertificateImage(file)
+        .then(result => setReportForm(prev => ({
           ...prev,
           activityPhotos: [...prev.activityPhotos, result].slice(0, 2),
-        }));
-      };
-      reader.readAsDataURL(file);
+        })))
+        .catch((err: any) => toast({ title: t('error'), description: err?.message, variant: 'destructive' }));
     });
   };
 
@@ -274,15 +274,21 @@ function VolunteerPortalContent() {
 
       const title = `[봉사활동 계획서] ${planForm.grade}학년 ${planForm.classNum}반 ${planForm.studentName} (${planForm.startDate} ~ ${planForm.endDate})`;
 
-      await createDocument({
+      // 진급해도 같은 학생에게 시간이 쌓이도록 통합 학생 ID를 함께 저장
+      const sameStudent = planForm.studentName.trim() === (profile.studentName || '').trim();
+      const { ids } = await linkVolunteerStudents(volunteerData, sameStudent ? profile.masterStudentId : undefined);
+
+      const created = await createDocument({
         title,
         content: planForm.content,
         docType: 'volunteer',
         publishStatus: '비공개',
         volunteerFormData: volunteerData,
+        volunteerStudentIds: ids,
         approvers,
         status: 'pending',
       }, user.uid, profile as any);
+      if (!created.success) throw new Error(created.error);
 
       toast({
         title: t('p.parents.volunteer.9'),

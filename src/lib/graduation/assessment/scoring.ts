@@ -6,7 +6,7 @@ import type {
   StudentAssessmentResult,
   SubjectResult,
 } from './types';
-import { OFFICER_ROLES, TIEBREAK_ORDER } from './defaultRules';
+import { deductionScopeOf, OFFICER_ROLES, TIEBREAK_ORDER } from './defaultRules';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -36,6 +36,25 @@ export function subjectAverage(
   if (averaging === 'allItems') return avg([...a, ...b]);
   const semesterAvgs = [avg(a), avg(b)].filter(isNum);
   return avg(semesterAvgs);
+}
+
+/** 그 학년 때 받은 것으로 직접 입력한 감점 (6학년은 deductions, 그 전은 earlierDeductions) */
+export const typedDeductions = (input: StudentAssessmentInput, grade: number) =>
+  (grade === 6 ? input.deductions : input.earlierDeductions?.[String(grade)]) || {};
+
+/** 한 학년의 감점 횟수 = 직접 입력 + (통학버스 서면경고면) 그 학년에 발급된 지도요청서 수 */
+export function deductionCount(input: StudentAssessmentInput, key: string, grade: number, busNotices: Record<string, number>): number {
+  const typed = typedDeductions(input, grade)[key];
+  return (isNum(typed) ? typed : 0) + (key === 'busWarning' ? busNotices[String(grade)] || 0 : 0);
+}
+
+/** 배점표의 반영 기간에 든 학년의 감점만 모은 계산용 입력 (저장값은 바꾸지 않는다) */
+export function withScopedDeductions(input: StudentAssessmentInput, rules: AssessmentRules, busNotices: Record<string, number> = {}): StudentAssessmentInput {
+  const { grades } = deductionScopeOf(rules.behavior.deductionScope);
+  const deductions = Object.fromEntries(
+    rules.behavior.deductions.map((d) => [d.key, grades.reduce((sum, g) => sum + deductionCount(input, d.key, g, busNotices), 0)])
+  );
+  return { ...input, deductions };
 }
 
 export function computeStudentAssessment(
@@ -116,6 +135,24 @@ export function computeStudentAssessment(
     total: evaluation + nonEvaluationTotal,
     missing,
   };
+}
+
+/** 배점표에서 받을 수 있는 영역별 최대 점수와 총점(만점) */
+export function maxScores(rules: AssessmentRules) {
+  const top = (list: number[]) => (list.length ? Math.max(0, ...list) : 0);
+  const ev = rules.evaluation;
+  const vietLevel = ev.subjects.some((x) => x.key === 'vietnamese') ? top(ev.vietLevels.map((l) => l.points)) : 0;
+  const paps = top([ev.paps.high, ev.paps.low]);
+  const categories: Record<CategoryKey, number> = {
+    officer: rules.officer.max,
+    volunteer: Math.min(top(rules.volunteer.points), rules.volunteer.max),
+    award: rules.award.max,
+    enrollment: top(rules.enrollment.pointsByYears),
+    evaluation: ev.subjects.reduce((a, s) => a + s.weight, 0) + vietLevel + paps,
+    behavior: top(Object.values(rules.behavior.points)),
+  };
+  const total = Object.values(categories).reduce((a, b) => a + b, 0);
+  return { categories, vietLevel, paps, nonEvaluation: total - categories.evaluation, total };
 }
 
 const EPS = 1e-6;

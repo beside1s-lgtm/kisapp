@@ -43,6 +43,18 @@ service cloud.firestore {
             (resource.data.get('status', '') == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentFormData', 'content', 'reportSubmitted', 'reportSubmittedAt', 'updatedAt']))
           )
         ) ||
+        // 2-1. 봉사활동: 승인된 계획서에 신청자 본인이 확인서를 한 번 제출 (제출 후 시간·학생 연결은 바꿀 수 없음)
+        (
+          isSignedIn() &&
+          resource.data.get('docType', '') == 'volunteer' &&
+          resource.data.get('status', '') == 'approved' &&
+          resource.data.get('isVolunteerBatch', false) != true &&
+          resource.data.get('reportSubmitted', false) != true &&
+          (resource.data.get('requesterId', '') == request.auth.uid || (getEmail() != '' && resource.data.get('requesterEmail', '').lower() == getEmail())) &&
+          request.resource.data.get('reportSubmitted', false) == true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['volunteerFormData', 'volunteerStudentIds', 'reportSubmitted', 'reportSubmittedAt', 'updatedAt']) &&
+          (resource.data.get('volunteerStudentIds', []).size() == 0 || request.resource.data.get('volunteerStudentIds', []) == resource.data.get('volunteerStudentIds', []))
+        ) ||
         // 3. 교직원 문서인 경우: 기안자 본인이 대기/회수/반려 상태에서 수정하거나 결재선 참여자가 업데이트할 때
         (
           isSignedIn() && (
@@ -134,6 +146,39 @@ service cloud.firestore {
     // 졸업사정 기초 자료 (행동발달 감점 등 비공개 자료 — 위원회 위원·관리자만)
     match /graduation_assessments/{year} {
       allow read, write: if isGraduationCommittee();
+    }
+
+    // --- [학생 생활지도] 선도위원회·사안·조치 기록 — 관리자, 교장, 교감, 조직도의 안전지도 담당자만
+    // (화면 쪽 기준: src/lib/student-guidance/logic.ts canUseGuidanceRecords)
+    function isGuidanceAuthorized() {
+      let org = get(/databases/$(database)/documents/settings/orgStructure).data;
+      let me = getEmail();
+      return isSignedIn() && me != '' && (
+        isAdmin() ||
+        string(org.get('principal', '')).lower() == me ||
+        string(org.get('vicePrincipal', '')).lower() == me ||
+        me in org.get('safetyManagers', []) ||
+        request.auth.token.email in org.get('safetyManagers', [])
+      );
+    }
+    match /student_guidance_committees/{year} {
+      allow read, create, update: if isGuidanceAuthorized();
+    }
+    // 회의와 사안은 지우지 않고 취소로 남긴다. 사안의 학생·등록자는 바꿀 수 없다.
+    match /student_guidance_meetings/{id} {
+      allow read, create, update: if isGuidanceAuthorized();
+    }
+    match /student_guidance_cases/{id} {
+      allow read: if isGuidanceAuthorized();
+      allow create: if isGuidanceAuthorized() && request.resource.data.createdBy == getEmail();
+      allow update: if isGuidanceAuthorized() &&
+        request.resource.data.studentId == resource.data.studentId &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+    // 학교폭력 예방교육 계획 (학생 개인정보 없음) — 교직원 계정
+    match /student_guidance_plans/{year} {
+      allow read, create, update: if isKoreanSchoolStaff();
     }
 
     // health_disease_surveillance 학생 감염병 및 질병 현황 관리 보안 규칙 (전체 하위 문서 포괄)
@@ -340,6 +385,43 @@ service cloud.firestore {
     }
     match /korean_school_terms/{document=**} {
       allow read, write: if isKoreanSchoolStaff();
+    }
+
+    // --- [학생 자치] 학기별 전교어린이회 구성 — 교직원 계정만 (편집 권한은 화면에서 학생 자치 담당·관리자로 한정)
+    match /student_council/{termId} {
+      allow read, write: if isKoreanSchoolStaff();
+    }
+
+    // --- [교내 고정 봉사] 학기별 명단·인정 시간 — 강사를 뺀 교직원이 읽고, 봉사활동 담당자와 관리자만 고친다.
+    // 버스 차장 명단(…_bus)은 버스 화면에서 차장을 등록·해제하는 교직원(강사 포함)이 자동으로 남긴다.
+    match /school_volunteer/{docId} {
+      function isVolunteerLead() {
+        return isSignedIn() && getEmail() != '' && (
+          isAdmin() ||
+          string(get(/databases/$(database)/documents/settings/orgStructure).data.get('volunteerManager', '')).trim().lower() == getEmail()
+        );
+      }
+      allow read: if isKoreanSchoolStaff() && (
+        docId.matches('.*_bus') ||
+        get(/databases/$(database)/documents/users/$(getEmail())).data.get('role', '') != '강사');
+      allow create, update: if isVolunteerLead() || (docId.matches('[0-9]{4}_[12]_bus') && isKoreanSchoolStaff());
+    }
+
+    // --- [스쿨버스 지도요청서] 사건 내용이 담긴 문서 — 강사를 뺀 교직원만 읽고, 고치기·취소는 작성자와 관리자만. 삭제 대신 취소로 남긴다
+    match /bus_guidance_requests/{id} {
+      function isRegularStaff() {
+        return isKoreanSchoolStaff() &&
+          get(/databases/$(database)/documents/users/$(getEmail())).data.get('role', '') != '강사';
+      }
+      allow read: if isRegularStaff();
+      allow create: if isRegularStaff() &&
+        request.resource.data.createdBy == getEmail() &&
+        request.resource.data.status == 'issued';
+      allow update: if isRegularStaff() &&
+        (resource.data.createdBy == getEmail() || isAdmin()) &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.studentId == resource.data.studentId;
+      allow delete: if false;
     }
 
     // --- [부서 업무 및 주간 일정 관련 규칙] ---

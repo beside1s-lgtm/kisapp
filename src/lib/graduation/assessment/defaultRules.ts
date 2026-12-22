@@ -1,4 +1,4 @@
-import type { AssessmentRules, AwardDef, CategoryKey, OfficerRoleKey } from './types';
+import type { AssessmentRules, AwardDef, CategoryKey, OfficerRoleKey, DeductionScope } from './types';
 
 /** 규정 제5조 1항 다목 4)사 — 6학년 팝스 4종목 (체육 기록 종목 이름) */
 export const PAPS_RULE_EVENTS = ['왕복오래달리기', '앉아윗몸앞으로굽히기', '악력', '제자리 멀리뛰기'] as const;
@@ -41,7 +41,7 @@ export const DEFAULT_ASSESSMENT_RULES: AssessmentRules = {
     max: 15,
     minGrade: 3,
   },
-  award: { perAward: 1, max: 15 },
+  award: { perAward: 1, max: 15, fromGrade: 3 },
   evaluation: {
     subjects: [
       { key: 'korean', label: '국어', weight: 10, itemCounts: [3, 3] },
@@ -71,9 +71,22 @@ export const DEFAULT_ASSESSMENT_RULES: AssessmentRules = {
       { key: 'busWarning', label: '통학버스 등 서면경고 (회별)', points: 3, repeatable: true },
       { key: 'guidance', label: '생활지도 심각한 문제 (담임 종합 판단)', points: 3, repeatable: false },
     ],
+    deductionScope: 'grade6',
     min: 0,
   },
 };
+
+/** 시작 학년 → '3~6학년' */
+export const gradeRangeLabel = (from: number) => (from >= 6 ? '6학년' : `${from}~6학년`);
+
+/** 감점 사유 반영 기간 선택지 */
+export const DEDUCTION_SCOPES: { key: DeductionScope; label: string; grades: number[] }[] = [
+  { key: 'grade6', label: '6학년만', grades: [6] },
+  { key: 'grade56', label: '5·6학년', grades: [5, 6] },
+  { key: 'all', label: '전체 재학기간 (1~6학년)', grades: [1, 2, 3, 4, 5, 6] },
+];
+
+export const deductionScopeOf = (scope?: DeductionScope) => DEDUCTION_SCOPES.find((s) => s.key === scope) || DEDUCTION_SCOPES[0];
 
 export const OFFICER_ROLES: { key: OfficerRoleKey; label: string }[] = [
   { key: 'classVice', label: '학급부회장' },
