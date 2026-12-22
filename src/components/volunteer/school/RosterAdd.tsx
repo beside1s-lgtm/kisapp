@@ -14,6 +14,7 @@ export function RosterAdd({
   busy,
   isPast,
   onAdd,
+  excel,
 }: {
   candidates: RosterCandidate[];
   exclude: Set<string>;
@@ -21,6 +22,8 @@ export function RosterAdd({
   isPast: boolean;
   /** 저장에 성공하면 true */
   onAdd: (list: RosterCandidate[]) => Promise<boolean>;
+  /** 엑셀 양식·올리기 버튼 */
+  excel?: React.ReactNode;
 }) {
   const [query, setQuery] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -50,6 +53,7 @@ export function RosterAdd({
           <ClipboardPaste className="mr-1.5 h-4 w-4" />
           여러 명 붙여넣기
         </Button>
+        {excel}
       </div>
       {isPast && <p className="text-xs text-slate-600">지난 학년도 명단도 학생의 지금 학년·반으로 찾습니다. 기록에는 그해 학년으로 남습니다.</p>}
 

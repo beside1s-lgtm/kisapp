@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CopyPlus, Loader2, Save } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import {
   type SchoolSemester,
 } from '@/lib/volunteer/schoolRoster';
 import { RosterAdd } from './RosterAdd';
+import { RosterExcel, type RosterExcelScope } from './RosterExcel';
 
 const inputCls = 'h-11 rounded-md border border-slate-300 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
 
@@ -32,6 +33,7 @@ export function RosterPanel({
   range,
   candidates,
   isPast,
+  excelScope,
 }: {
   year: number;
   semester: SchoolSemester;
@@ -42,6 +44,7 @@ export function RosterPanel({
   range: { startDate: string; endDate: string };
   candidates: RosterCandidate[];
   isPast: boolean;
+  excelScope: RosterExcelScope;
 }) {
   const { toast } = useToast();
   const isBus = program.id === BUS_PROGRAM_ID;
@@ -53,6 +56,10 @@ export function RosterPanel({
   const [form, setForm] = useState(initial);
   const [hoursError, setHoursError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 엑셀로 1인당 시간이 정해지면 비어 있던 칸을 채운다
+  useEffect(() => {
+    if (roster?.hours) setForm((f) => (f.hours ? f : { ...f, hours: String(roster.hours) }));
+  }, [roster?.hours]);
 
   const entries = Object.values(roster?.students || {}).sort(
     (a, b) => +a.grade - +b.grade || +a.classNum - +b.classNum || (Number(a.studentNum) || 999) - (Number(b.studentNum) || 999) || a.name.localeCompare(b.name, 'ko')
@@ -162,7 +169,12 @@ export function RosterPanel({
         </p>
       )}
 
-      <RosterAdd candidates={candidates} exclude={inRoster} busy={busy} isPast={isPast} onAdd={addStudents} />
+      <RosterAdd candidates={candidates} exclude={inRoster} busy={busy} isPast={isPast} onAdd={addStudents} excel={
+        <RosterExcel
+          scope={excelScope}
+          current={{ programId: program.id, hours: Number(form.hours) > 0 ? Number(form.hours) : null, startDate: form.startDate, endDate: form.endDate }}
+        />
+      } />
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[520px] text-sm">
@@ -180,7 +192,7 @@ export function RosterPanel({
             {entries.length === 0 && (
               <tr>
                 <td colSpan={6} className="p-6 text-center text-sm text-slate-600">
-                  {isBus ? '아직 등록된 차장이 없습니다.' : '아직 등록된 학생이 없습니다. 위에서 학생을 찾거나 명단을 붙여넣어 주세요.'}
+                  {isBus ? '아직 등록된 차장이 없습니다.' : '아직 등록된 학생이 없습니다. 위에서 학생을 찾거나 명단을 붙여넣거나 엑셀로 올려 주세요.'}
                 </td>
               </tr>
             )}

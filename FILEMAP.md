@@ -174,7 +174,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `ReportTabContent.tsx` : 사후 확인서 및 결과보고서 검토 탭
 * `HistoryTabContent.tsx` : 학생/학급별 봉사활동 이력 탭
 * `StudentVolunteerLookup.tsx` : 개인별 누적 봉사 시간 조회(교내 명단 + 신청 봉사, 활동 내역, 엑셀)
-* `school/` : 교내 고정 봉사 등록 — 학기·활동 선택(`SchoolVolunteerTab.tsx`), 명단과 시간(`RosterPanel.tsx`), 학생 추가·붙여넣기(`RosterAdd.tsx`), 구독·버스 차장 맞추기(`useSchoolVolunteer.ts`)
+* `school/` : 교내 고정 봉사 등록 — 학기·활동 선택(`SchoolVolunteerTab.tsx`), 명단과 시간(`RosterPanel.tsx`), 학생 추가·붙여넣기(`RosterAdd.tsx`), 엑셀 양식 받기·올리기(`RosterExcel.tsx`, 읽기 로직 `src/lib/volunteer/rosterExcel.ts`), 구독·버스 차장 맞추기(`useSchoolVolunteer.ts`)
 * `src/lib/volunteer/schoolRoster.ts` : 교내 봉사 명단 모델·인정 시간·학기 판정(순수 로직), `src/lib/services/schoolVolunteerService.ts` : `school_volunteer` 저장과 버스 차장 자동 등록
 * `src/lib/volunteer/records.ts` : 봉사 문서 → 학생별 인정 시간 변환·누적 계산(순수 로직), `src/lib/services/volunteerRecordService.ts` : 봉사 문서에 통합 학생 ID(`volunteerStudentIds`) 연결·학생별 조회
 * `BatchSubmitDialog.tsx` : 다수 학생 일괄 등록 모달

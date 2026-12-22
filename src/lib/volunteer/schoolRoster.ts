@@ -157,6 +157,14 @@ export const candidateToEntry = (c: RosterCandidate): RosterEntry => ({
   studentNum: c.studentNum || null,
 });
 
+/** 학년·반·이름(동명이인이면 번호까지)으로 학생 한 명 찾기 */
+export function findCandidate(candidates: RosterCandidate[], grade: string, classNum: string, num: string | undefined, name: string): { student: RosterCandidate } | { reason: string } {
+  let hits = candidates.filter((x) => squash(x.name) === squash(name) && ((x.grade === grade && x.classNum === classNum) || (x.gradeThen === grade && x.classThen === classNum)));
+  if (hits.length > 1 && num) hits = hits.filter((x) => x.studentNum === num);
+  if (hits.length === 1) return { student: hits[0] };
+  return { reason: hits.length ? '같은 반에 이름이 같은 학생이 있습니다. 번호까지 적어 주세요' : '학생 계정에서 찾지 못했습니다' };
+}
+
 /**
  * 붙여넣은 명단(한 줄에 한 명: 학년 반 [번호] 이름) → 학생.
  * 동명이인 때문에 이름만 적힌 줄은 받지 않는다.
@@ -170,10 +178,9 @@ export function matchPastedNames(text: string, candidates: RosterCandidate[]): {
     if (!name) return failed.push({ line, reason: '이름이 없습니다' });
     if (nums.length < 2) return failed.push({ line, reason: '학년과 반을 함께 적어 주세요' });
     const [g, c, n] = nums.map(digits);
-    let hits = candidates.filter((x) => squash(x.name) === name && ((x.grade === g && x.classNum === c) || (x.gradeThen === g && x.classThen === c)));
-    if (hits.length > 1 && n) hits = hits.filter((x) => x.studentNum === n);
-    if (hits.length === 1) matched.set(hits[0].id, hits[0]);
-    else failed.push({ line, reason: hits.length ? '같은 반에 이름이 같은 학생이 있습니다. 번호까지 적어 주세요' : '학생 계정에서 찾지 못했습니다' });
+    const hit = findCandidate(candidates, g, c, n, name);
+    if ('student' in hit) matched.set(hit.student.id, hit.student);
+    else failed.push({ line, reason: hit.reason });
   });
   return { matched: [...matched.values()], failed };
 }

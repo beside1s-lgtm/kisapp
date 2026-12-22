@@ -212,6 +212,7 @@ export function SchoolVolunteerTab({
             range={termRange(calendar, year, semester)}
             candidates={candidates}
             isPast={year !== currentYear}
+            excelScope={{ year, semester, programs: visible, rosters: byId, range: termRange(calendar, year, semester), candidates }}
           />
         )
       )}

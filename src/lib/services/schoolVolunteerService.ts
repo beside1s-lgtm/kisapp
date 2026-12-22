@@ -56,10 +56,10 @@ export async function loadPrograms(): Promise<SchoolProgram[]> {
 export const savePrograms = (programs: SchoolProgram[]) =>
   setDoc(rosterRef('programs'), { programs: programs.map((p) => ({ id: p.id, name: p.name, hidden: !!p.hidden })), ...stamp() });
 
-/** 활동 정보(시간·기간) 저장 + 학생 추가. 이미 있는 학생의 다른 값은 그대로 둔다 */
+/** 활동 정보(시간·기간) 저장 + 학생 추가. 이미 있는 학생의 다른 값은 그대로 둔다 (hours를 넘기면 그 학생의 시간도 바꾼다) */
 export async function saveRoster(meta: Omit<SchoolRoster, 'id' | 'students' | 'updatedAt' | 'updatedBy'>, add: RosterEntry[] = []): Promise<void> {
   const students = Object.fromEntries(
-    add.map((e) => [e.studentId, { studentId: e.studentId, name: e.name, grade: e.grade, classNum: e.classNum, studentNum: e.studentNum ?? null }])
+    add.map((e) => [e.studentId, { studentId: e.studentId, name: e.name, grade: e.grade, classNum: e.classNum, studentNum: e.studentNum ?? null, ...(e.hours !== undefined ? { hours: e.hours } : {}) }])
   );
   await setDoc(
     rosterRef(rosterId(meta.academicYear, meta.semester, meta.programId)),
