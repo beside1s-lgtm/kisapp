@@ -5,6 +5,9 @@ import { Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_ASSESSMENT_RULES, OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
 import type { AssessmentRules, BehaviorGrade } from '@/lib/graduation/assessment/types';
+import { fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
+import { MaxScoreSummary } from './MaxScoreSummary';
+import { SubjectScoreExample } from './SubjectScoreExample';
 
 const GRADES: BehaviorGrade[] = ['상', '중', '하'];
 const clone = (r: AssessmentRules) => JSON.parse(JSON.stringify(r)) as AssessmentRules;
@@ -84,17 +87,21 @@ export function AssessmentRulesEditor({
   const ev = draft.evaluation;
   const bh = draft.behavior;
   const d = locked;
+  const max = maxScores(draft);
+  const vietWeight = ev.subjects.find((s) => s.key === 'vietnamese')?.weight ?? 0;
 
   return (
     <div className="space-y-3">
-      <Block title={`공로 — 임원 직별 점수 (최대 ${draft.officer.max}점)`}>
+      <MaxScoreSummary rules={draft} dirty={dirty} />
+
+      <Block title={`공로 — 임원 직별 점수 (최대 ${fmtScore(max.categories.officer)}점)`}>
         {OFFICER_ROLES.map((o) => (
           <Num key={o.key} label={o.label} value={draft.officer.points[o.key]} disabled={d} onChange={(v) => set((x) => { x.officer.points[o.key] = v; })} />
         ))}
         <Num label="최대 점수" value={draft.officer.max} disabled={d} onChange={(v) => set((x) => { x.officer.max = v; })} />
       </Block>
 
-      <Block title="봉사 — 'N시간 초과' 경계와 단계별 점수">
+      <Block title={`봉사 — 'N시간 초과' 경계와 단계별 점수 (최대 ${fmtScore(max.categories.volunteer)}점)`}>
         {draft.volunteer.points.map((p, i) => (
           <Num
             key={`vp-${i}`}
@@ -110,7 +117,7 @@ export function AssessmentRulesEditor({
         <Num label="최대 점수" value={draft.volunteer.max} disabled={d} onChange={(v) => set((x) => { x.volunteer.max = v; })} />
       </Block>
 
-      <Block title="수상 · 재학 연수">
+      <Block title={`수상 (최대 ${fmtScore(max.categories.award)}점) · 재학 연수 (최대 ${fmtScore(max.categories.enrollment)}점)`}>
         <Num label="상장 1개당" value={draft.award.perAward} step={0.5} disabled={d} onChange={(v) => set((x) => { x.award.perAward = v; })} />
         <Num label="수상 최대" value={draft.award.max} disabled={d} onChange={(v) => set((x) => { x.award.max = v; })} />
         {draft.enrollment.pointsByYears.map((p, i) => (
@@ -118,8 +125,8 @@ export function AssessmentRulesEditor({
         ))}
       </Block>
 
-      <Block title="평가 — 교과 수행평가">
-        <Num label="항목 만점" value={ev.scaleMax} disabled={d} onChange={(v) => set((x) => { x.evaluation.scaleMax = v; })} />
+      <Block title={`평가 — 교과 수행평가 (최대 ${fmtScore(max.categories.evaluation - max.vietLevel - max.paps)}점)`}>
+        <Num label="수행평가 1건 만점" value={ev.scaleMax} disabled={d} onChange={(v) => set((x) => { x.evaluation.scaleMax = v; })} />
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
           <span>평균 방식</span>
           <select
@@ -129,22 +136,35 @@ export function AssessmentRulesEditor({
             className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-100"
           >
             <option value="perSemester">학기별 평균 → 두 학기 평균 (규정)</option>
-            <option value="allItems">전체 항목 평균 (기존 엑셀)</option>
+            <option value="allItems">전체 평가 건 평균 (기존 엑셀)</option>
           </select>
         </label>
         <div className="w-full grid gap-2 sm:grid-cols-2">
           {ev.subjects.map((s, i) => (
             <div key={s.key} className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">
-              <span className="w-16 pb-2 text-sm font-bold text-slate-800">{s.label}</span>
-              <Num label={s.key === 'vietnamese' ? '평가 점수' : '반영 점수'} value={s.weight} step={0.5} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].weight = v; })} />
-              <Num label="1학기 항목" value={s.itemCounts[0]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[0] = Math.max(0, Math.min(10, Math.round(v))); })} />
-              <Num label="2학기 항목" value={s.itemCounts[1]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[1] = Math.max(0, Math.min(10, Math.round(v))); })} />
+              {s.key === 'vietnamese' ? (
+                <span className="w-full text-sm font-bold text-slate-800">{s.label} ① 수행평가 — 수업에서 얼마나 잘했는지</span>
+              ) : (
+                <span className="w-16 pb-2 text-sm font-bold text-slate-800">{s.label}</span>
+              )}
+              <Num label={s.key === 'vietnamese' ? '평가 배점(최대)' : '과목 배점(최대)'} value={s.weight} step={0.5} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].weight = v; })} />
+              <Num label="1학기 평가 건수" value={s.itemCounts[0]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[0] = Math.max(0, Math.min(10, Math.round(v))); })} />
+              <Num label="2학기 평가 건수" value={s.itemCounts[1]} disabled={d} onChange={(v) => set((x) => { x.evaluation.subjects[i].itemCounts[1] = Math.max(0, Math.min(10, Math.round(v))); })} />
             </div>
           ))}
         </div>
+        <SubjectScoreExample evaluation={ev} />
       </Block>
 
-      <Block title="평가 — 베트남어 레벨 점수">
+      <Block title={`평가 — 베트남어 ② 수업 레벨 (최대 ${fmtScore(max.vietLevel)}점)`}>
+        <div className="w-full space-y-1 rounded-lg border border-blue-200 bg-blue-50/60 p-2.5 text-xs text-slate-700 break-keep">
+          <p>
+            <b className="text-slate-900">
+              베트남어 {fmtScore(vietWeight + max.vietLevel)}점 = ① 수행평가 {fmtScore(vietWeight)}점 + ② 수업 레벨 {fmtScore(max.vietLevel)}점
+            </b>
+          </p>
+          <p>수준별로 반이 나뉘어 평가 난이도가 다르므로, 어느 수준의 반에서 배우는지를 레벨 점수로 더합니다. 높은 수준의 반일수록 점수가 커야 합니다.</p>
+        </div>
         {ev.vietLevels.map((l, i) => (
           <div key={`lv-${i}`} className="flex items-end gap-1 rounded-lg bg-slate-50 p-2">
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
@@ -207,13 +227,13 @@ export function AssessmentRulesEditor({
         )}
       </Block>
 
-      <Block title={`평가 — 팝스 (${(ev.paps.events || []).join(' · ')} 중 2등급 이상 종목 수)`}>
+      <Block title={`평가 — 팝스 (${(ev.paps.events || []).join(' · ')} 중 2등급 이상 종목 수, 최대 ${fmtScore(max.paps)}점)`}>
         <Num label="기준 종목 수" value={ev.paps.minHighEvents} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.minHighEvents = v; })} />
         <Num label="기준 이상" value={ev.paps.high} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.high = v; })} />
         <Num label="기준 미만" value={ev.paps.low} disabled={d} onChange={(v) => set((x) => { x.evaluation.paps.low = v; })} />
       </Block>
 
-      <Block title="행동발달 — 급간 점수 · 학급 비율 · 감점">
+      <Block title={`행동발달 — 급간 점수 · 학급 비율 · 감점 (최대 ${fmtScore(max.categories.behavior)}점)`}>
         {GRADES.map((g) => (
           <Num key={`bp-${g}`} label={`${g} 점수`} value={bh.points[g]} disabled={d} onChange={(v) => set((x) => { x.behavior.points[g] = v; })} />
         ))}

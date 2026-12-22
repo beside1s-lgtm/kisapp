@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { behaviorTargetCounts } from '@/lib/graduation/assessment/scoring';
+import { behaviorTargetCounts, fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
 import type { BehaviorGrade } from '@/lib/graduation/assessment/types';
 import type { InputTableProps } from './rowTypes';
 import { ChoiceCell, NumberCell, ScoreBadge } from './ScoreCells';
@@ -71,7 +71,7 @@ export function BehaviorInputTable({ rows, rules, editable, pastDeadline, onSave
                 </TableHead>
               ))}
               <TableHead className={th}>감점</TableHead>
-              <TableHead className={th}>행발 (10)</TableHead>
+              <TableHead className={th}>행발 ({fmtScore(maxScores(rules).categories.behavior)})</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

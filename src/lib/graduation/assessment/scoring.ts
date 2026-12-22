@@ -118,6 +118,24 @@ export function computeStudentAssessment(
   };
 }
 
+/** 배점표에서 받을 수 있는 영역별 최대 점수와 총점(만점) */
+export function maxScores(rules: AssessmentRules) {
+  const top = (list: number[]) => (list.length ? Math.max(0, ...list) : 0);
+  const ev = rules.evaluation;
+  const vietLevel = ev.subjects.some((x) => x.key === 'vietnamese') ? top(ev.vietLevels.map((l) => l.points)) : 0;
+  const paps = top([ev.paps.high, ev.paps.low]);
+  const categories: Record<CategoryKey, number> = {
+    officer: rules.officer.max,
+    volunteer: Math.min(top(rules.volunteer.points), rules.volunteer.max),
+    award: rules.award.max,
+    enrollment: top(rules.enrollment.pointsByYears),
+    evaluation: ev.subjects.reduce((a, s) => a + s.weight, 0) + vietLevel + paps,
+    behavior: top(Object.values(rules.behavior.points)),
+  };
+  const total = Object.values(categories).reduce((a, b) => a + b, 0);
+  return { categories, vietLevel, paps, nonEvaluation: total - categories.evaluation, total };
+}
+
 const EPS = 1e-6;
 
 /** a가 b보다 앞서면 음수 — 총점 → 동점자 처리 순서 */

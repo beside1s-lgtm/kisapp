@@ -13,12 +13,18 @@ import {
 } from '@/lib/graduation/assessment/autofill';
 import { loadPapsSuggestions, loadVolunteerEntries } from '@/lib/services/graduationAssessmentSourceService';
 import { getLevelGroups, type LevelGroup } from '@/lib/services/levelGroupService';
+import { onStudentCouncilTermsUpdate } from '@/lib/services/studentCouncilService';
+import { officerCountsByStudent } from '@/lib/student-council/logic';
+import type { CouncilTerm } from '@/lib/student-council/types';
+import type { OfficerRoleKey } from '@/lib/graduation/assessment/types';
 
 export interface StudentSourceSuggestion {
   paps?: PapsSuggestion;
   papsNoGender?: boolean;
   volunteer?: VolunteerSuggestion;
   vietLevel?: string | null;
+  /** 학생 자치(전교어린이회)에 기록된 학기만 센 임원 횟수 — 시스템 도입 전 학년은 들어 있지 않다 */
+  officer?: { counts: Partial<Record<OfficerRoleKey, number>>; terms: string[] };
 }
 
 export interface AssessmentSources {
@@ -87,6 +93,11 @@ export function useAssessmentSources(
     }
   }, [students, academicYear, deadline, rules]);
 
+  // 학생 자치 임원 이력 — 학기 문서가 몇 개뿐이라 늘 구독한다
+  const [councilTerms, setCouncilTerms] = useState<CouncilTerm[]>([]);
+  useEffect(() => onStudentCouncilTermsUpdate(setCouncilTerms), []);
+  const officerMap = useMemo(() => officerCountsByStudent(councilTerms), [councilTerms]);
+
   // 베트남어 레벨은 읽을 자료가 없어(그룹 문서는 이미 있음) 대응표가 바뀌면 바로 다시 계산한다
   const groupLevels = rules.evaluation.vietGroupLevels;
   const suggestions = useMemo(() => {
@@ -94,10 +105,10 @@ export function useAssessmentSources(
     students.forEach((s) => {
       const id = s.studentId || s.id || '';
       if (!id) return;
-      out[id] = { ...state.suggestions[id], vietLevel: vietLevelFor(id, vietGroups, groupLevels || {}) };
+      out[id] = { ...state.suggestions[id], vietLevel: vietLevelFor(id, vietGroups, groupLevels || {}), officer: officerMap[id] };
     });
     return out;
-  }, [students, state.suggestions, vietGroups, groupLevels]);
+  }, [students, state.suggestions, vietGroups, groupLevels, officerMap]);
 
   return { ...state, suggestions, load };
 }

@@ -42,6 +42,7 @@ import {
   Lightbulb,
   UserCheck,
   Award,
+  Flag,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -67,6 +68,7 @@ import {
   checkVolunteerAccessPermission,
   checkAdmissionsAccessPermission,
   checkScholarshipAccessPermission,
+  checkStudentCouncilAccessPermission,
 } from '@/lib/services/permissionService';
 import { useKoreanSchoolMembership } from '@/hooks/use-korean-school';
 import { KOREAN_SCHOOL_INSTRUCTOR_ROLE } from '@/lib/korean-school/constants';
@@ -312,6 +314,12 @@ export default function AppSidebar() {
   const canAccessAdmissions = useMemo(() => {
     if (!user?.email || isParent) return false;
     return checkAdmissionsAccessPermission(user.email, profile, orgStructure);
+  }, [user?.email, isParent, profile, orgStructure]);
+
+  // 학생 자치(전교어린이회) 접근 권한 판별
+  const canAccessStudentCouncil = useMemo(() => {
+    if (!user?.email || isParent) return false;
+    return checkStudentCouncilAccessPermission(user.email, profile, orgStructure);
   }, [user?.email, isParent, profile, orgStructure]);
 
   // 장학금 관리 접근 권한 판별
@@ -592,6 +600,7 @@ export default function AppSidebar() {
     '/teacher/korean-school',
     '/teacher/admissions',
     '/teacher/scholarship',
+    '/teacher/student-council',
     '/volunteer',
     '/admin/students',
   ].some((p) => pathname === p || pathname?.startsWith(p + '/'));
@@ -783,6 +792,9 @@ export default function AppSidebar() {
                   )}
                   {canAccessScholarship && (
                     <NavItem href="/teacher/scholarship" label={t('ui.sidebar.scholarship')} icon={<Award size={16} />} isSubItem />
+                  )}
+                  {canAccessStudentCouncil && (
+                    <NavItem href="/teacher/student-council" label={t('ui.sidebar.student_council')} icon={<Flag size={16} />} isSubItem />
                   )}
                   {canAccessVolunteer && (
                     <NavItem href="/volunteer" label={t('ui.feature.volunteer')} icon={<HeartHandshake size={16} />} isSubItem />

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, LockOpen, Save, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +40,20 @@ export function AssessmentRulesPanel({
   const [meetingNote, setMeetingNote] = useState(data.meetingNote || '');
   const [deadline, setDeadline] = useState(data.deadline || defaultDeadline);
   const [busy, setBusy] = useState<'' | 'meta' | 'confirm' | 'unlock'>('');
+
+  // 같은 사람이 직책(간사 등)과 담임 위원을 겸하면 한 칸으로 합쳐 표시: 「간사 박진성 (6-1)」
+  const committeeChips = useMemo(() => {
+    const chips: { role: CommitteeMember['role']; email: string; classNums: string[] }[] = [];
+    committee.forEach((m) => {
+      const same = chips.find((c) => c.email === m.email);
+      if (same && m.role === '위원') {
+        if (m.classNum) same.classNums.push(m.classNum);
+        return;
+      }
+      chips.push({ role: m.role, email: m.email, classNums: m.classNum ? [m.classNum] : [] });
+    });
+    return chips;
+  }, [committee]);
 
   useEffect(() => setMeetingDate(data.meetingDate || ''), [data.meetingDate]);
   useEffect(() => setMeetingNote(data.meetingNote || ''), [data.meetingNote]);
@@ -97,15 +111,15 @@ export function AssessmentRulesPanel({
           {committee.length === 0 && (
             <span className="text-xs text-slate-500">조직도에 교감·교무부장·6학년 부장·6학년 담임을 지정하면 위원이 자동으로 표시됩니다.</span>
           )}
-          {committee.map((m) => (
+          {committeeChips.map((m) => (
             <span
-              key={`${m.role}-${m.email}-${m.classNum || ''}`}
+              key={`${m.role}-${m.email}`}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs whitespace-nowrap"
             >
               <b className="text-slate-800">{m.role}</b>
               <span className="text-slate-700">
                 {nameOf(m.email)}
-                {m.classNum ? ` (6-${m.classNum})` : ''}
+                {m.classNums.length ? ` (${m.classNums.map((c) => `6-${c}`).join(', ')})` : ''}
               </span>
             </span>
           ))}

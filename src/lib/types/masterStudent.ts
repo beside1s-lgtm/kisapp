@@ -1,3 +1,5 @@
+import type { CouncilHistoryRecord } from '@/lib/student-council/types';
+
 export type AcademicHistoryRecord = {
   academicYear: number;        // 학학년도 (예: 2025)
   grade: string;               // 당시 학년 (예: "4")
@@ -64,6 +66,9 @@ export type MasterStudent = {
 
   // [학적 이력 아카이브] 과거 학학년도별 학년/반/번호 아카이브 기록
   academicHistory?: AcademicHistoryRecord[];
+
+  // [학생 자치] 학기별 전교어린이회 임원 이력 (studentCouncilService가 학기 구성을 저장할 때 다시 씀)
+  councilHistory?: CouncilHistoryRecord[];
 
   // [서브도메인 1] 방과후 수강 & 청구 요약
   afterschoolSummary?: {

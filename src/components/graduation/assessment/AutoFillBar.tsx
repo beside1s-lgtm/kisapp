@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import type { StudentAssessmentInput } from '@/lib/graduation/assessment/types';
+import type { OfficerRoleKey, StudentAssessmentInput } from '@/lib/graduation/assessment/types';
 import type { AssessmentRow } from './rowTypes';
 import type { AssessmentSources } from './useAssessmentSources';
 
@@ -39,7 +39,21 @@ export function buildAutoFillPatches(rows: AssessmentRow[], sources: AssessmentS
     if (sug.vietLevel && (mode === 'all' || empty(r.input.vietLevel)) && sug.vietLevel !== r.input.vietLevel) {
       p.vietLevel = sug.vietLevel;
     }
-    const n = Object.keys(p).length;
+    // 임원 횟수: 시스템에는 학생 자치에 기록된 학기만 있으므로(이전 학년 이력 없음)
+    // 빈 칸은 채우고, [바꾸기]에서도 직접 넣은 값보다 작게는 바꾸지 않는다
+    let officerCells = 0;
+    const officerPatch: Partial<Record<OfficerRoleKey, number>> = {};
+    Object.entries(sug.officer?.counts || {}).forEach(([k, v]) => {
+      const key = k as OfficerRoleKey;
+      const cur = r.input.officerCounts?.[key];
+      if (!v) return;
+      if (empty(cur) || (mode === 'all' && typeof cur === 'number' && v > cur)) {
+        officerPatch[key] = v;
+        officerCells++;
+      }
+    });
+    if (officerCells) p.officerCounts = officerPatch;
+    const n = Object.keys(p).length - (officerCells ? 1 : 0) + officerCells;
     if (n) {
       patches[r.id] = p;
       cells += n;
@@ -85,7 +99,7 @@ export function AutoFillBar({
       <div className="flex flex-wrap items-center gap-2">
         <DatabaseZap className="w-4 h-4 text-primary shrink-0" />
         <span className="text-xs font-bold text-slate-800 break-keep">
-          시스템 자료 연동 — 팝스(체육 기록 4종목) · 봉사(결재 완료 문서) · 베트남어 레벨(수준별 그룹)
+          시스템 자료 연동 — 공로(학생 자치 임원) · 팝스(체육 기록 4종목) · 봉사(결재 완료 문서) · 베트남어 레벨(수준별 그룹)
         </span>
         <Button variant="outline" className="h-11 ml-auto" onClick={sources.load} disabled={sources.loading}>
           {sources.loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1.5" />}
@@ -111,7 +125,8 @@ export function AutoFillBar({
       <p className="text-[11px] text-slate-600 break-keep">
         {sources.loadedAt
           ? `${sources.loadedAt.slice(11, 16)} 기준. 표의 '시스템' 값은 저장 전 참고용이며, 버튼을 눌러야 ${classLabel}에 저장됩니다.`
-          : '베트남어 레벨은 [규정·위원회]의 레벨 대응표로 바로 표시됩니다. 팝스·봉사는 [시스템 자료 불러오기]를 누르면 표시됩니다.'}
+          : '공로 임원 횟수와 베트남어 레벨은 바로 표시됩니다. 팝스·봉사는 [시스템 자료 불러오기]를 누르면 표시됩니다.'}
+        {' 공로는 교육활동 > 학생 자치에 기록된 학기만 세므로, 그 전 학년 임원 이력은 직접 더해 주세요.'}
         {unverified > 0 && ` 그해 학적 이력이 없어 자동 합산하지 않은 같은 이름의 봉사 문서 ${unverified}건은 직접 확인해 주세요.`}
         {noGender > 0 && ` 성별 미등록 ${noGender}명은 팝스 등급을 정할 수 없어 제외했습니다.`}
       </p>
@@ -121,7 +136,7 @@ export function AutoFillBar({
           <AlertDialogHeader>
             <AlertDialogTitle>{classLabel} 입력값을 시스템 값으로 바꿀까요?</AlertDialogTitle>
             <AlertDialogDescription className="break-keep">
-              팝스·교내 봉사 시간·베트남어 레벨 {allPlan.cells}칸이 시스템 값으로 바뀝니다. 직접 고친 값도 덮어씁니다. 전입 전 학교 봉사 시간(추가 칸)은 바뀌지 않습니다.
+              팝스·교내 봉사 시간·베트남어 레벨·임원 횟수 {allPlan.cells}칸이 시스템 값으로 바뀝니다. 직접 고친 값도 덮어씁니다. 단, 임원 횟수는 직접 넣은 값보다 클 때만 바꿉니다. 전입 전 학교 봉사 시간(추가 칸)은 바뀌지 않습니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

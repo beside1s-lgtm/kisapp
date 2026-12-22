@@ -342,6 +342,11 @@ service cloud.firestore {
       allow read, write: if isKoreanSchoolStaff();
     }
 
+    // --- [학생 자치] 학기별 전교어린이회 구성 — 교직원 계정만 (편집 권한은 화면에서 학생 자치 담당·관리자로 한정)
+    match /student_council/{termId} {
+      allow read, write: if isKoreanSchoolStaff();
+    }
+
     // --- [부서 업무 및 주간 일정 관련 규칙] ---
     match /department_weekly_schedules/{id} {
       allow read, write: if true;

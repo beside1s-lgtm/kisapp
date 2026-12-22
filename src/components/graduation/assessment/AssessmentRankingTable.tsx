@@ -7,12 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS, TIEBREAK_ORDER } from '@/lib/graduation/assessment/defaultRules';
 import { exportAssessmentExcel } from '@/lib/graduation/assessment/exportExcel';
-import { fmtScore } from '@/lib/graduation/assessment/scoring';
+import { fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
 import type { AssessmentRules } from '@/lib/graduation/assessment/types';
 import type { AssessmentRow } from './rowTypes';
 import { ScoreBadge } from './ScoreCells';
-
-const MAX: Record<string, number> = { officer: 20, volunteer: 15, award: 15, enrollment: 5, evaluation: 35, behavior: 10 };
 
 /** [순위] — 학년 전체(KIS대상·대외상 선정 기초 자료) 또는 반별 순위, 엑셀 내려받기 */
 export function AssessmentRankingTable({
@@ -33,6 +31,7 @@ export function AssessmentRankingTable({
     const key = (r: AssessmentRow) => (r.transferring ? Number.MAX_SAFE_INTEGER : filter === 'all' ? r.gradeRank : r.classRank);
     return [...list].sort((a, b) => key(a) - key(b));
   }, [rows, filter]);
+  const max = useMemo(() => maxScores(rules), [rules]);
   const incomplete = visible.filter((r) => !r.transferring && r.result.missing.length > 0).length;
   const transferring = visible.filter((r) => r.transferring).length;
   const th = 'text-center text-xs font-bold text-slate-700 whitespace-nowrap px-1.5';
@@ -89,10 +88,10 @@ export function AssessmentRankingTable({
               <TableHead className={`${th} text-left`}>이름</TableHead>
               {TIEBREAK_ORDER.map((k) => (
                 <TableHead key={k} className={th}>
-                  {CATEGORY_LABELS[k]} ({MAX[k]})
+                  {CATEGORY_LABELS[k]} ({fmtScore(max.categories[k])})
                 </TableHead>
               ))}
-              <TableHead className={th}>합계 (100)</TableHead>
+              <TableHead className={th}>합계 ({fmtScore(max.total)})</TableHead>
               <TableHead className={`${th} text-left`}>미입력</TableHead>
             </TableRow>
           </TableHeader>
