@@ -16,6 +16,7 @@ import { SafetyDashboardHeader } from '@/components/safety/SafetyDashboardHeader
 import { SafetyStatsCards } from '@/components/safety/SafetyStatsCards';
 import { InspectionOverviewTab } from '@/components/safety/inspection/InspectionOverviewTab';
 import { SafetyEducationTab } from '@/components/safety/education/SafetyEducationTab';
+import { StudentGuidanceTab } from '@/components/safety/guidance/StudentGuidanceTab';
 import { useTranslation } from '@/hooks/use-translation';
 
 function SafetySkeleton() {
@@ -32,7 +33,7 @@ function SafetySkeleton() {
   );
 }
 
-export type SafetyTabType = 'education' | 'inspection' | 'violence-prevention';
+export type SafetyTabType = 'education' | 'inspection' | 'guidance';
 
 export default function TeacherSafetyPage() {
   const { t } = useTranslation();
@@ -159,19 +160,9 @@ export default function TeacherSafetyPage() {
             <InspectionOverviewTab />
           </TabsContent>
 
-          {/* 탭 3: 학교폭력예방교육 (내용 추후 생성용 빈 컨테이너) */}
-          <TabsContent value="violence-prevention" className="m-0 focus-visible:outline-hidden">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-8 sm:p-14 text-center shadow-2xs space-y-3 min-h-[360px] flex flex-col items-center justify-center">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center shadow-2xs">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-800">{t('p.teacher.safety.8')}</h3>
-                <p className="text-xs text-slate-500 max-w-sm">
-                  {t('p.teacher.safety.9')}
-                </p>
-              </div>
-            </div>
+          {/* 탭 3: 학생 생활지도 (학교폭력 예방교육, 선도위원회, 사안·징계) */}
+          <TabsContent value="guidance" className="m-0 focus-visible:outline-hidden">
+            <StudentGuidanceTab org={org} />
           </TabsContent>
         </Tabs>
       </div>

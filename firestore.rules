@@ -148,6 +148,39 @@ service cloud.firestore {
       allow read, write: if isGraduationCommittee();
     }
 
+    // --- [학생 생활지도] 선도위원회·사안·조치 기록 — 관리자, 교장, 교감, 조직도의 안전지도 담당자만
+    // (화면 쪽 기준: src/lib/student-guidance/logic.ts canUseGuidanceRecords)
+    function isGuidanceAuthorized() {
+      let org = get(/databases/$(database)/documents/settings/orgStructure).data;
+      let me = getEmail();
+      return isSignedIn() && me != '' && (
+        isAdmin() ||
+        string(org.get('principal', '')).lower() == me ||
+        string(org.get('vicePrincipal', '')).lower() == me ||
+        me in org.get('safetyManagers', []) ||
+        request.auth.token.email in org.get('safetyManagers', [])
+      );
+    }
+    match /student_guidance_committees/{year} {
+      allow read, create, update: if isGuidanceAuthorized();
+    }
+    // 회의와 사안은 지우지 않고 취소로 남긴다. 사안의 학생·등록자는 바꿀 수 없다.
+    match /student_guidance_meetings/{id} {
+      allow read, create, update: if isGuidanceAuthorized();
+    }
+    match /student_guidance_cases/{id} {
+      allow read: if isGuidanceAuthorized();
+      allow create: if isGuidanceAuthorized() && request.resource.data.createdBy == getEmail();
+      allow update: if isGuidanceAuthorized() &&
+        request.resource.data.studentId == resource.data.studentId &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+    // 학교폭력 예방교육 계획 (학생 개인정보 없음) — 교직원 계정
+    match /student_guidance_plans/{year} {
+      allow read, create, update: if isKoreanSchoolStaff();
+    }
+
     // health_disease_surveillance 학생 감염병 및 질병 현황 관리 보안 규칙 (전체 하위 문서 포괄)
     match /health_disease_surveillance/{document=**} {
       allow read, write: if true;
