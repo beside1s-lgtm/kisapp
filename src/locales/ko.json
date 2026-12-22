@@ -462,6 +462,7 @@
     "teacher_page.not_boarding_confirm.description": "'{{studentName}}' 학생을 '오늘 안 탐' 처리하시겠습니까?",
     "teacher_page.demote_leader": "조장 해제",
     "teacher_page.promote_leader": "조장 임명",
+    "teacher_page.guidance_request": "지도요청서 작성·출력",
     "teacher_page.select_student_prompt": "학생을 선택하거나 검색하여 정보를 확인하세요.",
     "teacher_page.seat_map_title": "버스 좌석 및 탑승 현황",
     "teacher_page.assigned_teacher_suffix": "담당 선생님",

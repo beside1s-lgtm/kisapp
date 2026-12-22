@@ -457,6 +457,7 @@
     "teacher_page.not_boarding_confirm.description": "Bạn có chắc chắn muốn đánh dấu học sinh '{{studentName}}' là 'Không đi hôm nay' không?",
     "teacher_page.demote_leader": "Hủy bỏ tổ trưởng",
     "teacher_page.promote_leader": "Bổ nhiệm tổ trưởng",
+    "teacher_page.guidance_request": "Thư yêu cầu nhắc nhở an toàn xe buýt",
     "teacher_page.select_student_prompt": "Chọn hoặc tìm kiếm học sinh để xem thông tin.",
     "teacher_page.seat_map_title": "Sơ đồ chỗ ngồi và tình trạng lên xe",
     "teacher_page.assigned_teacher_suffix": "phụ trách",

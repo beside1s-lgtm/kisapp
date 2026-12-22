@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
+import { OFFICER_ROLES, gradeRangeLabel } from '@/lib/graduation/assessment/defaultRules';
 import { fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
 import type { InputTableProps } from './rowTypes';
 import { NumberCell, ScoreBadge, SuggestHint } from './ScoreCells';
@@ -36,11 +36,14 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
               </TableHead>
             ))}
             <TableHead className={th}>점수</TableHead>
-            <TableHead className={th}>상장 수</TableHead>
+            <TableHead className={th}>
+              상장 수
+              <span className="block text-[10px] font-medium text-slate-500">나이스 {gradeRangeLabel(rules.award.fromGrade ?? 3)}</span>
+            </TableHead>
             <TableHead className={th}>점수</TableHead>
             <TableHead className={th}>
-              교내 시간
-              <span className="block text-[10px] font-medium text-slate-500">봉사활동 대장</span>
+              봉사 시간
+              <span className="block text-[10px] font-medium text-slate-500">{gradeRangeLabel(rules.volunteer.minGrade ?? 3)} · 비우면 자동</span>
             </TableHead>
             <TableHead className={th}>
               추가 시간
@@ -119,7 +122,7 @@ export function BasicInputTable({ rows, rules, editable, pastDeadline, onSave, s
                     <SuggestHint
                       label={`시스템 ${sug.volunteer.matched.length}건`}
                       value={sug.volunteer.matched.length ? `${sug.volunteer.hours}h` : null}
-                      current={r.input.volunteerHours != null ? `${r.input.volunteerHours}h` : null}
+                      current={`${r.input.volunteerHours ?? sug.volunteer.hours}h`}
                     />
                   )}
                 </TableCell>

@@ -173,6 +173,10 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `RegistryTabContent.tsx` : 전교 봉사활동 승인 대장 탭
 * `ReportTabContent.tsx` : 사후 확인서 및 결과보고서 검토 탭
 * `HistoryTabContent.tsx` : 학생/학급별 봉사활동 이력 탭
+* `StudentVolunteerLookup.tsx` : 개인별 누적 봉사 시간 조회(교내 명단 + 신청 봉사, 활동 내역, 엑셀)
+* `school/` : 교내 고정 봉사 등록 — 학기·활동 선택(`SchoolVolunteerTab.tsx`), 명단과 시간(`RosterPanel.tsx`), 학생 추가·붙여넣기(`RosterAdd.tsx`), 구독·버스 차장 맞추기(`useSchoolVolunteer.ts`)
+* `src/lib/volunteer/schoolRoster.ts` : 교내 봉사 명단 모델·인정 시간·학기 판정(순수 로직), `src/lib/services/schoolVolunteerService.ts` : `school_volunteer` 저장과 버스 차장 자동 등록
+* `src/lib/volunteer/records.ts` : 봉사 문서 → 학생별 인정 시간 변환·누적 계산(순수 로직), `src/lib/services/volunteerRecordService.ts` : 봉사 문서에 통합 학생 ID(`volunteerStudentIds`) 연결·학생별 조회
 * `BatchSubmitDialog.tsx` : 다수 학생 일괄 등록 모달
 * `StudentSearchDialog.tsx` : 봉사 대상 학생 검색 다이얼로그
 * `RejectDialog.tsx` : 봉사활동 반려 사유 작성 모달
@@ -344,8 +348,10 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `src/components/graduation/GraduationOverviewCards.tsx` : 졸업 대상자/사정 완료/프로필 누락/체크리스트 진행률 통계 카드
 * `src/components/graduation/GraduationRosterTab.tsx` : 6학년 졸업 대상자 명부, 영문명/사진 확인, 사정 상태·수상/비고 관리 및 엑셀 다운로드
 * `src/components/graduation/GraduationChecklistTab.tsx` : 졸업 준비 업무 체크리스트 추가/완료/삭제 및 기본 템플릿 생성
-* **`src/components/graduation/assessment/`** : [졸업사정] 탭 — KIS대상·대외상 선정 기초 자료 (`GraduationAssessmentTab` 위원 권한·구독·순위 계산 조율, `AssessmentInputPanel` 반·입력 영역 선택, `BasicInputTable` 재학·공로·수상·봉사·팝스, `SubjectInputTable` 과목별 1·2학기 수행평가·베트남어 레벨, `BehaviorInputTable` 행동발달 상·중·하 비율 확인·감점, `AssessmentRankingTable` 학년/반 순위·동점자 처리·순위명부 엑셀, `AssessmentRulesPanel` 위원 명단·회의 기록·산정 마감일·규정 확정, `AssessmentRulesEditor` 배점표 편집, `MaxScoreSummary` 배점표 총점(만점)·영역별 최대 점수 요약, `SubjectScoreExample` 교과 수행평가 계산 예시(현재 배점표 값으로 계산), `ScoreCells` 칸 입력·점수 표시·시스템 제안값(SuggestHint), `AutoFillBar` 시스템 자료 불러오기·빈 칸만 채우기/시스템 값으로 바꾸기, `useAssessmentSources` 팝스·봉사 제안값 로드·6학년 베트남어 수준별 그룹, `rowTypes`, `awards/` 시상 화면(`AwardsPanel` 시상 확정·결과 보고 기안·특기상 입력 요청 메신저 팝업, `AwardListEditor` KIS대상·대외상 순서·인원·지정 수상자, `AwardAllocationTable` 배정 결과·동점·지정 오류 점검, `SpecialtyTable` 특기상 1인 1수상·6년 개근상); 전출 신청 학생은 순위 제외·차순위 승계)
+* **`src/components/graduation/assessment/`** : [졸업사정] 탭 — KIS대상·대외상 선정 기초 자료 (`GraduationAssessmentTab` 위원 권한·구독·순위 계산 조율, `AssessmentInputPanel` 반·입력 영역 선택, `GradeFromSelect` 배점표의 봉사·수상 시작 학년 선택, `BasicInputTable` 재학·공로·수상·봉사·팝스, `SubjectInputTable` 과목별 1·2학기 수행평가·베트남어 레벨, `BehaviorInputTable` 행동발달 상·중·하 비율 확인·감점, `AssessmentRankingTable` 학년/반 순위·동점자 처리·순위명부 엑셀, `AssessmentRulesPanel` 위원 명단·회의 기록·산정 마감일·규정 확정, `AssessmentRulesEditor` 배점표 편집, `MaxScoreSummary` 배점표 총점(만점)·영역별 최대 점수 요약, `SubjectScoreExample` 교과 수행평가 계산 예시(현재 배점표 값으로 계산), `ScoreCells` 칸 입력·점수 표시·시스템 제안값(SuggestHint), `AutoFillBar` 시스템 자료 불러오기·빈 칸만 채우기/시스템 값으로 바꾸기, `useAssessmentSources` 팝스·봉사 제안값 로드·6학년 베트남어 수준별 그룹, `rowTypes`, `awards/` 시상 화면(`AwardsPanel` 시상 확정·결과 보고 기안·특기상 입력 요청 메신저 팝업, `AwardListEditor` KIS대상·대외상 순서·인원·지정 수상자, `AwardAllocationTable` 배정 결과·동점·지정 오류 점검, `SpecialtyTable` 특기상 1인 1수상·6년 개근상); 전출 신청 학생은 순위 제외·차순위 승계)
 * `src/lib/graduation/assessment/` : 졸업사정 순수 로직 (`types.ts` 모델, `defaultRules.ts` 2026 규정 기본 배점·동점자 순서·normalizeRules, `scoring.ts` 항목별 점수·총점·순위(rankResults)·행발 비율, `permission.ts` 위원회 구성·권한, `exportExcel.ts` 3시트 순위명부, `awards.ts` 시상 배정(순위대로·중복 없음·지정 학생 제외 후 차순위 승계)·특기상 점검, `awardReport.ts` 결과 보고 기안 본문·붙임 명단 HTML, `autofill.ts` 팝스 2등급↑ 종목 수·봉사 시간 매칭(그해 이름+학년+반 3중 일치)·베트남어 레벨 대응)
+* `src/lib/bus-guidance/` : 차량 안전 탑승 지도요청서 모델·차수·기본 문구·검증(`types.ts`, `logic.ts`), 지도요청서·내부결재 기안문 인쇄 HTML과 /new 초안(`printHtml.ts`)
+* `src/components/bus/guidance/` : 스쿨버스 학생카드 > 지도요청서 작성·출력 팝업 (`GuidanceRequestDialog` 조율, `GuidanceForm` 입력, `GuidanceHistory` 발급 이력)
 * `src/lib/student-council/` : 학생 자치 모델·로직 (`types.ts` 임원 직(졸업사정 공로 키와 같음)·학기 문서·학생 이력, `logic.ts` 인원·겸직 점검, 학생 이력 병합, 학생별 직별 횟수)
 * **`src/components/teacher/homeroom/transfer/`** : 담임 전출 처리 진행 (`TransferProgressButton` 담임 업무 상단 바 학급 배지 옆 [전출 처리 진행 n/N] 버튼 — 학급에 전출 신청 학생이 있을 때만, `TransferChecklistDialog` 학생별 단계형 체크리스트 팝업(지금 할 일·단계 기한·진행률, 체크 즉시 저장), `TransferReadyPanel` 전출 전 단계 완료 시 학적 담당자에게 [준비 완료 보내기], `TransferEvalGuide` 전출 시기별 평가 기준표; `TransferFormDownloadButton` 원서 작성 항목의 [원서 양식 내려받기] — 학생 정보를 채운 HWPX; `TransferPapsDownloadButton`·`exportTransferPaps` 건강기록부 항목의 PAPS 기록(5·6학년만) — 5대 체력요인 판정, 모두 있으면 [PAPS 기록 내려받기], 모자라면 체육 담당 확인 요청·응답 상태; `TransferEvalRequestButton` 교과학습발달상황 항목의 [교과 평가 요청] — 학생을 가르친 교과 담당 선택·교사별 입력 완료 상태; `TransferFollowupButton` 학적 담당자가 [전학 처리]를 마친 학생의 [전출 후 확인 n] 버튼·팝업(체크리스트 마지막 단계, NEIS 학적 확인); `TransferCancelButton` 체크리스트 하단 [전출 신청 취소](한 번 더 확인); `TransferHealthRecordDownload` 건강기록부 항목에서 보건교사가 올린 건강기록부 내려받기(없으면 '아직 준비되지 않음'·업로드 요청 버튼); `useTransferRequestActions` 전출 신청·수정·취소 공용 훅 — 자리배치도·출석부 오늘 출결 드롭다운 공용)
 * `src/components/student-records/TransferRequestsTable.tsx` : 전출 신청 학생 표 — 유형·예정일(D-day)·확정일·가는 학교·명단 유지 여부, [전학 처리](purge) 확정·[되돌리기], 학생별 [체크리스트 n/N]
@@ -441,6 +447,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `graduationService.ts` : 6학년 졸업 업무 관리(학생별 졸업사정 상태/수상/비고, 졸업 준비 체크리스트 CRUD 및 실시간 동기화)
 * `graduationAssessmentService.ts` : 졸업사정 기초 자료 `graduation_assessments/{학년도}`(firestore.rules isGraduationCommittee — 위원·관리자만) 구독·학생 입력값 칸 단위 merge 저장·여러 학생 일괄 반영(saveManyStudentInputs)·배점표·위원회 기록/확정 저장·시상 목록·특기상·6년 개근상·시상 확정 저장
 * `graduationAssessmentSourceService.ts` : 졸업사정 시스템 자료 읽기 전용 — 체육 기록 `pe_schools/KISH/records` 팝스 등급, 결재 완료(승인+확인서 제출) 봉사 문서 `approvals` 학생별 펼침
+* `busGuidanceService.ts` : 차량 안전 탑승 지도요청서 `bus_guidance_requests`(firestore.rules — 강사를 뺀 교직원, 수정·취소는 작성자·관리자) 저장·구독, 졸업사정 통학버스 서면경고 감점에 자동 합산
 * `studentCouncilService.ts` : 학생 자치 `student_council/{학년도}_{학기}`(firestore.rules — 교직원 계정만) 구독·저장, 저장 시 바뀐 학생의 `master_students.councilHistory` 동기화 (졸업사정 공로 제안값·학생 상세 이력)
 * `masterStudentService.ts` : 통합 마스터 학생 DB upsert, 검색, 휴지통 백업
 * `studentTransferService.ts` : 담임 '전출' 신청(transferPending·유형·예정일 저장, 학적 담당자 메신저 팝업), 확정일 기입(setTransferConfirmedDate), isRemovedFromRoster(확정일/예정일 다음 날부터 명단 제외, 예전 status='transferred'는 즉시 제외), D-day 계산, 전출 되돌리기, 전학 처리 확정

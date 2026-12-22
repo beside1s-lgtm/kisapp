@@ -28,7 +28,7 @@ import { BusSeatMap } from '@/components/bus/bus-seat-map';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Crown, Users, Printer, UserX, AlertCircle, Search, GraduationCap, MapPin, CheckCircle2, Phone, Bell, Clock, User, LogOut, QrCode, Sun, CalendarX } from 'lucide-react';
+import { Crown, Users, Printer, UserX, AlertCircle, Search, GraduationCap, MapPin, CheckCircle2, Phone, Bell, Clock, User, LogOut, QrCode, Sun, CalendarX, FileWarning } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 import { GroupLeaderManager } from '@/components/bus/group-leader-manager';
@@ -61,6 +61,7 @@ import { TeacherLoginScreen } from '@/components/bus/teacher-login-screen';
 import { TeacherSettingsDialog } from '@/components/bus/teacher-settings-dialog';
 import { WebCopySeatPlanDialog } from '@/components/bus/web-copy-seat-plan-dialog';
 import { QrCameraFeed } from '@/components/bus/qr-camera-feed';
+import { GuidanceRequestDialog } from '@/components/bus/guidance/GuidanceRequestDialog';
 
 const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -128,6 +129,9 @@ export default function TeacherPage() {
   const [teacherNameInput, setTeacherNameInput] = useState('');
   const [loginStep, setLoginStep] = useState<'name' | 'pin'>('name');
   const [isGuest, setIsGuest] = useState(false);
+  // 지도요청서: 로그인한 교직원만 (PIN 접속·강사는 작성 불가 — firestore.rules와 같은 기준)
+  const [guidanceTarget, setGuidanceTarget] = useState<{ student: Student; busNo: string } | null>(null);
+  const canIssueGuidance = !!user?.email && !!profile && !isGuest && !['강사', '학부모', '학생', 'parent', 'student'].includes(String(profile.role || ''));
 
   // Unified logged in teacher document lookup (MUST BE AT TOP LEVEL HOOKS)
   const loggedInTeacherDoc = useMemo(() => {
@@ -2298,7 +2302,8 @@ updates.disembarked = arrayUnion(student.id);
                     return (
                         <div className="flex flex-col gap-4">
                             <DialogHeader className="pb-2 border-b">
-                                <div className="flex items-start justify-between gap-2">
+                                {/* pr-8: 우상단 X 닫기 버튼과 버스 번호 배지가 겹치지 않게 비워 둔다 */}
+                                <div className="flex items-start justify-between gap-2 pr-8">
                                     <div>
                                         <DialogTitle className="text-lg font-bold flex items-center gap-2">
                                             <span>{getStudentName(selectedStudent, i18n.language)}</span>
@@ -2452,11 +2457,36 @@ updates.disembarked = arrayUnion(student.id);
                                     )}
                                 </Button>
                             </div>
+
+                            {canIssueGuidance && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setGuidanceTarget({ student: selectedStudent, busNo: hasValidBusNo ? studentBusNo : '' });
+                                        setSelectedStudent(null);
+                                        setLastClickedStudentId(null);
+                                    }}
+                                    className="w-full h-11 text-sm font-bold"
+                                >
+                                    <FileWarning className="mr-1.5 h-4 w-4 shrink-0 text-destructive" />
+                                    <span className="truncate">{t('teacher_page.guidance_request')}</span>
+                                </Button>
+                            )}
                         </div>
                     );
                 })()}
             </DialogContent>
         </Dialog>
+
+        {guidanceTarget && (
+            <GuidanceRequestDialog
+                student={guidanceTarget.student}
+                busNo={guidanceTarget.busNo}
+                user={{ email: profile?.email || user?.email || '', name: profile?.name || user?.displayName || '' }}
+                isAdmin={!!profile?.isAdmin}
+                onClose={() => setGuidanceTarget(null)}
+            />
+        )}
 
       <Dialog open={isQrScannerOpen} onOpenChange={(open) => {
           setIsQrScannerOpen(open);

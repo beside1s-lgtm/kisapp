@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DEFAULT_ASSESSMENT_RULES, OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
+import { DEDUCTION_SCOPES, DEFAULT_ASSESSMENT_RULES, OFFICER_ROLES } from '@/lib/graduation/assessment/defaultRules';
 import type { AssessmentRules, BehaviorGrade } from '@/lib/graduation/assessment/types';
 import { fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
+import { GradeFromSelect } from './GradeFromSelect';
 import { MaxScoreSummary } from './MaxScoreSummary';
 import { SubjectScoreExample } from './SubjectScoreExample';
 
@@ -115,11 +116,17 @@ export function AssessmentRulesEditor({
           <Num key={`vh-${i}`} label={`경계 ${i + 1} (시간)`} value={h} disabled={d} onChange={(v) => set((x) => { x.volunteer.overHours[i] = v; })} />
         ))}
         <Num label="최대 점수" value={draft.volunteer.max} disabled={d} onChange={(v) => set((x) => { x.volunteer.max = v; })} />
+        <GradeFromSelect label="봉사 시간을 세는 학년" value={draft.volunteer.minGrade ?? 3} disabled={d} onChange={(g) => set((x) => { x.volunteer.minGrade = g; })}>
+          학생 봉사활동에 쌓인 시간(교내 봉사 명단, 확인서까지 낸 신청 봉사)을 이 학년만큼 더해 점수에 자동으로 넣습니다. 산정 마감일 뒤의 활동은 빠집니다.
+        </GradeFromSelect>
       </Block>
 
       <Block title={`수상 (최대 ${fmtScore(max.categories.award)}점) · 재학 연수 (최대 ${fmtScore(max.categories.enrollment)}점)`}>
         <Num label="상장 1개당" value={draft.award.perAward} step={0.5} disabled={d} onChange={(v) => set((x) => { x.award.perAward = v; })} />
         <Num label="수상 최대" value={draft.award.max} disabled={d} onChange={(v) => set((x) => { x.award.max = v; })} />
+        <GradeFromSelect label="상장을 세는 학년" value={draft.award.fromGrade ?? 3} disabled={d} onChange={(g) => set((x) => { x.award.fromGrade = g; })}>
+          상장 수는 나이스를 보고 직접 입력합니다. 이 학년은 입력 화면에 기준으로 표시되며, 바꾸면 이미 적은 상장 수를 다시 확인해야 합니다.
+        </GradeFromSelect>
         {draft.enrollment.pointsByYears.map((p, i) => (
           <Num key={`en-${i}`} label={`재학 ${i + 1}년`} value={p} disabled={d} onChange={(v) => set((x) => { x.enrollment.pointsByYears[i] = v; })} />
         ))}
@@ -240,6 +247,26 @@ export function AssessmentRulesEditor({
         {GRADES.map((g) => (
           <Num key={`br-${g}`} label={`${g} 비율(%)`} value={bh.ratio[g]} disabled={d} onChange={(v) => set((x) => { x.behavior.ratio[g] = v; })} />
         ))}
+        <fieldset className="w-full space-y-1.5 rounded-lg border border-slate-200 p-2.5" disabled={d}>
+          <legend className="px-1 text-xs font-bold text-slate-800">감점 사유 반영 기간</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            {DEDUCTION_SCOPES.map((s) => (
+              <label key={s.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
+                <input
+                  type="radio"
+                  name="deduction-scope"
+                  className="h-5 w-5"
+                  checked={bh.deductionScope === s.key}
+                  onChange={() => set((x) => { x.behavior.deductionScope = s.key; })}
+                />
+                {s.label}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-slate-600 break-keep">
+            고른 기간에 받은 감점 사유만 점수에 반영하고, 그 밖의 학년에서 받은 것은 감점하지 않습니다. 「횟수만큼」은 기간 안의 횟수를 모두 더해 감점하고, 나머지 사유는 여러 번 받아도 한 번만 감점합니다.
+          </p>
+        </fieldset>
         <div className="w-full space-y-1.5">
           {bh.deductions.map((dd, i) => (
             <div key={dd.key} className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">

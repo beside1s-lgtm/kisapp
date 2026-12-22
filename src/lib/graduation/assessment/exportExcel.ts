@@ -12,6 +12,7 @@ export interface AssessmentExportRow {
   gradeRank: number;
   classRank: number;
   transferring?: boolean;
+  volunteerTotal?: number | null;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -58,7 +59,7 @@ export function exportAssessmentExcel(rows: AssessmentExportRow[], rules: Assess
     val(r.input.enrollmentYears), r.result.categories.enrollment,
     ...OFFICER_ROLES.map((o) => val(r.input.officerCounts?.[o.key])), r.result.categories.officer,
     val(r.input.awardCount), r.result.categories.award,
-    val(r.input.volunteerHours), r.result.categories.volunteer,
+    val(r.volunteerTotal), r.result.categories.volunteer,
     r.input.behaviorGrade || '', r.result.deductionTotal ? -r.result.deductionTotal : '', r.result.categories.behavior,
     r2(r.result.nonEvaluationTotal),
   ]);

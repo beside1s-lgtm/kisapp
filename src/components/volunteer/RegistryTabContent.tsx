@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TabsContent } from '@/components/ui/tabs';
-import { Loader2, Search, Download } from 'lucide-react';
+import { AlertTriangle, Loader2, Search, Download } from 'lucide-react';
 import type { ApprovalDoc } from '@/lib/types';
+import { unlinkedParts } from '@/lib/volunteer/records';
 import { useTranslation } from '@/hooks/use-translation';
 
 export function RegistryTabContent({
@@ -38,6 +39,7 @@ export function RegistryTabContent({
   setPreviewDoc: (doc: ApprovalDoc | null) => void;
 }) {
   const { t } = useTranslation();
+  const unlinked = unlinkedParts(allDocs);
   return (
     <TabsContent value="registry" className="space-y-3">
       {/* 통계 요약 카드 */}
@@ -118,6 +120,15 @@ export function RegistryTabContent({
           </div>
         </div>
       </Card>
+
+      {unlinked.length > 0 && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-semibold text-destructive break-keep" role="alert">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          학생 계정과 연결되지 않아 개인별 누적에서 빠진 기록 {unlinked.length}건:{' '}
+          {unlinked.slice(0, 5).map((u) => `${u.name}(${u.grade}-${u.classNum}, ${u.hours}시간)`).join(', ')}
+          {unlinked.length > 5 && ' 외'}
+        </p>
+      )}
 
       {/* 관리대장 목록 테이블 */}
       <div className="border rounded-xl bg-card overflow-hidden shadow-2xs">

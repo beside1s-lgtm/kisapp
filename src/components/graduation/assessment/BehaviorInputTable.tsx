@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { behaviorTargetCounts, fmtScore, maxScores } from '@/lib/graduation/assessment/scoring';
+import { deductionScopeOf } from '@/lib/graduation/assessment/defaultRules';
+import { behaviorTargetCounts, deductionCount, fmtScore, maxScores, typedDeductions } from '@/lib/graduation/assessment/scoring';
 import type { BehaviorGrade } from '@/lib/graduation/assessment/types';
 import type { InputTableProps } from './rowTypes';
 import { ChoiceCell, NumberCell, ScoreBadge } from './ScoreCells';
@@ -14,6 +15,13 @@ const GRADES: BehaviorGrade[] = ['상', '중', '하'];
 export function BehaviorInputTable({ rows, rules, editable, pastDeadline, onSave }: InputTableProps) {
   const bh = rules.behavior;
   const th = 'text-center text-xs font-bold text-slate-700 whitespace-nowrap px-1.5';
+
+  // 감점은 받은 학년별로 적는다 — 반영 기간이 6학년만이면 학년 선택 없이 6학년 칸만 보인다
+  const scope = deductionScopeOf(bh.deductionScope);
+  const [picked, setPicked] = useState(6);
+  const grade = scope.grades.includes(picked) ? picked : 6;
+  const saveDeduction = (id: string, key: string, v: number | null) =>
+    onSave(id, grade === 6 ? { deductions: { [key]: v } } : { earlierDeductions: { [String(grade)]: { [key]: v } } });
 
   const { targets, actual } = useMemo(() => {
     const t = behaviorTargetCounts(rows.length, bh.ratio);
@@ -48,6 +56,29 @@ export function BehaviorInputTable({ rows, rules, editable, pastDeadline, onSave
           <AlertTriangle className="w-4 h-4 shrink-0" />
           상·중·하 인원이 규정 비율({bh.ratio['상']}·{bh.ratio['중']}·{bh.ratio['하']}%)과 다릅니다. 인원을 맞추거나 위원회에서 협의해 주세요.
         </p>
+      )}
+
+      <p className="text-xs text-slate-600 break-keep">
+        감점 반영 기간: <strong className="text-slate-900">{scope.label}</strong>. 이 기간에 받은 것만 적어 주세요. 스쿨버스 학생카드에서 발급한 지도요청서는 「통학버스 서면경고」에 자동으로 더해지니, 시스템 밖에서 받은 서면경고만 적습니다.
+      </p>
+      {scope.grades.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="감점을 받은 학년">
+          <span className="text-xs font-bold text-slate-700">감점을 받은 학년</span>
+          {scope.grades.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={grade === g}
+              onClick={() => setPicked(g)}
+              className={`h-11 rounded-lg border px-3 text-sm font-bold whitespace-nowrap ${
+                grade === g ? 'border-primary bg-primary text-primary-foreground' : 'border-slate-300 bg-white text-slate-700'
+              }`}
+            >
+              {g}학년
+            </button>
+          ))}
+          <span className="text-xs text-slate-600 break-keep">아래 감점 칸은 {grade}학년 때 받은 것이고, 감점 합계는 {scope.label} 전체입니다.</span>
+        </div>
       )}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -88,31 +119,42 @@ export function BehaviorInputTable({ rows, rules, editable, pastDeadline, onSave
                     onSave={(v) => onSave(r.id, { behaviorGrade: (v as BehaviorGrade) || null })}
                   />
                 </TableCell>
-                {bh.deductions.map((d) => (
-                  <TableCell key={d.key} className="text-center px-1">
+                {bh.deductions.map((d) => {
+                  const typed = typedDeductions(r.input, grade)[d.key];
+                  const notices = d.key === 'busWarning' ? r.busNotices[String(grade)] || 0 : 0;
+                  const others = scope.grades.filter((g) => g !== grade && deductionCount(r.input, d.key, g, r.busNotices) > 0);
+                  return (
+                  <TableCell key={`${d.key}-${grade}`} className="text-center px-1">
                     {d.repeatable ? (
                       <NumberCell
-                        ariaLabel={`${r.student.name} ${d.label} 횟수`}
-                        value={r.input.deductions?.[d.key]}
+                        ariaLabel={`${r.student.name} ${grade}학년 ${d.label} 횟수`}
+                        value={typed}
                         max={20}
                         disabled={!editable}
                         className="w-12"
-                        onSave={(v) => onSave(r.id, { deductions: { [d.key]: v } })}
+                        onSave={(v) => saveDeduction(r.id, d.key, v)}
                       />
                     ) : (
                       <label className="inline-flex h-11 w-11 items-center justify-center cursor-pointer">
                         <input
                           type="checkbox"
-                          aria-label={`${r.student.name} ${d.label}`}
+                          aria-label={`${r.student.name} ${grade}학년 ${d.label}`}
                           className="h-5 w-5 accent-[#b01e23]"
-                          checked={(r.input.deductions?.[d.key] || 0) > 0}
+                          checked={(typed || 0) > 0}
                           disabled={!editable}
-                          onChange={(e) => onSave(r.id, { deductions: { [d.key]: e.target.checked ? 1 : null } })}
+                          onChange={(e) => saveDeduction(r.id, d.key, e.target.checked ? 1 : null)}
                         />
                       </label>
                     )}
+                    {notices > 0 && <span className="mt-0.5 block text-[11px] font-bold text-destructive whitespace-nowrap">+ 지도요청서 {notices}</span>}
+                    {others.length > 0 && (
+                      <span className="mt-0.5 block text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                        {others.map((g) => `${g}학년 ${deductionCount(r.input, d.key, g, r.busNotices)}`).join(' · ')}
+                      </span>
+                    )}
                   </TableCell>
-                ))}
+                  );
+                })}
                 <TableCell className="text-center text-xs font-bold tabular-nums text-destructive px-1">
                   {r.result.deductionTotal ? `-${r.result.deductionTotal}` : ''}
                 </TableCell>

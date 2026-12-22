@@ -46,6 +46,16 @@ export const saveGroupLeaderRecords = async (routeId: string, records: GroupLead
         errorEmitter.emit('permission-error', permissionError);
         throw serverError;
     });
+
+    // 차장 등록·해제를 그 학기 교내 봉사 명단(8시간)에 반영한다. 실패해도 차장 저장은 그대로 둔다.
+    if (busId) {
+        import('@/lib/services/schoolVolunteerService')
+            .then(({ syncConductors, conductorRefs }) => syncConductors(
+                conductorRefs(busId, existingRecordsSnapshot.docs.map(d => d.data() as GroupLeaderRecord)),
+                conductorRefs(busId, records)
+            ))
+            .catch(err => console.warn('[group-leaders] 차장 봉사 명단 반영 실패:', err));
+    }
 };
 
 export const getAllGroupLeaderRecords = async (buses: import('./types').Bus[], students: import('./types').Student[]) => {

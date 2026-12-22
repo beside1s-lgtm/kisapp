@@ -13,6 +13,8 @@ import {
   createVolunteerBatchDocument,
   rejectVolunteerSubmission
 } from '@/lib/services/documentService';
+import { compressCertificateImage } from '@/lib/imageResize';
+import { linkVolunteerStudents } from '@/lib/services/volunteerRecordService';
 import { getVolunteerApprovers, getUserProfileByEmail, getUsersDirectory } from '@/lib/services/userService';
 import { getOrgStructure } from '@/lib/services/settingsService';
 import { onMasterStudentsUpdate } from '@/lib/services/masterStudentService';
@@ -21,14 +23,17 @@ import type { MasterStudent } from '@/lib/types/masterStudent';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, FileCheck, History, Users, CheckSquare } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FileText, FileCheck, History, Users, CheckSquare, ClipboardList, UserSearch } from 'lucide-react';
 import { MainLayout } from '@/components/layout/main-layout';
 import { ApplyTabContent } from '@/components/volunteer/ApplyTabContent';
 import { BatchTabContent } from '@/components/volunteer/BatchTabContent';
 import { ReportTabContent } from '@/components/volunteer/ReportTabContent';
 import { HistoryTabContent } from '@/components/volunteer/HistoryTabContent';
 import { RegistryTabContent } from '@/components/volunteer/RegistryTabContent';
+import { StudentVolunteerLookup } from '@/components/volunteer/StudentVolunteerLookup';
+import { SchoolVolunteerTab } from '@/components/volunteer/school/SchoolVolunteerTab';
+import { useSchoolVolunteer } from '@/components/volunteer/school/useSchoolVolunteer';
 import { StudentSearchDialog } from '@/components/volunteer/StudentSearchDialog';
 import { PrintPreviewDialog } from '@/components/volunteer/PrintPreviewDialog';
 import { BatchSubmitDialog } from '@/components/volunteer/BatchSubmitDialog';
@@ -181,6 +186,9 @@ export default function TeacherVolunteerPage() {
     return Boolean(userEmail && managerEmail && userEmail === managerEmail);
   }, [profile, user, org]);
 
+  // 교내 고정 봉사 명단 (버스 차장 자동 등록 포함)
+  const school = useSchoolVolunteer(Boolean(user), isVolunteerManager);
+
   // 수합 대기 목록 로드
   const loadSubmittedPlans = async () => {
     if (!isVolunteerManager) return;
@@ -288,7 +296,8 @@ export default function TeacherVolunteerPage() {
   const handleStudentChange = (index: number, field: keyof VolunteerStudentItem, val: string) => {
     setGroupPlanForm(prev => {
       const next = [...prev.students];
-      next[index] = { ...next[index], [field]: val };
+      // 직접 고치면 검색으로 고른 학생 연결을 풀고, 제출할 때 다시 찾는다
+      next[index] = { ...next[index], id: undefined, [field]: val };
       return { ...prev, students: next };
     });
   };
@@ -301,6 +310,7 @@ export default function TeacherVolunteerPage() {
       const emptyIdx = next.findIndex(item => !item.name);
       const targetIdx = emptyIdx !== -1 ? emptyIdx : next.length;
       next[targetIdx] = {
+        id: s.studentId || s.id || undefined,
         grade: String(s.grade || ''),
         classNum: String(s.classNum || ''),
         studentNum: String(s.studentNum || ''),
@@ -318,16 +328,14 @@ export default function TeacherVolunteerPage() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    // 휴대폰 원본 사진은 문서 1MB 한도를 넘으므로 줄이거나 저장소에 올린다
     Array.from(files).slice(0, 2).forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setGroupReportForm(prev => ({
+      compressCertificateImage(file)
+        .then(result => setGroupReportForm(prev => ({
           ...prev,
           activityPhotos: [...prev.activityPhotos, result].slice(0, 2),
-        }));
-      };
-      reader.readAsDataURL(file);
+        })))
+        .catch((err: any) => toast({ title: t('error'), description: err?.message, variant: 'destructive' }));
     });
   };
 
@@ -394,17 +402,25 @@ export default function TeacherVolunteerPage() {
         submittedDate: format(new Date(), 'yyyy-MM-dd'),
       };
 
+      // 재학기간 누적 시간은 통합 학생 ID로 쌓이므로, 찾지 못한 학생이 있으면 제출 전에 바로잡게 한다
+      const link = await linkVolunteerStudents(volunteerData);
+      if (link.unresolved.length > 0) {
+        throw new Error(`학생 계정에서 찾지 못한 학생: ${link.unresolved.join(', ')}. 학생 검색으로 다시 골라 주세요.`);
+      }
+
       const title = `[봉사활동 단체 계획서] ${validStudents[0].name} 외 ${validStudents.length - 1}명 (${groupPlanForm.startDate} ~ ${groupPlanForm.endDate})`;
 
-      await createDocument({
+      const created = await createDocument({
         title,
         content: groupPlanForm.content,
         docType: 'volunteer',
         publishStatus: '비공개',
-        volunteerFormData: volunteerData,
+        volunteerFormData: link.data,
+        volunteerStudentIds: link.ids,
         approvers,
         status: 'pending',
       }, user.uid, profile as any);
+      if (!created.success) throw new Error(created.error);
 
       toast({
         title: t('c.document_form.111'),
@@ -757,7 +773,7 @@ export default function TeacherVolunteerPage() {
 
       {/* 탭 네비게이션 */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className={`grid ${isVolunteerManager ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'} h-11 bg-muted/60 p-1`}>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/60 p-1 [&>button]:min-h-11">
           <TabsTrigger value="apply" className="text-xs font-bold flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
             {t('p.volunteer.39')}
@@ -784,6 +800,16 @@ export default function TeacherVolunteerPage() {
           <TabsTrigger value="registry" className="text-xs font-bold flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5" />
             {t('p.volunteer.43')}
+          </TabsTrigger>
+          {isVolunteerManager && (
+            <TabsTrigger value="school" className="text-xs font-bold flex items-center gap-1.5">
+              <ClipboardList className="w-3.5 h-3.5" />
+              교내 봉사 등록
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="students" className="text-xs font-bold flex items-center gap-1.5">
+            <UserSearch className="w-3.5 h-3.5" />
+            개인별 누적 조회
           </TabsTrigger>
         </TabsList>
 
@@ -854,6 +880,20 @@ export default function TeacherVolunteerPage() {
           router={router}
           setPreviewDoc={setPreviewDoc}
         />
+
+        {/* ── 탭 5 (담당자 전용): 학기별 교내 고정 봉사 명단 ── */}
+        {isVolunteerManager && school.currentYear && (
+          <TabsContent value="school">
+            <SchoolVolunteerTab students={masterStudents} rosters={school.rosters} calendar={school.calendar} currentYear={school.currentYear} sync={school.sync} />
+          </TabsContent>
+        )}
+
+        {/* ── 탭 6: 개인별 누적 시간 조회 ── */}
+        {school.currentYear && (
+          <TabsContent value="students">
+            <StudentVolunteerLookup students={masterStudents} rosters={school.rosters} rosterError={school.error} currentYear={school.currentYear} />
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* 학생 검색 다이얼로그 (마스터 학생 연동) */}

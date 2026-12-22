@@ -458,6 +458,7 @@
     "teacher_page.not_boarding_confirm.description": "Are you sure you want to process student '{{studentName}}' as today not riding?",
     "teacher_page.demote_leader": "Remove Group Leader",
     "teacher_page.promote_leader": "Appoint Group Leader",
+    "teacher_page.guidance_request": "Bus Safety Guidance Letter",
     "teacher_page.select_student_prompt": "Select or search for a student to view their information.",
     "teacher_page.seat_map_title": "Bus Seating & Boarding Status",
     "teacher_page.assigned_teacher_suffix": " in charge",

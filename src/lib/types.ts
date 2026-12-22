@@ -546,6 +546,7 @@ export type ApprovalDocPayload = {
   headerImage?: string;
   status?: 'pending' | 'approved' | 'rejected' | 'recalled' | 'submitted';
   isVolunteerBatch?: boolean;
+  volunteerStudentIds?: string[]; // 봉사활동 학생의 통합 학생 ID (재학기간 누적·졸업사정 연동 키)
   aggregatedDocIds?: string[];
   batchDocId?: string;
   addToHandover?: boolean; // 학년 말 인수인계 기록 포함 여부
