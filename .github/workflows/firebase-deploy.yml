@@ -8,6 +8,7 @@ on:
       - 'firestore.rules'
       - 'firestore.indexes.json'
       - '.github/workflows/firebase-deploy.yml'
+  workflow_dispatch: # GitHub Actions 화면에서 직접 실행 (인증 확인용)
 
 jobs:
   deploy:
@@ -25,7 +26,16 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
+      # 인증: 규칙 배포 전용 서비스 계정 키(JSON)를 저장소 비밀 FIREBASE_DEPLOY_KEY 에 넣어 둔다
       - name: Deploy to Firebase
-        run: firebase deploy --only firestore --project studio-9153973571-7837c --non-interactive
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::저장소 비밀 FIREBASE_DEPLOY_KEY 가 없습니다."
+            exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-deploy-key.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077 && printf '%s' "$DEPLOY_KEY" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          firebase deploy --only firestore --project studio-9153973571-7837c --non-interactive
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DEPLOY_KEY: ${{ secrets.FIREBASE_DEPLOY_KEY }}
