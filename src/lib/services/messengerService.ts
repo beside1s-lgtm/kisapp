@@ -18,6 +18,8 @@ export interface MessengerPopupInput {
   source?: string;
   /** 팝업 안 바로 처리용 대상 문서 id (예: 전출자 평가 요청의 통합 학생 id). 없으면 저장하지 않는다. */
   refId?: string;
+  /** 입금 요청: 팝업에 보여 줄 입금 QR (없으면 저장하지 않는다) */
+  pay?: { image: string; amount: string; account?: string; amountInQr: boolean };
 }
 
 /**
@@ -139,6 +141,7 @@ export async function sendMessengerPopup(toEmails: string[], input: MessengerPop
         fromName: input.fromName || 'KIS 웹앱',
         source: input.source || null,
         ...(input.refId ? { refId: input.refId } : {}),
+        ...(input.pay ? { pay: input.pay } : {}),
         read: false,
         popped: false,
         createdAt: serverTimestamp(),

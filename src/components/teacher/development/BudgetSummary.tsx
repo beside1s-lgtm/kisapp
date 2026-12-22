@@ -40,7 +40,7 @@ export function BudgetSummary({ group, canAllocate, onAllocate }: { group: Staff
       </div>
       {canAllocate && (
         <Button variant="gold" className="h-11 shrink-0" onClick={onAllocate}>
-          {b ? '활동비 변경' : '활동비 배정'}
+          {b ? '활동비·회비 관리' : '활동비 배정'}
         </Button>
       )}
     </div>

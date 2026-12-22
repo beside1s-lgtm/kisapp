@@ -25,9 +25,12 @@ import {
   removeStaffDevMember,
   saveStaffDevActivity,
 } from '@/lib/services/staffDevelopmentService';
+import { hasStaffDevFinance } from '@/lib/services/staffDevFinanceService';
 import type { StaffDevActivity, StaffDevGroup } from '@/lib/types/staffDevelopment';
 import { ActivitiesPanel } from './ActivitiesPanel';
 import { BudgetSummary } from './BudgetSummary';
+import { BudgetUsePanel } from './finance/BudgetUsePanel';
+import { DuesPanel } from './finance/DuesPanel';
 import { ActivityFormDialog } from './ActivityFormDialog';
 import { InviteMembersDialog } from './InviteMembersDialog';
 import { MembersPanel } from './MembersPanel';
@@ -41,11 +44,13 @@ interface Props {
   /** 연수/자기계발 담당자 또는 관리자 — 활동비 배정 가능 */
   canAllocate: boolean;
   onAllocate: (group: StaffDevGroup) => void;
+  /** 처음 열 탭 (메신저 바로가기 ?panel=dues) */
+  initialPanel?: string | null;
 }
 
 type Confirm = { title: string; description: string; actionLabel: string; run: () => Promise<void> } | null;
 
-export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate, onAllocate }: Props) {
+export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate, onAllocate, initialPanel }: Props) {
   const { toast } = useToast();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -59,6 +64,9 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
   const canManage = canManageGroup(group, me.email, me.isAdmin);
   const isMember = group.memberEmails.includes(me.email);
   const isLeader = group.leaderEmail === me.email;
+  const showBudget = !!group.budget || canAllocate || canManage;
+  const showDues = isMember || canManage;
+  const tabCount = 2 + (showBudget ? 1 : 0) + (showDues ? 1 : 0);
   const full = group.capacity > 0 && group.members.length >= group.capacity;
   const period = formatPeriod(group);
 
@@ -161,6 +169,9 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
                         description: `'${group.title}'의 회원 명단과 활동 기록이 모두 삭제되며 되돌릴 수 없습니다.`,
                         actionLabel: '삭제',
                         run: async () => {
+                          if (await hasStaffDevFinance(group.id)) {
+                            throw new Error('활동비 사용이나 회비 기록이 있어 삭제할 수 없습니다. [정보 수정]에서 상태를 종료로 바꿔 주세요.');
+                          }
                           await deleteStaffDevGroup(group.id);
                           onOpenChange(false);
                         },
@@ -173,15 +184,40 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
               )}
             </div>
 
-            <Tabs defaultValue="activities" className="flex flex-col gap-3">
-              <TabsList className="grid h-11 w-full grid-cols-2 sm:w-80">
-                <TabsTrigger value="activities" className="h-9 font-bold">
-                  {meta.activityLabel} 기록 ({group.activities.length})
+            <Tabs
+              defaultValue={(initialPanel === 'dues' && showDues) || (initialPanel === 'budget' && showBudget) ? initialPanel : 'activities'}
+              className="flex flex-col gap-3"
+            >
+              <TabsList
+                className={cn('grid h-11 w-full', tabCount === 4 ? 'grid-cols-4 sm:w-[560px]' : tabCount === 3 ? 'grid-cols-3 sm:w-[440px]' : 'grid-cols-2 sm:w-80')}
+              >
+                <TabsTrigger value="activities" className="h-9 px-1 font-bold">
+                  <span className={cn(tabCount === 4 && 'hidden sm:inline')}>{meta.activityLabel}&nbsp;</span>기록 ({group.activities.length})
                 </TabsTrigger>
-                <TabsTrigger value="members" className="h-9 font-bold">
+                <TabsTrigger value="members" className="h-9 px-1 font-bold">
                   회원 ({group.members.length})
                 </TabsTrigger>
+                {showBudget && (
+                  <TabsTrigger value="budget" className="h-9 px-1 font-bold">
+                    활동비
+                  </TabsTrigger>
+                )}
+                {showDues && (
+                  <TabsTrigger value="dues" className="h-9 px-1 font-bold">
+                    회비
+                  </TabsTrigger>
+                )}
               </TabsList>
+              {showBudget && (
+                <TabsContent value="budget" className="m-0 data-[state=inactive]:hidden">
+                  <BudgetUsePanel group={group} me={me} />
+                </TabsContent>
+              )}
+              {showDues && (
+                <TabsContent value="dues" className="m-0 data-[state=inactive]:hidden">
+                  <DuesPanel group={group} me={me} />
+                </TabsContent>
+              )}
               <TabsContent value="activities" className="m-0 data-[state=inactive]:hidden">
                 <ActivitiesPanel
                   group={group}

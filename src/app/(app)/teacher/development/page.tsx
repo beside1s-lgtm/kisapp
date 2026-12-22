@@ -222,6 +222,7 @@ function DevelopmentContent() {
                 managerEmails={managerEmails}
                 onAllocate={(g) => setBudgetTargetId(g.id)}
                 onOpen={openDetail}
+                refreshKey={`${budgetTargetId || ''}|${detailId || ''}`}
               />
             </TabsContent>
           )}
@@ -247,10 +248,12 @@ function DevelopmentContent() {
         }}
         canAllocate={isBudgetManager}
         onAllocate={(g) => setBudgetTargetId(g.id)}
+        initialPanel={detailId === queryId ? searchParams.get('panel') : null}
       />
 
       <BudgetDialog
         group={budgetTarget}
+        me={me}
         onOpenChange={(o) => !o && setBudgetTargetId(null)}
         onSubmit={async (budget) => {
           if (!budgetTarget) return;

@@ -7,7 +7,8 @@ contextBridge.exposeInMainWorld('kis', {
   closePopup: () => ipcRenderer.send('popup:close'),
   openFromPopup: (item) => ipcRenderer.send('popup:open', item),
   ackFromPopup: (item) => ipcRenderer.send('popup:ack', item),
-  resizePopup: (h) => ipcRenderer.send('popup:resize', h),
+  // quiet: 창 크기만 바꾸고 입력 포커스는 가져오지 않는다 (알림이 막 떴을 때)
+  resizePopup: (h, quiet) => ipcRenderer.send('popup:resize', h, quiet),
   popupAction: (action) => ipcRenderer.invoke('popup:action', action),
   onPopupAction: (cb) => ipcRenderer.on('popup-action', async (_e, a) => {
     let res;

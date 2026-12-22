@@ -200,11 +200,11 @@ ipcMain.on('popup:open', (e, item) => {
   if (item?.link) mainWin?.webContents.send('navigate', item);
   else showMain(item);
 });
-ipcMain.on('popup:resize', (e, h) => {
+ipcMain.on('popup:resize', (e, h, quiet) => {
   const w = BrowserWindow.fromWebContents(e.sender);
   if (!w) return;
   w.__h = Math.max(POPUP_H, Math.round(h));
-  w.focus();
+  if (!quiet) w.focus();
   layoutPopups();
 });
 // 팝업에서 바로 처리(설문 응답·업무 제출) → 메인 렌더러가 Firestore 에 기록

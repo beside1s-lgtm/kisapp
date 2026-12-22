@@ -545,6 +545,19 @@ service cloud.firestore {
         && (request.resource.data.get('budget', null) == null
             || request.resource.data.budget.allocatedBy == getEmail());
     }
+    function staffDevGroup(groupId) {
+      return get(/databases/$(database)/documents/staff_development/$(groupId)).data;
+    }
+    function isStaffDevManager(groupId) {
+      return isSignedIn() && getEmail() != ''
+        && (staffDevGroup(groupId).leaderEmail == getEmail() || staffDevGroup(groupId).createdBy == getEmail() || isAdmin());
+    }
+    function canSpendStaffDevBudget(groupId) {
+      return isStaffDevManager(groupId)
+        || (isSignedIn() && getEmail() != ''
+            && staffDevGroup(groupId).get('budget', null) != null
+            && staffDevGroup(groupId).budget.allocatedBy == getEmail());
+    }
     match /staff_development/{groupId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
@@ -560,6 +573,23 @@ service cloud.firestore {
             && ((getEmail() in request.resource.data.memberEmails) != (getEmail() in resource.data.memberEmails))
             && (request.resource.data.memberEmails.size() - resource.data.memberEmails.size()) in [1, -1]));
       allow delete: if isSignedIn() && (resource.data.createdBy == getEmail() || resource.data.leaderEmail == getEmail() || isAdmin());
+
+      // 활동비 사용(영수증·검수조서): 읽기는 교직원, 쓰기는 운영자·개설자·관리자·활동비를 배정한 담당자
+      match /budget_expenses/{id} {
+        allow read: if isSignedIn();
+        allow create: if canSpendStaffDevBudget(groupId) && request.resource.data.createdBy == getEmail();
+        allow update: if canSpendStaffDevBudget(groupId) && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if canSpendStaffDevBudget(groupId);
+      }
+      // 회비: 읽기는 회원·운영자·관리자, 쓰기는 운영자·개설자·관리자
+      match /dues_rounds/{id} {
+        allow read: if isStaffDevManager(groupId) || getEmail() in staffDevGroup(groupId).memberEmails;
+        allow write: if isStaffDevManager(groupId);
+      }
+      match /dues_entries/{id} {
+        allow read: if isStaffDevManager(groupId) || getEmail() in staffDevGroup(groupId).memberEmails;
+        allow write: if isStaffDevManager(groupId);
+      }
     }
     match /messenger_presence/{email} {
       allow read: if request.auth != null;

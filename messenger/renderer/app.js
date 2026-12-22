@@ -929,6 +929,16 @@ async function buildPopupItem(it) {
         }
       }
     }
+    // 회비 납부 안내·독촉 (웹앱 staffDevFinanceService): 이미 납부 확인·면제됐으면 띄우지 않고, 입금 QR을 함께 보여 준다
+    if (it.source === 'staff_development_dues' || it.source === 'staff_development_dues_remind') {
+      if (it.pay?.image) { p.pay = it.pay; p.linkLabel = '입금하기'; }
+      const [groupId, roundId] = String(it.refId || '').split('/');
+      if (groupId && roundId) {
+        const r = await getDoc(doc(db, 'staff_development', groupId, 'dues_rounds', roundId));
+        const mine = r.exists() ? (r.data().payers || []).find((x) => lc(x.email) === S.me.email) : null;
+        if (!r.exists() || (mine && mine.status !== 'unpaid')) p.skip = true;
+      }
+    }
     // 인수인계서 작성 요청(업무·비품 통합): 둘 다 제출했거나 대상이 아니거나 공지가 꺼졌으면 띄우지 않는다
     if (it.source === 'handover' || it.source === 'fixture_handover') {
       const w = await getMyPendingHandoverWrite();
@@ -1686,9 +1696,10 @@ function openInboxItem(it, q = '') {
     <div><b>${highlight(it.title, q, esc)}</b></div>
     <div class="muted small">${esc(it.fromName || '')} · ${fmtTime(it.createdAt)}</div>
     <div class="detail-body">${highlight(it.body, q, esc)}</div>
+    ${it.pay?.image ? `<div style="text-align:center;margin:10px 0"><img src="${esc(it.pay.image)}" alt="입금 QR" style="width:200px;height:200px;object-fit:contain;border:1px solid #E6E8EC;border-radius:8px;background:#fff" /><div><b>${esc(it.pay.amount)}</b></div><div class="muted small">${esc(it.pay.account || '')}</div></div>` : ''}
     ${attachmentList(it.attachments)}
     <div class="row">
-      ${it.link ? '<button id="iLink" class="primary">웹앱에서 열기</button>' : ''}
+      ${it.link ? `<button id="iLink" class="primary">${it.pay?.image ? '입금하기' : '웹앱에서 열기'}</button>` : ''}
       ${it.fromEmail && it.type !== 'popup' ? '<button id="iReply">답장</button><button id="iChat">대화하기</button>' : ''}
       <button id="iDel" class="danger">삭제</button>
     </div>`);

@@ -5,6 +5,7 @@ import { Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/services/staffDevBudgetService';
+import { fetchStaffDevSpent } from '@/lib/services/staffDevFinanceService';
 import { getUsersDirectory } from '@/lib/services/userService';
 import type { StaffDevCurrency, StaffDevGroup, StaffDevKind } from '@/lib/types/staffDevelopment';
 import { KIND_META, STATUS_META } from './constants';
@@ -16,6 +17,8 @@ interface Props {
   managerEmails: string[];
   onAllocate: (group: StaffDevGroup) => void;
   onOpen: (group: StaffDevGroup) => void;
+  /** 값이 바뀌면 사용액을 다시 불러온다 (관리·상세 창을 닫았을 때) */
+  refreshKey: string;
 }
 
 type KindFilter = 'all' | StaffDevKind;
@@ -34,11 +37,27 @@ function sumByCurrency(groups: StaffDevGroup[]): string {
 }
 
 /** 담당자 전용 [활동비] 탭 — 학년도 전체 모임의 활동비 배정 현황 */
-export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, onOpen }: Props) {
+export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, onOpen, refreshKey }: Props) {
   const [kind, setKind] = useState<KindFilter>('all');
+  /** 모임별 활동비 사용액 (null: 불러오지 못함) */
+  const [spent, setSpent] = useState<Record<string, number | null>>({});
   const [names, setNames] = useState<Record<string, string>>({});
   const visible = useMemo(() => (kind === 'all' ? groups : groups.filter((g) => g.kind === kind)), [groups, kind]);
   const unallocated = visible.filter((g) => !g.budget && g.status !== 'closed').length;
+
+  useEffect(() => {
+    let alive = true;
+    groups
+      .filter((g) => g.budget)
+      .forEach((g) => {
+        fetchStaffDevSpent(g.id)
+          .catch(() => null)
+          .then((v) => alive && setSpent((prev) => ({ ...prev, [g.id]: v })));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [groups, refreshKey]);
 
   useEffect(() => {
     if (managerEmails.length === 0) return;
@@ -103,7 +122,7 @@ export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, 
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[820px] text-sm">
+        <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-slate-100 text-xs text-slate-700">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">구분</th>
@@ -113,19 +132,23 @@ export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, 
               <th className="px-3 py-2 text-right font-semibold">회원</th>
               <th className="px-3 py-2 text-left font-semibold">산정</th>
               <th className="px-3 py-2 text-right font-semibold">배정액</th>
+              <th className="px-3 py-2 text-right font-semibold">사용액</th>
+              <th className="px-3 py-2 text-right font-semibold">잔액</th>
               <th className="w-28 px-2 py-2" aria-label="배정" />
             </tr>
           </thead>
           <tbody className="divide-y">
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-slate-600">
+                <td colSpan={10} className="py-10 text-center text-slate-600">
                   {schoolYear}학년도에 등록된 모임이 없습니다.
                 </td>
               </tr>
             ) : (
               visible.map((g) => {
                 const b = g.budget;
+                const used = spent[g.id];
+                const money = (n: number) => (!b ? '-' : used === undefined ? '…' : used === null ? '확인 불가' : formatMoney(n, b.currency));
                 return (
                   <tr key={g.id}>
                     <td className="whitespace-nowrap px-3 py-2 text-slate-700">{KIND_META[g.kind].label}</td>
@@ -147,9 +170,13 @@ export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, 
                     <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">
                       {b ? formatMoney(b.totalAmount, b.currency) : <span className="font-normal text-slate-500">미배정</span>}
                     </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money(used || 0)}</td>
+                    <td className={cn('whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums', b && (used || 0) > b.totalAmount && 'text-destructive')}>
+                      {money((b?.totalAmount || 0) - (used || 0))}
+                    </td>
                     <td className="px-2 py-1 text-right">
                       <Button variant={b ? 'outline' : 'gold'} size="sm" className="h-11" onClick={() => onAllocate(g)}>
-                        {b ? '변경' : '배정'}
+                        {b ? '관리' : '배정'}
                       </Button>
                     </td>
                   </tr>

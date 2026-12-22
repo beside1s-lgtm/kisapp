@@ -27,7 +27,7 @@ import type {
 const COL = 'staff_development';
 
 /** Firestore 비호환 값(undefined, NaN) 제거 */
-function stripUndefined<T>(value: T): T {
+export function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) return value.map((v) => stripUndefined(v)) as unknown as T;
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};

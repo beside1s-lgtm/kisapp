@@ -7,14 +7,20 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { computeBudgetTotal, formatMoney } from '@/lib/services/staffDevBudgetService';
 import type { StaffDevBudget, StaffDevBudgetMode, StaffDevCurrency, StaffDevGroup } from '@/lib/types/staffDevelopment';
+import { canManageGroup } from './constants';
+import { BudgetUsePanel } from './finance/BudgetUsePanel';
+import { DuesPanel } from './finance/DuesPanel';
+import { useBudgetExpenses } from './finance/useFinance';
 
 type BudgetInput = Omit<StaffDevBudget, 'allocatedBy' | 'allocatedByName' | 'allocatedAt'>;
 
 interface Props {
   group: StaffDevGroup | null;
+  me: { email: string; name: string; isAdmin?: boolean };
   onOpenChange: (open: boolean) => void;
   onSubmit: (budget: BudgetInput) => Promise<void>;
   onClear: () => Promise<void>;
@@ -24,13 +30,24 @@ interface Props {
 const toNumber = (v: string) => Number(v.replace(/[^\d]/g, '')) || 0;
 const withComma = (n: number) => (n ? Math.round(n).toLocaleString('en-US') : '');
 
-function Choice<T extends string>({ value, current, onPick, children }: { value: T; current: T; onPick: (v: T) => void; children: React.ReactNode }) {
+function CloseFooter({ onClose }: { onClose: () => void }) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" className="h-11" onClick={onClose}>
+        닫기
+      </Button>
+    </DialogFooter>
+  );
+}
+
+function Choice<T extends string>({ value, current, onPick, disabled, children }: { value: T; current: T; disabled?: boolean; onPick: (v: T) => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => onPick(value)}
       className={cn(
-        'min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors break-keep',
+        'min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors break-keep disabled:opacity-60',
         current === value ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent'
       )}
     >
@@ -39,7 +56,7 @@ function Choice<T extends string>({ value, current, onPick, children }: { value:
   );
 }
 
-export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) {
+export function BudgetDialog({ group, me, onOpenChange, onSubmit, onClear }: Props) {
   const [mode, setMode] = useState<StaffDevBudgetMode>('per_member');
   const [currency, setCurrency] = useState<StaffDevCurrency>('VND');
   const [perMember, setPerMember] = useState(0);
@@ -50,6 +67,9 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
+  const { rows: expenses, spent } = useBudgetExpenses(group?.id);
+  /** 사용 내역이 있으면 통화를 바꾸거나 배정을 취소할 수 없다 (이미 차감한 금액의 기준이 사라짐) */
+  const hasExpenses = expenses.length > 0;
 
   useEffect(() => {
     if (!group) return;
@@ -66,6 +86,7 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
 
   if (!group) return null;
   const headcount = basis === 'members' ? group.members.length : manualHeadcount;
+  const showDues = group.memberEmails.includes(me.email) || canManageGroup(group, me.email, me.isAdmin);
   const total = computeBudgetTotal({ mode, perMemberAmount: perMember, headcount, totalAmount: lumpSum });
 
   const submit = async () => {
@@ -99,14 +120,31 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
 
   return (
     <Dialog open={!!group} onOpenChange={(o) => !saving && onOpenChange(o)}>
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>활동비 배정</DialogTitle>
+          <DialogTitle>활동비·회비 관리</DialogTitle>
           <DialogDescription className="break-keep">
             {group.title} · 현재 회원 {group.members.length}명
           </DialogDescription>
         </DialogHeader>
 
+        <Tabs key={group.id} defaultValue="allocate" className="min-w-0 space-y-4">
+          <TabsList className={cn('grid h-11 w-full', showDues ? 'grid-cols-3' : 'grid-cols-2')}>
+            <TabsTrigger value="allocate" className="h-9 px-1 font-bold">배정</TabsTrigger>
+            <TabsTrigger value="use" className="h-9 px-1 font-bold">영수증·검수조서</TabsTrigger>
+            {showDues && <TabsTrigger value="dues" className="h-9 px-1 font-bold">회비</TabsTrigger>}
+          </TabsList>
+          <TabsContent value="use" className="m-0 space-y-4 data-[state=inactive]:hidden">
+            <BudgetUsePanel group={group} me={me} />
+            <CloseFooter onClose={() => onOpenChange(false)} />
+          </TabsContent>
+          {showDues && (
+            <TabsContent value="dues" className="m-0 space-y-4 data-[state=inactive]:hidden">
+              <DuesPanel group={group} me={me} />
+              <CloseFooter onClose={() => onOpenChange(false)} />
+            </TabsContent>
+          )}
+          <TabsContent value="allocate" className="m-0 space-y-4 data-[state=inactive]:hidden">
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>배정 방식</Label>
@@ -123,13 +161,14 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
           <div className="space-y-1.5">
             <Label>통화</Label>
             <div className="grid grid-cols-2 gap-1.5">
-              <Choice value="VND" current={currency} onPick={setCurrency}>
+              <Choice value="VND" disabled={hasExpenses} current={currency} onPick={setCurrency}>
                 동 (VND)
               </Choice>
-              <Choice value="KRW" current={currency} onPick={setCurrency}>
+              <Choice value="KRW" disabled={hasExpenses} current={currency} onPick={setCurrency}>
                 원 (KRW)
               </Choice>
             </div>
+            {hasExpenses && <p className="text-xs text-slate-600 break-keep">사용 내역이 있어 통화 변경과 배정 취소를 할 수 없습니다.</p>}
           </div>
 
           {mode === 'per_member' ? (
@@ -197,6 +236,11 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
                 {formatMoney(perMember, currency)} × {headcount}명
               </p>
             )}
+            {hasExpenses && (
+              <p className={cn('mt-1 text-sm font-semibold tabular-nums', total < spent ? 'text-destructive' : 'text-slate-800')}>
+                사용 {formatMoney(spent, currency)} · 남은 활동비 {formatMoney(total - spent, currency)}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -206,7 +250,7 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
         </div>
 
         <DialogFooter className="gap-2 sm:justify-between">
-          {group.budget ? (
+          {group.budget && !hasExpenses ? (
             <Button variant="outline" className="h-11 text-destructive hover:text-destructive" onClick={clear} disabled={saving}>
               배정 취소
             </Button>
@@ -223,6 +267,8 @@ export function BudgetDialog({ group, onOpenChange, onSubmit, onClear }: Props) 
             </Button>
           </div>
         </DialogFooter>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
