@@ -20,6 +20,7 @@ import {
 import { CURRENT_SCHOOL_YEAR } from '@/lib/services/handoverService';
 import { getUsersDirectory, isFacultyMember } from '@/lib/services/userService';
 import { getSchoolFacilities } from '@/lib/services/safetyService';
+import { withNextYearRooms } from '@/lib/services/roomLayoutService';
 import type { SchoolFacility } from '@/lib/safety/types';
 import { FixtureItemTable } from './FixtureItemTable';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -247,6 +248,8 @@ export function FixtureHandoverEditor({
   useEffect(() => {
     let isMounted = true;
     getSchoolFacilities()
+      // 차년도 교실 배치가 저장되어 있으면 내년에 이 교실을 쓰는 학급·담임을 인수자로 채운다
+      .then((list) => withNextYearRooms(list, CURRENT_SCHOOL_YEAR))
       .then((facilities) => {
         if (!isMounted || !facilities || facilities.length === 0) return;
         setAllFacilities(facilities);

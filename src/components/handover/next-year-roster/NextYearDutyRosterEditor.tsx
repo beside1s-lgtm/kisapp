@@ -16,6 +16,7 @@ import {
 } from '@/lib/services/handoverRosterService';
 import { getAssignedDutiesForTeacher, isHandoverEditableByAuthor, isHandoverInAcademicHeadQueue } from '@/lib/services/handoverService';
 import { normalizeDutyName, resolveReceiversFromRoster } from '@/lib/handover/handoverReceivers';
+import { onNewTeachersUpdate, type NewTeacher } from '@/lib/services/yearTransitionStaffService';
 import { RosterRoleRow, type RosterFieldError } from './RosterRoleRow';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -59,6 +60,10 @@ export function NextYearDutyRosterEditor({
   const [errors, setErrors] = useState<Record<number, RosterFieldError>>({});
   const [savedMeta, setSavedMeta] = useState<{ at?: string; by?: string } | null>(null);
 
+  // 학년도 전환 준비 > 교원 이동에 등록한 신임 교원도 차년도 담당자로 고를 수 있게 한다
+  const [newTeachers, setNewTeachers] = useState<NewTeacher[]>([]);
+  useEffect(() => onNewTeachersUpdate(year + 1, setNewTeachers), [year]);
+
   const load = useCallback(async () => {
     const r = await getNextYearRoster(year).catch(() => null);
     setRoles(r?.roles?.length ? r.roles : []);
@@ -77,11 +82,19 @@ export function NextYearDutyRosterEditor({
     [faculty, org, documents]
   );
   const facultyOptions = useMemo(
-    () =>
-      faculty
-        .map(f => ({ value: f.email.trim().toLowerCase(), name: f.name || f.email, label: `${f.name || f.email}${f.dept ? ` (${f.dept})` : ''}` }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
-    [faculty]
+    () => {
+      const current = faculty.map(f => ({
+        value: f.email.trim().toLowerCase(),
+        name: f.name || f.email,
+        label: `${f.name || f.email}${f.dept ? ` (${f.dept})` : ''}`,
+      }));
+      const known = new Set(current.map(o => o.value));
+      const incoming = newTeachers
+        .filter(n => !known.has(n.email))
+        .map(n => ({ value: n.email, name: n.name || n.email, label: `${n.name || n.email} (신임)` }));
+      return [...current, ...incoming].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    },
+    [faculty, newTeachers]
   );
 
   // 현재 편집 상태 기준 미리보기: 자리별로 받을 제출 인계서 수, 분장표에 없는 올해 업무, 인수자 없는 제출 인계서

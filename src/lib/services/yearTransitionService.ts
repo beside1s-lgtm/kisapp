@@ -209,33 +209,34 @@ export async function getRosterRolesLite(sourceYear: number): Promise<{ exists: 
   return { exists: true, roles, updatedAt: data.updatedAt };
 }
 
+/** 시설 문서 → 요약 */
+export function toFacilityLite(id: string, f: any): FacilityLite {
+  return {
+    id,
+    name: String(f.name || ''),
+    fullName: String(f.fullName || f.name || ''),
+    category: String(f.category || ''),
+    isActive: f.isActive !== false,
+    grade: f.grade ? Number(f.grade) : undefined,
+    classNum: f.classNum ? Number(f.classNum) : undefined,
+    teacherName: f.assignedTeacherName || f.teacherName || '',
+    teacherEmail: lc(f.assignedTeacherEmail || f.teacherEmail),
+    nextYearName: f.nextYearFullName || f.nextYearName || '',
+    nextYearGrade: f.nextYearGrade ? Number(f.nextYearGrade) : undefined,
+    nextYearClassNum: f.nextYearClassNum ? Number(f.nextYearClassNum) : undefined,
+    nextYearTeacherName: f.nextYearTeacherName || '',
+    nextYearTeacherEmail: lc(f.nextYearTeacherEmail),
+    nextYearLocation: f.nextYearLocation || '',
+  };
+}
+
 /** 설정 > 조직도 > 시설 및 학급 (safety_school_facilities) — 차년도 매핑 요약 */
 export async function getFacilitiesLite(): Promise<FacilityLite[]> {
   const snap = await getDocs(collection(getDb(), 'safety_school_facilities'));
   return snap.docs
-    .map((d) => {
-      const f = d.data() as any;
-      return {
-        id: d.id,
-        name: String(f.name || ''),
-        fullName: String(f.fullName || f.name || ''),
-        category: String(f.category || ''),
-        isActive: f.isActive !== false,
-        grade: f.grade ? Number(f.grade) : undefined,
-        classNum: f.classNum ? Number(f.classNum) : undefined,
-        teacherName: f.assignedTeacherName || f.teacherName || '',
-        teacherEmail: lc(f.assignedTeacherEmail || f.teacherEmail),
-        nextYearName: f.nextYearFullName || f.nextYearName || '',
-        nextYearGrade: f.nextYearGrade ? Number(f.nextYearGrade) : undefined,
-        nextYearClassNum: f.nextYearClassNum ? Number(f.nextYearClassNum) : undefined,
-        nextYearTeacherName: f.nextYearTeacherName || '',
-        nextYearTeacherEmail: lc(f.nextYearTeacherEmail),
-        nextYearLocation: f.nextYearLocation || '',
-        _order: Number(f.order || 0),
-      };
-    })
-    .sort((a, b) => a._order - b._order)
-    .map(({ _order, ...rest }) => rest);
+    .map((d) => ({ id: d.id, data: d.data() as any }))
+    .sort((a, b) => Number(a.data.order || 0) - Number(b.data.order || 0))
+    .map((d) => toFacilityLite(d.id, d.data));
 }
 
 /** 현재 조직도의 담임·학년부장·학년별 학급 수를 초안 시작값으로 */

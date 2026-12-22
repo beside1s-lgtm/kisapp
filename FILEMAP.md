@@ -384,6 +384,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * **`staff-moves/`** : [교원 이동] 탭 (`StaffMovesTab` 하위 탭 전환, `ReturningTeachersSection` 귀임 교원 명단(orgStructure.returningTeacherEmails 추가·해제), `NewTeachersSection` 신임 교원 등록(이름·직책·이메일) — 귀임 교원은 차년도 학급·담임/조직도 후보에서 빠지고 신임 교원은 "(신임)"으로 후보에 추가)
 * `HomeroomDraftTab.tsx` : 차년도 학년별 학급 수·학급 담임·학년부장·교과전담 초안 (올해 조직도 불러오기, 담임 중복 경고, 학급별 배정 학생 수)
 * **`homeroom-draft/`** : [학급·담임] 탭 하위 (`SubjectGroupsSection` 차년도 교과전담 과목·교사 지정, `RoomTeachersSection` 특별실 차년도 담당 자동 배정 결과·직접 지정)
+* **`floor-plan/`** : [교실 배치] 탭 (`FloorPlanTab` 올해·차년도 배치 편집·학년 맞바꾸기·저장, `FloorMap` 건물 층별 평면도 SVG, `RoomEditPanel` 고른 방의 학급·쓰임 지정)
 * `LinksTab.tsx` : [업무분장표·시설] 탭 — 인수인계 차년도 업무분장표·설정 시설 차년도 매핑 읽기 전용 요약 (떠나는 교원·미지정·담임 초안 불일치 표시)
 * **`org-draft/`** : 차년도 조직도 초안 (`OrgDraftTab` 시작(올해 조직도 복사)·섹션 전환·업무분장표 반영·저장 조율, `LeadershipSection` 교장·교감·행정실장·교무부장, `DepartmentsSection` 부서·부장·부원, `DutiesSection` 기본 업무·업무 직책 담당, `SubjectsSection` 교과전담·학년별 교과, `EmailChips` 교원 다중 지정 칩)
 * **`run/`** : 학년도 전환 실행·되돌리기 (`TransitionRunDialog` 실행 차단 사유·요약·확인 문구 입력·단계별 진행, `RestoreDialog` 보관본으로 되돌리기, `TransitionStatusBanner` 중단·완료·되돌림 상태 안내 띠)
@@ -443,6 +444,8 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `yearTransitionService.ts` : 학년도 전환 준비 초안 저장소 (`settings/year_transition_{차년도}` 학급 수·담임·학년부장, `settings/year_transition_{차년도}_placements` 학생 진급·반편성, `settings/year_transition_{차년도}_org` 조직도 초안, 업무분장표·시설 차년도 매핑 읽기) — 현재 학년도 데이터는 쓰지 않음
 * `yearTransitionRunService.ts` : [학년도 전환] 실행·되돌리기 — 보관(`settings/year_transition_{차년도}_snapshot`, `_snapshot_students`) → 조직도 → 시설 → 학생 진급 → 시스템 학년도·학사일정·방과후 학년도 순서, 실행 기록 `settings/year_transition_{차년도}_run` (실패 시 이어서 실행, 동시 실행 차단)
 * `src/lib/year-transition/` : 학년도 전환 순수 로직 (`transitionPlan.ts` 최종 조직도·학생 진급 목록·시설 변경 계산, `facilityPlan.ts` 시설 차년도 담당 계산(직접 지정 → 담임 → 시설 설정 → 교과전담 → 올해 유지), `types.ts` 초안 모델, `placement.ts` 기본 진급안·번호 자동 매기기·엑셀 반영, `rosterExcel.ts` 신학반 명부(반별 시트) 파싱·이전학적+이름 매칭·템플릿 시트 생성, `checklist.ts` 학급·학생 점검표, `orgDraft.ts` 조직도 초안 시작·업무분장표 반영·배정 교원 목록, `orgChecklist.ts` 조직도·업무분장표·시설 점검표)
+* `src/lib/year-transition/floorPlan.ts` : 본관 2·3층 도면 좌표(2026 시설배치도 기준, 1층·신관은 `FLOORS`에 추가), `roomLayout.ts` : 교실 배치 계산(맞바꾸기·시설 변경·비품 이동표·점검 항목)
+* `src/lib/services/roomLayoutService.ts` : 차년도 교실 배치 저장소(`settings/year_transition_{차년도}_rooms` = {current, next}) 및 비품 인계서 인수자 연결(`withNextYearRooms`)
 * `src/hooks/use-year-transition.ts` : 학년도 전환 준비 화면 데이터 조율 훅 (현재 학년도·조직도·교직원·학생 명단·초안 구독/저장)
 * `src/hooks/use-year-transition-org.ts` : 학년도 전환 준비 조직도 초안 구독·저장 및 업무분장표·시설 매핑 로드 훅
 * `src/hooks/use-year-transition-run.ts` : 학년도 전환 실행·되돌리기 상태 구독 및 실행 훅

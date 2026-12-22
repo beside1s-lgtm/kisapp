@@ -12,6 +12,9 @@ import { HomeroomDraftTab } from '@/components/year-transition/HomeroomDraftTab'
 import { StudentPlacementTab } from '@/components/year-transition/student-placement/StudentPlacementTab';
 import { OrgDraftTab } from '@/components/year-transition/org-draft/OrgDraftTab';
 import { LinksTab } from '@/components/year-transition/LinksTab';
+import { FloorPlanTab } from '@/components/year-transition/floor-plan/FloorPlanTab';
+import { classKeysOf } from '@/lib/year-transition/checklist';
+import { overlayRooms, planRooms, roomChecklistItem } from '@/lib/year-transition/roomLayout';
 import { StaffMovesTab } from '@/components/year-transition/staff-moves/StaffMovesTab';
 import { onNewTeachersUpdate, type NewTeacher } from '@/lib/services/yearTransitionStaffService';
 import type { UserProfile } from '@/lib/types';
@@ -25,7 +28,7 @@ import { isStayingGrade } from '@/lib/year-transition/placement';
 import { useTranslation } from '@/hooks/use-translation';
 import i18n from '@/lib/i18n';
 
-type TabKey = 'checklist' | 'staff' | 'homeroom' | 'students' | 'org' | 'links';
+type TabKey = 'checklist' | 'staff' | 'homeroom' | 'students' | 'org' | 'rooms' | 'links';
 const lc = (e?: string | null) => (e || '').trim().toLowerCase();
 
 /**
@@ -39,6 +42,7 @@ export default function YearTransitionPage() {
   const [tab, setTab] = useState<TabKey>('checklist');
   const [homeroomDirty, setHomeroomDirty] = useState(false);
   const [orgDirty, setOrgDirty] = useState(false);
+  const [roomsDirty, setRoomsDirty] = useState(false);
   const o = useYearTransitionOrg(t.sourceYear, t.targetYear, t.userEmail);
   const r = useYearTransitionRun(t.sourceYear, t.targetYear, t.userEmail);
   const [runOpen, setRunOpen] = useState(false);
@@ -54,7 +58,11 @@ export default function YearTransitionPage() {
     return onNewTeachersUpdate(t.targetYear, setNewTeachers);
   }, [t.targetYear]);
   const nextFaculty = useMemo<UserProfile[]>(() => {
-    const base = t.faculty.filter((u) => !leaving.has(lc(u.email)));
+    // 신임 교원은 시스템 계정이 등록된 뒤에도 (신임) 표시를 유지한다
+    const incoming = new Set(newTeachers.map((n) => n.email));
+    const base = t.faculty
+      .filter((u) => !leaving.has(lc(u.email)))
+      .map((u) => (incoming.has(lc(u.email)) ? { ...u, name: `${u.name} (신임)` } : u));
     const have = new Set(base.map((u) => lc(u.email)));
     const added = newTeachers
       .filter((n) => !have.has(n.email))
@@ -74,6 +82,13 @@ export default function YearTransitionPage() {
     [newTeachers, t.nameOf],
   );
 
+  // 저장된 교실 배치를 시설 목록에 덧씌워 차년도 담당·점검에 함께 쓴다
+  const nextFacilities = useMemo(() => {
+    const classes = t.draft ? classKeysOf(t.draft) : [];
+    if (!o.facilities || !o.roomLayout || classes.length === 0) return o.facilities;
+    return overlayRooms(o.facilities, planRooms(o.facilities, o.roomLayout, classes));
+  }, [o.facilities, o.roomLayout, t.draft]);
+
   const checklist = useMemo(() => {
     if (!t.draft) return [];
     return [
@@ -83,15 +98,16 @@ export default function YearTransitionPage() {
         currentOrg: t.org,
         homeroom: t.draft,
         roster: o.roster,
-        facilities: o.facilities,
+        facilities: nextFacilities,
         facultyEmails,
         nameOf: t.nameOf,
       }),
+      roomChecklistItem(o.roomLayout, o.roomLayoutState === 'ready', classKeysOf(t.draft)),
     ];
-  }, [t.draft, t.rows, t.nameOf, t.org, o.orgDraft, o.roster, o.facilities, facultyEmails]);
+  }, [t.draft, t.rows, t.nameOf, t.org, o.orgDraft, o.roster, nextFacilities, o.roomLayout, o.roomLayoutState, facultyEmails]);
   const summary = useMemo(() => checklistSummary(checklist), [checklist]);
 
-  const anyDirty = homeroomDirty || orgDirty || t.rowsDirty;
+  const anyDirty = homeroomDirty || orgDirty || roomsDirty || t.rowsDirty;
   useEffect(() => {
     if (!anyDirty) return;
     const handler = (e: BeforeUnloadEvent) => {
@@ -153,6 +169,7 @@ export default function YearTransitionPage() {
   }, [r.busy]);
 
   const onHomeroomDirty = useCallback((d: boolean) => setHomeroomDirty(d), []);
+  const onRoomsDirty = useCallback((d: boolean) => setRoomsDirty(d), []);
   const onOrgDirty = useCallback((d: boolean) => setOrgDirty(d), []);
 
   let body: React.ReactNode;
@@ -216,6 +233,9 @@ export default function YearTransitionPage() {
             <TabsTrigger value="org" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
               {i18n.t('p.admin.year_transition.22', { v: orgDirty ? ' •' : '' })}
             </TabsTrigger>
+            <TabsTrigger value="rooms" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
+              교실 배치{roomsDirty ? ' •' : ''}
+            </TabsTrigger>
             <TabsTrigger value="links" className="min-h-[40px] text-xs sm:text-sm font-bold whitespace-nowrap">
               {i18n.t('p.admin.year_transition.23')}
             </TabsTrigger>
@@ -231,6 +251,7 @@ export default function YearTransitionPage() {
             currentOrg={t.org}
             faculty={t.faculty}
             newTeachers={newTeachers}
+            onAccountsChanged={t.reloadUsers}
             userEmail={t.userEmail}
             canEdit={t.canManage}
           />
@@ -241,7 +262,7 @@ export default function YearTransitionPage() {
             draft={t.draft}
             org={t.org}
             orgDraft={o.orgDraft}
-            facilities={o.facilities}
+            facilities={nextFacilities}
             leaving={leaving}
             faculty={nextFaculty}
             rows={t.rows}
@@ -274,10 +295,25 @@ export default function YearTransitionPage() {
             onDirtyChange={onOrgDirty}
           />
         </TabsContent>
+        <TabsContent value="rooms" forceMount className="m-0 data-[state=inactive]:hidden">
+          <FloorPlanTab
+            sourceYear={t.sourceYear}
+            targetYear={t.targetYear}
+            facilities={o.facilities}
+            layout={o.roomLayout}
+            layoutState={o.roomLayoutState}
+            prevRooms={o.prevRooms}
+            homeroom={t.draft}
+            currentOrg={t.org}
+            nameOf={t.nameOf}
+            userEmail={t.userEmail}
+            onDirtyChange={onRoomsDirty}
+          />
+        </TabsContent>
         <TabsContent value="links" className="m-0 data-[state=inactive]:hidden">
           <LinksTab
             roster={o.roster}
-            facilities={o.facilities}
+            facilities={nextFacilities}
             homeroom={t.draft}
             currentOrg={t.org}
             orgDraft={o.orgDraft}

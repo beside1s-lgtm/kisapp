@@ -7,6 +7,8 @@ import {
   onOrgDraftUpdate,
   saveOrgDraft,
 } from '@/lib/services/yearTransitionService';
+import { getRoomLayout, onRoomLayoutUpdate } from '@/lib/services/roomLayoutService';
+import type { RoomLayoutDoc } from '@/lib/year-transition/roomLayout';
 import type { FacilityLite, OrgDraftDoc, RosterRoleLite } from '@/lib/year-transition/types';
 import type { OrgStructure } from '@/lib/types';
 
@@ -16,6 +18,37 @@ export function useYearTransitionOrg(sourceYear: number | null, targetYear: numb
   const [orgDraftLoaded, setOrgDraftLoaded] = useState(false);
   const [roster, setRoster] = useState<{ exists: boolean; roles: RosterRoleLite[]; updatedAt?: string } | null>(null);
   const [facilities, setFacilities] = useState<FacilityLite[] | null>(null);
+
+  // 차년도 교실 배치 (prevRooms: 지난 전환 때 정한 배치 = 올해 배치의 시작값)
+  const [roomLayout, setRoomLayout] = useState<RoomLayoutDoc | null>(null);
+  const [roomLayoutState, setRoomLayoutState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [prevRooms, setPrevRooms] = useState<RoomLayoutDoc['next'] | null>(null);
+  useEffect(() => {
+    if (!sourceYear || !targetYear) return;
+    let unsub = () => {};
+    let alive = true;
+    getRoomLayout(sourceYear)
+      .then((prev) => {
+        if (!alive) return;
+        setPrevRooms(prev?.next || null);
+        unsub = onRoomLayoutUpdate(
+          targetYear,
+          (l) => {
+            setRoomLayout(l);
+            setRoomLayoutState('ready');
+          },
+          () => setRoomLayoutState('error'),
+        );
+      })
+      .catch((err) => {
+        console.error('[yearTransition] 교실 배치 로드 실패:', err);
+        if (alive) setRoomLayoutState('error');
+      });
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [sourceYear, targetYear]);
 
   useEffect(() => {
     if (!targetYear) return;
@@ -48,5 +81,5 @@ export function useYearTransitionOrg(sourceYear: number | null, targetYear: numb
     [targetYear, userEmail, orgDraft?.seededFrom],
   );
 
-  return { orgDraft, orgDraftLoaded, roster, facilities, reloadLinks, saveOrg };
+  return { orgDraft, orgDraftLoaded, roster, facilities, reloadLinks, saveOrg, roomLayout, roomLayoutState, prevRooms };
 }

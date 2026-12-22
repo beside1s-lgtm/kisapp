@@ -4,7 +4,11 @@ import { getAllMasterStudents, batchPromoteStudents } from '@/lib/services/maste
 import { saveTeacherApplySettings } from '@/lib/services/settingsService';
 import { shiftAcademicCalendarToYear } from '@/lib/services/academicCalendarService';
 import { invalidateSchoolFacilitiesCache } from '@/lib/services/safetyService';
-import { getFacilitiesLite, getPlacementDraft } from '@/lib/services/yearTransitionService';
+import { getPlacementDraft, toFacilityLite } from '@/lib/services/yearTransitionService';
+import { getRoomLayout } from '@/lib/services/roomLayoutService';
+import { FIXTURE_TEMPLATE_PREFIX, getFixtureScopeKey } from '@/lib/services/fixtureHandoverService';
+import { classKeysOf } from '@/lib/year-transition/checklist';
+import { classLabel, currentClassKeys, fixtureMoves, overlayRooms, planRooms, roomFloor } from '@/lib/year-transition/roomLayout';
 import { cleanForFirestore } from '@/lib/year-transition/orgDraft';
 import { buildAdvancements, buildFacilityPatches, buildFinalOrg } from '@/lib/year-transition/transitionPlan';
 import { effectiveSubjectGroups } from '@/lib/year-transition/facilityPlan';
@@ -24,6 +28,7 @@ import type { AcademicCalendarConfig } from '@/lib/types';
  *
  *  settings/year_transition_{차년도}_run               : 실행 기록 (단계별 상태, 실패 시 이어서 실행)
  *  settings/year_transition_{차년도}_snapshot          : 전환 직전 조직도·학사일정·방과후 설정·시설 (복원용)
+ *  settings/year_transition_{차년도}_snapshot_fixtures : 전환 직전 학급별 비품 목록 (복원용)
  *  settings/year_transition_{차년도}_snapshot_students : 전환 직전 학생 학년·반·번호 (복원용)
  *
  * 순서: 보관 → 조직도 → 시설 → 학생 → 학사일정(시스템 학년도)
@@ -33,6 +38,11 @@ import type { AcademicCalendarConfig } from '@/lib/types';
 const runDocId = (y: number) => `year_transition_${y}_run`;
 const snapDocId = (y: number) => `year_transition_${y}_snapshot`;
 const snapStudentsDocId = (y: number) => `year_transition_${y}_snapshot_students`;
+const snapFixturesDocId = (y: number) => `year_transition_${y}_snapshot_fixtures`;
+const fixtureRef = (classKey: string) => {
+  const [g, c] = classKey.split('-');
+  return settingsRef(`${FIXTURE_TEMPLATE_PREFIX}${getFixtureScopeKey('CLASSROOM', g, c)}`);
+};
 const settingsRef = (id: string) => doc(getDb(), 'settings', id);
 const lc = (e?: string | null) => (e || '').trim().toLowerCase();
 const now = () => new Date().toISOString();
@@ -167,6 +177,14 @@ async function stepSnapshot(input: RunInput): Promise<string> {
     facilities: facSnap.docs.map((d) => ({ id: d.id, data: d.data() })),
   });
 
+  // 학급별 비품 목록 (교실이 바뀌면 전환 때 함께 옮긴다)
+  const classKeys = new Set([
+    ...currentClassKeys(facSnap.docs.map((d) => toFacilityLite(d.id, d.data()))),
+    ...classKeysOf(input.homeroom),
+  ]);
+  const fixtures = await Promise.all(Array.from(classKeys).map(async (k) => [k, (await getDoc(fixtureRef(k))).data() ?? null] as const));
+  await setDoc(settingsRef(snapFixturesDocId(targetYear)), { takenAt: now(), targetYear, templates: Object.fromEntries(fixtures) });
+
   // 이번 전환에서 바뀌는 학생의 현재 학년·반·번호
   const targets = new Set(rows.map((r) => lc(r.studentEmail)).filter(Boolean));
   const list = students
@@ -194,30 +212,121 @@ async function stepOrg(input: RunInput): Promise<string> {
 
 async function stepFacilities(input: RunInput): Promise<string> {
   // 조직도 단계가 먼저 끝나 orgStructure 는 이미 차년도 값일 수 있으므로, 올해 교과전담·떠나는 교원은 보관본에서 읽는다
-  const [facilities, snap] = await Promise.all([getFacilitiesLite(), getDoc(settingsRef(snapDocId(input.targetYear)))]);
-  const prevOrg = ((snap.data() as any)?.org || {}) as any;
+  // 시설도 보관본 기준으로 계산한다 — 이 단계가 다시 실행돼도 교실이 두 번 옮겨지지 않는다
+  const { targetYear } = input;
+  const [liveSnap, snap, fixSnap, layout] = await Promise.all([
+    getDocs(collection(getDb(), 'safety_school_facilities')),
+    getDoc(settingsRef(snapDocId(targetYear))),
+    getDoc(settingsRef(snapFixturesDocId(targetYear))),
+    getRoomLayout(targetYear),
+  ]);
+  if (!snap.exists()) throw new Error('전환 전 보관본이 없습니다.');
+  const prevOrg = ((snap.data() as any).org || {}) as any;
+  const live = new Set(liveSnap.docs.map((d) => d.id));
+  const before = (((snap.data() as any).facilities || []) as { id: string; data: any }[])
+    .filter((f) => live.has(f.id))
+    .sort((a, b) => Number(a.data.order || 0) - Number(b.data.order || 0))
+    .map((f) => toFacilityLite(f.id, f.data));
+  const nextClasses = classKeysOf(input.homeroom);
+  const rooms = layout && nextClasses.length ? planRooms(before, layout, nextClasses) : null;
+  const facilities = overlayRooms(before, rooms);
   const patches = buildFacilityPatches(facilities, input.homeroom, input.nameOf, {
     currentGroups: prevOrg.subjectTeacherGroups || [],
     nextGroups: effectiveSubjectGroups(input.homeroom, input.orgDraft, prevOrg),
     leaving: new Set(((prevOrg.returningTeacherEmails || []) as string[]).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)),
   });
-  if (patches.length === 0) return '바꿀 시설 없음';
   const db = getDb();
-  for (let i = 0; i < patches.length; i += 400) {
-    const batch = writeBatch(db);
-    patches.slice(i, i + 400).forEach((p) => {
-      const clear = Object.fromEntries(NEXT_YEAR_FIELDS.map((k) => [k, deleteField()]));
-      batch.update(doc(db, 'safety_school_facilities', p.id), {
+  const facRef = (id: string) => doc(db, 'safety_school_facilities', id);
+  const orderOf = (key: string) => Number(key.split('-')[0]) * 100 + Number(key.split('-')[1]);
+  const clear = Object.fromEntries(NEXT_YEAR_FIELDS.map((k) => [k, deleteField()]));
+  const stamp = { targetYear, updatedAt: now() };
+  const ops: ((batch: ReturnType<typeof writeBatch>) => void)[] = patches.map(
+    (p) => (batch) => {
+      const to = rooms?.assign.get(p.id);
+      batch.update(facRef(p.id), {
         ...cleanForFirestore(p.patch),
+        // 시설 목록은 학년·반 순서로 정렬되므로 순서도 새 학급에 맞춘다
+        ...(to ? { order: orderOf(to.key) } : {}),
         ...clear,
-        targetYear: input.targetYear,
-        updatedAt: now(),
+        ...stamp,
       });
+    },
+  );
+
+  let moved = 0;
+  if (rooms && layout) {
+    // 학급으로 쓰지 않게 된 방: 배치도에 있는 방이면 새 쓰임으로, 자리를 모르면 사용 중지
+    const byId = new Map(before.map((f) => [f.id, f]));
+    rooms.retire.forEach((id) => {
+      const f = byId.get(id)!;
+      const roomId = Object.keys(layout.current).find((r) => layout.current[r] === `${f.grade}-${f.classNum}`);
+      const use = roomId ? layout.next[roomId] || '빈 교실' : '';
+      const nobody = { assignedTeacherEmail: '', assignedTeacherName: '', teacherEmail: '', teacherName: '' };
+      ops.push((batch) =>
+        batch.update(facRef(id), {
+          ...(roomId
+            ? { category: 'special', name: use, fullName: `${use} (${roomFloor(roomId)})`, location: roomFloor(roomId), grade: deleteField(), classNum: deleteField() }
+            : { isActive: false }),
+          ...nobody,
+          ...clear,
+          ...stamp,
+        }),
+      );
     });
+    // 올해 학급이 아니던 방에 들어가는 학급
+    rooms.create.forEach(({ key, roomId }) => {
+      const [g, c] = key.split('-').map(Number);
+      const email = lc(input.homeroom.homerooms?.[key]);
+      const name = email ? input.nameOf(email) : '';
+      ops.push((batch) =>
+        batch.set(facRef(`fac_room_${roomId}_${targetYear}`), {
+          name: `${c}반`,
+          fullName: classLabel(key),
+          category: 'classroom',
+          grade: g,
+          classNum: c,
+          location: roomFloor(roomId),
+          assignedTeacherEmail: email,
+          assignedTeacherName: name,
+          teacherEmail: email,
+          teacherName: name,
+          assignedTeacherRole: '담임',
+          order: orderOf(key),
+          isActive: true,
+          createdAt: now(),
+          createdByTransition: targetYear,
+          ...stamp,
+        }),
+      );
+    });
+    // 비품 목록은 교실 자리를 따라간다
+    const moves = fixtureMoves(before, rooms);
+    if (moves.length && !fixSnap.exists()) throw new Error('비품 목록 보관본이 없습니다.');
+    const templates = ((fixSnap.data() as any)?.templates || {}) as Record<string, any>;
+    moves.forEach(({ from, to }) => {
+      const tpl = from ? templates[from] : null;
+      const [g, c] = to.split('-');
+      const scopeKey = getFixtureScopeKey('CLASSROOM', g, c);
+      if (tpl) {
+        moved += 1;
+        ops.push((batch) => batch.set(fixtureRef(to), { ...tpl, id: scopeKey, scopeKey, grade: g, classNum: c, movedByTransition: targetYear }));
+      } else if (templates[to]) {
+        ops.push((batch) => batch.delete(fixtureRef(to)));
+      }
+    });
+  }
+
+  if (ops.length === 0) return '바꿀 시설 없음';
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    ops.slice(i, i + 400).forEach((op) => op(batch));
     await batch.commit();
   }
   invalidateSchoolFacilitiesCache();
-  return `시설 ${patches.length}곳 반영`;
+  return [
+    `시설 ${patches.length}곳 반영`,
+    rooms ? `새 교실 ${rooms.create.length}곳 · 학급으로 안 쓰는 방 ${rooms.retire.length}곳 · 비품 목록 ${moved}건 이동` : '교실 배치 저장본 없음(올해 교실 유지)',
+  ].join(' · ');
 }
 
 async function stepStudents(input: RunInput): Promise<string> {
@@ -371,6 +480,24 @@ export async function restoreYearTransition(targetYear: number, userEmail: strin
         list.slice(i, i + 400).forEach((f) => batch.set(doc(db, 'safety_school_facilities', f.id), f.data));
         await batch.commit();
       }
+      // 전환이 새로 만든 교실만 지운다
+      const keep = new Set(list.map((f) => f.id));
+      const cur = await getDocs(collection(db, 'safety_school_facilities'));
+      const extra = cur.docs.filter((d) => !keep.has(d.id) && (d.data() as any).createdByTransition === targetYear);
+      // 비품 목록: 전환이 옮기거나 비운 것만 되돌리고, 전환 뒤 다른 학급이 고친 목록은 그대로 둔다
+      const templates = ((await getDoc(settingsRef(snapFixturesDocId(targetYear)))).data() as any)?.templates || {};
+      const batch = writeBatch(db);
+      extra.forEach((d) => batch.delete(d.ref));
+      await Promise.all(
+        Object.entries(templates).map(async ([key, saved]) => {
+          const ref = fixtureRef(key);
+          const s = await getDoc(ref);
+          const byTransition = s.exists() && (s.data() as any).movedByTransition === targetYear;
+          if (saved && (!s.exists() || byTransition)) batch.set(ref, saved as any);
+          else if (!saved && byTransition) batch.delete(ref);
+        }),
+      );
+      await batch.commit();
       invalidateSchoolFacilitiesCache();
       return `시설 ${list.length}곳 되돌림`;
     },

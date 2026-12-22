@@ -12,12 +12,13 @@ interface Props {
   currentOrg: Partial<OrgStructure> | null;
   faculty: UserProfile[];
   newTeachers: NewTeacher[];
+  onAccountsChanged: () => Promise<void>;
   userEmail?: string | null;
   canEdit: boolean;
 }
 
 /** 학년도 전환 준비 > 교원 이동: 귀임 교원 명단 / 신임 교원 등록 */
-export function StaffMovesTab({ targetYear, currentOrg, faculty, newTeachers, userEmail, canEdit }: Props) {
+export function StaffMovesTab({ targetYear, currentOrg, faculty, newTeachers, onAccountsChanged, userEmail, canEdit }: Props) {
   const [section, setSection] = useState<'returning' | 'new'>('returning');
   const returningCount = (currentOrg?.returningTeacherEmails || []).length;
   const tabs = [
@@ -43,7 +44,14 @@ export function StaffMovesTab({ targetYear, currentOrg, faculty, newTeachers, us
       {section === 'returning' ? (
         <ReturningTeachersSection currentOrg={currentOrg} faculty={faculty} canEdit={canEdit} />
       ) : (
-        <NewTeachersSection targetYear={targetYear} list={newTeachers} faculty={faculty} userEmail={userEmail} canEdit={canEdit} />
+        <NewTeachersSection
+          targetYear={targetYear}
+          list={newTeachers}
+          faculty={faculty}
+          onAccountsChanged={onAccountsChanged}
+          userEmail={userEmail}
+          canEdit={canEdit}
+        />
       )}
     </div>
   );

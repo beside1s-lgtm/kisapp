@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { getDocConfig, getOrgStructure } from '@/lib/services/settingsService';
+import { getDocConfig, getOrgStructure, onOrgStructureUpdate } from '@/lib/services/settingsService';
 import { getUsersDirectory, isFacultyMember } from '@/lib/services/userService';
 import { getAllMasterStudents } from '@/lib/services/masterStudentService';
 import {
@@ -24,7 +24,7 @@ export function useYearTransition() {
 
   const [sourceYear, setSourceYear] = useState<number | null>(null);
   const [org, setOrg] = useState<Partial<OrgStructure> | null>(null);
-  const [faculty, setFaculty] = useState<UserProfile[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [draft, setDraft] = useState<YearTransitionDraft | null>(null);
   const [draftExists, setDraftExists] = useState(false);
 
@@ -46,16 +46,7 @@ export function useYearTransition() {
         if (!alive) return;
         setSourceYear(systemAcademicYearOf(cfg as any));
         setOrg(orgData);
-        const deptSet = new Set<string>();
-        (orgData.departments || []).forEach((d) => {
-          (d.memberEmails || []).forEach((em) => deptSet.add(lc(em)));
-          if (d.headEmail) deptSet.add(lc(d.headEmail));
-        });
-        setFaculty(
-          users
-            .filter((u) => isFacultyMember(u, deptSet) && u.name)
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')),
-        );
+        setUsers(users);
       } catch (e: any) {
         console.error('[yearTransition] 기본 데이터 로드 실패:', e);
         if (alive) setLoadError(e?.message || '기본 데이터를 불러오지 못했습니다.');
@@ -67,6 +58,29 @@ export function useYearTransition() {
       alive = false;
     };
   }, []);
+
+  // 1-1) 올해 조직도는 처음 불러온 뒤 실시간 구독 (귀임 교원 추가·해제, 설정 화면에서 고친 조직도를 바로 반영)
+  useEffect(() => {
+    if (baseLoading || loadError) return;
+    return onOrgStructureUpdate(setOrg);
+  }, [baseLoading, loadError]);
+
+  /** 신임 교원 계정을 등록·삭제한 뒤 교직원 목록을 다시 읽는다 */
+  const reloadUsers = useCallback(async () => {
+    setUsers(await getUsersDirectory(true));
+  }, []);
+
+  const departments = org?.departments;
+  const faculty = useMemo(() => {
+    const deptSet = new Set<string>();
+    (departments || []).forEach((d) => {
+      (d.memberEmails || []).forEach((em) => deptSet.add(lc(em)));
+      if (d.headEmail) deptSet.add(lc(d.headEmail));
+    });
+    return users
+      .filter((u) => isFacultyMember(u, deptSet) && u.name)
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+  }, [users, departments]);
 
   // 2) 학급·담임 초안 실시간 구독
   useEffect(() => {
@@ -147,6 +161,7 @@ export function useYearTransition() {
     targetYear,
     org,
     faculty,
+    reloadUsers,
     draft: draftOrEmpty,
     draftExists,
     rows,

@@ -30,11 +30,12 @@ export function ReturningTeachersSection({ currentOrg, faculty, canEdit }: Props
   };
   const userOf = (email: string) => faculty.find((u) => lc(u.email) === email);
 
-  const save = async (next: string[]) => {
+  const save = async (next: string[], message: string) => {
     setBusy(true);
     const res = await saveOrgStructure({ returningTeacherEmails: Array.from(new Set(next)) });
     setBusy(false);
-    if (!res.success) toast({ variant: 'destructive', title: '저장 실패', description: res.error });
+    if (res.success) toast({ title: message });
+    else toast({ variant: 'destructive', title: '저장 실패', description: res.error });
   };
 
   const candidates = faculty
@@ -51,7 +52,7 @@ export function ReturningTeachersSection({ currentOrg, faculty, canEdit }: Props
           <div className="w-60 shrink-0">
             <SearchableUserSelect
               users={candidates}
-              onSelect={(em) => em && save([...emails, lc(em)])}
+              onSelect={(em) => em && save([...emails, lc(em)], `${userOf(lc(em))?.name || em} 선생님을 귀임 교원 명단에 추가했습니다.`)}
               clearOnSelect
               placeholder="+ 귀임 교원 추가"
               triggerClassName="h-9 w-full text-xs bg-white"
@@ -93,7 +94,7 @@ export function ReturningTeachersSection({ currentOrg, faculty, canEdit }: Props
                           variant="ghost"
                           className="h-9 px-2 text-xs text-destructive"
                           disabled={busy}
-                          onClick={() => save(emails.filter((x) => x !== em))}
+                          onClick={() => save(emails.filter((x) => x !== em), `${u?.name || em} 선생님을 귀임 교원 명단에서 뺐습니다.`)}
                         >
                           <X className="w-3.5 h-3.5 mr-0.5" />해제
                         </Button>

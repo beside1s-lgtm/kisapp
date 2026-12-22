@@ -4,6 +4,7 @@
 import type { OrgStructure } from '@/lib/types';
 import type { FacilityLite, OrgDraftDoc, StudentPlacement, YearTransitionDraft } from './types';
 import { cleanForFirestore, seedOrgDraft } from './orgDraft';
+import { SCHOOL_GRADES } from './types';
 import { classKeysOf } from './checklist';
 import { isStayingGrade } from './placement';
 import { planFacilityTeachers } from './facilityPlan';
@@ -16,6 +17,7 @@ const lc = (e?: string | null) => (e || '').trim().toLowerCase();
  *  - 조직도 초안이 있으면: 올해 조직도 위에 초안 값을 덮어씀 (초안 작성 뒤 올해 조직도에 새로 생긴 항목은 유지)
  *  - 없으면: 올해 조직도 그대로 (부서 후임 설정 필드만 정리)
  *  - 담임·학년부장은 [학급·담임] 초안 (학급 수 범위 안의 학급만)
+ *  - 유치원처럼 초안에서 다루지 않는 학년(1~6학년 밖)의 담임·부장은 올해 값을 유지 (떠나는 교원은 제외)
  *  - 교과전담은 [학급·담임] 초안에 저장된 값이 있으면 그 값
  *  - 올해 떠나는 교원 목록(returningTeacherEmails)과 부서 후임 설정은 새 학년도에 맞게 비움
  */
@@ -37,6 +39,15 @@ export function buildFinalOrg(
   const gradeHeads: { [g: string]: string } = {};
   Object.entries(homeroom.gradeHeads || {}).forEach(([g, em]) => {
     if (Number(homeroom.classCounts?.[g] || 0) > 0 && lc(em)) gradeHeads[g] = lc(em);
+  });
+  // 초안에 칸이 없는 학년(유치원 등)은 올해 배정을 이어받는다
+  const leaving = new Set((current.returningTeacherEmails || []).map(lc).filter(Boolean));
+  const isOutsideDraft = (grade: string) => !(SCHOOL_GRADES as readonly string[]).includes(grade.replace(/학년$/, '').trim());
+  Object.entries(current.homerooms || {}).forEach(([k, em]) => {
+    if (isOutsideDraft(k.split('-')[0]) && lc(em) && !leaving.has(lc(em))) homerooms[k] = lc(em);
+  });
+  Object.entries(current.gradeHeads || {}).forEach(([g, em]) => {
+    if (isOutsideDraft(g) && lc(em) && !leaving.has(lc(em))) gradeHeads[g] = lc(em);
   });
   base.homerooms = homerooms;
   base.gradeHeads = gradeHeads;
@@ -107,7 +118,9 @@ export function buildFacilityPatches(
     const nextName = (f.nextYearName || '').trim();
     if (nextName && nextName !== f.name && nextName !== f.fullName) {
       patch.fullName = nextName;
-      patch.name = nextName;
+      // 학급 이름은 시설 목록의 짧은 이름 형식('1반')을 지킨다
+      const isClassName = f.category === 'classroom' && nextName === `${f.nextYearGrade}학년 ${f.nextYearClassNum}반`;
+      patch.name = isClassName ? `${f.nextYearClassNum}반` : nextName;
     }
     if (f.nextYearGrade) patch.grade = f.nextYearGrade;
     if (f.nextYearClassNum) patch.classNum = f.nextYearClassNum;
