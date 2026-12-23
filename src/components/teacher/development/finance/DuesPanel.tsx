@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { HandCoins, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ButtonRow } from '@/components/ui/button-row';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/services/staffDevBudgetService';
@@ -107,14 +108,14 @@ export function DuesPanel({ group, me }: { group: StaffDevGroup; me: { email: st
       ))}
 
       {canManage && (
-        <div className="flex flex-wrap gap-2">
-          <Button className="h-11" onClick={() => setRoundForm({ editing: null })}>
-            <HandCoins className="mr-1.5 h-4 w-4" /> 회비 걷기
+        <ButtonRow>
+          <Button onClick={() => setRoundForm({ editing: null })}>
+            <HandCoins /> 회비 걷기
           </Button>
-          <Button variant="outline" className="h-11" onClick={() => setEntryForm({ editing: null })}>
-            <NotebookPen className="mr-1.5 h-4 w-4" /> 사용·수입 기록
+          <Button variant="outline" onClick={() => setEntryForm({ editing: null })}>
+            <NotebookPen /> 사용·수입 기록
           </Button>
-        </div>
+        </ButtonRow>
       )}
 
       <section className="space-y-2">

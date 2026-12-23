@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Clock, Loader2, MapPin, Pencil, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
@@ -57,6 +57,27 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
   const [editingActivity, setEditingActivity] = useState<StaffDevActivity | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
+  const [pickedTab, setPickedTab] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+
+  /** 내려 본 상태에서 짧은 탭으로 옮겨도 탭바가 제자리에 있도록, 지금 스크롤 위치에 필요한 만큼 탭 내용 높이를 확보한다 */
+  const holdTabBar = () => {
+    const box = scrollRef.current;
+    const tabs = tabsRef.current;
+    const panels = panelsRef.current;
+    if (!box || !tabs || !panels) return;
+    const offset = (el: HTMLElement) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const keep = Math.min(box.scrollTop, Math.ceil(offset(tabs)));
+    panels.style.minHeight = keep > 0 ? `${Math.ceil(keep + box.clientHeight - offset(panels))}px` : '';
+    box.scrollTop = keep;
+  };
+
+  // 창을 닫으면 다음에는 처음 탭부터 연다
+  useEffect(() => {
+    if (!group) setPickedTab(null);
+  }, [group]);
 
   if (!group) return null;
   const meta = KIND_META[group.kind];
@@ -66,6 +87,7 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
   const isLeader = group.leaderEmail === me.email;
   const showBudget = !!group.budget || canAllocate || canManage;
   const showDues = isMember || canManage;
+  const firstTab = (initialPanel === 'dues' && showDues) || (initialPanel === 'budget' && showBudget) ? initialPanel : 'activities';
   const tabCount = 2 + (showBudget ? 1 : 0) + (showDues ? 1 : 0);
   const full = group.capacity > 0 && group.members.length >= group.capacity;
   const period = formatPeriod(group);
@@ -88,7 +110,8 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
   return (
     <>
       <Dialog open={!!group} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-3xl flex-col overflow-hidden">
+        {/* 탭마다 높이가 달라도 탭바가 움직이지 않도록 창 위쪽을 고정한다 */}
+        <DialogContent className="top-[4vh] flex max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-3xl translate-y-0 flex-col overflow-hidden data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-top-0">
           <DialogHeader className="shrink-0 text-left">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={cn('whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-bold', status.className)}>
@@ -106,7 +129,7 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
+          <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
             <div className="grid gap-1.5 text-sm text-slate-700 sm:grid-cols-3">
               {group.schedule && (
                 <span className="flex items-center gap-1.5">
@@ -185,77 +208,86 @@ export function GroupDetailDialog({ group, onOpenChange, me, onEdit, canAllocate
             </div>
 
             <Tabs
-              defaultValue={(initialPanel === 'dues' && showDues) || (initialPanel === 'budget' && showBudget) ? initialPanel : 'activities'}
-              className="flex flex-col gap-3"
+              value={pickedTab ?? firstTab}
+              ref={tabsRef}
+              onValueChange={(v) => {
+                holdTabBar(); // 내용이 바뀌기 전에 높이를 재야 한다
+                setPickedTab(v);
+              }}
+              className="flex flex-col"
             >
-              <TabsList
-                className={cn('grid h-11 w-full', tabCount === 4 ? 'grid-cols-4 sm:w-[560px]' : tabCount === 3 ? 'grid-cols-3 sm:w-[440px]' : 'grid-cols-2 sm:w-80')}
-              >
-                <TabsTrigger value="activities" className="h-9 px-1 font-bold">
-                  <span className={cn(tabCount === 4 && 'hidden sm:inline')}>{meta.activityLabel}&nbsp;</span>기록 ({group.activities.length})
-                </TabsTrigger>
-                <TabsTrigger value="members" className="h-9 px-1 font-bold">
-                  회원 ({group.members.length})
-                </TabsTrigger>
-                {showBudget && (
-                  <TabsTrigger value="budget" className="h-9 px-1 font-bold">
-                    활동비
+              <div className="sticky top-0 z-20 bg-background pb-3">
+                <TabsList
+                  className={cn('grid h-11 w-full', tabCount === 4 ? 'grid-cols-4 sm:w-[560px]' : tabCount === 3 ? 'grid-cols-3 sm:w-[440px]' : 'grid-cols-2 sm:w-80')}
+                >
+                  <TabsTrigger value="activities" className="h-9 px-1 font-bold">
+                    <span className={cn(tabCount === 4 && 'hidden sm:inline')}>{meta.activityLabel}&nbsp;</span>기록 ({group.activities.length})
                   </TabsTrigger>
+                  <TabsTrigger value="members" className="h-9 px-1 font-bold">
+                    회원 ({group.members.length})
+                  </TabsTrigger>
+                  {showBudget && (
+                    <TabsTrigger value="budget" className="h-9 px-1 font-bold">
+                      활동비
+                    </TabsTrigger>
+                  )}
+                  {showDues && (
+                    <TabsTrigger value="dues" className="h-9 px-1 font-bold">
+                      회비
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </div>
+              <div ref={panelsRef}>
+                {showBudget && (
+                  <TabsContent value="budget" className="m-0 data-[state=inactive]:hidden">
+                    <BudgetUsePanel group={group} me={me} />
+                  </TabsContent>
                 )}
                 {showDues && (
-                  <TabsTrigger value="dues" className="h-9 px-1 font-bold">
-                    회비
-                  </TabsTrigger>
+                  <TabsContent value="dues" className="m-0 data-[state=inactive]:hidden">
+                    <DuesPanel group={group} me={me} />
+                  </TabsContent>
                 )}
-              </TabsList>
-              {showBudget && (
-                <TabsContent value="budget" className="m-0 data-[state=inactive]:hidden">
-                  <BudgetUsePanel group={group} me={me} />
+                <TabsContent value="activities" className="m-0 data-[state=inactive]:hidden">
+                  <ActivitiesPanel
+                    group={group}
+                    canManage={canManage}
+                    myEmail={me.email}
+                    onAdd={() => {
+                      setEditingActivity(null);
+                      setActivityOpen(true);
+                    }}
+                    onEdit={(a) => {
+                      setEditingActivity(a);
+                      setActivityOpen(true);
+                    }}
+                    onDelete={(a) =>
+                      setConfirm({
+                        title: '기록을 삭제할까요?',
+                        description: `${a.date} '${a.title}' 기록과 참석 시간이 삭제됩니다.`,
+                        actionLabel: '삭제',
+                        run: () => deleteStaffDevActivity(group.id, a.id),
+                      })
+                    }
+                  />
                 </TabsContent>
-              )}
-              {showDues && (
-                <TabsContent value="dues" className="m-0 data-[state=inactive]:hidden">
-                  <DuesPanel group={group} me={me} />
+                <TabsContent value="members" className="m-0 data-[state=inactive]:hidden">
+                  <MembersPanel
+                    group={group}
+                    canManage={canManage}
+                    onInvite={() => setInviteOpen(true)}
+                    onRemove={(email, name) =>
+                      setConfirm({
+                        title: `${name} 선생님을 제외할까요?`,
+                        description: '회원 명단에서 제외합니다. 참석 기록은 활동 기록에 남습니다.',
+                        actionLabel: '제외',
+                        run: () => removeStaffDevMember(group.id, email),
+                      })
+                    }
+                  />
                 </TabsContent>
-              )}
-              <TabsContent value="activities" className="m-0 data-[state=inactive]:hidden">
-                <ActivitiesPanel
-                  group={group}
-                  canManage={canManage}
-                  myEmail={me.email}
-                  onAdd={() => {
-                    setEditingActivity(null);
-                    setActivityOpen(true);
-                  }}
-                  onEdit={(a) => {
-                    setEditingActivity(a);
-                    setActivityOpen(true);
-                  }}
-                  onDelete={(a) =>
-                    setConfirm({
-                      title: '기록을 삭제할까요?',
-                      description: `${a.date} '${a.title}' 기록과 참석 시간이 삭제됩니다.`,
-                      actionLabel: '삭제',
-                      run: () => deleteStaffDevActivity(group.id, a.id),
-                    })
-                  }
-                />
-              </TabsContent>
-              <TabsContent value="members" className="m-0 data-[state=inactive]:hidden">
-                <MembersPanel
-                  group={group}
-                  canManage={canManage}
-                  onInvite={() => setInviteOpen(true)}
-                  onRemove={(email, name) =>
-                    setConfirm({
-                      title: `${name} 선생님을 제외할까요?`,
-                      description: '회원 명단에서 제외합니다. 참석 기록은 활동 기록에 남습니다.',
-                      actionLabel: '제외',
-                      run: () => removeStaffDevMember(group.id, email),
-                    })
-                  }
-                />
-              </TabsContent>
+              </div>
             </Tabs>
           </div>
         </DialogContent>

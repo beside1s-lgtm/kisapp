@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { Bell, BellRing, ChevronDown, Loader2, Pencil, QrCode, Send, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ButtonRow } from '@/components/ui/button-row';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/services/staffDevBudgetService';
 import type { StaffDevGroup } from '@/lib/types/staffDevelopment';
@@ -47,7 +48,10 @@ export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPa
   const mine = round.payers.find((p) => p.email === myEmail);
   const overdue = !!round.dueDate && unpaid.length > 0 && round.dueDate < format(new Date(), 'yyyy-MM-dd');
   const newcomers = group.members.filter((m) => !round.payers.some((p) => p.email === m.email)).length;
-  const canMessage = unpaid.some((p) => p.email !== myEmail);
+  /** 알림·독촉을 받을 사람 수 (보내는 본인 제외) */
+  const others = unpaid.filter((p) => p.email !== myEmail).length;
+  const canMessage = others > 0;
+  const canPay = mine?.status === 'unpaid' && !!onPay;
 
   const change = async (email: string, status: StaffDevDuesStatus) => {
     setBusyEmail(email);
@@ -76,57 +80,73 @@ export function DuesRoundCard({ round, group, canManage, myEmail, onStatus, onPa
         </div>
       </div>
 
-      {mine && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-xs text-slate-700">
-            내 회비 <Badge status={mine.status} /> {mine.paidAt && `${mine.paidAt} 확인`}
-          </p>
-          {mine.status === 'unpaid' && onPay && (
-            <Button size="sm" className="h-11" onClick={onPay}><QrCode className="mr-1.5 h-4 w-4" /> 입금하기</Button>
+      {(mine || canManage) && (
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          {mine ? (
+            <p className="flex items-center gap-1.5 text-xs text-slate-700">
+              내 회비 <Badge status={mine.status} /> {mine.paidAt && `${mine.paidAt} 확인`}
+            </p>
+          ) : (
+            <span />
           )}
-        </div>
-      )}
-
-      {canManage && (
-        <>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button variant="outline" size="sm" className="h-11" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-              납부 명단 <ChevronDown className={cn('ml-1 h-4 w-4 transition-transform', open && 'rotate-180')} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-11"
-              disabled={testing}
-              onClick={async () => {
-                setTesting(true);
-                await onTest().finally(() => setTesting(false));
-              }}
-            >
-              {testing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />} 나에게 시험 보내기
-            </Button>
-            {canMessage && (
-              <>
-                <Button variant="outline" size="sm" className="h-11" onClick={onNotice}>
-                  <Bell className="mr-1.5 h-4 w-4" /> 납부 알림
-                </Button>
-                <Button variant="destructive" size="sm" className="h-11" onClick={onRemind}>
-                  <BellRing className="mr-1.5 h-4 w-4" /> 미납 독촉 ({unpaid.filter((p) => p.email !== myEmail).length}명)
-                </Button>
-              </>
-            )}
-            {newcomers > 0 && (
-              <Button variant="outline" size="sm" className="h-11" onClick={onAddMembers}>
-                <UserPlus className="mr-1.5 h-4 w-4" /> 새 회원 {newcomers}명 추가
-              </Button>
-            )}
-            <span className="ml-auto flex">
+          {canManage && (
+            <span className="flex shrink-0">
               <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={`${round.title} 수정`} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
               {paid === 0 && (
                 <Button variant="ghost" size="icon" className="h-11 w-11 text-slate-600 hover:text-destructive" aria-label={`${round.title} 삭제`} onClick={onDelete}><Trash2 className="h-4 w-4" /></Button>
               )}
             </span>
-          </div>
+          )}
+        </div>
+      )}
+
+      {(canManage || canPay) && (
+        <ButtonRow>
+          {canManage && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+                <ChevronDown className={cn('transition-transform', open && 'rotate-180')} /> 납부 명단
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="나에게 시험 보내기"
+                disabled={testing}
+                onClick={async () => {
+                  setTesting(true);
+                  await onTest().finally(() => setTesting(false));
+                }}
+              >
+                {testing ? <Loader2 className="animate-spin" /> : <Send />}
+                <span><span data-long>나에게 시험 보내기</span><span data-short>시험 발송</span></span>
+              </Button>
+              {canMessage && (
+                <>
+                  <Button variant="outline" size="sm" onClick={onNotice}>
+                    <Bell /> 납부 알림
+                  </Button>
+                  <Button variant="destructive" size="sm" aria-label={`미납 독촉 ${others}명`} onClick={onRemind}>
+                    <BellRing /> <span><span data-long>미납 독촉 ({others}명)</span><span data-short>독촉 {others}명</span></span>
+                  </Button>
+                </>
+              )}
+              {newcomers > 0 && (
+                <Button variant="outline" size="sm" aria-label={`새 회원 ${newcomers}명 추가`} onClick={onAddMembers}>
+                  <UserPlus /> <span><span data-long>새 회원 {newcomers}명 추가</span><span data-short>추가 {newcomers}명</span></span>
+                </Button>
+              )}
+            </>
+          )}
+          {canPay && (
+            <Button size="sm" onClick={onPay}>
+              <QrCode /> 입금하기
+            </Button>
+          )}
+        </ButtonRow>
+      )}
+
+      {canManage && (
+        <>
           {(round.lastNoticeAt || round.lastRemindAt) && (
             <p className="text-xs text-slate-600">
               {[round.lastNoticeAt && `알림 ${when(round.lastNoticeAt)}`, round.lastRemindAt && `독촉 ${round.remindCount || 1}회, 마지막 ${when(round.lastRemindAt)}`].filter(Boolean).join(' · ')}

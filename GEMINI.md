@@ -79,6 +79,12 @@ UI 스크롤 덜컹거림, 상단 틈새 내용 비침, 테이블 헤더 겹침 
    - `max-w-7xl`, `max-w-4xl` 등 최대 너비를 가진 페이지 최상위 컨테이너는 반드시 `w-full overflow-x-hidden`을 함께 명시하여 모바일 뷰포트에서 내부 자식 요소가 페이지 전체 레이아웃을 뷰포트 이상으로 팽창시키는 것을 원천 차단한다.
    - 내부 수평 스크롤 요소(날짜 탭, 툴바 등)에는 `overflow-x-auto overscroll-x-contain no-scrollbar`를 적용한다.
 
+5. **[공식 5] 탭바가 있는 팝업(Dialog)의 탭바 위치 고정**:
+   - 탭마다 내용 길이가 달라도 탭바는 항상 같은 자리에 있어야 한다. 화면 가운데 맞춤 팝업은 높이가 바뀔 때마다 탭바가 움직이므로, 탭바가 있는 모든 팝업은 창 위쪽을 고정한다.
+   - `DialogContent`: `top-[5vh] translate-y-0 flex flex-col max-h-[90vh] overflow-hidden data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0` (높이가 바뀌면 아래쪽만 늘고 줄어든다. slide 앞의 !는 기본 등장 효과를 덮어쓰는 데 꼭 필요하다).
+   - 제목과 `TabsList`는 `shrink-0`으로 고정하고, 탭 내용(`TabsContent`)만 `min-h-0 overflow-y-auto overscroll-contain`으로 스크롤한다. 기준 예시: `src/components/teacher/development/BudgetDialog.tsx`
+   - 탭바 위에 긴 정보가 있어 함께 스크롤해야 하는 팝업은 탭바를 `sticky top-0`(불투명 배경)으로 두고, 탭을 바꾸기 직전에 탭 내용의 최소 높이를 확보해 스크롤 위치가 튀지 않게 한다. 기준 예시: `src/components/teacher/development/GroupDetailDialog.tsx` (`holdTabBar`)
+
 ---
 
 ## 5. [전역 UI/UX 표준] 모바일 반응형 컴팩트 툴바 및 뷰포트 격리 표준
@@ -104,6 +110,10 @@ UI 스크롤 덜컹거림, 상단 틈새 내용 비침, 테이블 헤더 겹침 
 9. **[KRDS 공공 표준] 다국어(한/영/베) 팽창 방어 및 명칭 일관성**:
    - 다국어 번역 시 한국어 대비 영어 및 베트남어의 텍스트 길이가 1.5~2배 늘어나므로, 고정 너비(`w-[100px]`) 대신 유동 너비와 `truncate` 또는 줄바꿈(`break-keep`) 방어 속성을 결합한다.
    - 공공 행정 용어는 공식 표준 용어로 통일하고, 직관적이고 친숙한 쉬운 표현을 지향한다.
+10. **버튼 배열 한 줄 유지 (`ButtonRow`)**:
+   - 함께 놓인 버튼(카드·툴바·팝업의 액션 버튼)은 기능이 같은 묶음이면 모두 한 줄에 나란히 둔다. 버튼 하나만 다른 줄이나 다른 위치에 따로 두지 않는다.
+   - 화면이 좁아져도 줄이 바뀌거나 어긋나면 안 된다. flex-wrap으로 넘기지 말고, 글씨를 줄이고 이름을 짧게 하거나 아이콘 아래에 글씨를 놓아서라도 한 줄을 유지한다. 높이는 모두 같게 44px 이상으로 한다.
+   - 구현은 공용 컴포넌트 ButtonRow(src/components/ui/button-row.tsx)를 쓴다. 폭에 맞춰 단계적으로 자동 축소하며, 좁을 때 숨길 글자는 `<span data-long>`, 좁을 때만 보일 글자는 `<span data-short>`로 감싼다. 기준 예시: src/components/teacher/development/finance/DuesRoundCard.tsx
 
 ---
 

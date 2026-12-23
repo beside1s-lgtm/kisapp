@@ -86,11 +86,22 @@ MainLayout 내부에서 상단 탭/컨트롤 박스를 sticky top-0으로 고정
 
 max-w-7xl, max-w-4xl 등 최대 너비를 가진 페이지 최상위 컨테이너는 반드시 w-full overflow-x-hidden을 함께 명시하여 모바일 뷰포트에서 내부 자식 요소가 페이지 전체 레이아웃을 뷰포트 이상으로 팽창시키는 것을 원천 차단한다.
 내부 수평 스크롤 요소(날짜 탭, 툴바 등)에는 overflow-x-auto overscroll-x-contain no-scrollbar를 적용한다.
+
+[공식 5] 탭바가 있는 팝업(Dialog)의 탭바 위치 고정:
+
+탭마다 내용 길이가 달라도 탭바는 항상 같은 자리에 있어야 한다. 화면 가운데 맞춤 팝업은 높이가 바뀔 때마다 탭바가 움직이므로, 탭바가 있는 모든 팝업은 창 위쪽을 고정한다.
+DialogContent: top-[5vh] translate-y-0 flex flex-col max-h-[90vh] overflow-hidden data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 (높이가 바뀌면 아래쪽만 늘고 줄어든다. slide 앞의 !는 기본 등장 효과를 덮어쓰는 데 꼭 필요하다).
+제목과 TabsList는 shrink-0으로 고정하고, 탭 내용(TabsContent)만 min-h-0 overflow-y-auto overscroll-contain으로 스크롤한다. 기준 예시: src/components/teacher/development/BudgetDialog.tsx
+탭바 위에 긴 정보가 있어 함께 스크롤해야 하는 팝업은 탭바를 sticky top-0(불투명 배경)으로 두고, 탭을 바꾸기 직전에 탭 내용의 최소 높이를 확보해 스크롤 위치가 튀지 않게 한다. 기준 예시: src/components/teacher/development/GroupDetailDialog.tsx (holdTabBar)
 5. [전역 UI/UX 표준] 모바일 반응형 컴팩트 툴바 및 뷰포트 격리 표준
 모바일 툴바 유동 너비 공식 (고정 액션 버튼 + 가변 입력창):
 모바일 기기 간 폭 차이(360px~430px)로 인한 버튼 잘림 및 여백 낭비를 방지하기 위해, 모든 액션/아이콘 버튼은 고정 너비 및 shrink-0(예: h-7 w-7 p-0 shrink-0 또는 텍스트 라벨 축약)을 부여하고, 텍스트/검색 입력창에는 반드시 flex-1 min-w-0을 적용하여 100% 밀착 수납한다.
 드롭다운 모바일 화살표 숨김 및 1줄 컴팩트화:
 모바일 화면의 드롭다운 트리거(SelectTrigger)는 [&_svg]:hidden sm:[&_svg]:block을 적용하여 우측 꺾쇠 아이콘을 숨기고 라벨을 핵심 2~3글자로 축약하여 툴바를 단 1줄에 배치한다.
+버튼 배열 한 줄 유지 (ButtonRow):
+함께 놓인 버튼(카드·툴바·팝업의 액션 버튼)은 기능이 같은 묶음이면 모두 한 줄에 나란히 둔다. 버튼 하나만 다른 줄이나 다른 위치에 따로 두지 않는다.
+화면이 좁아져도 줄이 바뀌거나 어긋나면 안 된다. flex-wrap으로 넘기지 말고, 글씨를 줄이고 이름을 짧게 하거나 아이콘 아래에 글씨를 놓아서라도 한 줄을 유지한다. 높이는 모두 같게 44px 이상으로 한다.
+구현은 공용 컴포넌트 ButtonRow(src/components/ui/button-row.tsx)를 쓴다. 폭에 맞춰 단계적으로 자동 축소하며, 좁을 때 숨길 글자는 <span data-long>, 좁을 때만 보일 글자는 <span data-short>로 감싼다. 기준 예시: src/components/teacher/development/finance/DuesRoundCard.tsx
 모바일 목록 하단 드롭다운 방향 제어 (dropUp):
 긴 모바일 목록의 하단 2개 항목에서는 드롭다운 팝업이 화면 바닥(하단 네비 뒤)으로 잘리지 않도록 bottom-full mb-1 방향으로 위로 열리도록 제어한다.
 반응형 뷰포트 상호 간섭 원천 차단 (block sm:hidden vs hidden sm:block):

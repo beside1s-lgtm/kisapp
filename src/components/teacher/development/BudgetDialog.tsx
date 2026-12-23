@@ -30,6 +30,9 @@ interface Props {
 const toNumber = (v: string) => Number(v.replace(/[^\d]/g, '')) || 0;
 const withComma = (n: number) => (n ? Math.round(n).toLocaleString('en-US') : '');
 
+/** 탭 내용만 스크롤 (좌우 여백은 포커스 테두리가 잘리지 않게) */
+const PANEL_CLASS = '-mx-1 mb-0 mt-0 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-1 data-[state=inactive]:hidden';
+
 function CloseFooter({ onClose }: { onClose: () => void }) {
   return (
     <DialogFooter>
@@ -120,31 +123,32 @@ export function BudgetDialog({ group, me, onOpenChange, onSubmit, onClear }: Pro
 
   return (
     <Dialog open={!!group} onOpenChange={(o) => !saving && onOpenChange(o)}>
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto">
-        <DialogHeader>
+      {/* 탭마다 높이가 달라도 탭바가 움직이지 않도록 창 위쪽을 고정하고, 탭 내용만 스크롤한다 */}
+      <DialogContent className="top-[5vh] flex max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl translate-y-0 flex-col overflow-hidden data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-top-0">
+        <DialogHeader className="shrink-0">
           <DialogTitle>활동비·회비 관리</DialogTitle>
           <DialogDescription className="break-keep">
             {group.title} · 현재 회원 {group.members.length}명
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs key={group.id} defaultValue="allocate" className="min-w-0 space-y-4">
-          <TabsList className={cn('grid h-11 w-full', showDues ? 'grid-cols-3' : 'grid-cols-2')}>
+        <Tabs key={group.id} defaultValue="allocate" className="flex min-h-0 min-w-0 flex-col gap-4">
+          <TabsList className={cn('grid h-11 w-full shrink-0', showDues ? 'grid-cols-3' : 'grid-cols-2')}>
             <TabsTrigger value="allocate" className="h-9 px-1 font-bold">배정</TabsTrigger>
             <TabsTrigger value="use" className="h-9 px-1 font-bold">영수증·검수조서</TabsTrigger>
             {showDues && <TabsTrigger value="dues" className="h-9 px-1 font-bold">회비</TabsTrigger>}
           </TabsList>
-          <TabsContent value="use" className="m-0 space-y-4 data-[state=inactive]:hidden">
+          <TabsContent value="use" className={PANEL_CLASS}>
             <BudgetUsePanel group={group} me={me} />
             <CloseFooter onClose={() => onOpenChange(false)} />
           </TabsContent>
           {showDues && (
-            <TabsContent value="dues" className="m-0 space-y-4 data-[state=inactive]:hidden">
+            <TabsContent value="dues" className={PANEL_CLASS}>
               <DuesPanel group={group} me={me} />
               <CloseFooter onClose={() => onOpenChange(false)} />
             </TabsContent>
           )}
-          <TabsContent value="allocate" className="m-0 space-y-4 data-[state=inactive]:hidden">
+          <TabsContent value="allocate" className={PANEL_CLASS}>
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>배정 방식</Label>
