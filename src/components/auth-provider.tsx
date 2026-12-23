@@ -586,12 +586,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
   const isExemptMfaRoute = currentPath.startsWith('/teacher/bus') || currentPath.startsWith('/parents');
+  // 메신저 바로가기는 OTP 인증을 이어받는 중이므로 OTP 창을 띄우지 않는다 (실패하면 이동한 화면에서 확인)
+  const isMessengerHandoff = currentPath.startsWith('/messenger-auth');
 
   return (
     <AuthContext.Provider value={value}>
       {children}
 
-      <Dialog open={!!pendingMfaUser && !isExemptMfaRoute} onOpenChange={(open) => { if (!open) handleCancelMfa(); }}>
+      <Dialog open={!!pendingMfaUser && !isExemptMfaRoute && !isMessengerHandoff} onOpenChange={(open) => { if (!open) handleCancelMfa(); }}>
         <DialogContent className="max-w-md p-6 rounded-2xl border-amber-200 bg-white">
           <DialogHeader className="text-center space-y-3">
             <div className="mx-auto bg-amber-100 text-amber-800 p-3 rounded-full w-fit">
