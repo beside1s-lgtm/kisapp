@@ -39,6 +39,7 @@ import { pickYearFoldersForLookup, resolveSpecialDutyDepartment } from '@/lib/dr
 import { syncCompletedApprovalToHandoverTimeline } from '@/lib/services/handoverService';
 import { systemAcademicYearOf } from '@/lib/academicYear';
 import { linkVolunteerStudents } from '@/lib/services/volunteerRecordService';
+import { sumAbsenceDays, sumFieldTripDays } from '@/lib/absence/applicationDays';
 
 function toIsoStringSafe(timestamp: any): string | null {
   if (!timestamp) return null;
@@ -1670,13 +1671,14 @@ export async function getMyParentDocuments(email: string) {
   if (!email) return [];
   const normalized = email.trim().toLowerCase();
   try {
+    // 보안 규칙이 본인 문서만 허용하므로 요청자를 조회 조건에 넣는다 (받은 뒤에 거르면 조회 전체가 거부됨)
     const q = query(
       getApprovalsCol(),
-      where('docType', '==', 'parent')
+      where('docType', '==', 'parent'),
+      where('requesterEmail', '==', normalized)
     );
     const snapshot = await getDocs(q);
-    const allDocs = serializeDocs(snapshot.docs, 'createdAt');
-    return allDocs.filter(d => (d.requesterEmail || '').trim().toLowerCase() === normalized);
+    return serializeDocs(snapshot.docs, 'createdAt');
   } catch (error) {
     console.error("[DocService] getMyParentDocuments Error:", error);
     return [];
@@ -1740,6 +1742,7 @@ export async function getTeacherOvertimeHoursByMonth(userEmail: string, yearMont
   }
 }
 
+/** 학생의 연간 누적 체험학습 일수 — 교직원 화면 전용 (학부모 화면은 parentApplicationDaysService) */
 export async function getStudentFieldTripDays(studentName: string, gradeClassNumber: string, year: string) {
   if (!studentName || !gradeClassNumber || !year) return 0;
   try {
@@ -1748,25 +1751,14 @@ export async function getStudentFieldTripDays(studentName: string, gradeClassNum
       where('docType', '==', 'parent')
     );
     const snapshot = await getDocs(q);
-    const docs = serializeDocs(snapshot.docs);
-    const filtered = docs.filter(doc => {
-      const formData = doc.parentFormData;
-      if (!formData || formData.type !== 'field-trip') return false;
-      if (formData.studentName !== studentName || formData.gradeClassNumber !== gradeClassNumber) return false;
-      const startDate = formData.tripPeriod?.startDate; // YYYY-MM-DD
-      if (!startDate) return false;
-      return startDate.startsWith(year) && doc.status !== 'rejected' && doc.status !== 'recalled';
-    });
-    
-    return filtered.reduce((acc, doc) => {
-      return acc + (doc.parentFormData?.tripPeriod?.totalDays || 0);
-    }, 0);
+    return sumFieldTripDays(serializeDocs(snapshot.docs), { studentName, gradeClassNumber, year });
   } catch (error) {
     console.error("[DocService] getStudentFieldTripDays Error:", error);
     return 0;
   }
 }
 
+/** 학생의 연간 누적 결석 일수 — 교직원 화면 전용 (학부모 화면은 parentApplicationDaysService) */
 export async function getStudentAbsenceDays(studentName: string, gradeClassNumber: string, year: string) {
   if (!studentName || !gradeClassNumber || !year) return 0;
   try {
@@ -1775,20 +1767,7 @@ export async function getStudentAbsenceDays(studentName: string, gradeClassNumbe
       where('docType', '==', 'parent')
     );
     const snapshot = await getDocs(q);
-    const docs = serializeDocs(snapshot.docs);
-    const filtered = docs.filter(doc => {
-      const formData = doc.parentFormData;
-      if (!formData || formData.type !== 'absence') return false;
-      if (formData.studentName !== studentName || formData.gradeClassNumber !== gradeClassNumber) return false;
-      if (formData.absenceType === '출석인정') return false;
-      const startDate = formData.absencePeriod?.startDate; // YYYY-MM-DD
-      if (!startDate) return false;
-      return startDate.startsWith(year) && doc.status !== 'rejected' && doc.status !== 'recalled';
-    });
-    
-    return filtered.reduce((acc, doc) => {
-      return acc + (doc.parentFormData?.absencePeriod?.totalDays || 0);
-    }, 0);
+    return sumAbsenceDays(serializeDocs(snapshot.docs), { studentName, gradeClassNumber, year });
   } catch (error) {
     console.error("[DocService] getStudentAbsenceDays Error:", error);
     return 0;

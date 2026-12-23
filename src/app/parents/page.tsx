@@ -54,7 +54,8 @@ function getGoogleCalendarUrl({
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}`;
   }
 }
-import { getSentDocuments, getStudentFieldTripDays, getStudentAbsenceDays } from '@/lib/services/documentService';
+import { getSentDocuments } from '@/lib/services/documentService';
+import { fetchParentApplicationDays } from '@/lib/services/parentApplicationDaysService';
 import { getDocConfig, onAfterschoolTimerUpdate, onOrgStructureUpdate, onAfterschoolCoursesUpdate, onAfterschoolEnrollmentsForStudentUpdate } from '@/lib/services/settingsService';
 import { isAfterschoolApplyOpen } from '@/lib/afterschool/enrollmentRules';
 import { useServerNow } from '@/lib/afterschool/serverClock';
@@ -186,12 +187,9 @@ export default function ParentsDashboard() {
         
         if (studentName && gradeClassNumber) {
           const currentYear = new Date().getFullYear().toString();
-          const [ftDays, absDays] = await Promise.all([
-            getStudentFieldTripDays(studentName, gradeClassNumber, currentYear),
-            getStudentAbsenceDays(studentName, gradeClassNumber, currentYear)
-          ]);
-          setAccumulatedFieldTripDays(ftDays);
-          setAccumulatedAbsenceDays(absDays);
+          const { fieldTripDays, absenceDays } = await fetchParentApplicationDays(studentName, gradeClassNumber, currentYear, profile);
+          setAccumulatedFieldTripDays(fieldTripDays);
+          setAccumulatedAbsenceDays(absenceDays);
         }
       } catch (err) {
         console.error('Failed to load dashboard data:', err);

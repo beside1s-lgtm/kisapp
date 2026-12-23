@@ -7,7 +7,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { localizedZodResolver } from '@/lib/zodI18nResolver';
 import { z } from 'zod';
-import { createDocument, getStudentFieldTripDays, getStudentAbsenceDays, getDocumentById, submitFieldTripReport } from '@/lib/services/documentService';
+import { createDocument, getDocumentById, submitFieldTripReport } from '@/lib/services/documentService';
+import { fetchParentApplicationDays } from '@/lib/services/parentApplicationDaysService';
 import { syncParentApplicationDatesToAttendance } from '@/lib/services/homeroomAttendanceSync';
 import { getDocConfig, onDocConfigUpdate } from '@/lib/services/settingsService';
 import { getWorkingDaysCount, getExcludedDaysInRange } from '@/lib/utils';
@@ -392,12 +393,9 @@ function ApplyForm() {
     async function fetchDays() {
       setIsLoadingLimits(true);
       try {
-        const [ftDays, absDays] = await Promise.all([
-          getStudentFieldTripDays(studentName, gradeClassNumber, year),
-          getStudentAbsenceDays(studentName, gradeClassNumber, year)
-        ]);
-        setAccumulatedFieldTripDays(ftDays);
-        setAccumulatedAbsenceDays(absDays);
+        const { fieldTripDays, absenceDays } = await fetchParentApplicationDays(studentName, gradeClassNumber, year, profile);
+        setAccumulatedFieldTripDays(fieldTripDays);
+        setAccumulatedAbsenceDays(absenceDays);
       } catch (err) {
         console.error("Error fetching student limit days:", err);
       } finally {
@@ -534,7 +532,7 @@ function ApplyForm() {
 
         const startDate = data.tripPeriod.startDate;
         const year = startDate.substring(0, 4);
-        const latestFtDays = await getStudentFieldTripDays(studentName, gradeClassNumber, year);
+        const { fieldTripDays: latestFtDays } = await fetchParentApplicationDays(studentName, gradeClassNumber, year, profile);
         const proposedTotal = latestFtDays + Number(data.tripPeriod.totalDays);
         if (proposedTotal > maxFieldTripDays) {
           toast({
@@ -550,7 +548,7 @@ function ApplyForm() {
       } else if (data.type === 'absence' && data.absenceType !== '출석인정') {
         const startDate = data.absencePeriod.startDate;
         const year = startDate.substring(0, 4);
-        const latestAbsDays = await getStudentAbsenceDays(studentName, gradeClassNumber, year);
+        const { absenceDays: latestAbsDays } = await fetchParentApplicationDays(studentName, gradeClassNumber, year, profile);
         const proposedTotal = latestAbsDays + Number(data.absencePeriod.totalDays);
         if (proposedTotal > maxAbsenceDays) {
           toast({
