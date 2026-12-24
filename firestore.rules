@@ -189,7 +189,10 @@ service cloud.firestore {
         (
           (isStaff() || isRequester()) && isParentDoc() && (
             resource.data.get('status', '') in ['pending', 'recalled', 'rejected', 'draft'] ||
-            (resource.data.get('status', '') == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentFormData', 'content', 'reportSubmitted', 'reportSubmittedAt', 'updatedAt']))
+            (resource.data.get('status', '') == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentFormData', 'content', 'reportSubmitted', 'reportSubmittedAt', 'updatedAt'])) ||
+            // 승인된 결석계에는 소견서 등 증빙(attachments)을 나중에 보완할 수 있다
+            (resource.data.get('status', '') == 'approved' && resource.data.get('parentFormData', {}).get('type', '') == 'absence' && request.resource.data.get('parentFormData', {}).get('type', '') == 'absence' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentFormData', 'attachments', 'updatedAt']))
           )
         ) ||
         // 2-1. 봉사활동: 승인된 계획서에 신청자 본인이 확인서를 한 번 제출 (제출 후 시간·학생 연결은 바꿀 수 없음)
