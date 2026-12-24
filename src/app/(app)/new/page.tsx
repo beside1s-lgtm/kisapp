@@ -34,6 +34,7 @@ function NewDocumentContent() {
                         driveTargetTaskName,
                         addToHandover,
                         handoverCategory,
+                        linkedSource,
                     } = JSON.parse(pendingDraft);
                     sessionStorage.removeItem('pending_doc_draft');
                     setTemplateDoc({
@@ -54,6 +55,7 @@ function NewDocumentContent() {
                         ...(driveTargetTaskName ? { driveTargetTaskName } : {}),
                         ...(typeof addToHandover === 'boolean' ? { addToHandover } : {}),
                         ...(handoverCategory ? { handoverCategory } : {}),
+                        ...(linkedSource ? { linkedSource } : {}),
                     } as any);
                     setLoading(false);
                     return;

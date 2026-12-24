@@ -22,16 +22,16 @@ import {
 import { onOrgStructureUpdate } from '@/lib/services/settingsService';
 import type { StaffDevGroup, StaffDevGroupInput, StaffDevKind } from '@/lib/types/staffDevelopment';
 import { BudgetDialog } from '@/components/teacher/development/BudgetDialog';
-import { BudgetOverview } from '@/components/teacher/development/BudgetOverview';
 import { GroupDetailDialog } from '@/components/teacher/development/GroupDetailDialog';
 import { GroupFormDialog } from '@/components/teacher/development/GroupFormDialog';
 import { GroupList } from '@/components/teacher/development/GroupList';
+import { ManagementPanel } from '@/components/teacher/development/management/ManagementPanel';
 import { MyDevelopmentSummary } from '@/components/teacher/development/MyDevelopmentSummary';
 import { KIND_META, SUPER_ADMIN_EMAIL } from '@/components/teacher/development/constants';
 
 type TabKey = StaffDevKind | 'mine' | 'budget';
 const TABS: TabKey[] = ['training', 'club', 'research', 'mine', 'budget'];
-const TAB_LABEL: Record<TabKey, string> = { training: '연수', club: '동아리', research: '연구회', mine: '나의 이력', budget: '활동비' };
+const TAB_LABEL: Record<TabKey, string> = { training: '연수', club: '동아리', research: '연구회', mine: '나의 이력', budget: '운영 관리' };
 
 /** 교원 서비스 > 연수/자기계발 : 교직원 연수 · 교직원 동아리 · 연구회 조직과 활동 관리 */
 function DevelopmentContent() {
@@ -57,7 +57,7 @@ function DevelopmentContent() {
 
   const myEmail = (profile?.email || user?.email || '').toLowerCase();
   const isAdmin = !!profile?.isAdmin || myEmail === SUPER_ADMIN_EMAIL;
-  /** 조직도 연수 업무 담당자 또는 관리자 — 활동비 배정 권한 */
+  /** 조직도 연수 업무 담당자 또는 관리자 — 운영 계획·예산 배분 권한 */
   const isBudgetManager = isAdmin || managerEmails.includes(myEmail);
   const visibleTabs = TABS.filter((k) => k !== 'budget' || isBudgetManager);
   const me = useMemo(
@@ -91,7 +91,7 @@ function DevelopmentContent() {
     return onOrgStructureUpdate((org) => setManagerEmails(getStaffDevManagerEmails(org)));
   }, [myEmail]);
 
-  // 담당자 권한이 없는데 활동비 탭에 있으면 연수 탭으로
+  // 담당자 권한이 없는데 운영 관리 탭에 있으면 연수 탭으로
   useEffect(() => {
     if (tab === 'budget' && !isBudgetManager) setTab('training');
   }, [tab, isBudgetManager]);
@@ -216,7 +216,8 @@ function DevelopmentContent() {
 
           {isBudgetManager && (
             <TabsContent value="budget" className="m-0 data-[state=inactive]:hidden">
-              <BudgetOverview
+              <ManagementPanel
+                me={me}
                 groups={groups}
                 schoolYear={schoolYear}
                 managerEmails={managerEmails}

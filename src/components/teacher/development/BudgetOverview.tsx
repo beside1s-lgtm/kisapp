@@ -1,105 +1,33 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { Network } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/services/staffDevBudgetService';
-import { fetchStaffDevSpent } from '@/lib/services/staffDevFinanceService';
-import { getUsersDirectory } from '@/lib/services/userService';
-import type { StaffDevCurrency, StaffDevGroup, StaffDevKind } from '@/lib/types/staffDevelopment';
+import type { SpentMap } from '@/lib/staff-dev/distribution';
+import type { StaffDevGroup, StaffDevKind } from '@/lib/types/staffDevelopment';
 import { KIND_META, STATUS_META } from './constants';
 
 interface Props {
   groups: StaffDevGroup[];
   schoolYear: number;
-  /** 조직도 연수 업무(연수/수업나눔 등) 담당자 이메일 */
-  managerEmails: string[];
+  /** 모임별 활동비 사용액 (null: 불러오지 못함) */
+  spent: SpentMap;
   onAllocate: (group: StaffDevGroup) => void;
   onOpen: (group: StaffDevGroup) => void;
-  /** 값이 바뀌면 사용액을 다시 불러온다 (관리·상세 창을 닫았을 때) */
-  refreshKey: string;
 }
 
 type KindFilter = 'all' | StaffDevKind;
 const KINDS: StaffDevKind[] = ['training', 'club', 'research'];
 
-/** 통화별 합계 문자열 (예: 12,000,000동 · 300,000원) */
-function sumByCurrency(groups: StaffDevGroup[]): string {
-  const sums = new Map<StaffDevCurrency, number>();
-  groups.forEach((g) => {
-    if (g.budget) sums.set(g.budget.currency, (sums.get(g.budget.currency) || 0) + g.budget.totalAmount);
-  });
-  if (sums.size === 0) return '0';
-  return Array.from(sums.entries())
-    .map(([c, v]) => formatMoney(v, c))
-    .join(' · ');
-}
-
-/** 담당자 전용 [활동비] 탭 — 학년도 전체 모임의 활동비 배정 현황 */
-export function BudgetOverview({ groups, schoolYear, managerEmails, onAllocate, onOpen, refreshKey }: Props) {
+/** [운영 관리] 탭의 모임별 활동비 배정 표 */
+export function BudgetOverview({ groups, schoolYear, spent, onAllocate, onOpen }: Props) {
   const [kind, setKind] = useState<KindFilter>('all');
-  /** 모임별 활동비 사용액 (null: 불러오지 못함) */
-  const [spent, setSpent] = useState<Record<string, number | null>>({});
-  const [names, setNames] = useState<Record<string, string>>({});
   const visible = useMemo(() => (kind === 'all' ? groups : groups.filter((g) => g.kind === kind)), [groups, kind]);
   const unallocated = visible.filter((g) => !g.budget && g.status !== 'closed').length;
 
-  useEffect(() => {
-    let alive = true;
-    groups
-      .filter((g) => g.budget)
-      .forEach((g) => {
-        fetchStaffDevSpent(g.id)
-          .catch(() => null)
-          .then((v) => alive && setSpent((prev) => ({ ...prev, [g.id]: v })));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [groups, refreshKey]);
-
-  useEffect(() => {
-    if (managerEmails.length === 0) return;
-    getUsersDirectory()
-      .then((users) => {
-        const map: Record<string, string> = {};
-        users.forEach((u) => {
-          if (u.email) map[u.email.toLowerCase()] = u.name || u.email;
-        });
-        setNames(map);
-      })
-      .catch(() => {});
-  }, [managerEmails.length]);
-
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded-lg border bg-slate-50 px-3 py-2">
-        <Network className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-        <p className="break-keep text-sm text-slate-700">
-          <span className="font-semibold">업무 담당</span>{' '}
-          {managerEmails.length > 0 ? managerEmails.map((e) => names[e] || e).join(', ') : '지정되지 않음'}
-          <span className="block text-xs text-slate-600">
-            [설정 &gt; 조직도 &gt; 업무 담당 설정]에서 &lsquo;연수&rsquo;가 들어간 업무(예: 연수/수업나눔)에 배정된 교원이 담당합니다.
-          </span>
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {KINDS.map((k) => {
-          const list = groups.filter((g) => g.kind === k);
-          return (
-            <div key={k} className="rounded-xl border bg-card p-3 shadow-2xs">
-              <p className="text-xs font-semibold text-slate-600">{KIND_META[k].label}</p>
-              <p className="mt-1 break-keep text-lg font-black tabular-nums text-slate-900">{sumByCurrency(list)}</p>
-              <p className="text-xs text-slate-600">
-                배정 {list.filter((g) => g.budget).length} / {list.length}개 모임
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
       <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar">
         {(['all', ...KINDS] as KindFilter[]).map((k) => (
           <button

@@ -5,6 +5,7 @@
 > Firebase 프로젝트: `studio-9153973571-7837c`. Node 22 필요.
 
 ## 0. 다음 작업일에 먼저 할 일 (12-22 기준)
+> **12-24 배포 — 연수/자기계발 [운영 관리] 탭:** 기존 [활동비] 탭을 조직도의 연수/수업나눔 담당자용으로 넓혔다. 구분별 현황, 예산 총액과 모임별 배분, 운영 계획 작성·결재, 종합 계획. 코드는 `src/components/teacher/development/management/`, `src/lib/staff-dev/`, `staffDevPlanService.ts`. `firestore.rules`의 `staff_development_plans` 규칙을 함께 배포. 계획서 결재 상태는 기안에 남기는 `linkedSource`로 찾는다. **미시험: 실제 저장, 배분 알림 팝업, 실제 상신.** work의 나머지 작업은 main 미배포.
 > **12-24 배포 — 메신저 바로가기 OTP, 활동비·회비 팝업:** (1) 웹앱 로그인은 남고 OTP 확인 기록(7일)만 만료된 경우에도 메신저 바로가기가 OTP를 다시 묻지 않음(`messenger-auth/page.tsx`, `auth-provider.tsx`). **실제 휴대폰에서 [입금하기]로 확인 필요.** (2) 탭바가 있는 팝업은 탭바 위치 고정, 버튼 묶음은 `ButtonRow`로 한 줄 유지(CLAUDE.md 4·5절). work의 `3a97234`·`cfd897b`만 main에 옮긴 것이며 **work의 나머지 작업은 main 미배포.**
 > **12-22 — 확인 창을 누르면 앱이 먹통되던 문제 수정:** 상세 창(Dialog) 위의 확인 창(AlertDialog)을 누르면 상세 창이 닫히고 클릭 잠금이 남던 문제. 두 부품의 버전이 달라 생김 → `@radix-ui/react-alert-dialog`를 `@radix-ui/react-dialog`와 같은 1.1.15로 고정. **둘 중 하나를 올릴 때는 반드시 같은 버전 계열로 함께 올릴 것.** 다른 PC는 pull 후 `npm install` 필요.
 > **12-22 — 회비 [나에게 시험 보내기]:** 회비 카드에서 운영자 본인에게만 납부 알림(QR) 팝업을 보냄. 회원에게는 가지 않고 알림·독촉 기록도 남지 않음 (`staffDevFinanceService.sendStaffDevDuesMessage` kind `test`).

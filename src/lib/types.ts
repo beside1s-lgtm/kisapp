@@ -556,6 +556,7 @@ export type ApprovalDocPayload = {
   driveTargetFolderLabel?: string; // 편철 저장 문서함 라벨 (예: '예체능방과후부 > 스쿨버스 운영')
   driveTargetDeptName?: string; // 편철 저장 대상 부서명
   driveTargetTaskName?: string; // 편철 저장 대상 하위 업무 폴더명
+  linkedSource?: { type: string; id: string; stage?: string }; // 이 기안을 만든 업무 화면의 기록 (예: 선도위원회 회의) — 결재 상태를 되찾는 데 쓴다
   footerInfo?: {
       address: string;
       phone: string;

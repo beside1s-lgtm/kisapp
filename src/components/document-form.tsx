@@ -324,6 +324,8 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
   const cloneId = searchParams.get('cloneId');
   
   const isEditMode = !!docToEdit && !!docToEdit.id && !isTemplateMode && !cloneId;
+  // 다른 화면이 넘긴 새 초안에만 출처를 남긴다 (서식 재사용·복사본에는 붙지 않고, 수정할 때는 문서에 있던 값이 그대로 남는다)
+  const linkedSource = docToEdit && !docToEdit.id ? docToEdit.linkedSource : undefined;
   const isFamily = category === 'family';
 
   // 방과후 기안 자동화 설정 상태
@@ -1453,6 +1455,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
              driveTargetFolderLabel: data.driveTargetFolderLabel || selectedFilingOption?.label || '',
              driveTargetDeptName: data.driveTargetDeptName || selectedFilingOption?.deptName || '',
              driveTargetTaskName: data.driveTargetTaskName || selectedFilingOption?.folderName || '',
+             ...(linkedSource ? { linkedSource } : {}),
          };
 
          const approverEmails = (payload.approvers || [])
@@ -1652,6 +1655,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                  driveTargetFolderLabel: data.driveTargetFolderLabel || activeFilingOpt?.label || '',
                  driveTargetDeptName: data.driveTargetDeptName || activeFilingOpt?.deptName || '',
                  driveTargetTaskName: data.driveTargetTaskName || activeFilingOpt?.folderName || '',
+                 ...(linkedSource ? { linkedSource } : {}),
                  approverEmails: activeApprovers.map(a => a.email?.trim().toLowerCase()).filter(Boolean),
                  circularEmails: data.circulars.map(c => c.email?.trim().toLowerCase()).filter(Boolean),
                  // 대면 결재 전용 필드

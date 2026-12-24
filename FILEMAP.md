@@ -80,7 +80,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `src/app/(app)/teacher/duty/page.tsx` : 교원 복무(휴가, 출장, 41조 연수) 신청
   * `src/app/(app)/teacher/disease/page.tsx` : 교직원 건강/질병 신고 및 본인 내역 조회
   * `src/app/(app)/teacher/inspection/page.tsx` : 교원 서비스 > 검사검수 — 물품 검수조서 작성·내 검수조서 탭 (`?cloneId=` 반려/복사 건 불러오기)
-  * `src/app/(app)/teacher/development/page.tsx` : 교원 서비스 > 연수/자기계발 — 연수·동아리·연구회·나의 이력 탭(+ 담당자·관리자 전용 활동비 탭), 학년도 선택 (`?id=` 메신저 바로가기로 상세 열기, `?tab=`)
+  * `src/app/(app)/teacher/development/page.tsx` : 교원 서비스 > 연수/자기계발 — 연수·동아리·연구회·나의 이력 탭(+ 담당자·관리자 전용 운영 관리 탭), 학년도 선택 (`?id=` 메신저 바로가기로 상세 열기, `?tab=`)
   * `src/app/(app)/teacher/overtime/page.tsx` : 초과근무 신청
   * `src/app/(app)/teacher/substitution/page.tsx` : 보강/대결 신청
   * `src/app/(app)/teacher/registry/page.tsx` : 교원 복무 내역 대장
@@ -266,6 +266,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `receipt-autofill/` : 영수증 사진으로 자동 작성 — `ReceiptAutofill`(상단 [영수증 사진 고르기] 배너, 결과를 납품처·품목·세율에 병합 + 사진을 영수증 칸에 첨부), `ReceiptAutofillDialog`(장별 인식 진행·중복 의심 표시·반영 확인), `ReceiptCard`(사진 ↔ 납품처·날짜·품목 표 수정, 단가×수량≠금액·합계 불일치 강조), `types.ts`
   * `InspectionFieldBits.tsx` : 인라인 오류·사진 고르기 버튼·썸네일 공용 조각
 * **`src/components/teacher/development/` (연수/자기계발 — 교직원 연수·동아리·연구회)**:
+  * `management/` : 담당자용 [운영 관리] 탭 — `ManagementPanel`(조율), `KindCard`(구분별 현황), `DistributeDialog`(예산 총액·모임별 배분), `PlanDialog`(운영 계획 작성·결재), `PlanReportBadge`
   * `constants.ts` : 구분별 명칭·분류·운영자 호칭, 상태 배지, 관리 권한 판정, 기간·누적 시간 도우미
   * `GroupList.tsx` : 구분별 목록 (검색, 전체/내 참여/모집중/운영중/종료 필터, 만들기)
   * `GroupCard.tsx` : 모임 카드 (상태·분류·역할 배지, 일정·기간·장소, 인원/정원, 내 참석 시간, [참여 신청])
@@ -276,7 +277,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
   * `MyDevelopmentSummary.tsx` : 나의 이력 (구분별 참여 수·인정 시간, 참여 목록과 이수 여부)
   * `bulk-import/groupExcel.ts` : 연수·동아리·연구회 엑셀 일괄 등록 양식 만들기(작성 안내 시트 포함)와 읽기 — 운영자·회원은 교직원 이름 또는 이메일로 찾고, 같은 학년도 같은 이름·날짜·상태·정원 오류를 줄별로 표시
   * `bulk-import/GroupBulkImport.tsx` : 목록 툴바 [양식] [올리기] 버튼과 올리기 미리보기(정상·오류 줄) → 정상 줄만 등록, 회원은 메신저 팝업으로 알림
-  * `BudgetOverview.tsx` : 활동비 탭 (담당자 표시·[담당자 지정], 구분별 배정 합계, 모임별 산정·배정액·[배정/변경])
+  * `BudgetOverview.tsx` : [운영 관리] 탭의 모임별 활동비 배정 표 (구분 필터, 산정·배정액·사용액·잔액, [배정/관리])
   * `BudgetDialog.tsx` : 활동비·회비 관리 모달 — [배정] [영수증·검수조서] [회비] 탭. 배정 탭은 (인원 기준 1인당×인원[현재 회원 수/직접 입력] 또는 총 운영비, VND/KRW, 비고, 배정 취소)
   * `finance/` : 모임 돈 관리 — `BudgetUsePanel`(활동비 배정액·사용액·잔액, 영수증 등록), `BudgetInspectionDialog`(검사검수 `InspectionForm`을 띄워 상신·차감, 반려 건 다시 작성), `LinkInspectionDialog`(이미 상신한 내 검수조서 연결), `DuesPanel`·`DuesRoundCard`·`DuesQrField`(회비 통장 QR 등록)·`DuesPayDialog`(금액 든 QR·은행 앱 열기)·`DuesRoundFormDialog`(회비 걷기·납부 명단·알림·독촉·장부), `SpendFormDialog`(영수증/회비 장부 입력), `useFinance`(실시간 구독), `FinanceBits`(공용 조각)
   * `BudgetSummary.tsx` : 상세 모달의 활동비 블록 (배정 내역, 회원 수 변동 경고, 담당자 [활동비 배정/변경])
@@ -478,6 +479,7 @@ public/messenger/         # 휴대폰 메신저(PWA) 배포본 — scripts/sync-
 * `staffDevelopmentService.ts` : 연수/자기계발 — `staff_development/{id}` 학년도 구독, 만들기·수정·삭제, 참여/탈퇴·회원 추가(트랜잭션 정원 검증, 메신저 팝업 `source: 'staff_development'`), 활동 기록 저장·삭제, 회원별 참석 시간
 * `staffDevBudgetService.ts` : 연수/자기계발 활동비 — 담당자 = 조직도 `customDutyRoles` 중 직책명에 '연수'가 든 업무(예: 연수/수업나눔)의 배정 교원(`getStaffDevManagerEmails`), 모임 `budget` 배정·취소(운영자 메신저 알림 `source: 'staff_development_budget'`), 총액 계산·금액 표기
 * `staffDevFinanceService.ts` : 연수/자기계발 활동비 사용(`staff_development/{id}/budget_expenses`, 반려·회수·삭제된 검수조서로만 등록한 건은 차감 제외)과 회비(`dues_rounds`·`dues_entries`, 회원·운영자만 읽기), 납부 알림·미납 독촉 메신저(`staff_development_dues`·`staff_development_dues_remind`)
+* `staffDevPlanService.ts` : 연수/자기계발 운영 계획·예산 총액 — `staff_development_plans/{학년도}_{training|club|research}` 구독·저장, 모임별 일괄 배정, 계획서 결재 상태(`approvals.linkedSource.type = 'staff_dev_plan'`). 타입 `src/lib/types/staffDevPlan.ts`, 배분·집계 계산 `src/lib/staff-dev/distribution.ts`, 계획서 기안·A4 붙임 `src/lib/staff-dev/planDraft.ts`
 * `src/lib/types/staffDevFinance.ts` : 활동비 사용·회비 걷기·회비 장부 모델
 * `src/lib/payment/vietqr.ts` / `readQrImage.ts` : 베트남 계좌이체 QR(VietQR) 읽기·금액 넣어 만들기, 은행 앱 목록·열기 주소 / 사진에서 QR 읽기
 * `src/lib/types/staffDevelopment.ts` : 연수·동아리·연구회 공통 모델 (회원, 활동 기록, 정원·이수 기준 시간)
