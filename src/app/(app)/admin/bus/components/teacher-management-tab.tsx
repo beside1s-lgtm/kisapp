@@ -14,7 +14,7 @@ import type { Teacher, NewTeacher, Bus, Route, DayOfWeek, Destination } from '@/
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Upload, Trash2, UserCog, UserX, Pencil, Users, Undo2, X, Plus, Check } from 'lucide-react';
+import { Download, Upload, Trash2, UserCog, UserX, Pencil, Users, Undo2, X, Plus } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -24,74 +24,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/kisbus/utils';
-import { doc, writeBatch, onSnapshot } from 'firebase/firestore';
+import { doc, writeBatch } from 'firebase/firestore';
 import { getKisbusDb as db } from '@/lib/kisbus/firebase';
 import { MorningGateDutyTab } from './morning-gate-duty-tab';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { format } from 'date-fns';
-import { setDocument } from '@/lib/kisbus';
-
-const TeacherPinSettings = () => {
-  const { t } = useTranslation();
-    const [pin, setPin] = useState('');
-    const [loading, setLoading] = useState(false);
-    const { toast } = useToast();
-
-    useEffect(() => {
-        const unsub = onSnapshot(doc(db(), 'config', 'teachers'), (docSnap) => {
-            if (docSnap.exists()) {
-                setPin(docSnap.data().pin || '');
-            }
-        }, (err) => {
-            console.warn('Teacher pin config snapshot error:', err);
-        });
-        return () => unsub();
-    }, []);
-
-    const handleSave = async () => {
-        if (!pin || pin.length !== 4) {
-            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.64'), variant: 'destructive' });
-            return;
-        }
-        setLoading(true);
-        try {
-            await setDocument('config', 'teachers', { pin });
-            toast({ title: t('success'), description: t('p.admin.bus.components.teacher_management_tab.65') });
-        } catch (error) {
-            console.error(error);
-            toast({ title: t('error'), description: t('p.admin.bus.components.teacher_management_tab.66'), variant: 'destructive' });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <Card className="border-primary/20 bg-primary/5">
-            <CardHeader className="py-4">
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Check className="h-4 w-4 text-primary" />
-                    {t('p.admin.bus.components.teacher_management_tab.67')}
-                </CardTitle>
-                <CardDescription className="text-xs">{t('p.admin.bus.components.teacher_management_tab.68')}</CardDescription>
-            </CardHeader>
-            <CardContent className="pb-4">
-                <div className="flex items-center gap-3 max-w-[280px]">
-                    <Input 
-                        type="text"
-                        inputMode="numeric"
-                        placeholder={t('p.admin.bus.components.teacher_management_tab.69')} 
-                        value={pin} 
-                        onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
-                        className="text-center font-bold tracking-widest text-lg h-10"
-                    />
-                    <Button onClick={handleSave} disabled={loading} className="whitespace-nowrap">{t('c.dashboard.major_tasks_modal.30')}</Button>
-                </div>
-            </CardContent>
-        </Card>
-    );
-};
 
 interface TeacherEditDialogProps {
     teacher: Teacher;
@@ -1464,8 +1403,6 @@ export const TeacherManagementTab = ({ teachers, afterSchoolTeachers, saturdayTe
                             </TabsList>
                         </Tabs>
                     )}
-
-                    <TeacherPinSettings />
                 </div>
 
                 {teacherAssignmentType === 'morningGate' ? (

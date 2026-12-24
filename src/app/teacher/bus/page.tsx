@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
     onBusesUpdate,
@@ -28,7 +29,7 @@ import { BusSeatMap } from '@/components/bus/bus-seat-map';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Crown, Users, Printer, UserX, AlertCircle, Search, GraduationCap, MapPin, CheckCircle2, Phone, Bell, Clock, User, LogOut, QrCode, Sun, CalendarX, FileWarning } from 'lucide-react';
+import { Crown, Users, Printer, UserX, AlertCircle, Search, GraduationCap, MapPin, CheckCircle2, Phone, Bell, Clock, User, LogIn, LogOut, QrCode, Sun, CalendarX, FileWarning } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 import { GroupLeaderManager } from '@/components/bus/group-leader-manager';
@@ -57,7 +58,6 @@ import { sortBuses, getGradeValue } from '@/components/bus/bus-page-utils';
 import { AllStudentsBoardingStatus } from '@/components/bus/all-students-boarding-status';
 import { AllGroupLeadersStatus } from '@/components/bus/all-group-leaders-status';
 import { TeacherAssignmentViewDialog } from '@/components/bus/teacher-assignment-view-dialog';
-import { TeacherLoginScreen } from '@/components/bus/teacher-login-screen';
 import { TeacherSettingsDialog } from '@/components/bus/teacher-settings-dialog';
 import { WebCopySeatPlanDialog } from '@/components/bus/web-copy-seat-plan-dialog';
 import { QrCameraFeed } from '@/components/bus/qr-camera-feed';
@@ -121,17 +121,14 @@ export default function TeacherPage() {
   const { toast } = useToast();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authPin, setAuthPin] = useState('');
-  const [authError, setAuthError] = useState(false);
-  const [validPin, setValidPin] = useState('1234');
   const [currentTeacherId, setCurrentTeacherId] = useState<string | null>(null);
   const [currentTeacherName, setCurrentTeacherName] = useState('');
-  const [teacherNameInput, setTeacherNameInput] = useState('');
-  const [loginStep, setLoginStep] = useState<'name' | 'pin'>('name');
-  const [isGuest, setIsGuest] = useState(false);
-  // 지도요청서: 로그인한 교직원만 (PIN 접속·강사는 작성 불가 — firestore.rules와 같은 기준)
+  // 버스 업체 도우미는 계정이 없어 로그인 없이 연다. 이때는 탑승·하차, 정류장 도착, 운행 상태만 쓴다.
+  // 좌석 교체·조장·학생 카드·명단 조회는 로그인한 교직원·강사만 (학부모·학생 계정도 비로그인과 같게 제한)
+  const canManage = !!user?.email && !!profile && !['학부모', '학생', 'parent', 'student'].includes(String(profile.role || ''));
+  // 지도요청서: 로그인한 교직원만 (강사는 작성 불가 — firestore.rules와 같은 기준)
   const [guidanceTarget, setGuidanceTarget] = useState<{ student: Student; busNo: string } | null>(null);
-  const canIssueGuidance = !!user?.email && !!profile && !isGuest && !['강사', '학부모', '학생', 'parent', 'student'].includes(String(profile.role || ''));
+  const canIssueGuidance = canManage && profile?.role !== '강사';
 
   // Unified logged in teacher document lookup (MUST BE AT TOP LEVEL HOOKS)
   const loggedInTeacherDoc = useMemo(() => {
@@ -272,14 +269,6 @@ export default function TeacherPage() {
       console.warn("Silent fetch teachers error (unauthenticated):", err);
     });
 
-    const unsubPin = onSnapshot(doc(db(), 'config', 'teachers'), (docSnap) => {
-      if (docSnap.exists() && docSnap.data().pin) {
-        setValidPin(docSnap.data().pin);
-      }
-    }, (err) => {
-      console.warn("Silent fetch config pin error (unauthenticated):", err);
-    });
-
     const unsubSettings = onGlobalSettingsUpdate((data) => {
       if (data?.semesterMode) {
         setSemesterMode(data.semesterMode as any);
@@ -301,7 +290,6 @@ export default function TeacherPage() {
 
     return () => {
       unsubTeachers();
-      unsubPin();
       unsubSettings();
       unsubAfterschoolSettings();
       unsubRoutes();
@@ -310,10 +298,10 @@ export default function TeacherPage() {
 
   // Auto clean-up leftover classes from previous semesters if stage is CLOSED and courses are empty
   useEffect(() => {
-    if (afterschoolStageStatus === 'CLOSED' && afterSchoolClasses.length > 0 && afterschoolCourses.length === 0) {
+    if (canManage && afterschoolStageStatus === 'CLOSED' && afterSchoolClasses.length > 0 && afterschoolCourses.length === 0) {
       import('@/lib/kisbus/after-school-classes').then(m => m.clearAllAfterSchoolClasses()).catch(console.error);
     }
-  }, [afterschoolStageStatus, afterSchoolClasses.length, afterschoolCourses.length]);
+  }, [canManage, afterschoolStageStatus, afterSchoolClasses.length, afterschoolCourses.length]);
 
   useEffect(() => {
     // 1. Google Workspace 로그인된 교직원 계정 자동 인식
@@ -336,36 +324,22 @@ export default function TeacherPage() {
         setCurrentTeacherId(matched.id);
         setCurrentTeacherName(matched.name);
         setIsAuthenticated(true);
-        setIsGuest(false);
         setLoading(false);
         return;
       } else if (pName) {
         setCurrentTeacherId('user_' + user.uid);
         setCurrentTeacherName(pName);
         setIsAuthenticated(true);
-        setIsGuest(false);
         setLoading(false);
         return;
       }
     }
 
-    // 2. 비로그인 시 로컬스토리지 PIN 세션 확인
-    try {
-      const session = localStorage.getItem('teacherSession');
-      if (session) {
-        const { id, name, guest } = JSON.parse(session);
-        setCurrentTeacherId(id);
-        setCurrentTeacherName(name || '');
-        setIsGuest(!!guest);
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-      }
-    } catch (e) {
-      console.error('Failed to load session:', e);
-    } finally {
-      setLoading(false);
-    }
+    // 2. 로그인하지 않아도 바로 연다 (담당 교사 없이 전체 버스부터)
+    setCurrentTeacherId(null);
+    setCurrentTeacherName('');
+    setIsAuthenticated(true);
+    setLoading(false);
   }, [user, profile, teachers, afterSchoolTeachers, saturdayTeachers]);
 
   const subscribeToBusRoutes = useCallback((busId: string) => {
@@ -799,7 +773,7 @@ export default function TeacherPage() {
       const grade = (student.grade || '').toLowerCase();
       const cls = (student.class || '').toLowerCase();
       const gradeClass = normalizeString(grade + cls);
-      const contact = student.contact?.replace(/\D/g, '') || '';
+      const contact = canManage ? (student.contact?.replace(/\D/g, '') || '') : '';
       
       let score = 0;
       if (gradeClass === q) score += 2000;
@@ -811,8 +785,8 @@ export default function TeacherPage() {
       else if (student.nameKo && normalizeString(student.nameKo).includes(q)) score += 200;
       else if (student.nameEn && normalizeString(student.nameEn).toLowerCase().includes(q)) score += 200;
       
-      if (contact.startsWith(q)) score += 100;
-      else if (contact.includes(q)) score += 50;
+      if (contact && contact.startsWith(q)) score += 100;
+      else if (contact && contact.includes(q)) score += 50;
       
       return { student, score };
     });
@@ -829,11 +803,11 @@ export default function TeacherPage() {
       .map(item => item.student);
 
     setSearchResults(results.slice(0, 15));
-  }, [searchQuery, students, i18n.language]);
+  }, [searchQuery, students, i18n.language, canManage]);
 
   const handleSelectStudentFromSearch = (s: Student) => {
     setLastClickedStudentId(s.id);
-    setSelectedStudent(s);
+    if (canManage) setSelectedStudent(s);
 
     setSearchQuery('');
     setSearchResults([]);
@@ -885,7 +859,7 @@ export default function TeacherPage() {
   }, []);
 
   useEffect(() => {
-    // 담임 출석부는 로그인한 교직원·강사만 읽는다. PIN 접속은 노선 출석의 '오늘 안 탐'(담임 저장 때 함께 기록됨)만 본다
+    // 담임 출석부는 로그인한 교직원·강사만 읽는다. 로그인하지 않으면 노선 출석의 '오늘 안 탐'(담임 저장 때 함께 기록됨)만 본다
     if (!selectedDate || !user) {
       setHomeroomAttendanceRecords([]);
       return;
@@ -1122,6 +1096,7 @@ export default function TeacherPage() {
 
   const handleStudentRowClick = (studentId: string) => {
     setLastClickedStudentId(studentId);
+    if (!canManage) return;
     const s = students.find(x => x.id === studentId);
     if (s) {
       setSelectedStudent({ ...s, isGroupLeader: groupLeaderRecords.some(r => r.studentId === s.id && r.endDate === null) });
@@ -1167,7 +1142,7 @@ export default function TeacherPage() {
   const handleSeatContextMenu = (e: React.MouseEvent, seatNumber: number) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!currentRoute) return;
+    if (!currentRoute || !canManage) return;
     if (swapSourceSeat === null) {
       setSwapSourceSeat(seatNumber);
       toast({ title: t('teacher_page.seat_selected'), description: t('p.teacher.bus.15') });
@@ -1774,7 +1749,7 @@ updates.disembarked = arrayUnion(student.id);
                             >
                                 <div className="flex flex-col min-w-0">
                                     <span className="font-bold text-slate-900 truncate">{formatStudentName(student)}</span>
-                                    {student.contact && (
+                                    {canManage && student.contact && (
                                         <a 
                                             href={`tel:${student.contact}`} 
                                             onClick={(e) => e.stopPropagation()}
@@ -1833,52 +1808,9 @@ updates.disembarked = arrayUnion(student.id);
     </div>
   );
 
-  const handlePinPress = (num: string) => {
-    if (authPin.length >= validPin.length) return;
-    const newPin = authPin + num;
-    setAuthPin(newPin);
-    setAuthError(false);
-    
-    if (newPin.length === validPin.length) {
-      if (newPin === validPin) {
-        const teacher = teacherNameInput 
-          ? teachers.find(t => t.name.trim().toLowerCase() === teacherNameInput.trim().toLowerCase())
-          : null;
-
-        const session = {
-          id: teacher?.id || null,
-          name: teacher?.name || teacherNameInput || 'Guest',
-          guest: !teacher
-        };
-
-        localStorage.setItem('teacherSession', JSON.stringify(session));
-        setCurrentTeacherId(teacher?.id || null);
-        setCurrentTeacherName(session.name);
-        setIsGuest(!teacher);
-        setIsAuthenticated(true);
-      } else {
-        setTimeout(() => {
-          setAuthPin('');
-          setAuthError(true);
-        }, 300);
-      }
-    }
-  };
-
-  const handleBackspace = () => {
-    setAuthPin(authPin.slice(0, -1));
-    setAuthError(false);
-  };
-
   const handleLogout = async () => {
-    localStorage.removeItem('teacherSession');
-    setIsAuthenticated(false);
-    setAuthPin('');
-    setLoginStep('name');
-    setTeacherNameInput('');
     setCurrentTeacherId(null);
     setCurrentTeacherName('');
-    setIsGuest(false);
     if (user) {
       try {
         await logout();
@@ -1942,24 +1874,6 @@ updates.disembarked = arrayUnion(student.id);
     );
   }
 
-  if (!isAuthenticated) {
-    return (
-      <TeacherLoginScreen 
-        pin={authPin} 
-        onPinPress={handlePinPress} 
-        onBackspace={handleBackspace} 
-        error={authError}
-        lang={lang}
-        validPin={validPin}
-        loginStep={loginStep}
-        setLoginStep={setLoginStep}
-        nameInput={teacherNameInput}
-        setNameInput={setTeacherNameInput}
-        teachers={teachers}
-      />
-    );
-  }
-
   const titleActions = (
     <div className="flex items-center justify-between sm:justify-end gap-1 sm:gap-2 flex-1 min-w-0 no-print">
       {currentTeacherName && (
@@ -1979,7 +1893,7 @@ updates.disembarked = arrayUnion(student.id);
         {semesterMode === 'vacation' ? (lang === 'ko' ? '방학' : 'Vac') : (lang === 'ko' ? '2학기' : '2nd Sem')}
       </Badge>
 
-      {selectedBusId !== 'all' && currentRoute && (
+      {canManage && selectedBusId !== 'all' && currentRoute && (
         <div className="shrink-0">
           <WebCopySeatPlanDialog 
             sourceRoute={currentRoute}
@@ -1992,6 +1906,7 @@ updates.disembarked = arrayUnion(student.id);
         </div>
       )}
 
+      {canManage && (<>
       <Dialog>
         <DialogTrigger asChild>
           <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 shrink-0 text-xs flex items-center justify-center" title={t('teacher_page.after_school_list')}>
@@ -2044,11 +1959,21 @@ updates.disembarked = arrayUnion(student.id);
           t={t}
         />
       </Dialog>
+      </>)}
 
-      <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 text-rose-500 border-rose-200 hover:bg-rose-50 shrink-0 text-xs flex items-center justify-center" onClick={handleLogout} title={lang === 'ko' ? t('logout.button') : 'Log Out'}>
-        <LogOut className="h-4 w-4 shrink-0" />
-        <span className="hidden xl:inline ml-1">{lang === 'ko' ? t('logout.button') : 'Log Out'}</span>
-      </Button>
+      {user ? (
+        <Button variant="outline" size="sm" className="h-8 w-8 sm:w-auto sm:h-8 p-0 sm:px-2.5 text-rose-500 border-rose-200 hover:bg-rose-50 shrink-0 text-xs flex items-center justify-center" onClick={handleLogout} title={lang === 'ko' ? t('logout.button') : 'Log Out'}>
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span className="hidden xl:inline ml-1">{lang === 'ko' ? t('logout.button') : 'Log Out'}</span>
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="sm" className="h-8 px-2.5 shrink-0 text-xs">
+          <Link href="/login?redirect=/teacher/bus" title={t('ui.layout.go_login')}>
+            <LogIn className="h-4 w-4 shrink-0 mr-1" />
+            <span>{lang === 'ko' ? '로그인' : lang === 'vi' ? 'Đăng nhập' : 'Login'}</span>
+          </Link>
+        </Button>
+      )}
     </div>
   );
 
@@ -2062,13 +1987,13 @@ updates.disembarked = arrayUnion(student.id);
     >
       <div onContextMenu={(e) => { e.preventDefault(); setSwapSourceSeat(null); }} className="min-h-full">
         {selectedBusId === 'all' ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full">
-                <AllStudentsBoardingStatus relevantRoutes={relevantRoutesForDay} students={students} buses={filteredBuses} allAttendance={allAttendance} selectedDate={selectedDate} formatStudentName={formatStudentName} t={t} afterschoolAbsentStudentIds={afterschoolAbsentStudentIds} onSelectStudent={setSelectedStudent}/>
-                <AllGroupLeadersStatus relevantRoutes={relevantRoutesForDay} students={students} buses={filteredBuses} formatStudentName={formatStudentName} t={t}/>
+            <div className={cn("grid grid-cols-1 gap-6 items-start w-full", canManage ? "lg:grid-cols-2" : "max-w-4xl mx-auto")}>
+                <AllStudentsBoardingStatus relevantRoutes={relevantRoutesForDay} students={students} buses={filteredBuses} allAttendance={allAttendance} selectedDate={selectedDate} formatStudentName={formatStudentName} t={t} afterschoolAbsentStudentIds={afterschoolAbsentStudentIds} onSelectStudent={canManage ? setSelectedStudent : undefined} boardingOnly={!canManage}/>
+                {canManage && <AllGroupLeadersStatus relevantRoutes={relevantRoutesForDay} students={students} buses={filteredBuses} formatStudentName={formatStudentName} t={t}/>}
             </div>
         ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 flex flex-col gap-6">
+                <div className={cn("flex flex-col gap-6", canManage ? "lg:col-span-2" : "lg:col-span-3 w-full max-w-4xl mx-auto")}>
                     <Card id="boarding-students-list-card" className="no-print scroll-mt-36">
                         <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
                             <CardTitle>{t('teacher_page.boarding_list_title')}</CardTitle>
@@ -2240,8 +2165,8 @@ updates.disembarked = arrayUnion(student.id);
                     <Card id="printable-seat-map">
                         <CardHeader>
                             <div className="flex justify-between items-start">
-                                <div><CardTitle>{t('teacher_page.seat_map_title')}</CardTitle><CardDescription>{t('teacher_page.seat_map_description')}</CardDescription></div>
-                                <Button variant="outline" size="sm" onClick={handlePrintSeatMap} className="no-print"><Printer className="mr-2 h-4 w-4"/>{t('print')}</Button>
+                                <div><CardTitle>{t('teacher_page.seat_map_title')}</CardTitle>{canManage && <CardDescription>{t('teacher_page.seat_map_description')}</CardDescription>}</div>
+                                {canManage && <Button variant="outline" size="sm" onClick={handlePrintSeatMap} className="no-print"><Printer className="mr-2 h-4 w-4"/>{t('print')}</Button>}
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -2253,9 +2178,9 @@ updates.disembarked = arrayUnion(student.id);
                         </CardContent>
                     </Card>
                     
-                    <div className="lg:hidden"><LostAndFound lostItems={lostItems} setLostItems={setLostItems} buses={buses}/></div>
+                    {canManage && <div className="lg:hidden"><LostAndFound lostItems={lostItems} setLostItems={setLostItems} buses={buses}/></div>}
                 </div>
-                <div className="hidden lg:flex flex-col gap-6 no-print">
+                {canManage && <div className="hidden lg:flex flex-col gap-6 no-print">
                     {selectedRouteType !== 'AfterSchool' && (
                         <GroupLeaderManager 
                             records={groupLeaderRecords} 
@@ -2267,13 +2192,13 @@ updates.disembarked = arrayUnion(student.id);
                         />
                     )}
                     <LostAndFound lostItems={lostItems} setLostItems={setLostItems} buses={buses}/>
-                </div>
+                </div>}
             </div>
         )}
         </div>
 
         {/* 학생 카드 상세 팝업 Dialog */}
-        <Dialog open={!!selectedStudent} onOpenChange={(open) => {
+        <Dialog open={canManage && !!selectedStudent} onOpenChange={(open) => {
             if (!open) {
                 setSelectedStudent(null);
                 setLastClickedStudentId(null);

@@ -20,7 +20,7 @@ import i18n from '@/lib/i18n';
  * 원래부터 TeacherPage 내부 클로저를 참조하지 않는, props만으로 동작하는
  * 독립 컴포넌트였기 때문에 그대로 파일만 옮긴 것이다 (동작 변경 없음).
  */
-export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, allAttendance, selectedDate, formatStudentName, t, afterschoolAbsentStudentIds, onSelectStudent }: { relevantRoutes: Route[]; students: Student[]; buses: Bus[]; allAttendance: Record<string, AttendanceRecord | null>; selectedDate?: string; formatStudentName: (student: Student) => string; t: any; afterschoolAbsentStudentIds?: Set<string>; onSelectStudent?: (student: Student) => void; }) => {
+export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, allAttendance, selectedDate, formatStudentName, t, afterschoolAbsentStudentIds, onSelectStudent, boardingOnly = false }: { relevantRoutes: Route[]; students: Student[]; buses: Bus[]; allAttendance: Record<string, AttendanceRecord | null>; selectedDate?: string; formatStudentName: (student: Student) => string; t: any; afterschoolAbsentStudentIds?: Set<string>; onSelectStudent?: (student: Student) => void; /** 로그인하지 않은 도우미: 탑승 처리만 (명단 복사·조장 바로가기 숨김) */ boardingOnly?: boolean }) => {
   useTranslation();
     const { toast } = useToast();
     const { i18n } = useTranslation();
@@ -158,7 +158,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
         <Card id="all-students-boarding-section" className="border-none shadow-none lg:border lg:shadow-sm w-full h-full scroll-mt-20">
             <CardHeader className="px-2 py-3 sm:px-4 flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="text-base sm:text-lg">{t('teacher_page.all_buses_view.title')}</CardTitle>
-                <div className="flex items-center gap-1.5 shrink-0">
+                {!boardingOnly && <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                         variant="outline"
                         size="sm"
@@ -180,7 +180,7 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
                     >
                         <Crown className="h-4 w-4 text-amber-600 shrink-0" />
                     </Button>
-                </div>
+                </div>}
             </CardHeader>
             <CardContent className="px-1 sm:px-2 max-h-[70vh] overflow-y-auto">
                 <Table className="w-full">
@@ -198,13 +198,13 @@ export const AllStudentsBoardingStatus = ({ relevantRoutes, students, buses, all
                                 className="hover:bg-slate-100/80 transition-colors group select-none"
                             >
                                 <TableCell
-                                    className="whitespace-nowrap font-medium text-xs sm:text-sm py-2 sm:py-2.5 cursor-pointer"
+                                    className={cn("whitespace-nowrap font-medium text-xs sm:text-sm py-2 sm:py-2.5", onSelectStudent && "cursor-pointer")}
                                     onClick={() => onSelectStudent?.(s)}
                                 >
                                     <span className="group-hover:text-primary font-bold text-slate-900 transition-colors">{formatStudentName(s)}</span>
                                 </TableCell>
                                 <TableCell
-                                    className="whitespace-nowrap text-xs text-muted-foreground py-2 sm:py-2.5 cursor-pointer"
+                                    className={cn("whitespace-nowrap text-xs text-muted-foreground py-2 sm:py-2.5", onSelectStudent && "cursor-pointer")}
                                     onClick={() => onSelectStudent?.(s)}
                                 >
                                     <span className="px-1.5 py-0.5 rounded bg-slate-100 font-medium text-slate-700">{s.busName}</span>
