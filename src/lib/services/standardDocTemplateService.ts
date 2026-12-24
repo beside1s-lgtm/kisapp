@@ -7,8 +7,8 @@ import {
   onSnapshot,
   setDoc,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
+import { uploadAttachment } from '@/lib/storageUpload';
 import type { Attachment } from '@/lib/types';
 import type { StandardDocTemplateOverride } from '@/lib/types/customDuty';
 
@@ -74,12 +74,7 @@ export async function serializeAttachmentsForTemplate(
         const res = await fetch(rawData);
         const blob = await res.blob();
         const safeName = att.name.replace(/[^\w.\-가-힣]/g, '_');
-        const storageRef = ref(
-          storage,
-          `attachments/standard-templates/${storageFolder}/${Date.now()}_${safeName}`
-        );
-        await uploadBytes(storageRef, blob);
-        const url = await getDownloadURL(storageRef);
+        const url = await uploadAttachment(`standard-templates/${storageFolder}`, safeName, blob);
         results.push({
           name: att.name,
           size: att.size || blob.size,

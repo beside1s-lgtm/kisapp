@@ -1,5 +1,4 @@
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from './firebase';
+import { uploadAttachment } from './storageUpload';
 
 /**
  * 학생 사진을 가로세로 2cm 최적 해상도(160x160px)로 리사이징 및 압축 변환
@@ -66,10 +65,7 @@ export async function compressCertificateImage(file: File, maxDimension: number 
   if (isPdf || file.size > 600 * 1024) {
     try {
       const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const fileRef = ref(storage, `attachments/certificates/${Date.now()}_${safeFileName}`);
-      await uploadBytes(fileRef, file);
-      const downloadUrl = await getDownloadURL(fileRef);
-      return downloadUrl;
+      return await uploadAttachment('certificates', safeFileName, file);
     } catch (storageErr) {
       console.warn('Firebase Storage upload failed, falling back to local data URL:', storageErr);
       if (file.size > 50 * 1024 * 1024) {
@@ -151,9 +147,7 @@ export async function uploadCertificateAttachment(file: File): Promise<{ url: st
   
   try {
     const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const fileRef = ref(storage, `attachments/certificates/${Date.now()}_${safeFileName}`);
-    await uploadBytes(fileRef, file);
-    const downloadUrl = await getDownloadURL(fileRef);
+    const downloadUrl = await uploadAttachment('certificates', safeFileName, file);
     return { url: downloadUrl, size: file.size };
   } catch (storageErr) {
     console.warn('Storage direct upload failed, trying image compression/DataURL:', storageErr);

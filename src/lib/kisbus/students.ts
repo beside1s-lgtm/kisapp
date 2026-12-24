@@ -6,8 +6,8 @@ import { sanitizeDataForSystem } from './utils';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/lib/errors';
 
-import { getDb } from '@/lib/firebase';
-import { getMasterStudentIndex } from '@/lib/students/masterStudentResolver';
+import { auth, getDb } from '@/lib/firebase';
+import { findMasterStudentId, getMasterStudentIndex, isMasterStudentListDenied } from '@/lib/students/masterStudentResolver';
 import { resolveMasterStudentId, type StudentHint } from '@/lib/students/masterStudentKey';
 
 export const getStudents = () => fetchCollection<Student>('students');
@@ -47,11 +47,18 @@ export const syncKisbusStudentToMaster = async (studentId: string, updatedData: 
         // 2. 대상 통합학생 1명 특정 (공통 학생 키 → 이메일 → 이름+학년+반(+번호)이 한 명일 때)
         //    이름·학년만 같은 여러 학생을 한꺼번에 덮어쓰지 않는다.
         const prev = sSnap.data() as any;
-        const index = await getMasterStudentIndex();
-        const tryResolve = (hint: StudentHint) => resolveMasterStudentId(hint, index).id || '';
-        const masterId =
-            tryResolve({ masterStudentId: (student as any).masterStudentId, email: studentEmail, name: studentName, grade: studentGrade, classNum: studentClass, studentNum: studentNumber }) ||
-            tryResolve({ name: prev?.nameKo || prev?.name, grade: prev?.grade, classNum: prev?.class ?? prev?.classNum, studentNum: prev?.number ?? prev?.studentNum });
+        const hints: StudentHint[] = [
+            { masterStudentId: (student as any).masterStudentId, email: studentEmail, name: studentName, grade: studentGrade, classNum: studentClass, studentNum: studentNumber },
+            { name: prev?.nameKo || prev?.name, grade: prev?.grade, classNum: prev?.class ?? prev?.classNum, studentNum: prev?.number ?? prev?.studentNum },
+        ];
+        // 학부모 화면은 학생 명단을 읽을 수 없으므로 서버가 등록된 자녀인지 확인하고 저장한다
+        const index = await getMasterStudentIndex().catch((err) => {
+            if (isMasterStudentListDenied(err)) return null;
+            throw err;
+        });
+        const masterId = index
+            ? hints.map((h) => resolveMasterStudentId(h, index).id || '').find(Boolean) || ''
+            : (await findMasterStudentId(hints[0])) || (await findMasterStudentId(hints[1]));
         if (!masterId) {
             console.warn(`[kisbus] 통합학생계정에서 ${studentName}(${studentGrade}-${studentClass}) 학생을 한 명으로 특정하지 못해 역동기화를 건너뜁니다.`);
             return;
@@ -75,6 +82,16 @@ export const syncKisbusStudentToMaster = async (studentId: string, updatedData: 
         if (has('nameKo') && String((updatedData as any).nameKo || '').trim()) patch.name = String((updatedData as any).nameKo).trim();
         if (has('nameEn') && String((updatedData as any).nameEn || '').trim()) patch.nameEn = String((updatedData as any).nameEn).trim();
         if (Object.keys(patch).length === 0) return;
+
+        if (!index) {
+            const { updateChildProfileOnServer } = await import('@/lib/services/studentAccessService');
+            const { changed } = await updateChildProfileOnServer(hints, patch, 'bus');
+            if (changed.includes('gender')) {
+                const { syncStudentGenderToPeRecords } = await import('@/lib/services/peService');
+                await syncStudentGenderToPeRecords('KISH', masterId, patch.gender).catch(console.warn);
+            }
+            return;
+        }
 
         const { updateMasterStudent } = await import('@/lib/services/masterStudentService');
         await updateMasterStudent(masterId, patch as any, { source: 'bus', skipBus: true });
@@ -282,13 +299,14 @@ export async function syncParentResidenceToKisbus(params: {
     }
 
     // 2. 공통 학생 키(통합학생 ID) 확인 → kisbus students 컬렉션에서 학생 매칭
-    const masterId = resolveMasterStudentId({
+    const hint: StudentHint = {
       masterStudentId: params.masterStudentId,
       name: cleanName,
       grade: cleanGrade,
       classNum: cleanClass,
       studentNum: studentNumber,
-    }, await getMasterStudentIndex()).id || '';
+    };
+    const masterId = await findMasterStudentId(hint);
 
     const busStudentsSnap = await getDocs(collection(busDb, 'students'));
     let matchedBusStudent: { id: string; data: Student } | null = null;
@@ -358,11 +376,18 @@ export async function syncParentResidenceToKisbus(params: {
 
     // 3. master_students 동기화: 공통 학생 키로 특정된 학생 1명만
     if ((destName || cleanPhone) && masterId) {
-      const mUpdates: any = { updatedAt: new Date().toISOString() };
+      const mUpdates: any = {};
       if (destName) mUpdates.address = destName;
       if (cleanPhone) mUpdates.contact = cleanPhone;
       if (studentNumber) mUpdates.studentNum = String(studentNumber);
-      await updateDoc(doc(mainDb, 'master_students', masterId), mUpdates).catch(() => {});
+      if (auth?.currentUser) {
+        // 학부모는 통합학생계정을 직접 고칠 수 없으므로 서버가 등록된 자녀인지 확인하고 저장한다
+        const { updateChildProfileOnServer } = await import('@/lib/services/studentAccessService');
+        await updateChildProfileOnServer([hint], mUpdates, 'parent').catch((err) => console.warn('[syncParentResidence] 통합학생 정보 저장 실패:', err));
+      } else {
+        // 로컬 개발 서버의 우회 로그인(Firebase 로그인 없음)
+        await updateDoc(doc(mainDb, 'master_students', masterId), { ...mUpdates, updatedAt: new Date().toISOString() }).catch(() => {});
+      }
     }
   } catch (err) {
     console.error('[syncParentResidenceToKisbus] 전체 동기화 오류 (논블로킹):', err);

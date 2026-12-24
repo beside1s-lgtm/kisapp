@@ -12,9 +12,9 @@ import {
   getTeacherApplySettings,
   onDocConfigUpdate,
 } from '@/lib/services/settingsService';
-import { onMasterStudentsUpdate, extractEnglishNameFromEmail } from '@/lib/services/masterStudentService';
+import { extractEnglishNameFromEmail } from '@/lib/services/masterStudentService';
+import { fetchSharedCourseRoster } from '@/lib/services/studentAccessService';
 import type { Course, Enrollment, AttendanceRecord } from '@/lib/afterschool/types';
-import type { MasterStudent } from '@/lib/types/masterStudent';
 import type { DocConfig } from '@/lib/types';
 import {
   generateCalendarSchedule,
@@ -99,7 +99,8 @@ export default function SharedAttendancePage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
-  const [masterStudents, setMasterStudents] = useState<MasterStudent[]>([]);
+  // 수강 신청 ID별 영문 이름·학생 키 (로그인 없이 여는 화면이라 학생 명단은 읽지 않고 이 강좌 수강생 것만 서버에서 받는다)
+  const [roster, setRoster] = useState<Record<string, { masterStudentId: string; nameEn: string }>>({});
   const [masterSettings, setMasterSettings] = useState<any>(null);
   const [docConfig, setDocConfig] = useState<Partial<DocConfig> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,9 +131,6 @@ export default function SharedAttendancePage() {
     const unsubAttendance = onAttendanceRecordsUpdate((data) => {
       setAttendanceRecords(data || []);
     });
-    const unsubMasterStudents = onMasterStudentsUpdate((data) => {
-      setMasterStudents(data || []);
-    });
     const unsubRoutes = onRoutesUpdate((data) => {
       setRoutes(data || []);
     });
@@ -156,7 +154,6 @@ export default function SharedAttendancePage() {
       unsubCourses();
       unsubEnrollments();
       unsubAttendance();
-      unsubMasterStudents();
       unsubRoutes();
       unsubBuses();
       unsubSettings();
@@ -173,6 +170,17 @@ export default function SharedAttendancePage() {
     () => enrollments.filter((e) => e.courseId === courseId && e.status === 'ENROLLED'),
     [enrollments, courseId]
   );
+
+  // 수강생이 바뀔 때만 영문 이름을 다시 받는다
+  const rosterKey = useMemo(() => courseStudents.map((e) => e.id).sort().join('|'), [courseStudents]);
+  useEffect(() => {
+    if (!courseId || !rosterKey) return;
+    let alive = true;
+    fetchSharedCourseRoster(courseId)
+      .then((next) => { if (alive) setRoster(next); })
+      .catch((err) => console.warn('[SharedAttendance] 수강생 영문 이름을 불러오지 못했습니다:', err));
+    return () => { alive = false; };
+  }, [courseId, rosterKey]);
 
   const scheduleDays = useMemo<ScheduleDay[]>(() => {
     if (!masterSettings || !currentCourse) return [];
@@ -254,18 +262,10 @@ export default function SharedAttendancePage() {
     // 1순위: routes에서 enrollment.studentId로 직접 AfterSchool 노선 좌석 조회
     resolveByStudentId(studentId);
 
-    // 1.5순위: st_* 임시 ID 등 직접 매칭 실패 시, masterStudents에서 이름+학년+반으로
-    //          kisbus student ID를 역조회하여 재시도
-    if (Object.keys(busesByDay).length === 0 && studentName) {
-      const cleanStr = (s: any) => String(s || '').replace(/\s+/g, '').toLowerCase();
-      const fallbackStudent = masterStudents.find(ms =>
-        cleanStr(ms.name) === cleanStr(studentName) &&
-        String(ms.grade) === String(grade) &&
-        String(ms.classNum) === String(classNum)
-      );
-      if (fallbackStudent?.studentId && fallbackStudent.studentId !== studentId) {
-        resolveByStudentId(fallbackStudent.studentId);
-      }
+    // 1.5순위: st_* 임시 ID 등 직접 매칭 실패 시 통합학생 ID로 재시도
+    const masterStudentId = enrollment ? roster[enrollment.id]?.masterStudentId : '';
+    if (Object.keys(busesByDay).length === 0 && masterStudentId && masterStudentId !== studentId) {
+      resolveByStudentId(masterStudentId);
     }
 
     // targetDay를 영문 요일명으로 정규화
@@ -296,23 +296,12 @@ export default function SharedAttendancePage() {
       rawBus = typeof raw === 'string' ? raw : '';
     }
 
-    // 3순위: masterStudents의 방과후 버스 요약 정보
-    if (!rawBus) {
-      const m = masterStudents.find(ms =>
-        ms.studentId === studentId ||
-        ms.studentEmail?.toLowerCase() === studentId?.toLowerCase() ||
-        (ms.name === studentName && String(ms.grade) === String(grade) && String(ms.classNum) === String(classNum))
-      );
-      const raw = (m?.busSummary as any)?.afterSchoolBusNo || (m?.busSummary as any)?.afterSchoolBuses || '';
-      rawBus = typeof raw === 'string' ? raw : '';
-    }
-
     const safeBus = typeof rawBus === 'string' ? rawBus.trim() : '';
     if (safeBus && safeBus !== '-' && safeBus !== '미신청' && safeBus !== '미배정') {
       return formatStandardBusNo(safeBus);
     }
     return '미탑승';
-  }, [routes, buses, masterStudents]);
+  }, [routes, buses, roster]);
 
   const getDayMark = useCallback(
     (studentId: string, dayIndex: number): string => {
@@ -701,13 +690,7 @@ export default function SharedAttendancePage() {
                 const busNo = getStudentBusNo(enrollment.studentId, enrollment.name, String(enrollment.grade ?? ''), String(enrollment.classNum ?? ''), enrollment, activeDay);
                 const isAssigned = busNo && busNo !== '미배정' && busNo !== '미지정';
 
-                const matchedM = (masterStudents || []).find(ms =>
-                  ms.studentId === enrollment.studentId ||
-                  ms.studentEmail?.toLowerCase() === enrollment.studentId?.toLowerCase() ||
-                  (ms.name === enrollment.name && String(ms.grade) === String(enrollment.grade) && String(ms.classNum) === String(enrollment.classNum))
-                );
-                const sEmail = matchedM?.studentEmail || enrollment?.studentEmail || '';
-                const enName = matchedM?.nameEn || (enrollment as any)?.nameEn || extractEnglishNameFromEmail(sEmail);
+                const enName = roster[enrollment.id]?.nameEn || (enrollment as any)?.nameEn || extractEnglishNameFromEmail(enrollment?.studentEmail);
 
                 return (
                   <div key={enrollment.id} className="px-4 py-3 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">

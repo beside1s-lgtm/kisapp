@@ -885,12 +885,16 @@ export default function TeacherPage() {
   }, []);
 
   useEffect(() => {
-    if (!selectedDate) return;
+    // 담임 출석부는 로그인한 교직원·강사만 읽는다. PIN 접속은 노선 출석의 '오늘 안 탐'(담임 저장 때 함께 기록됨)만 본다
+    if (!selectedDate || !user) {
+      setHomeroomAttendanceRecords([]);
+      return;
+    }
     const unsub = onAllHomeroomAttendanceByDateUpdate(selectedDate, (records) => {
       setHomeroomAttendanceRecords(records || []);
     });
     return () => unsub();
-  }, [selectedDate]);
+  }, [selectedDate, user]);
 
   // 담임 출결 기반 해당 경로 미탑승 학생 ID 추출
   const homeroomAbsentStudentIds = useMemo(() => {

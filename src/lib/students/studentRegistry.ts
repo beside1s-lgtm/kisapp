@@ -7,8 +7,7 @@
  */
 import { addDoc, collection, doc, getDocs, query, where, writeBatch } from 'firebase/firestore';
 import { auth, getDb } from '@/lib/firebase';
-import { getMasterStudentIndex, updateCachedMasterStudent } from './masterStudentResolver';
-import { resolveMasterStudentId } from './masterStudentKey';
+import { findMasterStudentId, updateCachedMasterStudent } from './masterStudentResolver';
 import {
   buildEnrollmentProfilePatch,
   buildParentProfilePatch,
@@ -110,19 +109,17 @@ export async function withParentMasterKeys<T extends Record<string, any>>(profil
   const linked: any[] | null = Array.isArray(profile.linkedStudents) ? profile.linkedStudents : null;
   if (!hasPrimary && !linked) return profile;
   try {
-    const index = await getMasterStudentIndex();
-    const find = (hint: Parameters<typeof resolveMasterStudentId>[0]) => resolveMasterStudentId(hint, index).id || '';
     const next: Record<string, any> = { ...profile };
     if (hasPrimary && !profile.masterStudentId) {
-      const id = find({ name: profile.studentName, grade: profile.studentGrade, classNum: profile.studentClass, studentNum: profile.studentNumber });
+      const id = await findMasterStudentId({ name: profile.studentName, grade: profile.studentGrade, classNum: profile.studentClass, studentNum: profile.studentNumber });
       if (id) next.masterStudentId = id;
     }
     if (linked) {
-      next.linkedStudents = linked.map((s) =>
+      next.linkedStudents = await Promise.all(linked.map(async (s) =>
         s && !s.masterStudentId
-          ? { ...s, masterStudentId: find({ name: s.nameKo, grade: s.grade, classNum: s.studentClass, studentNum: s.studentNumber }) }
+          ? { ...s, masterStudentId: await findMasterStudentId({ name: s.nameKo, grade: s.grade, classNum: s.studentClass, studentNum: s.studentNumber }) }
           : s
-      );
+      ));
     }
     // 형제자매 목록을 함께 저장할 때만 검색용 배열을 갱신 (대표 자녀만 저장할 때 기존 형제 키를 지우지 않도록)
     if (linked) next.linkedMasterStudentIds = collectParentMasterIds(next);

@@ -669,7 +669,9 @@ function ApplyForm() {
             parentFormData,
             user.email || '',
             // 학부모 프로필의 studentId는 학부모 계정 값일 수 있어 사용하지 않고, 확인된 공통 학생 키만 넘긴다
-            parentFormData.masterStudentId
+            parentFormData.masterStudentId,
+            // 출석부는 서버가 방금 저장한 신청서를 보고 기록한다
+            res && 'docId' in res ? res.docId : undefined
           );
         } catch (syncErr) {
           console.warn('[ParentApply] Attendance and bus/afterschool sync failed (non-blocking):', syncErr);

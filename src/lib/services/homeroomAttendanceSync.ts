@@ -1,4 +1,4 @@
-import { getDb } from '@/lib/firebase';
+import { auth, getDb } from '@/lib/firebase';
 import {
   collection,
   doc,
@@ -14,6 +14,9 @@ import {
 } from 'firebase/firestore';
 import { getKisbusDb } from '@/lib/kisbus/firebase';
 import { findMasterStudentId } from '@/lib/students/masterStudentResolver';
+import {
+  getWeekdayDatesInRange, normalizeGradeClassKey, parseGradeClassNumber, planApplicationAttendance,
+} from '@/lib/absence/attendanceSyncPlan';
 
 export type HomeroomAttendanceStatus = 'ATTEND' | 'ABSENT' | 'EARLY_LEAVE' | 'INDIVIDUAL_DISMISSAL';
 
@@ -36,18 +39,7 @@ export interface HomeroomAttendanceRecord {
 // 학부모 신청서는 "6-6-1", "6학년 6반 1번" 등 학년-반-번호 형식으로 들어오고,
 // 담임 출석부는 "6-6"(학년-반) 키로 조회하므로 저장·비교 시 항상 학년-반으로 맞춘다.
 
-/** "6-6-1" / "6학년 6반 1번" / "6-6" → { grade: '6', classNum: '6', studentNum: '1' | '' } */
-export function parseGradeClassNumber(raw: string | null | undefined): { grade: string; classNum: string; studentNum: string } {
-  const nums = String(raw || '').match(/\d+/g) || [];
-  const norm = (v?: string) => (v ? String(Number(v)) : '');
-  return { grade: norm(nums[0]), classNum: norm(nums[1]), studentNum: norm(nums[2]) };
-}
-
-/** 학년-반 키("6-6"). 학년·반을 알 수 없으면 원문(trim)을 그대로 반환 */
-export function normalizeGradeClassKey(raw: string | null | undefined): string {
-  const { grade, classNum } = parseGradeClassNumber(raw);
-  return grade && classNum ? `${grade}-${classNum}` : String(raw || '').trim();
-}
+export { parseGradeClassNumber, normalizeGradeClassKey, getWeekdayDatesInRange };
 
 /** 결석·체험학습 자동 결석 맵 키: 번호가 있으면 "이름#번호", 없으면 "이름" */
 export function approvedAbsenceKey(name: string, studentNum?: string | number | null): string {
@@ -457,31 +449,6 @@ async function syncToBusAndAfterschool(record: HomeroomAttendanceRecord, masterE
 // ─── 5. 학부모 신청서(결석/체험학습) 기간 전체 자동 동기화 ─────────────────
 
 /**
- * 시작일~종료일 사이의 모든 평일(월~금) 날짜 배열을 반환합니다.
- */
-export function getWeekdayDatesInRange(startDate: string, endDate: string): string[] {
-  const dates: string[] = [];
-  const start = new Date(startDate + 'T00:00:00');
-  const end = new Date(endDate + 'T00:00:00');
-  if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
-    if (startDate && startDate === endDate) return [startDate];
-    return [];
-  }
-  const cur = new Date(start);
-  while (cur <= end) {
-    const day = cur.getDay();
-    if (day !== 0 && day !== 6) { // 일요일(0), 토요일(6) 제외
-      const yyyy = cur.getFullYear();
-      const mm = String(cur.getMonth() + 1).padStart(2, '0');
-      const dd = String(cur.getDate()).padStart(2, '0');
-      dates.push(`${yyyy}-${mm}-${dd}`);
-    }
-    cur.setDate(cur.getDate() + 1);
-  }
-  return dates;
-}
-
-/**
  * 학부모 신청서(결석계 / 교외체험학습) 접수 시 신청 기간의 모든 날짜에 대해
  * 1) 담임 출석부(homeroom_daily_attendance) 결석(ABSENT) 체크
  * 2) 스쿨버스 해당 날짜 '오늘 안 탐'(notBoarding) 반영
@@ -490,48 +457,28 @@ export function getWeekdayDatesInRange(startDate: string, endDate: string): stri
 export async function syncParentApplicationDatesToAttendance(
   pData: any,
   submitterEmail: string = '',
-  knownStudentId?: string
+  knownStudentId?: string,
+  /** 학부모 본인이 낸 신청서 ID — 학부모는 출석부에 직접 쓸 수 없어 서버가 저장된 신청서를 보고 기록한다 */
+  parentDocId?: string
 ): Promise<{ success: boolean; dates: string[]; error?: string }> {
   try {
     if (!pData) return { success: false, dates: [] };
 
-    const docType = pData.type; // 'field-trip' | 'absence'
-    if (docType !== 'field-trip' && docType !== 'absence') {
-      return { success: true, dates: [] };
+    const plan = planApplicationAttendance(pData);
+    if (!plan) return { success: true, dates: [] };
+    if (plan.error) return { success: false, dates: [], error: plan.error };
+    const { dates, source, reason, studentName, gradeClass } = plan;
+    if (dates.length === 0) return { success: true, dates: [] };
+
+    if (parentDocId && auth?.currentUser) {
+      const { syncParentAbsenceOnServer } = await import('@/lib/services/studentAccessService');
+      const { records, masterEmail } = await syncParentAbsenceOnServer(parentDocId, ['attendance']);
+      for (const record of records) await syncToBusAndAfterschool(record, masterEmail);
+      return { success: true, dates: records.map((r) => r.date) };
     }
-
-    let startDate = '';
-    let endDate = '';
-    let reason = '';
-    const source = docType === 'field-trip' ? 'auto_field_trip' : 'auto_absence';
-
-    if (docType === 'field-trip') {
-      startDate = pData.tripPeriod?.startDate || '';
-      endDate = pData.tripPeriod?.endDate || '';
-      reason = pData.purpose || pData.destination || '교외체험학습';
-    } else {
-      startDate = pData.absencePeriod?.startDate || '';
-      endDate = pData.absencePeriod?.endDate || '';
-      reason = pData.absenceReason || pData.absenceType || '결석';
-    }
-
-    if (!startDate || !endDate) {
-      return { success: false, dates: [], error: '기간 정보가 누락되었습니다.' };
-    }
-
-    const dates = getWeekdayDatesInRange(startDate, endDate);
-    if (dates.length === 0) {
-      return { success: true, dates: [] };
-    }
-
-    const studentName = (pData.studentName || '').trim();
-    const rawGradeClass = pData.gradeClassNumber || pData.gradeClass || '';
-    // 출석부는 학년-반("6-6") 키로 조회하므로 저장도 학년-반으로 맞춘다
-    const gradeClass = normalizeGradeClassKey(rawGradeClass);
-    const db = getDb();
 
     // 공통 학생 키 식별: 신청서의 masterStudentId → 넘겨받은 ID(통합학생 문서일 때) → 이름+학년+반(+번호)이 한 명일 때
-    const { grade: targetG, classNum: targetC, studentNum: targetN } = parseGradeClassNumber(rawGradeClass);
+    const { grade: targetG, classNum: targetC, studentNum: targetN } = plan.hint;
     const known = String(knownStudentId || '').trim();
     const masterStudentId = await findMasterStudentId({
       masterStudentId: pData.masterStudentId || known,
@@ -542,7 +489,7 @@ export async function syncParentApplicationDatesToAttendance(
       studentNum: targetN,
     });
     if (!masterStudentId) {
-      console.warn(`[HomeroomSync] ${studentName}(${rawGradeClass}) 학생을 통합학생계정에서 한 명으로 특정하지 못했습니다.`);
+      console.warn(`[HomeroomSync] ${studentName}(${gradeClass}) 학생을 통합학생계정에서 한 명으로 특정하지 못했습니다.`);
     }
 
     const effectiveStudentId = masterStudentId || known || studentName;

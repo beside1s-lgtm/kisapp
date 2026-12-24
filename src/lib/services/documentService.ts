@@ -40,6 +40,7 @@ import { syncCompletedApprovalToHandoverTimeline } from '@/lib/services/handover
 import { systemAcademicYearOf } from '@/lib/academicYear';
 import { linkVolunteerStudents } from '@/lib/services/volunteerRecordService';
 import { sumAbsenceDays, sumFieldTripDays } from '@/lib/absence/applicationDays';
+import { buildAbsenceDiseaseRecord } from '@/lib/absence/attendanceSyncPlan';
 
 function toIsoStringSafe(timestamp: any): string | null {
   if (!timestamp) return null;
@@ -2386,6 +2387,24 @@ export async function rejectVolunteerSubmission(docId: string, reason: string, u
   }
 }
 
+/** 학부모(본인)가 낸 신청서인지 — 학부모는 질병대장·출석부에 직접 쓸 수 없어 서버가 저장된 신청서를 보고 반영한다 */
+function isMyParentApplication(docData: Partial<ApprovalDoc>): boolean {
+  const me = auth?.currentUser;
+  return Boolean(me && docData.docType === 'parent' && (
+    docData.requesterId === me.uid || (docData.requesterEmail || '').trim().toLowerCase() === (me.email || '').toLowerCase()
+  ));
+}
+
+/** 소견서 제출 표시를 질병대장(health_disease_surveillance)에 맞춘다 */
+async function syncCertificateToDiseaseLedger(docId: string, docData: ApprovalDoc, fields: Record<string, any>) {
+  if (isMyParentApplication(docData)) {
+    const { syncParentAbsenceOnServer } = await import('@/lib/services/studentAccessService');
+    await syncParentAbsenceOnServer(docId, ['certificate']);
+    return;
+  }
+  await setDoc(doc(getDb(), 'health_disease_surveillance', `doc_${docId}`), { ...fields, updatedAt: serverTimestamp() }, { merge: true });
+}
+
 /**
  * 결석계 문서에 의사 소견서/진단서 사진을 보완 등록/갱신
  * - approvals 컬렉션 문서의 parentFormData 및 attachments 갱신
@@ -2426,14 +2445,11 @@ export async function updateDocumentMedicalCertificate(
 
     // 보건실 감염병 대장(health_disease_surveillance) 실시간 동기화
     try {
-      const targetDocId = `doc_${docId}`;
-      const diseaseRef = doc(collection(getDb(), 'health_disease_surveillance'), targetDocId);
-      await setDoc(diseaseRef, {
+      await syncCertificateToDiseaseLedger(docId, currentData, {
         medicalCertificateSubmitted: true,
         medicalCertificateUrl: certUrl,
         medicalCertificateName: fileName,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      });
     } catch (dErr) {
       console.warn('[DocService] 질병대장 소견서 동기화 알림 (비치명적):', dErr);
     }
@@ -2475,15 +2491,12 @@ export async function updateDocumentMedicalCertificates(
 
     // 보건실 감염병 대장(health_disease_surveillance) 실시간 동기화
     try {
-      const targetDocId = `doc_${docId}`;
-      const diseaseRef = doc(collection(getDb(), 'health_disease_surveillance'), targetDocId);
-      await setDoc(diseaseRef, {
+      await syncCertificateToDiseaseLedger(docId, snap.data() as ApprovalDoc, {
         medicalCertificateSubmitted: isSubmitted,
         medicalCertificateUrl: primaryUrl,
         medicalCertificateName: primaryName,
         attachments: validAttachments,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      });
     } catch (dErr) {
       console.warn('[DocService] 질병대장 소견서 동기화 알림 (비치명적):', dErr);
     }
@@ -2558,12 +2571,15 @@ export async function updateAbsenceApplication(
       updatedAt: serverTimestamp(),
     });
 
+    const viaServer = payload.modifiedRole !== 'teacher' && isMyParentApplication(currentDoc);
+
     // 1. 담임 출석부 및 전교 3중 연동 재동기화
     try {
       await syncParentApplicationDatesToAttendance(
         updatedParentFormData,
         payload.modifiedBy,
-        currentDoc.requesterId
+        currentDoc.requesterId,
+        viaServer ? docId : undefined
       );
     } catch (syncErr) {
       console.warn('[DocService] 출석부 재동기화 알림 (비치명적):', syncErr);
@@ -2571,35 +2587,14 @@ export async function updateAbsenceApplication(
 
     // 2. 보건실 감염병/질병대장(health_disease_surveillance) 재동기화
     try {
-      const targetDocId = `doc_${docId}`;
-      const diseaseRef = doc(collection(getDb(), 'health_disease_surveillance'), targetDocId);
-      
-      const isInfectious = payload.diseaseCategory === '감염병';
-      const isFoodPoisoning = payload.diseaseCategory === '식중독';
-      const isNonDisease = payload.absenceType === '기타' || payload.absenceType === '미인정';
-
-      if (!isNonDisease) {
-        await setDoc(diseaseRef, {
-          docId,
-          studentName: prevParentData.studentName || currentDoc.title,
-          gradeClass: prevParentData.gradeClassNumber || '',
-          startDate: payload.absencePeriod.startDate,
-          endDate: payload.absencePeriod.endDate,
-          totalDays: payload.absencePeriod.totalDays,
-          absenceType: payload.absenceType,
-          diseaseCategory: payload.diseaseCategory || '단순질병',
-          diseaseName: payload.diseaseName || payload.absenceReason || '병결',
-          reason: payload.absenceReason,
-          medicalCertificateSubmitted: isCertSubmitted,
-          medicalCertificateUrl: primaryUrl,
-          medicalCertificateName: primaryName,
-          attachments: validAttachments,
-          isInfectious,
-          isFoodPoisoning,
-          status: isInfectious ? 'SUSPENDED' : 'OBSERVING', // 독감/감염병인 경우 등교중지(SUSPENDED)로 자동 승격
-          updatedAt: serverTimestamp(),
-          updatedBy: payload.modifiedBy,
-        }, { merge: true });
+      if (viaServer) {
+        const { syncParentAbsenceOnServer } = await import('@/lib/services/studentAccessService');
+        await syncParentAbsenceOnServer(docId, ['disease']);
+      } else {
+        const record = buildAbsenceDiseaseRecord(docId, currentDoc.title, updatedParentFormData, validAttachments, payload.modifiedBy);
+        if (record) {
+          await setDoc(doc(getDb(), 'health_disease_surveillance', `doc_${docId}`), { ...record, updatedAt: serverTimestamp() }, { merge: true });
+        }
       }
     } catch (dErr) {
       console.warn('[DocService] 질병대장 재동기화 알림 (비치명적):', dErr);

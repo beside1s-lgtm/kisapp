@@ -49,7 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { uploadAttachment } from '@/lib/storageUpload';
 import { sendMailNotification, getDocumentById, archiveAndSyncCompletedApprovalDoc } from '@/lib/services/documentService';
 import { generateAfterschoolSettlementWorkbook } from '@/lib/afterschool/excel';
 import { getRealtimeSemesterInfo } from '@/lib/services/academicCalendarService';
@@ -1324,10 +1324,6 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
 
     setIsUploadingFiles(true);
     
-    // [에러 원인 해결] 환경변수(config)에 스토리지 주소가 누락되었을 경우를 대비해
-    // 알려주신 스토리지 주소를 명시적으로 강제 주입하여 길잃음(타임아웃)을 방지합니다.
-    const storage = getStorage(getDb().app, 'gs://studio-9153973571-7837c.firebasestorage.app');
-
     try {
         const uploadPromises = Array.from(e.target.files).map(async (file) => {
             if (file.size > MAX_FILE_SIZE) {
@@ -1339,10 +1335,7 @@ export default function DocumentForm({ docToEdit, category = 'draft' }: Document
                 return null;
             }
 
-            const fileRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-            
-            await uploadBytes(fileRef, file);
-            const downloadURL = await getDownloadURL(fileRef);
+            const downloadURL = await uploadAttachment('', file.name, file);
 
             return {
                 name: file.name,

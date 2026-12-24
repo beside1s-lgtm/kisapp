@@ -7,8 +7,8 @@ import {
   onSnapshot,
   setDoc,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
+import { uploadAttachment } from '@/lib/storageUpload';
 import type { Attachment, OrgStructure, UserProfile } from '@/lib/types';
 import type {
   CustomDutyChecklistItem,
@@ -426,10 +426,7 @@ export async function uploadCustomDutyAttachmentFile(
   }
 
   const safeName = file.name.replace(/[^\w.\-가-힣]/g, '_');
-  const storagePath = `attachments/custom-duties/${workspaceId}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, storagePath);
-  await uploadBytes(storageRef, file);
-  const url = await getDownloadURL(storageRef);
+  const url = await uploadAttachment(`custom-duties/${workspaceId}`, safeName, file);
 
   return {
     attachment: {
