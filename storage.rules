@@ -1,18 +1,33 @@
 rules_version = '2';
 
+// 첨부(attachments)는 학교 계정으로 로그인한 사람이 올린 사람 표시(ownerUid)를 붙여 올린다 (src/lib/storageUpload.ts).
+// GitHub Actions는 이 규칙을 배포하지 않는다: firebase deploy --only storage --project studio-9153973571-7837c
+// 문서에 저장된 첨부 주소(getDownloadURL)는 주소 안의 토큰으로 열리므로 이 규칙과 상관없이 열린다.
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // 결석계 및 학부모 제출 증빙서류 (소견서, 진단서, 처방전 PDF 및 사진)
-    // 교직원/학부모 열람 허용 및 최대 50MB 업로드 허용
-    match /attachments/{allPaths=**} {
-      allow read: if true;
-      allow write: if request.resource.size < 50 * 1024 * 1024;
+
+    // 학교 계정으로 로그인했는지 (firestore.rules의 schoolEmail과 같은 기준)
+    function isSchoolAccount() {
+      return request.auth != null &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower().matches('[^@]+@kshcm[.]net') &&
+        (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'custom');
     }
 
-    // 일반 첨부파일: 로그인 사용자 허용
-    match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+    // 소견서·진단서, 결재 첨부, 업무 공간 자료, 표준 서식
+    match /attachments/{allPaths=**} {
+      // 올린 직후 다운로드 주소를 발급받을 때만 필요하다. 목록 보기(list)는 아무에게도 열지 않는다.
+      allow get: if isSchoolAccount() && resource.metadata.ownerUid == request.auth.uid;
+      // 새 파일만 (있는 파일 덮어쓰기·고치기·삭제 불가), 50MB 미만, 올린 사람 표시 필수
+      allow create: if isSchoolAccount() &&
+        resource == null &&
+        request.resource.size < 50 * 1024 * 1024 &&
+        request.resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    // 그 밖의 파일: 지금과 같음. 규칙은 하나라도 허용하면 열리므로 attachments를 여기서 반드시 뺀다.
+    match /{folder}/{allPaths=**} {
+      allow read, write: if request.auth != null && folder != 'attachments';
     }
   }
 }
