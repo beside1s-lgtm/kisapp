@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { onConsultationConfigUpdate, onConsultationSlotsUpdate, bookConsultationSlotTransaction, cancelConsultationSlot } from '@/lib/services/homeroomClassService';
 import { onOrgStructureUpdate } from '@/lib/services/settingsService';
-import { onUsersDirectoryUpdate } from '@/lib/services/userService';
+import { useHomeroomTeacherName } from '@/hooks/use-homeroom-teacher-name';
 import type { ConsultationConfig, BookingSlot } from '@/lib/types/homeroomClass';
 import { Badge } from '@/components/ui/badge';
 import { useSystemAcademicYear } from '@/lib/services/academicCalendarService';
@@ -89,7 +89,6 @@ export default function ParentConsultationPage() {
   const [config, setConfig] = useState<ConsultationConfig | null>(null);
   const [slotsData, setSlotsData] = useState<Record<string, BookingSlot>>({});
   const [orgStructure, setOrgStructure] = useState<any>(null);
-  const [usersDirectory, setUsersDirectory] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
@@ -113,31 +112,13 @@ export default function ParentConsultationPage() {
 
   useEffect(() => {
     const unsubOrg = onOrgStructureUpdate((org) => setOrgStructure(org));
-    const unsubUsers = onUsersDirectoryUpdate((users) => setUsersDirectory(users));
     return () => {
       unsubOrg();
-      unsubUsers();
     };
   }, []);
 
   // 담임 선생님 성명 자동 매칭
-  const homeroomTeacherName = useMemo(() => {
-    if (!profile?.studentGrade || !profile?.studentClass) return '';
-    const g = String(parseInt(profile.studentGrade, 10) || profile.studentGrade).trim();
-    const c = String(parseInt(profile.studentClass, 10) || profile.studentClass).trim();
-    const gradeClassKey = `${g}-${c}`;
-
-    const teacherEmail = orgStructure?.homerooms?.[gradeClassKey] ||
-                         orgStructure?.homerooms?.[`${profile.studentGrade}-${profile.studentClass}`] ||
-                         Object.entries(orgStructure?.homerooms || {}).find(([k]) => {
-                           const [kg, kc] = k.split('-').map(s => String(parseInt(s, 10) || s).trim());
-                           return kg === g && kc === c;
-                         })?.[1];
-
-    if (!teacherEmail) return '';
-    const teacherUser = usersDirectory.find(u => u.email?.toLowerCase() === teacherEmail.toLowerCase());
-    return teacherUser?.name || teacherEmail.split('@')[0];
-  }, [profile, orgStructure, usersDirectory]);
+  const homeroomTeacherName = useHomeroomTeacherName(profile, orgStructure);
 
   // 내 신청 확인
   const myBookingSlot = useMemo(() => {

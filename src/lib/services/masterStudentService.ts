@@ -750,7 +750,15 @@ async function findUsersByEmail(email: string): Promise<{ empty: boolean; docs: 
   const raw = (email || '').trim();
   if (!raw) return { empty: true, docs: [] };
   const variants = Array.from(new Set([raw, raw.toLowerCase()]));
-  const snaps = await Promise.all(variants.map(v => getDocs(query(collection(getDb(), 'users'), where('email', '==', v)))));
+  let snaps: { docs: QueryDocumentSnapshot<DocumentData>[] }[];
+  try {
+    snaps = await Promise.all(variants.map(v => getDocs(query(collection(getDb(), 'users'), where('email', '==', v)))));
+  } catch (err: any) {
+    // 학부모는 계정 목록을 조회할 수 없으므로 본인 계정 문서만 직접 읽는다 (버스 신청에서 주소·연락처를 고칠 때)
+    if (err?.code !== 'permission-denied') throw err;
+    const own = await getDoc(doc(getDb(), 'users', raw.toLowerCase()));
+    snaps = [{ docs: own.exists() ? [own] : [] }];
+  }
   const byId = new Map<string, QueryDocumentSnapshot<DocumentData>>();
   snaps.forEach(s => s.docs.forEach(d => byId.set(d.id, d)));
   const docs = Array.from(byId.values());

@@ -1896,7 +1896,6 @@ export async function approveByVicePrincipal(
             const existingTargetYf = driveConfig.yearlyFolders?.[targetYearStr];
             await saveGoogleDriveConfig(
               {
-                ...driveConfig,
                 yearlyFolders: {
                   ...(driveConfig.yearlyFolders || {}),
                   [targetYearStr]: {

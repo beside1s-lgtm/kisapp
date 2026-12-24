@@ -59,12 +59,12 @@ import { fetchParentApplicationDays } from '@/lib/services/parentApplicationDays
 import { getDocConfig, onAfterschoolTimerUpdate, onOrgStructureUpdate, onAfterschoolCoursesUpdate, onAfterschoolEnrollmentsForStudentUpdate } from '@/lib/services/settingsService';
 import { isAfterschoolApplyOpen } from '@/lib/afterschool/enrollmentRules';
 import { useServerNow } from '@/lib/afterschool/serverClock';
-import { onUsersDirectoryUpdate } from '@/lib/services/userService';
+import { useHomeroomTeacherName } from '@/hooks/use-homeroom-teacher-name';
 import { onBusesUpdate, onStudentsUpdate } from '@/lib/kisbus';
 import { onConsultationConfigUpdate, onConsultationSlotsUpdate } from '@/lib/services/homeroomClassService';
 import type { Bus, Student } from '@/lib/kisbus/types';
 import type { Course, Enrollment, GlobalTimerConfig } from '@/lib/afterschool/types';
-import type { ApprovalDoc, OrgStructure, UserProfile } from '@/lib/types';
+import type { ApprovalDoc, OrgStructure } from '@/lib/types';
 import type { ConsultationConfig, BookingSlot } from '@/lib/types/homeroomClass';
 import { ParentBusFareModal } from '@/components/bus/parent-bus-fare-modal';
 import { ParentAfterschoolFareModal } from '@/components/afterschool/parent-afterschool-fare-modal';
@@ -88,7 +88,6 @@ export default function ParentsDashboard() {
 
   // 실시간 연동 상태 (조직도, 교직원, 스쿨버스, 방과후)
   const [orgStructure, setOrgStructure] = useState<Partial<OrgStructure> | null>(null);
-  const [usersDirectory, setUsersDirectory] = useState<UserProfile[]>([]);
   const [buses, setBuses] = useState<Bus[]>([]);
   const [busStudents, setBusStudents] = useState<Student[]>([]);
   const [afterschoolCourses, setAfterschoolCourses] = useState<Course[]>([]);
@@ -116,7 +115,6 @@ export default function ParentsDashboard() {
     getDocConfig().then(cfg => setConfig(cfg));
     const unsubTimer = onAfterschoolTimerUpdate((cfg) => setTimerConfig(cfg));
     const unsubOrg = onOrgStructureUpdate((org) => setOrgStructure(org));
-    const unsubUsers = onUsersDirectoryUpdate((users) => setUsersDirectory(users));
     const unsubBuses = onBusesUpdate((bList) => setBuses(bList || []));
     const unsubBusStudents = onStudentsUpdate((sList) => setBusStudents(sList || []));
     const unsubCourses = onAfterschoolCoursesUpdate((cList) => setAfterschoolCourses(cList || []));
@@ -124,7 +122,6 @@ export default function ParentsDashboard() {
     return () => {
       unsubTimer();
       unsubOrg();
-      unsubUsers();
       unsubBuses();
       unsubBusStudents();
       unsubCourses();
@@ -203,23 +200,7 @@ export default function ParentsDashboard() {
   }, [user, profile]);
 
   // 1. 담임 선생님 성명 자동 매칭 (실시간 조직도 & 교직원 DB)
-  const homeroomTeacherName = useMemo(() => {
-    if (!profile?.studentGrade || !profile?.studentClass) return '';
-    const g = String(parseInt(profile.studentGrade, 10) || profile.studentGrade).trim();
-    const c = String(parseInt(profile.studentClass, 10) || profile.studentClass).trim();
-    const gradeClassKey = `${g}-${c}`;
-    
-    const teacherEmail = orgStructure?.homerooms?.[gradeClassKey] || 
-                         orgStructure?.homerooms?.[`${profile.studentGrade}-${profile.studentClass}`] ||
-                         Object.entries(orgStructure?.homerooms || {}).find(([k]) => {
-                           const [kg, kc] = k.split('-').map(s => String(parseInt(s, 10) || s).trim());
-                           return kg === g && kc === c;
-                         })?.[1];
-
-    if (!teacherEmail) return '';
-    const teacherUser = usersDirectory.find(u => u.email?.toLowerCase() === teacherEmail.toLowerCase());
-    return teacherUser?.name || teacherEmail.split('@')[0];
-  }, [profile, orgStructure, usersDirectory]);
+  const homeroomTeacherName = useHomeroomTeacherName(profile, orgStructure);
 
   // 2. 스쿨버스 탑승 차량 안내 텍스트 (예: 1호차 탑승 / 미신청)
   const busInfoText = useMemo(() => {

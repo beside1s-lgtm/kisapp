@@ -70,7 +70,8 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
   const effectiveIsAdmin = profile?.isAdmin || isHardcodedAdmin;
   
   const isTestUser = user?.uid?.startsWith('test_') || process.env.NODE_ENV === 'development';
-  const isProfileIncomplete = !profile?.name || !profile.role || !profile.signature;
+  // 직책은 관리자만 정하므로, 직책이 비어 있어도 본인에게 입력 창을 띄우지 않는다
+  const isProfileIncomplete = !profile?.name || (effectiveIsAdmin && !profile.role) || !profile.signature;
 
   useEffect(() => {
     if (profile) {
@@ -131,9 +132,9 @@ export function ProfileModal({ children, open: controlledOpen, onOpenChange: set
       
       const updatedProfileData: Partial<UserProfile> = {
         name: name || profile.name || '강지욱',
-        role: role || profile.role || '교사',
         signature: finalSignature || '',
-        isAdmin: effectiveIsAdmin
+        // 직책은 관리자만 바꿀 수 있다. 관리자 표시는 여기서 저장하지 않는다(사용자 관리에서만 변경).
+        ...(effectiveIsAdmin ? { role: role || profile.role || '교사' } : {}),
       };
       
       try {

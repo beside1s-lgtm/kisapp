@@ -139,7 +139,6 @@ export async function exportPeToGoogleDrive(options: PeArchiveExportOptions): Pr
         peResultsUrl = syncData.yearFolders.peResultsUrl;
         // 설정 동기화 저장
         const nextCfg = {
-          ...driveConfig,
           yearlyFolders: {
             ...(driveConfig.yearlyFolders || {}),
             [academicYear]: syncData.yearFolders

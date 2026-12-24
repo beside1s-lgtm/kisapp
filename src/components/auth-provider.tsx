@@ -9,7 +9,8 @@ import { UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ShieldAlert, KeyRound } from 'lucide-react';
 import { errorEmitter } from '@/lib/error-emitter';
-import { getUserProfileByEmail, saveUserProfile, isFacultyMember } from '@/lib/services/userService';
+import { getUserProfileByEmail, saveUserProfile } from '@/lib/services/userService';
+import { deptMembersOf, isStudentPatternEmail, privilegeCorrections } from '@/lib/auth/profilePolicy';
 import { getOrgStructure } from '@/lib/services/settingsService';
 import QRCode from 'qrcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -183,9 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return false;
     }
     if (process.env.NODE_ENV === 'development' && clean.includes('student')) return true;
-    // 1. 입학년도/학번 숫자(2~8자리)로 시작하는 이메일 (예: 2026hong@kshcm.net, 230101@kshcm.net)
-    // 2. student, s+연도 패턴
-    return /^\d{2,8}[a-zA-Z0-9._-]*@kshcm\.net$/i.test(clean) || clean.startsWith('s20') || clean.startsWith('student');
+    return isStudentPatternEmail(clean);
   };
 
   const fetchProfile = useCallback(async (firebaseUser: FirebaseUser): Promise<UserProfile | null> => {
@@ -195,16 +194,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       let userProfile = await getUserProfileByEmail(firebaseUser.email);
       const emailLower = firebaseUser.email.toLowerCase().trim();
-      const isHardcodedAdmin = emailLower === ADMIN_EMAIL;
       
       let needsSave = false;
-      const profileUpdates: Partial<UserProfile> = {};
+      let isNewProfile = false;
+      let isNewBusAccount = false;
 
       // 1. 프로필이 없으면 (즉, users 컬렉션에 없는 경우) -> 버스 담당자 또는 학생 패턴인지 확인
       if (!userProfile) {
         if (emailLower === 'bus@kshcm.net') {
           console.log("Auto-provisioning bus manager account.");
-          needsSave = true;
+          isNewBusAccount = true; // 관리자 권한이 있는 계정이라 서버가 만든다
           userProfile = {
               uid: firebaseUser.uid,
               name: firebaseUser.displayName || '스쿨버스 담당자',
@@ -216,13 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (isStudentPattern(firebaseUser.email)) {
           console.log("No profile found, but matches student pattern. Creating parent profile.");
           needsSave = true;
+          isNewProfile = true;
           userProfile = {
               uid: firebaseUser.uid,
               name: firebaseUser.displayName || '사용자',
               email: firebaseUser.email,
               role: '학부모',
               signature: '',
-              isAdmin: isHardcodedAdmin,
+              isAdmin: false,
           };
         } else {
           // DB에도 없고 학생 패턴도 아니면 차단 (등록되지 않은 교직원이거나 외부 계정)
@@ -234,86 +234,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userProfile.uid !== firebaseUser.uid) {
         console.log(`UID mismatch. DB: ${userProfile.uid}, Auth: ${firebaseUser.uid}. Updating.`);
         needsSave = true;
-        profileUpdates.uid = firebaseUser.uid;
         userProfile.uid = firebaseUser.uid; // 즉시 반영
       }
 
-      // 3. 관리자 권한 강제 보정
-      if (isHardcodedAdmin && !userProfile.isAdmin) {
-          console.log("Forcing admin status for hardcoded admin email.");
-          needsSave = true;
-          profileUpdates.isAdmin = true;
-          userProfile.isAdmin = true; // 즉시 반영
+      // 3. 권한 항목(관리자·교직원 표시, 직책, 이동 경로) 보정. 기준은 profilePolicy.ts.
+      //    본인은 자기 권한 항목을 저장할 수 없으므로(Firestore 규칙) 화면에는 바로 적용하고 저장은 서버에 맡긴다.
+      const studentPattern = isStudentPattern(firebaseUser.email);
+      let deptMembers: Set<string> | undefined;
+      if (studentPattern) {
+        const org = await getOrgStructure();
+        deptMembers = deptMembersOf(org);
+      }
+      const fix = privilegeCorrections(userProfile, emailLower, deptMembers, studentPattern);
+      const needsServer = isNewBusAccount || Object.keys(fix).length > 0;
+
+      // 4. 본인이 저장할 수 있는 변경(첫 프로필, UID)만 저장
+      if (needsSave && !isNewBusAccount) {
+        const saveResult = await saveUserProfile(firebaseUser.uid, firebaseUser.email, isNewProfile ? userProfile : { uid: firebaseUser.uid });
+        if (!saveResult.success) {
+          throw new Error(saveResult.error || "Failed to save updated user profile.");
+        }
+        // 저장 후 반환된 프로필을 최종본으로 사용 (DB 오류로 임시 프로필이 온 경우는 제외)
+        if (saveResult.profile && !('isFallback' in saveResult && saveResult.isFallback)) {
+          userProfile = saveResult.profile;
+        }
       }
 
-      // 3-0. 스쿨버스 전담 계정(bus@kshcm.net) 로그인 시 이동 경로 기본 보정 (/admin/bus)
-      if (emailLower === 'bus@kshcm.net' && !userProfile.loginRedirectUrl) {
-          needsSave = true;
-          profileUpdates.loginRedirectUrl = '/admin/bus';
-          userProfile.loginRedirectUrl = '/admin/bus';
-      }
-
-      // 3-1. 숫자 시작 이메일이라도 교직원 근거(교직원 플래그·부서·교직원 직책·조직도 부서원)가 있으면 교직원으로 인정
-      //      (예: 78skyang@kshcm.net 처럼 생년 등 숫자로 시작하는 교직원 계정이 학부모로 강제 전환되던 문제 차단)
-      let isStaffByEvidence = false;
-      if (isStudentPattern(firebaseUser.email)) {
-        let deptMemberSet: Set<string> | undefined;
+      if (needsServer) {
+        userProfile = { ...userProfile, ...fix };
+        // 저장에 실패해도 로그인은 계속한다 (다음 로그인 때 다시 시도)
         try {
-          const org = await getOrgStructure();
-          deptMemberSet = new Set<string>();
-          (org.departments || []).forEach((d) => {
-            (d.memberEmails || []).forEach((em) => deptMemberSet!.add(em.toLowerCase().trim()));
-            if (d.headEmail) deptMemberSet!.add(d.headEmail.toLowerCase().trim());
+          const res = await fetch('/api/auth/ensure-profile', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${await firebaseUser.getIdToken()}` },
           });
+          if (!res.ok) console.warn('[AuthProvider] 권한 항목 보정 저장 실패:', res.status);
         } catch (e) {
-          console.warn('조직도 조회 실패 — 프로필 정보만으로 교직원 여부를 판별합니다.', e);
-        }
-        isStaffByEvidence = isFacultyMember({ ...userProfile, email: emailLower }, deptMemberSet);
-        if (isStaffByEvidence && !userProfile.isFaculty) {
-          needsSave = true;
-          profileUpdates.isFaculty = true;
-          userProfile.isFaculty = true;
+          console.warn('[AuthProvider] 권한 항목 보정 저장 실패:', e);
         }
       }
 
-      // 3-2. 교직원 근거가 없는 학년도+이름 등 학생/학부모 패턴 계정은 학부모/학생으로 취급 (교직원/관리자 권한 원천 차단)
-      if (isStudentPattern(firebaseUser.email) && !isStaffByEvidence) {
-        if (userProfile.role !== '학부모' && userProfile.role !== '학생') {
-          console.log("Enforcing parent role for student pattern account:", firebaseUser.email);
-          needsSave = true;
-          profileUpdates.role = '학부모';
-          userProfile.role = '학부모';
-        }
-        if (userProfile.isAdmin) {
-          needsSave = true;
-          profileUpdates.isAdmin = false;
-          userProfile.isAdmin = false;
-        }
-        if (userProfile.isFaculty) {
-          needsSave = true;
-          profileUpdates.isFaculty = false;
-          userProfile.isFaculty = false;
-        }
-        if (userProfile.dept) {
-          needsSave = true;
-          profileUpdates.dept = undefined;
-          userProfile.dept = undefined;
-        }
-      }
-
-      // 4. 변경사항이 있으면 저장
-      if (needsSave) {
-          const combinedUpdates = { ...userProfile, ...profileUpdates };
-          const saveResult = await saveUserProfile(firebaseUser.uid, firebaseUser.email, combinedUpdates);
-          if (!saveResult.success) {
-               throw new Error(saveResult.error || "Failed to save updated user profile.");
-          }
-           // 저장 후 반환된 프로필을 최종본으로 사용
-          if(saveResult.profile) {
-            userProfile = saveResult.profile;
-          }
-      }
-      
       setProfile(userProfile);
       return userProfile;
 

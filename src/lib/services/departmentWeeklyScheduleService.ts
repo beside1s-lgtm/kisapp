@@ -125,8 +125,8 @@ async function syncScheduleToAcademicEvents(schedule: DepartmentWeeklySchedule) 
     const filteredEvents = (currentCal.events || []).filter(e => e.id !== eventId);
     filteredEvents.push(newEvent);
 
+    // 다른 설정(문서번호 등)을 읽은 때의 값으로 되돌리지 않도록 학사일정만 저장한다
     await saveDocConfig({
-      ...docConfig,
       academicCalendar: {
         ...currentCal,
         events: filteredEvents
@@ -149,7 +149,6 @@ async function removeScheduleFromAcademicEvents(scheduleId: string) {
     const filteredEvents = docConfig.academicCalendar.events.filter(e => e.id !== eventId);
 
     await saveDocConfig({
-      ...docConfig,
       academicCalendar: {
         ...docConfig.academicCalendar,
         events: filteredEvents

@@ -2,6 +2,7 @@ import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, runTransacti
 import { getDb } from '@/lib/firebase';
 import { getAllMasterStudents, batchPromoteStudents } from '@/lib/services/masterStudentService';
 import { saveTeacherApplySettings } from '@/lib/services/settingsService';
+import { getHealthAuthorizedEmails } from '@/lib/services/permissionService';
 import { shiftAcademicCalendarToYear } from '@/lib/services/academicCalendarService';
 import { invalidateSchoolFacilitiesCache } from '@/lib/services/safetyService';
 import { getFacilitiesLite, getPlacementDraft } from '@/lib/services/yearTransitionService';
@@ -187,6 +188,8 @@ async function stepSnapshot(input: RunInput): Promise<string> {
 async function stepOrg(input: RunInput): Promise<string> {
   const cur = (await getDoc(settingsRef('orgStructure'))).data() || {};
   const finalOrg = buildFinalOrg(cur as any, input.orgDraft, input.homeroom);
+  // 건강기록부 보안 규칙이 보는 담당자 목록도 새 조직도에 맞춘다 (saveOrgStructure와 같은 처리)
+  (finalOrg as any).healthAuthorizedEmails = getHealthAuthorizedEmails(finalOrg);
   // 병합(merge)하면 지난 학년도 담임 칸이 남으므로 문서 전체를 교체한다
   await setDoc(settingsRef('orgStructure'), finalOrg);
   return `담임 ${Object.keys(finalOrg.homerooms || {}).length}개 학급 · 부서 ${(finalOrg.departments || []).length}개${input.orgDraft ? '' : ' (조직도 초안 없음 → 올해 조직도 유지)'}`;

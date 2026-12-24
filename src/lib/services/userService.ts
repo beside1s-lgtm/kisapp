@@ -12,6 +12,7 @@ import { getDb } from '@/lib/firebase';
 import type { UserProfile, Approver, DelegationRule, Department, OrgStructure } from '@/lib/types';
 import * as xlsx from 'xlsx';
 import { getOrgStructure, saveOrgStructure, getDelegationRules } from '@/lib/services/settingsService';
+import { isFacultyMember } from '@/lib/auth/profilePolicy';
 
 const getUsersCol = () => collection(getDb(), 'users');
 
@@ -125,6 +126,11 @@ export async function saveUserProfile(userId: string, email: string, profileData
       profile: { ...finalData, email: finalProfileSnap.id, uid: finalData.uid || userId }
     };
   } catch (error: any) {
+    // 권한이 없어 거부된 저장은 성공으로 돌려주지 않는다
+    if (error?.code === 'permission-denied') {
+      console.warn('[UserService] saveUserProfile 권한 없음:', error.message);
+      return { success: false, error: '이 정보를 저장할 권한이 없습니다. 관리자에게 문의해 주세요.' };
+    }
     console.warn('[UserService] saveUserProfile DB error, fallback to session:', error.message);
     const fallbackProfile: UserProfile = {
       email: email.toLowerCase(),
@@ -132,7 +138,7 @@ export async function saveUserProfile(userId: string, email: string, profileData
       name: profileData.name || '강지욱',
       role: profileData.role || '부장',
       signature: profileData.signature || '',
-      isAdmin: profileData.isAdmin ?? true,
+      isAdmin: profileData.isAdmin ?? false,
     };
     return { success: true, profile: fallbackProfile, isFallback: true };
   }
@@ -1176,42 +1182,6 @@ export async function getVolunteerBatchApprovers(drafterEmail: string, drafterNa
   return approvers;
 }
 
-/**
- * 주어진 사용자가 교직원인지 여부를 일관성 있게 판별
- * - 슈퍼 관리자 / 스쿨버스 관리자: 무조건 교직원
- * - isFaculty === true 또는 isStaff === true 또는 isManualFaculty === true: 무조건 교직원
- * - 부서 소속(dept 설정 또는 조직도 부서원): 무조건 교직원
- * - 교직원 전용 직책(교사, 부장, 교감, 교장, 행정실 등): 교직원
- * - 학생/학부모 특화 정보(studentName, parentName, role: '학부모'/'학생'): 학생 계정
- * - 학번 형태(숫자 시작)이면서 위의 교직원 조건이 없는 경우: 학생 계정
- */
-export function isFacultyMember(u: UserProfile | null | undefined, deptMemberSet?: Set<string>): boolean {
-  if (!u) return false;
-  const emailLower = (u.email || '').toLowerCase().trim();
-  if (emailLower === 'beside1s@kshcm.net' || emailLower === 'bus@kshcm.net') return true;
-
-  // 1. 명시적 교직원 플래그가 있는 경우 최우선 인정
-  if (u.isFaculty === true || u.isStaff === true || u.isManualFaculty === true) return true;
-
-  // 2. 부서가 지정되어 있거나 조직도 부서원에 포함된 경우 최우선 인정
-  if (u.dept && u.dept.trim() !== '') return true;
-  if (deptMemberSet && deptMemberSet.has(emailLower)) return true;
-
-  // 3. 교직원 전용 직책을 가진 경우
-  if (u.role && u.role !== '학부모' && u.role !== '학생' && u.role !== 'parent' && u.role !== 'student') {
-    return true;
-  }
-
-  // 4. 학생/학부모 특화 정보가 있는 경우 학생 계정
-  if (u.studentName || u.studentGrade || u.role === '학부모' || u.role === 'student' || u.role === 'parent') {
-    return false;
-  }
-
-  // 5. 숫자로 시작하는 학번 이메일 패턴(예: 20211234, 2026hong)이면서 교직원 조건이 없으면 학생 계정
-  if (/^\d{2,8}[a-zA-Z0-9._-]*@kshcm\.net$/i.test(emailLower)) {
-    return false;
-  }
-
-  return true;
-}
+/** 교직원 판별 기준은 서버와 함께 쓰므로 profilePolicy에 있다 */
+export { isFacultyMember };
 
